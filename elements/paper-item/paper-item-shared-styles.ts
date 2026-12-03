@@ -128,6 +128,94 @@ export const paperItemSlotStyles = css`
   }
 `;
 
+/**
+ * Filas que se deslizan (`swipe`, `dismissible`). Se mueve `.surface` dentro de
+ * la fila, que recorta; en las demás no ocupa caja. Con `swipe`, las acciones
+ * van pegadas a los lados de la tarjeta, fuera de la vista.
+ */
+export const paperItemSwipeStyles = css`
+  .surface {
+    display: contents;
+  }
+
+  :host([swipe]),
+  :host([dismissible]) {
+    overflow: clip;
+    padding: 0;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :host([swipe]) .surface,
+  :host([dismissible]) .surface {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 0 16px;
+    transition:
+      transform 0.16s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.16s;
+  }
+
+  :host([swipe]) .surface.dragging,
+  :host([dismissible]) .surface.dragging {
+    cursor: grabbing;
+    transition: opacity 0.16s;
+  }
+
+  /* Pasada la distancia de cierre: al soltar, se va. */
+  :host([dismissible]) .surface.armed {
+    opacity: 0.45;
+  }
+
+  :host([swipe]) .content-icon.has-action,
+  :host([swipe]) .content-action {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    justify-content: center;
+    min-width: 64px;
+    margin: 0;
+    padding: 0 12px;
+    background: rgba(127, 127, 127, 0.16);
+  }
+
+  :host([swipe]) .content-icon.has-action {
+    inset-inline-end: 100%;
+  }
+
+  :host([swipe]) .content-action {
+    inset-inline-start: 100%;
+  }
+
+  :host([swipe]) .content-icon.has-action ::slotted(*) {
+    margin-inline: 0;
+  }
+
+  :host([swipe]) .content-icon[hidden],
+  :host([swipe]) .content-action[hidden] {
+    display: none;
+  }
+
+  :host([dismissed]) {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :host([swipe]) .surface,
+    :host([dismissible]) .surface {
+      transition: none;
+    }
+  }
+`;
+
 /** Disposición de `paper-item` y `paper-icon-item`. */
 export const paperItemHostStyles = css`
   :host {

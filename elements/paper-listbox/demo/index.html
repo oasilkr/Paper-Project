@@ -36,6 +36,9 @@
       iron-icon[slot='item-icon'] { color: #757575; }
       .dark iron-icon[slot='item-icon'] { color: inherit; }
       .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffd54f; display: flex; align-items: center; justify-content: center; }
+      #undo { display: flex; align-items: center; justify-content: space-between; background: #323232; color: #fff; border-radius: 2px; padding: 4px 8px 4px 16px; margin: 8px 0; }
+      #undo[hidden] { display: none; }
+      #undo paper-button { color: #ffd54f; }
       #log { position: sticky; bottom: 0; background: #fff; padding: 8px 0; }
     </style>
   </head>
@@ -166,6 +169,50 @@
       </paper-item>
     </paper-listbox>
 
+    <h2>Deslizar y cerrar</h2>
+    <p>Arrastra una fila con el mouse o con el dedo. Con teclado, las flechas laterales descubren las acciones y Supr o Retroceso cierran.</p>
+    <h3>swipe: a la derecha o izquierda, parcialmente</h3>
+    <paper-listbox class="box cards" aria-label="Solicitudes">
+      <paper-item swipe elevation="1">
+        <paper-button slot="item-icon">Aceptar</paper-button>
+        Reunión del lunes
+        <paper-button slot="item-action">Rechazar</paper-button>
+      </paper-item>
+      <paper-item swipe elevation="1">
+        <paper-icon-button slot="item-icon" icon="star-border" alt="destacar la factura" toggles></paper-icon-button>
+        Factura de octubre
+        <paper-icon-button slot="item-action" icon="archive" alt="archivar la factura"></paper-icon-button>
+        <paper-icon-button slot="item-action" icon="delete" alt="borrar la factura" ></paper-icon-button>
+      </paper-item>
+    </paper-listbox>
+    <h3>swipe y dismissible: parcial abre, completo cierra</h3>
+    <paper-listbox class="box cards" aria-label="Correo">
+      <paper-item swipe dismissible elevation="1">
+        <paper-button slot="item-icon">Responder</paper-button>
+        Presupuesto revisado
+        <paper-button slot="item-action">Archivar</paper-button>
+      </paper-item>
+      <paper-item swipe dismissible elevation="1">
+        <paper-button slot="item-icon">Responder</paper-button>
+        Acta del viernes
+        <paper-button slot="item-action">Archivar</paper-button>
+      </paper-item>
+    </paper-listbox>
+    <h3>dismissible: se cierra arrastrando o con su botón</h3>
+    <paper-listbox class="box cards" aria-label="Notificaciones">
+      <paper-item  dismissible elevation="1">
+        <iron-icon slot="item-icon" icon="info"></iron-icon>
+        Copia terminada
+        <paper-icon-button slot="item-action" icon="close" alt="cerrar el aviso de la copia" data-dismiss></paper-icon-button>
+      </paper-item>
+      <paper-item dismissible elevation="1">
+        <iron-icon slot="item-icon" icon="info"></iron-icon>
+        Actualización disponible
+        <paper-icon-button slot="item-action" icon="close" alt="cerrar el aviso de la actualización" data-dismiss></paper-icon-button>
+      </paper-item>
+    </paper-listbox>
+    <div id="undo" hidden role="status"><span></span><paper-button>Deshacer</paper-button></div>
+
     <p id="log" aria-live="polite">Sin cambios todavía.</p>
     <script type="module">
       const log = document.getElementById('log');
@@ -176,6 +223,24 @@
       document.addEventListener('click', (event) => {
         const action = event.target.closest('[slot="item-action"], paper-button[slot="item-icon"], paper-icon-button[slot="item-icon"]');
         if (action) log.textContent = `Acción: ${action.getAttribute('aria-label') || action.textContent.trim()} (la fila no cambia)`;
+        if (action?.hasAttribute('data-dismiss')) action.parentElement.dismiss();
+      });
+      // La fila solo se oculta; guardar lo borrado y deshacer es de la página.
+      const undo = document.getElementById('undo');
+      const closed = [];
+      const offer = () => {
+        const row = closed.at(-1);
+        undo.hidden = !row;
+        if (row) undo.querySelector('span').textContent = `Cerrada: ${[...row.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('')}`;
+      };
+      document.addEventListener('paper-item-dismissed', (event) => {
+        closed.push(event.target);
+        offer();
+      });
+      undo.querySelector('paper-button').addEventListener('click', () => {
+        const row = closed.pop();
+        if (row) row.dismissed = false;
+        offer();
       });
     </script>
   </body>

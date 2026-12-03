@@ -1,7 +1,7 @@
 /**
  * Lo común de `paper-item` y `paper-icon-item`.
  */
-import { html, type PropertyDeclarations } from 'lit';
+import { html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
 import {
   ROW_ACTION_PART,
@@ -17,7 +17,9 @@ import {
   paperItemHostStyles,
   paperItemSharedStyles,
   paperItemSlotStyles,
+  paperItemSwipeStyles,
 } from './paper-item-shared-styles.js';
+import { PaperItemSwipe, type PaperItemDirection, type PaperItemSide } from './paper-item-swipe.js';
 
 export const paperItemElementStyles = [
   paperItemSharedStyles,
@@ -25,6 +27,7 @@ export const paperItemElementStyles = [
   paperItemSlotStyles,
   paperMaterialElevation,
   paperItemElevationStyles,
+  paperItemSwipeStyles,
 ];
 
 export abstract class PaperItemBase extends IronButtonStateElement {
@@ -33,6 +36,9 @@ export abstract class PaperItemBase extends IronButtonStateElement {
   static override properties: PropertyDeclarations = {
     // `useDefault`: sin elevación, la fila no lleva el atributo.
     elevation: { type: Number, reflect: true, useDefault: true },
+    swipe: { type: Boolean, reflect: true },
+    dismissible: { type: Boolean, reflect: true },
+    dismissed: { type: Boolean, reflect: true },
     _hasIcon: { state: true },
     _hasAction: { state: true },
     _hasStartAction: { state: true },
@@ -40,16 +46,59 @@ export abstract class PaperItemBase extends IronButtonStateElement {
 
   /** Altura de la sombra, de 0 (plana, como el original) a 5. */
   declare elevation: number;
+  /** Las acciones quedan escondidas y se descubren deslizando la fila. */
+  declare swipe: boolean;
+  /** La fila se puede cerrar arrastrándola, o con Supr o Retroceso. */
+  declare dismissible: boolean;
+  /** `true` una vez cerrada; ponerlo a `false` la devuelve. */
+  declare dismissed: boolean;
+  private readonly _swipeGesture: PaperItemSwipe;
   private declare _hasIcon: boolean;
   private declare _hasAction: boolean;
   private declare _hasStartAction: boolean;
 
   constructor() {
     super();
+    this._swipeGesture = new PaperItemSwipe(this);
     this.elevation = 0;
+    this.swipe = false;
+    this.dismissible = false;
+    this.dismissed = false;
     this._hasIcon = false;
     this._hasAction = false;
     this._hasStartAction = false;
+  }
+
+  /** Lado cuyas acciones están descubiertas, o `null`. */
+  get swiped(): PaperItemSide | null {
+    return this._swipeGesture.side;
+  }
+
+  /** Descubre las acciones de un lado (con `swipe`). `false` si no se puede. */
+  openSwipe(side: PaperItemSide): boolean {
+    return this._swipeGesture.open(side);
+  }
+
+  closeSwipe(): void {
+    this._swipeGesture.close();
+  }
+
+  /**
+   * Cierra la fila: emite `paper-item-dismiss` (cancelable), la anima y la
+   * oculta, y emite `paper-item-dismissed`. No la quita del documento.
+   */
+  dismiss(direction: PaperItemDirection = null): Promise<boolean> {
+    return this._swipeGesture.dismiss(direction);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._swipeGesture.disconnect();
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has('swipe') || changed.has('disabled') || changed.has('dismissed')) this._swipeGesture.refresh();
   }
 
   /** `true` si la columna del icono se reserva aunque esté vacía. */
@@ -67,7 +116,8 @@ export abstract class PaperItemBase extends IronButtonStateElement {
   }
 
   override render() {
-    return html`<div
+    return html`<div class="surface" part="surface">
+      <div
         class=${this._hasStartAction ? 'content-icon has-action' : 'content-icon'}
         part=${ROW_ICON_PART}
         ?hidden=${!this._keepsIconColumn && !this._hasIcon}
@@ -77,7 +127,8 @@ export abstract class PaperItemBase extends IronButtonStateElement {
       <slot></slot>
       <div class="content-action" part=${ROW_ACTION_PART} ?hidden=${!this._hasAction}>
         <slot name=${ROW_ACTION_SLOT} @slotchange=${this._onActionSlot}></slot>
-      </div>`;
+      </div>
+    </div>`;
   }
 
   private _onIconSlot(event: Event): void {

@@ -24,6 +24,17 @@ import { PaperItemBase } from './paper-item-base.js';
  * 12px`); las planas quedan unidas. Ambas cosas se cambian desde la página con
  * `paper-item[elevation] { background: ...; margin: ... }`.
  *
+ * Con `swipe`, las acciones quedan escondidas y se descubren arrastrando la fila
+ * a un lado, con el mouse o con el dedo (a la derecha, la del inicio; a la
+ * izquierda, las del final). Con `dismissible`, arrastrarla más de la mitad de
+ * su ancho la cierra; también Supr o Retroceso. Antes de cerrar emite
+ * `paper-item-dismiss` (cancelable, `detail.direction`) y después
+ * `paper-item-dismissed`; borrar los datos y ofrecer deshacer le toca a la
+ * página (`dismissed = false` la devuelve). Solo una fila queda abierta; se
+ * cierra con Escape, con un clic en ella o fuera. De solo lectura, `swiped`;
+ * métodos `openSwipe()`, `closeSwipe()` y `dismiss()`; parte `surface`. En estas
+ * filas el texto no se puede seleccionar arrastrando. No está en el original.
+ *
  * Puede llevar un icono al inicio y acciones al final (no están en el
  * original). Si lo del inicio es un control (`paper-button`,
  * `paper-icon-button`, un botón, un enlace o una casilla) es también una acción.

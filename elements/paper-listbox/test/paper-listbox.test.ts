@@ -3,9 +3,10 @@ import '../../paper-item/paper-item.js';
 import '../../paper-button/paper-button.js';
 import '../../paper-icon-button/paper-icon-button.js';
 import type { PaperButton } from '../../paper-button/paper-button.js';
+import type { PaperItem } from '../../paper-item/paper-item.js';
 import type { PaperIconButton } from '../../paper-icon-button/paper-icon-button.js';
 import type { PaperListbox } from '../paper-listbox.js';
-import { count, equal, key, mountElement, run, settle, test, wait } from '../../test-support/harness.js';
+import { count, equal, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const items = (extra: string[] = []) =>
   ['Entrada', 'Enviados', 'Borradores'].map((name, i) => `<paper-item ${extra[i] ?? ''}>${name}</paper-item>`).join('');
@@ -319,6 +320,62 @@ test('dos acciones: en RTL y solo con acción al inicio', async () => {
   press(element, 'ArrowLeft');
   equal(active(element), 0, 'vuelve');
   equal(element.querySelector('#adorno')!.hasAttribute('tabindex'), false, 'un adorno no se toca');
+});
+
+const rows = (attributes: string) =>
+  `<paper-listbox>${['Alfa', 'Beta', 'Gama']
+    .map((name) => `<paper-item ${attributes}><span class="text">${name}</span><button slot="item-action" id="fin-${name}">f</button></paper-item>`)
+    .join('')}</paper-listbox>`;
+
+test('deslizar una fila no la selecciona', async () => {
+  const element = await mountActions(rows('swipe'));
+  for (const item of element.items) await settle(item as PaperItem);
+  const text = element.querySelector<HTMLElement>('.text')!;
+  const move = (type: string, target: EventTarget, x: number) =>
+    target.dispatchEvent(new PointerEvent(type, { button: 0, bubbles: true, composed: true, clientX: x, clientY: 10 }));
+  move('pointerdown', text, 300);
+  move('pointermove', window, 220);
+  move('pointerup', window, 220);
+  text.click();
+  equal((element.items[0] as PaperItem).swiped, 'end', 'abierta');
+  equal(element.selected, undefined, 'sin selección');
+});
+
+test('las flechas descubren las acciones de una fila swipe y Escape las guarda', async () => {
+  const element = await mountActions(rows('swipe'));
+  for (const item of element.items) await settle(item as PaperItem);
+  const first = element.items[0] as PaperItem;
+  element.focus();
+  press(element, 'ArrowRight');
+  equal(first.swiped, 'end', 'descubierta');
+  press(element, 'ArrowLeft');
+  equal(first.swiped, null, 'guardada');
+  press(element, 'ArrowRight');
+  press(element, 'Escape');
+  equal(first.swiped, null, 'Escape');
+  equal(active(element), 0, 'la fila conserva el foco');
+});
+
+test('una fila cerrada se salta y el foco pasa a la siguiente', async () => {
+  const element = await mountActions(rows('dismissible'));
+  for (const item of element.items) await settle(item as PaperItem);
+  const [first, second] = element.items as PaperItem[];
+  element.focus();
+  press(element, 'Delete');
+  await until(() => first!.dismissed, 'cierre');
+  await wait(0);
+  equal(active(element), 1, 'foco');
+  equal(tabs(element), '-1 0 -1', 'tabulación');
+  press(element, 'ArrowUp');
+  equal(active(element), 2, 'da la vuelta sin pasar por la cerrada');
+  press(element, 'a');
+  equal(active(element), 2, 'la búsqueda no la encuentra');
+  equal(actions(element)[0]!.getAttribute('tabindex'), '-1', 'sus acciones fuera');
+  first!.dismissed = false;
+  await settle(first!);
+  second!.focus();
+  press(element, 'ArrowUp');
+  equal(active(element), 0, 'vuelve a recorrerse');
 });
 
 await run();
