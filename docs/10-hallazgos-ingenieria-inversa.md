@@ -485,3 +485,106 @@ Originales: `@polymer/paper-toast` 3.0.1, `iron-overlay-behavior` 3.0.3 e `iron-
 - Demostración de `paper-listbox`: cerrar con el ✕, aviso, «Deshacer» con clic real y cierre solo a los 6 s.
 - Exportación y empaquetado de prueba en una carpeta temporal; nada subido ni publicado.
 - Sin probar en Brave, Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## Ingeniería inversa de paper-menu-button y paper-dropdown-menu (2026-12-03)
+
+Originales leídos en `polymerElements/node_modules/@polymer/`: `paper-menu-button` 3.1.0 y `paper-dropdown-menu` 3.2.0 (BSD-3-Clause). Análisis solo estático: no se ejecutaron. Todavía no se ha creado ningún componente.
+
+### Composición (leído en el código)
+- `paper-dropdown-menu` = `paper-menu-button` + disparador con `paper-ripple` y un `paper-input` de solo lectura (`input-role="button"`, `aria-haspopup="listbox"`) con el icono `arrow-drop-down` en `suffix`.
+- `paper-menu-button` = disparador (`slot="dropdown-trigger"`) + `iron-dropdown` con el contenido (`slot="dropdown-content"`).
+- `iron-dropdown` = `IronOverlayBehavior` + animaciones de `neon-animation`; `scroll-action` es `lock`, o `refit` con `allow-outside-scroll`.
+
+### Comportamiento
+- `paper-menu-button`: clic en el disparador alterna; `iron-select` del contenido cierra salvo `ignore-select`; `iron-activate` cierra con `close-on-activate`; la cancelación causada por el disparador se anula. Eventos `paper-dropdown-open` y `paper-dropdown-close`. Alineación por omisión `left`/`top`; devuelve el foco al cerrar.
+- Animaciones: abrir, fundido 200 ms más ancho 150 ms y alto 275 ms desde la mitad, con retardo de 100 ms y `cubic-bezier(.3,.95,.5,1)`; cerrar, fundido 150 ms, ancho 50 ms (retardo 100 ms) y alto 200 ms `ease-in` con `translateY(-20px)`.
+- `paper-dropdown-menu`: `iron-select`/`iron-deselect` fijan `selectedItem`; el texto es `label` del elemento o su `textContent`; `value` copia ese texto. Flechas arriba y abajo abren, Escape cierra. Alineación `right`/`top`; desplazamiento vertical 8, o -4 con `no-label-float`. `required` sin valor es inválido.
+
+### Peculiaridades del original
+- `vertical-offset="0"` se ignora: `_computeMenuVerticalOffset` comprueba `if (opt_verticalOffset)`.
+- Fijar `value` a mano no cambia `selectedItemLabel` ni la selección.
+- El texto mostrado usa todo el `textContent`: en filas de dos líneas incluye la segunda.
+- Una lista múltiple dentro de `paper-menu-button` se cierra con la primera marca si no se pone `ignore-select`.
+- `aria-expanded` se pone en el contenido, no en el disparador.
+
+### Dependencias
+| Dependencia | Situación en `Paper` |
+|---|---|
+| `iron-overlay-behavior`, `iron-fit-behavior`, `paper-input`, `paper-ripple`, `iron-icon`, `iron-iconset-svg`, `iron-behaviors`, `paper-styles` | Ya existen |
+| `iron-dropdown` | Falta |
+| `neon-animation` | Falta; el menú usa un fundido y cuatro animaciones propias |
+| `iron-form-element-behavior`, `iron-validatable-behavior` | Falta; `paper-input` ya resuelve formularios con `ElementInternals` |
+| `iron-a11y-keys-behavior`, `iron-resizable-behavior` | No se portan (como antes): `keydown` y `resize` |
+| `paper-behaviors` | Solo lo usa `paper-dropdown-menu-light` |
+
+Ajuste necesario en lo ya hecho: `_applyFocus` es privado en [`iron-overlay-behavior`](elements/iron-overlay-behavior/iron-overlay-behavior.ts) e `iron-dropdown` lo sustituye para enfocar su contenido.
+
+## Implementación de neon-animation y los menús (2026-12-03)
+
+Creados `neon-animation`, `iron-dropdown`, `paper-menu-button`, `paper-behaviors`, `paper-dropdown-menu` (con `paper-dropdown-menu-light` en la misma carpeta) y el controlador `iron-behaviors/iron-control-state.ts`.
+
+### Diferencias con los originales
+- `neon-animation`: las 18 animaciones están en la raíz de la carpeta (el original usa `animations/`; el exportador solo admite carpetas planas). Usa Web Animations del navegador, sin `web-animations-js`. `GroupEffect` no existe de forma nativa: `cascaded-animation` devuelve una lista de efectos. El ejecutor es una clase auxiliar (`NeonAnimationRunner`), no un comportamiento. Sin `iron-resizable-behavior`.
+- `iron-dropdown`: deshabilitado, cancela la apertura en una microtarea. No se porta `iron-dropdown-scroll-manager.js`, alias obsoleto del gestor de `iron-overlay-behavior`.
+- `paper-menu-button`: `aria-haspopup` y `aria-expanded` van en el disparador (si tiene `role` o admite foco), no en el elemento. `opened-changed` no burbujea.
+- `paper-dropdown-menu`: `vertical-offset="0"` se respeta; `aria-expanded` va en el campo, no en el menú; formularios con `ElementInternals`; `reset` vuelve a la selección inicial.
+- Se mantienen del original: asignar `value` no cambia la selección; el texto es `label` o todo el `textContent`; una lista múltiple en `paper-menu-button` necesita `ignore-select`.
+- `paper-behaviors`: la lógica de `iron-checked-element-behavior` queda dentro de `paper-checked-element-behavior.ts` (herencia simple), sin elemento propio. `paper-button` no se ha reescrito sobre `PaperButtonBehavior`.
+- Los mixins `@apply` desaparecen. Se conservan `--paper-menu-button-dropdown-background`, `--paper-dropdown-menu-color`, `--paper-dropdown-menu-focus-color`, `--paper-dropdown-menu-disabled-opacity` y `--paper-dropdown-error-color`.
+
+### Cambios en lo ya hecho
+- `iron-overlay-behavior`: `_applyFocus` pasa a protegido.
+- `iron-fit-behavior`: añadido `expandSizingTargetForScrollbars`, que faltaba en el porte anterior.
+- `iron-behaviors/iron-button-state.ts`: `role` y `tabindex` se ponen en `_applyHostAttributes()`, sustituible.
+
+### Verificación
+- 390 de 390 pruebas en 27 páginas, en esta carpeta y en una exportación de ensayo (27 paquetes generados, ninguno publicado; 42 enlaces de la portada sin fallos). Después se endureció la prueba de barras de `iron-fit-behavior` y esa página volvió a dar 10 de 10.
+- `npm test`: 235 aprobadas, 0 fallidas, 12 omitidas.
+- Solo en el navegador integrado (Chromium). Sin probar en Brave, Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## paper-button dentro de formularios (2026-12-03)
+
+A petición del usuario, Enviar y Restaurar de las demostraciones usan `paper-button`.
+
+- Nuevo atributo `type` (`submit` o `reset`) en [`paper-button`](elements/paper-button/paper-button.ts); `form="id"` para un formulario que no lo contiene; `preventDefault()` en el clic lo evita.
+- Es un añadido propio: no se ha verificado si el original tiene equivalente.
+- El elemento no participa en el formulario: usa `requestSubmit()` sin botón, así que su `name` y `value` no se envían.
+- Cambiadas las demostraciones de `paper-dropdown-menu`, `paper-behaviors`, `neon-animation` e `iron-dropdown`. Después, también a petición suya, pasan a elementos propios los botones de las demostraciones de `iron-overlay-behavior`, `iron-a11y-announcer`, `paper-ripple` e `iron-image`, y las dos listas de `iron-fit-behavior` (`paper-dropdown-menu`). En la de `paper-ripple` el contador de `ripple-end` ignora la onda interna del botón. También el campo de búsqueda de `iron-icons` pasa a `paper-input`. `paper-icon-button-light` e `iron-input` necesitan sus controles nativos.
+
+## paper-checkbox (2026-12-03)
+
+Creado [`paper-checkbox`](elements/paper-checkbox/paper-checkbox.ts) sobre `PaperCheckedElementBehavior`, a partir de `@polymer/paper-checkbox` (leído su `paper-checkbox.js` y su demostración).
+
+### Diferencias con el original
+- El tamaño de la onda sin `--paper-checkbox-ink-size` se calcula en CSS (8/3 del tamaño); el original lo calcula en JavaScript y lo redondea a la paridad del tamaño.
+- La onda se centra igual en ambos sentidos de escritura, sin regla propia para derecha a izquierda.
+- Los mixins `--paper-checkbox-label` y `--paper-checkbox-label-checked` pasan a `::part(label)`; también hay partes `checkbox` y `checkmark`.
+- Colores con valor de reserva propio, sin importar `default-theme`.
+- Formularios con `ElementInternals`.
+- `paper-styles/typography.ts` exporta ahora `paperFontCommonBase`.
+
+### Límites
+- Dentro de un `<fieldset disabled>` no respondió al clic ni tomó el foco en el navegador integrado, pero no se ve atenuada.
+- Como en el original, la marca roja de obligatoria sigue tras marcarla hasta que se vuelve a validar o se restaura el formulario.
+
+### Demostraciones
+La de `paper-behaviors` sustituye su casilla de ejemplo por `paper-checkbox`, y la de `iron-fit-behavior`, sus dos casillas nativas.
+
+## paper-badge (2026-12-03)
+
+Creado [`paper-badge`](elements/paper-badge/paper-badge.ts) a partir de `@polymer/paper-badge` 3.x (leídos `paper-badge.js`, su demostración e `iron-resizable-behavior.js`). El usuario decidió no portar `iron-resizable-behavior`.
+
+### Dependencias
+`iron-icon` (propio), `paper-styles` (tipografía; `--accent-color` con reserva `#ff4081`), `iron-flex-layout` (CSS normal) e `iron-resizable-behavior` (sustituido por `ResizeObserver` y el evento `resize` de la ventana).
+
+### Diferencias con el original
+- Se recoloca sola al cambiar el tamaño del elemento ancla, de la insignia o de la caja que la contiene. No hay `notifyResize()` ni `iron-resize`.
+- La esquina de destino es la misma, pero las coordenadas se calculan midiendo desde `0,0`, de modo que también valen con cajas con borde, desplazadas o sin posicionar. Los márgenes del host siguen desplazándola.
+- El mixin `--paper-badge` pasa a `::part(badge)`; el texto es la parte `label`.
+- Sin `label` no se pone `aria-label`.
+
+### Límites
+- Si el ancla solo cambia de sitio hay que llamar a `updatePosition()`.
+- Un ancla en línea (`display: inline`) no informa de sus cambios de tamaño (comportamiento de `ResizeObserver`; no probado aquí).
+- Como en el original, admite el foco (`tabindex="0"`) y no lo muestra.
+

@@ -31,8 +31,10 @@ COLLECTIONS = {
     "gold": ("Formularios de comercio electrónico", "#ffd54f"),
 }
 DESCRIPTIONS = {
+    "paper-badge": "Insignia circular sobre otro elemento",
     "paper-button": "Botón plano o elevado, con efecto de onda",
     "paper-card": "Tarjeta con sombra, título e imagen",
+    "paper-checkbox": "Casilla de verificación con onda",
     "paper-icon-button": "Botón redondo con icono, y su versión ligera",
     "paper-item": "Filas de lista, con icono y varias líneas",
     "paper-listbox": "Lista con selección y teclado",
@@ -53,6 +55,11 @@ DESCRIPTIONS = {
     "paper-toast": "Aviso breve en la parte inferior",
     "iron-fit-behavior": "Ajuste y colocación de un elemento dentro de otro, compartido",
     "iron-overlay-behavior": "Superposiciones: apertura, cierre, fondo y foco, compartido",
+    "neon-animation": "Animaciones sobre Web Animations y páginas animadas",
+    "iron-dropdown": "Contenido que se despliega junto a otro elemento",
+    "paper-menu-button": "Botón que despliega un menú",
+    "paper-dropdown-menu": "Menú desplegable parecido a un select, y su versión ligera",
+    "paper-behaviors": "Onda, foco, botón y marcado, compartidos",
 }
 FORBIDDEN = re.compile(r"confidencial|confidential|proprietary|IIN Range|Global Payment Network", re.I)
 
@@ -363,7 +370,9 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | Paquete | Necesita |
 |---|---|
 | `@__SCOPE__/paper-button` | `iron-behaviors`, `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-badge` | `iron-icon`, `paper-styles` |
 | `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
+| `@__SCOPE__/paper-checkbox` | `paper-behaviors`, `paper-styles` |
 | `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-input`, `paper-styles` |
 | `@__SCOPE__/paper-icon-button` | `iron-behaviors`, `iron-icon`, `paper-ripple` |
 | `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |
@@ -384,6 +393,11 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-toast` | `iron-a11y-announcer`, `iron-fit-behavior`, `iron-overlay-behavior` |
 | `@__SCOPE__/iron-overlay-behavior` | `iron-fit-behavior` |
 | `@__SCOPE__/iron-fit-behavior` | — |
+| `@__SCOPE__/neon-animation` | `iron-selector` |
+| `@__SCOPE__/iron-dropdown` | `iron-behaviors`, `iron-overlay-behavior`, `neon-animation` |
+| `@__SCOPE__/paper-menu-button` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `neon-animation` |
+| `@__SCOPE__/paper-dropdown-menu` | `iron-fit-behavior`, `iron-icon`, `iron-icons`, `paper-behaviors`, `paper-input`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-behaviors` | `iron-behaviors`, `paper-ripple` |
 
 Se publican en GitHub Packages, en la organización `__SCOPE__`.
 
