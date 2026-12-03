@@ -15,6 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ELEMENTS = ROOT / "elements"
+# Única fuente de la versión de `Paper` y de todos sus paquetes.
+VERSION = (ELEMENTS / "VERSION").read_text("utf-8").strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", VERSION):
+    sys.exit(f"elements/VERSION no es una versión válida: {VERSION!r}")
 FAMILIES = ("paper", "iron", "neon", "gold")
 # Colecciones: descripción y color del borde de su tarjeta.
 COLLECTIONS = {
@@ -225,7 +229,7 @@ def package_json(names):
         for module in modules(name):
             exports[f"./{module}.js"] = entry(f"{family}-elements/{name}/{module}")
     return {
-        "name": "@oasilkr/paper", "version": "0.1.0", "private": True,
+        "name": "@oasilkr/paper", "version": VERSION, "private": True,
         "description": "Paper: Web Components sobre Lit, agrupados por colecciones.",
         "type": "module", "main": "./dist/index.js", "types": "./dist/index.d.ts",
         "exports": exports,
@@ -333,41 +337,22 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@oasilkr/paper-styles` | — |
 | `@oasilkr/iron-image` | — |
 
-Se generan en `packages/`, con un `.tgz` por paquete en `packages/tarballs/`:
+Están publicados en GitHub Packages, que es privado.
 
-```bash
-npm run packages
+### Instalar uno
+
+En el proyecto que lo use, cree un `.npmrc` con esta línea:
+
+```
+@oasilkr:registry=https://npm.pkg.github.com
 ```
 
-### Instalar uno sin publicarlo
-
-Hay que indicar también los paquetes que necesita. Para `paper-button`, desde
-su proyecto y con `Paper` en la carpeta contigua:
-
-```bash
-npm install ../Paper/packages/tarballs/oasilkr-paper-button-0.1.0.tgz ../Paper/packages/tarballs/oasilkr-paper-ripple-0.1.0.tgz ../Paper/packages/tarballs/oasilkr-paper-styles-0.1.0.tgz
-```
-
-### Publicarlos en GitHub Packages
-
-Todavía **no están publicados**. Hace falta un token de GitHub (classic) con
-el permiso `write:packages`; úselo como contraseña al iniciar sesión:
+Inicie sesión una vez en cada equipo, con un token (classic) de GitHub que
+tenga `read:packages`; el usuario va en `Username` y el token en `Password`:
 
 ```bash
 npm login --scope=@oasilkr --auth-type=legacy --registry=https://npm.pkg.github.com
 ```
-
-```bash
-npm run packages:publish
-```
-
-Cada publicación necesita una versión nueva en `package.json`.
-
-### Instalar uno ya publicado
-
-En el proyecto que lo use, añada a `.npmrc` la línea
-`@oasilkr:registry=https://npm.pkg.github.com`, inicie sesión con un token con
-`read:packages` y ejecute:
 
 ```bash
 npm install @oasilkr/paper-button
@@ -376,6 +361,48 @@ npm install @oasilkr/paper-button
 Las dependencias se instalan solas. No mezcle en una misma aplicación el
 paquete conjunto `@oasilkr/paper` con los separados: cargaría el código dos
 veces.
+
+### Usar el nombre `@paper/paper-button`
+
+Los paquetes se publican como `@oasilkr/...` porque GitHub Packages exige el
+nombre del dueño. En su proyecto puede instalarlos con el alias `@paper`.
+Su `.npmrc` necesita las dos líneas:
+
+```
+@oasilkr:registry=https://npm.pkg.github.com
+@paper:registry=https://npm.pkg.github.com
+```
+
+```bash
+npm install @paper/paper-button@npm:@oasilkr/paper-button
+```
+
+```js
+import '@paper/paper-button';
+```
+
+Las dependencias internas siguen llamándose `@oasilkr/...` y no hace falta
+nombrarlas. Si además importa directamente una de ellas, hágalo como
+`@oasilkr/...` para no cargar dos copias.
+
+### Publicar una versión nueva
+
+La versión se define en un solo sitio: `elements/VERSION` en `Paper-Project`.
+No la cambie en esta carpeta, porque se regenera. Cambie ese archivo, vuelva a
+generar `Paper` y, desde aquí, con una sesión que tenga `write:packages`:
+
+```bash
+npm run packages:publish
+```
+
+### Generarlos sin publicar
+
+```bash
+npm run packages
+```
+
+Quedan en `packages/`, con un `.tgz` por paquete en `packages/tarballs/`. Para
+instalar uno desde esos archivos hay que indicar también los que necesita.
 
 ## Catálogo, demostraciones y pruebas
 
