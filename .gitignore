@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+.idea/
+
+# Paquetes Polymer originales, solo como referencia local
+polymerElements/
+
+# Skills instaladas en la máquina
+.claude/skills/
+skills-lock.json
