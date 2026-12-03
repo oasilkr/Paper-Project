@@ -101,6 +101,12 @@ def collections(names):
             for family in FAMILIES if any(f == family for f, _ in names)]
 
 
+def catalog(names):
+    """Todas las familias, incluidas las que aún no tienen elementos."""
+    present = dict(collections(names))
+    return [(family, present.get(family, [])) for family in FAMILIES]
+
+
 def public(folders):
     """Carpetas que son elementos, no estilos compartidos."""
     return [name for name in folders if not name.endswith("-styles")]
@@ -151,11 +157,10 @@ def card_svg(family, number):
 
 
 def readme(names):
-    groups = collections(names)
+    groups = catalog(names)
     cells = [f"""<td><a href="{family}-elements"><img src="assets/collections/{family}-elements.svg" width="380" alt="{family}-elements: {counted(len(public(folders)))}"></a></td>"""
              for family, folders in groups]
     rows = "\n".join("<tr>\n" + "\n".join(cells[i:i + 2]) + "\n</tr>" for i in range(0, len(cells), 2))
-    pending = ", ".join(f"`{f}-elements`" for f in FAMILIES if f not in dict(groups))
     return f"""# Paper
 Paper Library - Paper Project
 
@@ -166,8 +171,6 @@ Web Components sobre [Lit](https://lit.dev).
 <table>
 {rows}
 </table>
-
-Sin elementos todavía: {pending}.
 
 ## Instalar en otro equipo
 
@@ -233,21 +236,22 @@ Ver [NOTICE.md](NOTICE.md). El resto del proyecto no declara licencia todavía.
 
 
 def collection_readme(family, folders):
+    header = f"""# {family}-elements
+
+{COLLECTIONS[family][0]}. {counted(len(public(folders)))}.
+"""
+    footer = """
+[← Todas las colecciones](../README.md)
+"""
+    if not folders:
+        return header + "\nSin elementos todavía.\n" + footer
     rows = []
     for name in folders:
         source = ", ".join(f"[`{m}.ts`]({name}/{m}.ts)" for m in modules(name))
         imports = ", ".join(f"`@oasilkr/paper/{m}.js`" for m in modules(name))
         rows.append(f"| `{name}` | {DESCRIPTIONS.get(name, '')} | {source} | {imports} |")
-    return f"""# {family}-elements
-
-{COLLECTIONS[family][0]}. {counted(len(public(folders)))}.
-
-| Carpeta | Para qué | Código | Importación |
-|---|---|---|---|
-""" + "\n".join(rows) + """
-
-[← Todas las colecciones](../README.md)
-"""
+    table = "\n| Carpeta | Para qué | Código | Importación |\n|---|---|---|---|\n" + "\n".join(rows) + "\n"
+    return header + table + footer
 
 
 IMPORT_MAP = {"imports": {
@@ -261,13 +265,14 @@ IMPORT_MAP = {"imports": {
 
 def index_html(names):
     """Catálogo local, construido con `paper-card`."""
-    groups = collections(names)
+    groups = catalog(names)
     cards = []
     for family, folders in groups:
         description, color = COLLECTIONS[family]
         items = "\n".join(
             f'            <li><span>{name}</span> <a href="/{family}-elements/{name}/demo/index.html">demostración</a> · '
             f'<a href="/{family}-elements/{name}/test/index.html">pruebas</a></li>' for name in public(folders))
+        items = items or "            <li>Sin elementos todavía</li>"
         cards.append(f"""        <paper-card style="--accent: {color}">
           <div class="card-content">
             <h3>{family}-elements</h3>
@@ -290,7 +295,7 @@ def index_html(names):
     <script type="module" src="/dist/paper-elements/paper-card/paper-card.js"></script>
     <style>
       body {{ margin: 0; font: 15px/1.6 Roboto, Noto, sans-serif; color: #666; background: linear-gradient(#f1f2f3, #fff 320px) fixed; }}
-      main {{ display: flex; flex-wrap: wrap-reverse; align-items: flex-start; justify-content: center; gap: 40px; padding: 40px 16px; }}
+      main {{ display: flex; flex-wrap: wrap-reverse; align-items: flex-end; justify-content: center; gap: 40px; padding: 40px 16px; }}
       section {{ flex: 1 1 320px; max-width: 770px; }}
       h1 {{ margin: 0; font-size: 36px; color: #222; }}
       h2 {{ margin: 4px 0 16px; font-weight: 400; font-size: 23px; color: #222; }}
@@ -356,10 +361,12 @@ def main(destination):
     (out / "assets/collections").mkdir(parents=True)
 
     groups = collections(names)
-    for family, folders in groups:
+    for family, folders in catalog(names):
         root = out / f"{family}-elements"
-        lines = [f"export * from './{name}/{module}.js';" for name in folders for module in modules(name)]
-        (root / "index.ts").write_text("\n".join(lines) + "\n", "utf-8")
+        root.mkdir(exist_ok=True)
+        if folders:
+            lines = [f"export * from './{name}/{module}.js';" for name in folders for module in modules(name)]
+            (root / "index.ts").write_text("\n".join(lines) + "\n", "utf-8")
         (root / "README.md").write_text(collection_readme(family, folders), "utf-8")
         (out / f"assets/collections/{family}-elements.svg").write_text(card_svg(family, len(public(folders))), "utf-8")
     (out / "index.ts").write_text(
