@@ -1,8 +1,11 @@
 # Avisos de terceros
 
 Los componentes de `elements/` toman comportamiento y valores visuales de los
-elementos originales del proyecto Polymer. Cada archivo indica su origen. Esta
-es la licencia de Polymer, tal como la distribuye el paquete `@polymer/polymer`:
+elementos originales del proyecto Polymer. Los módulos `*-icons.ts` de la
+carpeta `iron-icons` contienen además los dibujos de los iconos, copiados sin
+cambios de `@polymer/iron-icons`, que se declara BSD-3-Clause. Cada archivo
+indica su origen. Esta es la licencia de Polymer, tal como la distribuye el
+paquete `@polymer/polymer`:
 
 ```
 // Copyright (c) 2017 The Polymer Authors. All rights reserved.
