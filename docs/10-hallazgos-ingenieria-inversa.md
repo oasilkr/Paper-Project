@@ -312,3 +312,74 @@ No se encontró un `paper-list` oficial: `@polymer/paper-list` no está en npm, 
 - No probado en Brave, Safari ni Firefox, ni con lector de pantalla.
 - En esta Mac solo está instalada `Roboto-Bold`: todo el texto con Roboto se ve en negrita y la fila seleccionada no se distingue, aunque su peso calculado es 700 frente a 400.
 - No se crearon `iron-menubar-behavior` ni `iron-list`.
+
+## paper-icon-button, iron-icon e iron-meta (2026-12-03)
+
+Originales leídos (no ejecutados): `@polymer/paper-icon-button` 3.0.2, `@polymer/iron-icon` 3.0.1, `@polymer/iron-meta` 3.0.1 y `PaperInkyFocusBehavior` / `PaperRippleBehavior`.
+
+### Cómo funcionan los originales
+- `paper-icon-button`: botón de 40px con relleno de 8px que contiene un `iron-icon` (`icon` o `src`). La onda se crea al necesitarse, centrada y circular, y queda fija mientras hay foco por teclado. `alt` rellena `aria-label`.
+- `paper-icon-button-light`: envoltorio de 24px alrededor de un `<button>` propio.
+- `iron-icon`: busca un conjunto en `IronMeta` (tipo `iconset`) y le pide `applyIcon`; si aún no está, espera `iron-iconset-added` en `window`. Si hay `icon`, gana a `src`, aunque su documentación dice lo contrario.
+- `iron-meta`: registro global tipo → clave → valor.
+
+### Observaciones sobre los originales (lectura estática)
+- La opacidad 0.6 de la onda de `paper-icon-button-light` se declara en el shadow root, pero la onda se inserta en el `<button>`, en el DOM claro: con shadow DOM nativo no debería aplicarse.
+- Quitar `alt` dejaría un `aria-label` con texto sin sentido.
+- En `iron-icon`, pasar a un conjunto desconocido deja puesto el icono anterior.
+- En `iron-meta`, cambiar la `key` de un elemento que solo lee copiaría el valor leído a la clave nueva.
+
+### Elementos creados
+- [`paper-icon-button`](elements/paper-icon-button/paper-icon-button.ts) y [`paper-icon-button-light`](elements/paper-icon-button/paper-icon-button-light.ts).
+- [`iron-icon`](elements/iron-icon/iron-icon.ts) e [`iron-meta`](elements/iron-meta/iron-meta.ts).
+
+### Diferencias con el original
+- Los cuatro puntos de arriba están corregidos; la onda de la versión ligera vive en su shadow root.
+- La versión ligera admite un botón añadido después, y su onda de foco solo aparece con foco por teclado.
+- `noink` no quita la onda de foco (en la versión ligera original sí, porque usaba la acción de interfaz).
+- La imagen de `iron-icon` lleva `alt` vacío.
+- Los mixins se sustituyen por CSS normal y las partes `icon` y `ripple`.
+
+### Pendiente
+- No hay conjunto de iconos: faltan `iron-iconset-svg` e `iron-icons`, cuyos originales no están instalados. Las demostraciones registran un conjunto propio.
+
+### Verificación
+- Navegador integrado: `iron-meta` 7 de 7, `iron-icon` 7 de 7, `paper-icon-button` 18 de 18.
+- Demostración con teclado: Tab deja la onda en el botón y Enter lo activa.
+- Exportación y empaquetado de prueba: 17 paquetes; nada publicado. Hubo que corregir en `scripts/export_paper.py` las rutas de pruebas que importan de otra colección.
+- No probado en Brave, Safari ni Firefox, ni con lector de pantalla.
+
+### Añadidos del mismo día en las listas
+- `paper-item` y `paper-icon-item`: cursor de mano y atributo `elevation` (0-5, apagado por defecto). Ninguno está en el original.
+- Navegador integrado: `paper-item` 17 de 17, `paper-listbox` 14 de 14.
+
+## iron-iconset-svg e iron-icons (2026-12-03)
+
+Originales leídos: `@polymer/iron-iconset-svg` 3.0.1 e `@polymer/iron-icons` 3.0.1.
+
+### Cómo funcionan los originales
+- `iron-iconset-svg`: elemento oculto que se registra en `IronMeta` con su `name`; cada hijo con `id` es un icono, que se clona en un `<svg>` propio. Opcionalmente refleja en RTL los marcados con `mirror-in-rtl`.
+- `iron-icons`: once módulos que insertan en `<head>` un conjunto cada uno; 960 iconos.
+
+### Observaciones sobre los originales
+- Los conjuntos quedan en el documento, así que los `id` de los iconos (`menu`, `search`, `filter`, `home`…) chocan con los de la página. Se comprobó en nuestra primera versión, que hacía lo mismo: `getElementById('filter')` devolvía un icono en lugar del buscador de la demostración.
+- La dirección RTL se mide una sola vez por conjunto (lectura estática).
+
+### Elementos creados
+- [`iron-iconset-svg`](elements/iron-iconset-svg/iron-iconset-svg.ts).
+- [`iron-icons`](elements/iron-icons/iron-icons.ts) y diez conjuntos más, generados por [`scripts/generate_icons.py`](scripts/generate_icons.py). El generador solo admite `g`, `path` y `circle`; se comprobó que los datos de los once son idénticos a los del paquete instalado.
+
+### Diferencias con el original
+- Los conjuntos de `iron-icons` viven en un shadow root: sus `id` no entran en la página.
+- La dirección RTL se mide en cada elemento.
+- Un icono añadido a un conjunto después del primer uso también se encuentra.
+- Cambiar `name` retira el registro anterior.
+
+### Licencia
+- El paquete `@polymer/iron-icons` se declara BSD-3-Clause; los datos están copiados sin cambios y [NOTICE.md](NOTICE.md) lo indica.
+
+### Verificación
+- Navegador integrado: `iron-iconset-svg` 10 de 10, `iron-icons` 5 de 5 (los 960 iconos se dibujan y tienen forma), `iron-icon` 7 de 7.
+- Demostraciones revisadas, con el buscador funcionando.
+- Exportación y empaquetado de prueba en una carpeta temporal: 19 paquetes; nada publicado.
+- No probado en Brave, Safari ni Firefox.
