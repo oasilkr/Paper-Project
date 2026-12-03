@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-listbox: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/paper-listbox/paper-listbox.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-item.js"></script>
+    <script type="module" src="/dist/elements/paper-ripple/paper-ripple.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 420px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 24px 0 8px; }
+      .box { border: 1px solid #e0e0e0; }
+      paper-listbox.dark { --paper-listbox-background-color: #263238; --paper-listbox-color: #fff; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-listbox sobre Lit</h1>
+    <p>Flechas, Inicio y Fin para moverse; Enter o Espacio para elegir; escribir salta al texto.</p>
+    <h2>Selección simple</h2>
+    <paper-listbox class="box" aria-label="Carpetas" selected="1" id="single">
+      <paper-item>Entrada</paper-item>
+      <paper-item>Destacados</paper-item>
+      <paper-item disabled>Archivo (deshabilitado)</paper-item>
+      <paper-item>Enviados</paper-item>
+      <paper-item>Borradores</paper-item>
+    </paper-listbox>
+    <h2>Selección múltiple</h2>
+    <paper-listbox class="box dark" aria-label="Días" multi attr-for-selected="data-day" id="multi">
+      <paper-item data-day="lun">Lunes</paper-item>
+      <paper-item data-day="mar">Martes</paper-item>
+      <paper-item data-day="mie">Miércoles</paper-item>
+    </paper-listbox>
+    <p id="log" aria-live="polite">Sin cambios todavía.</p>
+    <script type="module">
+      const log = document.getElementById('log');
+      document.getElementById('single').addEventListener('selected-changed', (event) => (log.textContent = `Carpeta: ${event.detail.value}`));
+      document.getElementById('multi').addEventListener('selected-values-changed', (event) => (log.textContent = `Días: ${event.detail.value.join(', ') || 'ninguno'}`));
+    </script>
+  </body>
+</html>

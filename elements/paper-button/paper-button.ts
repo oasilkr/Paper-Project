@@ -1,13 +1,14 @@
 /**
  * `paper-button` sobre Lit.
  *
- * Aspecto y comportamiento tomados de `@polymer/paper-button` 3.0.1 y de los
- * behaviors `PaperButtonBehavior`, `IronButtonState` e `IronControlState`.
+ * Aspecto y comportamiento tomados de `@polymer/paper-button` 3.0.1 y de
+ * `PaperButtonBehavior`.
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { LitElement, css, html, type PropertyValues } from 'lit';
+import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../paper-ripple/paper-ripple.js';
+import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
 import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
 import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
 
@@ -41,7 +42,7 @@ export type PaperButtonChangedEvent = CustomEvent<{ value: boolean }>;
  *
  * @slot - Contenido del botón.
  */
-export class PaperButton extends LitElement {
+export class PaperButton extends IronButtonStateElement {
   static override styles = [paperMaterialElevation, css`
     :host {
       display: inline-flex;
@@ -98,80 +99,20 @@ export class PaperButton extends LitElement {
     }
   `];
 
-  static override properties = {
+  static override properties: PropertyDeclarations = {
     raised: { type: Boolean, reflect: true },
-    disabled: { type: Boolean, reflect: true },
-    toggles: { type: Boolean, reflect: true },
-    active: { type: Boolean, reflect: true },
     noink: { type: Boolean },
-    ariaActiveAttribute: { type: String, attribute: 'aria-active-attribute' },
-    _pressed: { state: true },
-    _focused: { state: true },
-    _focusVisible: { state: true },
   };
 
   declare raised: boolean;
-  declare toggles: boolean;
   declare noink: boolean;
-  declare ariaActiveAttribute: string;
-  private declare _pressed: boolean;
-  private declare _focused: boolean;
-  private declare _focusVisible: boolean;
 
-  private _disabled = false;
-  private _active = false;
   private _ripple: PaperRipple | undefined;
-  private _spaceDown = false;
-  private _pointerDown = false;
-  /** `tabindex` anterior a deshabilitar; `undefined` si no hay nada que restaurar. */
-  private _oldTabIndex: string | null | undefined;
 
   constructor() {
     super();
     this.raised = false;
-    this.toggles = false;
     this.noink = false;
-    this.ariaActiveAttribute = 'aria-pressed';
-    this._pressed = false;
-    this._focused = false;
-    this._focusVisible = false;
-
-    this.addEventListener('click', this._onClick);
-    this.addEventListener('pointerdown', this._onPointerDown);
-    this.addEventListener('keydown', this._onKeyDown);
-    this.addEventListener('keyup', this._onKeyUp);
-    this.addEventListener('focusin', this._onFocusIn);
-    this.addEventListener('focusout', this._onFocusOut);
-  }
-
-  get disabled(): boolean {
-    return this._disabled;
-  }
-
-  set disabled(value: boolean) {
-    if (value === this._disabled) return;
-    this._disabled = value;
-    this._notify('disabled-changed', value);
-  }
-
-  get active(): boolean {
-    return this._active;
-  }
-
-  set active(value: boolean) {
-    if (value === this._active) return;
-    this._active = value;
-    this._notify('active-changed', value);
-  }
-
-  /** `true` mientras se mantiene pulsado con puntero o barra espaciadora. */
-  get pressed(): boolean {
-    return this._pressed;
-  }
-
-  /** `true` si el botón o su contenido tienen el foco. */
-  get focused(): boolean {
-    return this._focused;
   }
 
   /** Profundidad de la sombra, de 0 a 4. Siempre 0 si no es `raised`. */
@@ -182,150 +123,21 @@ export class PaperButton extends LitElement {
     return 1;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'button');
-    if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '0');
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this._endPointer();
-    this._spaceDown = false;
-    this._pressed = false;
-  }
-
   override render() {
     return html`<slot></slot>`;
   }
 
-  protected override willUpdate(changed: PropertyValues): void {
-    if (!changed.has('disabled') || !this.disabled) return;
-    this._endPointer();
-    this._spaceDown = false;
-    this._pressed = false;
-    this._setFocused(false);
-    this._focusVisible = false;
-  }
-
   protected override updated(changed: PropertyValues): void {
-    if (changed.has('disabled')) this._applyDisabled(changed.get('disabled') !== undefined);
-
-    if (changed.has('ariaActiveAttribute')) {
-      const previous = changed.get('ariaActiveAttribute') as string | undefined;
-      if (previous) this.removeAttribute(previous);
-    }
-    if (changed.has('toggles') || changed.has('active') || changed.has('ariaActiveAttribute')) {
-      if (this.toggles) this.setAttribute(this.ariaActiveAttribute, String(this.active));
-      // Sin `toggles` solo se retira un atributo puesto por el propio botón.
-      else if (changed.get('toggles') === true) this.removeAttribute(this.ariaActiveAttribute);
-    }
-
-    this.toggleAttribute('pressed', this._pressed);
-    this.toggleAttribute('focused', this._focused);
+    super.updated(changed);
     this.setAttribute('elevation', String(this.elevation));
   }
 
-  private _applyDisabled(wasInitialised: boolean): void {
-    if (this.disabled) {
-      this.setAttribute('aria-disabled', 'true');
-      this._oldTabIndex = this.getAttribute('tabindex');
-      this.setAttribute('tabindex', '-1');
-      this.blur();
-      return;
-    }
-    if (wasInitialised) this.setAttribute('aria-disabled', 'false');
-    if (this._oldTabIndex === undefined) return;
-    if (this._oldTabIndex === null) this.removeAttribute('tabindex');
-    else this.setAttribute('tabindex', this._oldTabIndex);
-    this._oldTabIndex = undefined;
-  }
-
-  private _onClick(): void {
-    if (this.disabled) return;
-    if (!this.toggles) {
-      this.active = false;
-      return;
-    }
-    this.active = !this.active;
-    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
-  }
-
-  private _onPointerDown(event: PointerEvent): void {
-    if (this.disabled || event.button !== 0) return;
-    this._pointerDown = true;
-    this._pressed = true;
-    this._focusVisible = false;
+  protected override _pressStart(event?: PointerEvent): void {
     if (!this.noink) this._rippleDown(event);
-    window.addEventListener('pointerup', this._onPointerEnd);
-    window.addEventListener('pointercancel', this._onPointerEnd);
   }
 
-  private readonly _onPointerEnd = (): void => {
-    this._endPointer();
-    this._pressed = false;
-  };
-
-  private _endPointer(): void {
-    window.removeEventListener('pointerup', this._onPointerEnd);
-    window.removeEventListener('pointercancel', this._onPointerEnd);
-    this._pointerDown = false;
+  protected override _pressEnd(): void {
     this._ripple?.upAction();
-  }
-
-  /**
-   * `true` si la tecla puede activar el botón. Las dirigidas a contenido
-   * enfocable del slot las gestiona ese contenido.
-   */
-  private _isOwnKey(event: KeyboardEvent): boolean {
-    if (this.disabled || event.defaultPrevented) return false;
-    if (event.altKey || event.ctrlKey || event.metaKey) return false;
-    return event.composedPath()[0] === this;
-  }
-
-  private _onKeyDown(event: KeyboardEvent): void {
-    if (!this._isOwnKey(event)) return;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (!this.noink) {
-        this._rippleDown();
-        this._ripple?.upAction();
-      }
-      this.click();
-    } else if (event.key === ' ') {
-      event.preventDefault();
-      if (this._spaceDown) return;
-      this._spaceDown = true;
-      this._pressed = true;
-      if (!this.noink) this._rippleDown();
-    }
-  }
-
-  private _onKeyUp(event: KeyboardEvent): void {
-    if (event.key !== ' ' || !this._spaceDown) return;
-    const activates = this._isOwnKey(event);
-    this._spaceDown = false;
-    this._pressed = false;
-    this._ripple?.upAction();
-    if (!activates) return;
-    event.preventDefault();
-    this.click();
-  }
-
-  private _onFocusIn(): void {
-    if (this.disabled) return;
-    this._setFocused(true);
-    this._focusVisible = !this._pointerDown && this.matches(':focus-visible');
-  }
-
-  private _onFocusOut(): void {
-    this._setFocused(false);
-    this._focusVisible = false;
-    if (this._spaceDown) {
-      this._spaceDown = false;
-      this._pressed = false;
-      this._ripple?.upAction();
-    }
   }
 
   /**
@@ -341,16 +153,6 @@ export class PaperButton extends LitElement {
       this._ripple = ripple;
     }
     this._ripple.downAction(point);
-  }
-
-  private _setFocused(value: boolean): void {
-    if (value === this._focused) return;
-    this._focused = value;
-    this._notify('focused-changed', value);
-  }
-
-  private _notify(type: string, value: boolean): void {
-    this.dispatchEvent(new CustomEvent(type, { detail: { value } }));
   }
 }
 

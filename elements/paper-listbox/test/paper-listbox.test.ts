@@ -1,0 +1,158 @@
+import '../paper-listbox.js';
+import '../../paper-item/paper-item.js';
+import type { PaperListbox } from '../paper-listbox.js';
+import { count, equal, key, mountElement, run, settle, test, wait } from '../../test-support/harness.js';
+
+const items = (extra: string[] = []) =>
+  ['Entrada', 'Enviados', 'Borradores'].map((name, i) => `<paper-item ${extra[i] ?? ''}>${name}</paper-item>`).join('');
+
+async function mount(markup: string): Promise<PaperListbox> {
+  const element = await mountElement<PaperListbox>('paper-listbox', markup);
+  await ready(element);
+  return element;
+}
+
+async function ready(element: PaperListbox): Promise<void> {
+  await settle(element);
+  // Los botones nativos no tienen `updateComplete`: `settle` no acabaría nunca.
+  for (const item of element.items) if ('updateComplete' in item) await settle(item as PaperListbox);
+  await wait(0);
+}
+
+const tabs = (element: PaperListbox) => element.items.map((item) => item.getAttribute('tabindex')).join(' ');
+const active = (element: PaperListbox) => element.items.indexOf(document.activeElement as HTMLElement);
+const press = (element: PaperListbox, value: string, init: KeyboardEventInit = {}) =>
+  key(document.activeElement && element.contains(document.activeElement) ? document.activeElement : element, 'keydown', value, init);
+
+test('role, aria-selected y un solo elemento tabulable', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  equal(element.getAttribute('role'), 'listbox', 'role');
+  equal(element.hasAttribute('tabindex'), false, 'el contenedor no se tabula');
+  equal(tabs(element), '0 -1 -1', 'tabindex');
+  equal(element.items[0]!.getAttribute('aria-selected'), 'false', 'aria-selected');
+});
+
+test('el seleccionado es el tabulable y va en negrita', async () => {
+  const element = await mount(`<paper-listbox selected="1">${items()}</paper-listbox>`);
+  equal(tabs(element), '-1 0 -1', 'tabindex');
+  equal(element.items[1]!.getAttribute('aria-selected'), 'true', 'aria-selected');
+  equal(getComputedStyle(element.items[1]!).fontWeight, '700', 'negrita');
+  element.selected = 2;
+  equal(tabs(element), '-1 -1 0', 'cambia');
+});
+
+test('seleccionar por código no roba el foco', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  (document.activeElement as HTMLElement | null)?.blur();
+  element.select(2);
+  equal(element.contains(document.activeElement), false, 'foco');
+});
+
+test('click selecciona; Enter y Espacio también', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  element.items[1]!.click();
+  equal(element.selected, 1, 'click');
+  element.items[2]!.focus();
+  key(element.items[2]!, 'keydown', 'Enter');
+  equal(element.selected, 2, 'Enter');
+  element.items[0]!.focus();
+  key(element.items[0]!, 'keydown', ' ');
+  key(element.items[0]!, 'keyup', ' ');
+  equal(element.selected, 0, 'Espacio');
+});
+
+test('focus() va al tabulable', async () => {
+  const element = await mount(`<paper-listbox selected="1">${items()}</paper-listbox>`);
+  element.focus();
+  equal(active(element), 1, 'activo');
+});
+
+test('flechas, Inicio y Fin dan la vuelta y saltan deshabilitados', async () => {
+  const element = await mount(`<paper-listbox>${items(['', 'disabled'])}</paper-listbox>`);
+  element.focus();
+  const event = press(element, 'ArrowDown');
+  equal(event.defaultPrevented, true, 'sin desplazar la página');
+  equal(active(element), 2, 'salta el deshabilitado');
+  press(element, 'ArrowDown');
+  equal(active(element), 0, 'vuelta');
+  press(element, 'ArrowUp');
+  equal(active(element), 2, 'atrás');
+  press(element, 'Home');
+  equal(active(element), 0, 'Inicio');
+  press(element, 'End');
+  equal(active(element), 2, 'Fin');
+  equal(tabs(element), '-1 -1 0', 'tabindex sigue al foco');
+});
+
+test('escribir salta al elemento que empieza así', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  element.focus();
+  press(element, 'b');
+  equal(active(element), 2, 'Borradores');
+  await wait(1100);
+  press(element, 'e');
+  press(element, 'n');
+  press(element, 'v');
+  equal(active(element), 1, 'Enviados');
+});
+
+test('con Ctrl no hace nada y Escape quita el foco', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  element.focus();
+  equal(press(element, 'ArrowDown', { ctrlKey: true }).defaultPrevented, false, 'Ctrl');
+  equal(active(element), 0, 'quieto');
+  press(element, 'Escape');
+  equal(element.contains(document.activeElement), false, 'sin foco');
+});
+
+test('un elemento deshabilitado no se selecciona', async () => {
+  const element = await mount(`<paper-listbox>${items(['disabled'])}</paper-listbox>`);
+  equal(tabs(element), '-1 0 -1', 'el primero habilitado');
+  element.select(0);
+  equal(element.selected, undefined, 'sin selección');
+});
+
+test('deshabilitar el tabulable pasa el turno a otro', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  const first = element.items[0] as HTMLElement & { disabled: boolean };
+  first.disabled = true;
+  await ready(element);
+  equal(tabs(element), '-1 0 -1', 'deshabilitado');
+  first.disabled = false;
+  await ready(element);
+  equal(tabs(element), '0 -1 -1', 'recuperado');
+});
+
+test('multi', async () => {
+  const element = await mount(`<paper-listbox multi>${items()}</paper-listbox>`);
+  equal(element.getAttribute('aria-multiselectable'), 'true', 'aria');
+  element.items[0]!.click();
+  element.items[2]!.click();
+  equal(element.selectedValues.join(), '0,2', 'valores');
+  equal(element.items[2]!.getAttribute('aria-selected'), 'true', 'marcado');
+  element.items[0]!.click();
+  equal(element.selectedValues.join(), '2', 'quita');
+});
+
+test('disabled bloquea la lista', async () => {
+  const element = await mount(`<paper-listbox disabled>${items()}</paper-listbox>`);
+  equal(element.getAttribute('aria-disabled'), 'true', 'aria');
+  equal(tabs(element), '-1 -1 -1', 'sin tabulación');
+  element.items[1]!.click();
+  equal(element.selected, undefined, 'sin selección');
+});
+
+test('elementos añadidos y botones nativos', async () => {
+  const element = await mount('<paper-listbox><button class="paper-item" role="option">Uno</button></paper-listbox>');
+  const added = document.createElement('button');
+  added.textContent = 'Dos';
+  const changes = count(element, 'items-changed');
+  element.append(added);
+  await wait(0);
+  equal(changes(), 1, 'aviso');
+  equal(tabs(element), '0 -1', 'tabindex');
+  added.click();
+  equal(element.selectedItem, added, 'seleccionado');
+});
+
+await run();

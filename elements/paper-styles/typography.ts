@@ -45,3 +45,10 @@ export const paperInputSharedInputStyle = css`
   vertical-align: var(--paper-input-container-input-align, bottom);
   ${paperFontSubhead}
 `;
+
+export const paperFontBody1 = css`
+  ${paperFontCommonBase}
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+`;
