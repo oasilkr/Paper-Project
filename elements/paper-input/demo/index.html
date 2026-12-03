@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-input: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/paper-input/paper-input.js"></script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
+    <style>
+      body {
+        font: 14px/1.5 Roboto, Noto, sans-serif;
+        margin: 24px auto;
+        padding: 0 16px;
+        max-width: 480px;
+        background: #fff;
+        color: #212121;
+      }
+      h2 {
+        margin: 28px 0 4px;
+        font-size: 16px;
+      }
+      paper-input.pink {
+        --paper-input-container-focus-color: #c2185b;
+      }
+      .unit {
+        color: #737373;
+        padding: 0 4px;
+      }
+      form paper-button {
+        margin: 12px 8px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>paper-input sobre Lit</h1>
+
+    <h2>Etiqueta</h2>
+    <paper-input label="Etiqueta flotante"></paper-input>
+    <paper-input label="Sin flotar" no-label-float></paper-input>
+    <paper-input label="Siempre arriba" always-float-label></paper-input>
+    <paper-input label="Con ejemplo" placeholder="ana@ejemplo.com"></paper-input>
+    <paper-input label="Fecha" type="date"></paper-input>
+
+    <h2>Validación</h2>
+    <paper-input label="Obligatorio" required auto-validate error-message="Este campo es obligatorio"></paper-input>
+    <paper-input label="Solo dígitos" allowed-pattern="[0-9]" inputmode="numeric" char-counter maxlength="8"></paper-input>
+    <paper-input label="Código (tres letras)" pattern="[A-Za-z]{3}" auto-validate error-message="Escribe tres letras"></paper-input>
+
+    <h2>Prefijo, sufijo y color</h2>
+    <paper-input label="Precio" type="number" class="pink">
+      <span slot="prefix" class="unit">$</span>
+      <span slot="suffix" class="unit">USD</span>
+    </paper-input>
+    <paper-input label="Deshabilitado" value="No editable" disabled></paper-input>
+
+    <h2>En un formulario</h2>
+    <form id="form">
+      <paper-input name="nombre" label="Nombre" required error-message="Escribe tu nombre"></paper-input>
+      <paper-input name="ciudad" label="Ciudad" value="Lima"></paper-input>
+      <paper-button raised id="send">Enviar</paper-button>
+      <paper-button id="reset">Reiniciar</paper-button>
+    </form>
+    <p id="log" aria-live="polite">Sin envíos todavía.</p>
+
+    <script type="module">
+      const form = document.getElementById('form');
+      const log = document.getElementById('log');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        log.textContent = `Enviado: ${new URLSearchParams(new FormData(form))}`;
+      });
+      document.getElementById('send').addEventListener('click', () => form.requestSubmit());
+      document.getElementById('reset').addEventListener('click', () => form.reset());
+    </script>
+  </body>
+</html>

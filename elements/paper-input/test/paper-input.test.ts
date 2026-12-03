@@ -1,0 +1,341 @@
+import '../paper-input.js';
+import type { PaperInput } from '../paper-input.js';
+import type { PaperInputContainer } from '../paper-input-container.js';
+import { count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+const containerOf = (element: PaperInput) => element.shadowRoot!.querySelector('paper-input-container')!;
+
+/** Espera al campo, a su contenedor y a los avisos de slot. */
+async function ready(element: PaperInput): Promise<void> {
+  for (let round = 0; round < 3; round++) {
+    await settle(element);
+    await settle(containerOf(element));
+    await wait(0);
+  }
+}
+
+async function mount(markup: string): Promise<PaperInput> {
+  const element = await mountElement<PaperInput>('paper-input', markup);
+  await ready(element);
+  return element;
+}
+
+const content = (container: PaperInputContainer) => container.shadowRoot!.querySelector('.input-content')!;
+const floating = (element: PaperInput) => content(containerOf(element)).classList.contains('label-is-floating');
+const part = (element: PaperInput, selector: string) => element.shadowRoot!.querySelector<HTMLElement>(selector)!;
+const shown = (target: Element) => getComputedStyle(target).visibility === 'visible';
+
+async function type(element: PaperInput, value: string): Promise<void> {
+  const input = element.nativeInput!;
+  input.value = value;
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+  await ready(element);
+}
+
+test('etiqueta, nombre accesible y atributos por defecto', async () => {
+  const element = await mount('<paper-input label="Nombre"></paper-input>');
+  const input = element.nativeInput!;
+  equal(part(element, 'label').textContent, 'Nombre', 'etiqueta');
+  equal(input.getAttribute('aria-labelledby'), 'label', 'aria-labelledby');
+  equal(input.getAttribute('autocomplete'), 'off', 'autocomplete');
+  equal(input.getAttribute('autocapitalize'), 'none', 'autocapitalize');
+  equal(input.hasAttribute('type'), false, 'type');
+  equal(element.value, '', 'valor');
+  equal(element.invalid, false, 'válido');
+});
+
+test('sin etiqueta se oculta label', async () => {
+  const element = await mount('<paper-input></paper-input>');
+  equal(getComputedStyle(part(element, 'label')).display, 'none', 'label');
+  equal(element.nativeInput!.hasAttribute('aria-labelledby'), false, 'sin aria-labelledby');
+});
+
+test('pasa atributos al input', async () => {
+  const element = await mount(
+    '<paper-input type="email" title="Ayuda" inputmode="email" autocapitalize="words" maxlength="9" input-role="combobox" readonly></paper-input>',
+  );
+  const input = element.nativeInput!;
+  equal(input.type, 'email', 'type');
+  equal(input.title, 'Ayuda', 'title');
+  equal(input.getAttribute('inputmode'), 'email', 'inputmode');
+  equal(input.getAttribute('autocapitalize'), 'words', 'autocapitalize');
+  equal(input.maxLength, 9, 'maxlength');
+  equal(input.getAttribute('role'), 'combobox', 'role');
+  equal(input.readOnly, true, 'readonly');
+  element.autocapitalize = 'characters';
+  await ready(element);
+  equal(input.getAttribute('autocapitalize'), 'characters', 'propiedad nativa');
+});
+
+test('value: atributo, código y escritura', async () => {
+  const element = await mount('<paper-input label="N" value="Ana"></paper-input>');
+  equal(element.nativeInput!.value, 'Ana', 'atributo');
+  equal(floating(element), true, 'etiqueta arriba');
+  const values: string[] = [];
+  element.addEventListener('value-changed', (event) => values.push((event as CustomEvent).detail.value));
+  element.value = 'Eva';
+  equal(element.nativeInput!.value, 'Eva', 'síncrono');
+  element.value = 'Eva';
+  let seen = '';
+  element.addEventListener('input', () => (seen = element.value));
+  await type(element, 'Luz');
+  equal(element.value, 'Luz', 'escritura');
+  equal(seen, 'Luz', 'value al llegar input');
+  equal(values.join(), 'Eva,Luz', 'avisos');
+  await type(element, '');
+  equal(floating(element), false, 'etiqueta abajo');
+  element.value = null;
+  equal(element.value, '', 'null');
+});
+
+test('la etiqueta queda arriba con placeholder, always-float-label o fecha', async () => {
+  for (const attribute of ['placeholder="x"', 'always-float-label', 'type="date"']) {
+    const element = await mount(`<paper-input label="L" ${attribute}></paper-input>`);
+    equal(floating(element), true, attribute);
+  }
+});
+
+test('no-label-float oculta la etiqueta cuando hay contenido', async () => {
+  const element = await mount('<paper-input label="L" no-label-float></paper-input>');
+  equal(shown(part(element, 'label')), true, 'vacío');
+  await type(element, 'a');
+  equal(floating(element), false, 'no sube');
+  await until(() => !shown(part(element, 'label')), 'oculta');
+});
+
+test('foco: llega al input, se refleja y resalta', async () => {
+  const element = await mount('<paper-input label="L"></paper-input>');
+  const changes: boolean[] = [];
+  element.addEventListener('focused-changed', (event) => changes.push((event as CustomEvent).detail.value));
+  element.focus();
+  await ready(element);
+  equal(element.shadowRoot!.activeElement, element.nativeInput, 'activo');
+  equal(element.focused, true, 'focused');
+  equal(element.hasAttribute('focused'), true, 'atributo');
+  equal(floating(element), false, 'vacío no flota');
+  const line = containerOf(element).shadowRoot!.querySelector('.underline')!;
+  equal(line.classList.contains('is-highlighted'), true, 'subrayado');
+  element.blur();
+  await ready(element);
+  equal(element.focused, false, 'sin foco');
+  equal(changes.join(), 'true,false', 'avisos');
+});
+
+test('pasar el foco entre prefijo e input no sale del campo', async () => {
+  const element = await mount('<paper-input label="L"><button slot="prefix">p</button></paper-input>');
+  const changes = count(element, 'focused-changed');
+  element.focus();
+  element.querySelector('button')!.focus();
+  await ready(element);
+  equal(element.focused, true, 'focused');
+  (document.activeElement as HTMLElement).blur();
+  equal(changes() >= 2, true, 'avisos');
+});
+
+test('prefijo y sufijo llegan al contenedor', async () => {
+  const element = await mount('<paper-input label="L"><span slot="prefix">$</span><span slot="suffix">€</span></paper-input>');
+  const [prefix, suffix] = element.querySelectorAll('span');
+  equal(getComputedStyle(prefix!).display, 'inline-block', 'estilo del contenedor a través del slot');
+  equal(prefix!.getBoundingClientRect().right <= element.nativeInput!.getBoundingClientRect().left + 1, true, 'antes');
+  equal(suffix!.getBoundingClientRect().left >= element.nativeInput!.getBoundingClientRect().right - 1, true, 'después');
+});
+
+test('disabled', async () => {
+  const element = await mount('<paper-input label="L"></paper-input>');
+  const changes = count(element, 'disabled-changed');
+  element.focus();
+  element.disabled = true;
+  await ready(element);
+  equal(element.nativeInput!.disabled, true, 'input');
+  equal(element.focused, false, 'sin foco');
+  equal(element.getAttribute('aria-disabled'), 'true', 'aria');
+  equal(getComputedStyle(containerOf(element)).opacity, '0.33', 'opacidad');
+  element.disabled = false;
+  await ready(element);
+  equal(element.nativeInput!.disabled, false, 'habilitado');
+  equal(element.hasAttribute('disabled'), false, 'sin atributo');
+  equal(changes(), 2, 'avisos');
+});
+
+test('disabled desde el marcado se puede quitar', async () => {
+  const element = await mount('<paper-input disabled></paper-input>');
+  equal(element.nativeInput!.disabled, true, 'deshabilitado');
+  element.removeAttribute('disabled');
+  await ready(element);
+  equal(element.disabled, false, 'propiedad');
+  equal(element.nativeInput!.disabled, false, 'input');
+});
+
+test('auto-validate con required: marca al salir y limpia al escribir', async () => {
+  const element = await mount('<paper-input label="L" required auto-validate error-message="Falta"></paper-input>');
+  equal(element.invalid, false, 'al cargar');
+  const error = part(element, 'paper-input-error');
+  equal(shown(error), false, 'error oculto');
+  const changes = count(element, 'invalid-changed');
+  element.focus();
+  element.blur();
+  await ready(element);
+  equal(element.invalid, true, 'al salir');
+  equal(element.hasAttribute('invalid'), true, 'atributo');
+  equal(shown(error), true, 'error visible');
+  equal(element.nativeInput!.getAttribute('aria-describedby'), 'error', 'describedby');
+  equal(element.nativeInput!.getAttribute('aria-invalid'), 'true', 'aria-invalid');
+  await type(element, 'a');
+  equal(element.invalid, false, 'corregido');
+  await until(() => !shown(error), 'error oculto otra vez');
+  equal(changes(), 2, 'avisos');
+});
+
+test('auto-validate comprueba un valor inicial', async () => {
+  const element = await mount('<paper-input auto-validate pattern="[0-9]+" value="abc" error-message="Solo números"></paper-input>');
+  equal(element.invalid, true, 'no válido');
+  equal(shown(part(element, 'paper-input-error')), true, 'error visible');
+});
+
+test('validate() justo después de asignar, y validador propio', async () => {
+  const element = await mount('<paper-input></paper-input>');
+  element.required = true;
+  equal(element.validate(), false, 'required recién puesto');
+  element.value = 'gato';
+  equal(element.validate(), true, 'con valor');
+  element.validator = (value) => value === 'perro';
+  equal(element.validate(), false, 'validador');
+  equal(element.invalid, true, 'marcado');
+});
+
+test('invalid puesto por código llega al contenedor', async () => {
+  const element = await mount('<paper-input error-message="Mal"></paper-input>');
+  element.invalid = true;
+  await ready(element);
+  equal(containerOf(element).invalid, true, 'contenedor');
+  equal(shown(part(element, 'paper-input-error')), true, 'error');
+});
+
+test('error-message añadido después recibe el estado', async () => {
+  const element = await mount('<paper-input></paper-input>');
+  element.invalid = true;
+  element.errorMessage = 'Tarde';
+  await ready(element);
+  equal(shown(part(element, 'paper-input-error')), true, 'visible');
+});
+
+test('contador de caracteres', async () => {
+  const element = await mount('<paper-input char-counter maxlength="10"></paper-input>');
+  const counter = part(element, 'paper-input-char-counter');
+  const text = () => counter.shadowRoot!.textContent!.trim();
+  await until(() => text() === '0/10', 'inicial');
+  await type(element, 'abc');
+  await until(() => text() === '3/10', 'tres');
+  equal(element.nativeInput!.getAttribute('aria-describedby'), 'char-counter', 'describedby');
+});
+
+test('allowed-pattern', async () => {
+  const element = await mount('<paper-input allowed-pattern="[0-9]"></paper-input>');
+  await type(element, '12');
+  await type(element, '12a');
+  equal(element.value, '12', 'revertido');
+});
+
+test('change se vuelve a emitir fuera', async () => {
+  const element = await mount('<paper-input></paper-input>');
+  let detail: Event | undefined;
+  fixture.addEventListener('change', (event) => (detail = (event as CustomEvent).detail.sourceEvent), { once: true });
+  element.nativeInput!.dispatchEvent(new Event('change', { bubbles: true }));
+  equal(detail?.type, 'change', 'sourceEvent');
+});
+
+test('updateValueAndPreserveCaret', async () => {
+  const element = await mount('<paper-input value="abcd"></paper-input>');
+  element.nativeInput!.setSelectionRange(2, 2);
+  element.updateValueAndPreserveCaret('ABCD');
+  equal(element.value, 'ABCD', 'valor');
+  equal(element.nativeInput!.selectionStart, 2, 'cursor');
+});
+
+async function form(markup: string) {
+  const element = await mount(`<form>${markup}</form>`);
+  const parent = element.closest('form')!;
+  let submits = 0;
+  parent.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submits++;
+  });
+  return { element, parent, submits: () => submits };
+}
+
+test('formulario: envía el valor y se reinicia', async () => {
+  const { element, parent } = await form('<paper-input name="city" value="Lima"></paper-input>');
+  equal(element.form, parent, 'form');
+  equal(new FormData(parent).get('city'), 'Lima', 'inicial');
+  await type(element, 'Quito');
+  equal(new FormData(parent).get('city'), 'Quito', 'escrito');
+  parent.reset();
+  await ready(element);
+  equal(element.value, 'Lima', 'reinicio');
+});
+
+test('formulario: validación nativa', async () => {
+  const { element, parent } = await form('<paper-input name="n" required error-message="Falta"></paper-input>');
+  equal(element.matches(':invalid'), true, ':invalid');
+  equal(element.validationMessage, 'Falta', 'mensaje');
+  equal(element.invalid, false, 'sin marcar');
+  equal(parent.checkValidity(), false, 'form');
+  equal(element.invalid, true, 'marcado');
+  element.value = 'a';
+  equal(parent.checkValidity(), true, 'válido');
+});
+
+test('formulario: fieldset deshabilitado', async () => {
+  const { element, parent } = await form('<fieldset disabled><paper-input name="n" value="a"></paper-input></fieldset>');
+  equal(element.nativeInput!.disabled, true, 'input');
+  equal(new FormData(parent).get('n'), null, 'no se envía');
+  parent.querySelector('fieldset')!.disabled = false;
+  await ready(element);
+  equal(element.nativeInput!.disabled, false, 'habilitado');
+});
+
+test('formulario: Enter envía', async () => {
+  const { element, submits } = await form('<paper-input name="n"></paper-input><input name="other">');
+  key(element.nativeInput!, 'keydown', 'Enter');
+  await wait(10);
+  equal(submits(), 1, 'enviado');
+  element.addEventListener('keydown', (event) => event.preventDefault());
+  key(element.nativeInput!, 'keydown', 'Enter');
+  await wait(10);
+  equal(submits(), 1, 'cancelado');
+});
+
+test('formulario: Enter respeta un botón de envío deshabilitado', async () => {
+  const { element, submits } = await form('<paper-input name="n"></paper-input><button disabled>ok</button>');
+  key(element.nativeInput!, 'keydown', 'Enter');
+  await wait(10);
+  equal(submits(), 0, 'no enviado');
+});
+
+test('contenedor con input nativo, error y contador', async () => {
+  const container = await mountElement<PaperInputContainer>(
+    'paper-input-container',
+    `<paper-input-container auto-validate>
+       <label slot="label">L</label>
+       <input slot="input" required maxlength="5">
+       <paper-input-error slot="add-on">Falta</paper-input-error>
+       <paper-input-char-counter slot="add-on"></paper-input-char-counter>
+     </paper-input-container>`,
+  );
+  const input = container.querySelector('input')!;
+  const error = container.querySelector('paper-input-error')!;
+  const counter = container.querySelector('paper-input-char-counter')!;
+  await wait(0);
+  input.value = 'ab';
+  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  await settle(container);
+  equal(content(container).classList.contains('label-is-floating'), true, 'flota');
+  await until(() => counter.shadowRoot!.textContent!.trim() === '2/5', 'contador');
+  input.value = '';
+  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  await settle(container);
+  equal(container.invalid, true, 'no válido');
+  equal(shown(error), true, 'error');
+});
+
+await run();
