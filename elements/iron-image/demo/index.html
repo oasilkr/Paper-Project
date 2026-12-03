@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-image: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/iron-image/iron-image.js"></script>
+    <style>
+      body {
+        font: 14px/1.5 Roboto, Noto, sans-serif;
+        margin: 24px;
+        color: #212121;
+      }
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      figure {
+        margin: 0;
+      }
+      .frame {
+        width: 200px;
+        height: 200px;
+        background-color: #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>iron-image sobre Lit</h1>
+    <section>
+      <figure><iron-image class="frame" sizing="contain" src="/elements/demo-assets/house.svg" alt="Casa"></iron-image><figcaption>contain</figcaption></figure>
+      <figure><iron-image class="frame" sizing="cover" src="/elements/demo-assets/house.svg" alt="Casa"></iron-image><figcaption>cover</figcaption></figure>
+      <figure><iron-image id="slow" class="frame" sizing="cover" preload fade prevent-load src="/elements/demo-assets/coffee.svg" alt="Café"></iron-image><figcaption><button id="go" type="button">Cargar con fundido</button></figcaption></figure>
+      <figure><iron-image id="broken" class="frame" sizing="cover" src="no-existe.png" alt="Rota"></iron-image><figcaption>imagen inexistente</figcaption></figure>
+    </section>
+    <p id="log" aria-live="polite"></p>
+    <script type="module">
+      const log = document.getElementById('log');
+      const broken = document.getElementById('broken');
+      const report = () => broken.error && (log.textContent = 'error-changed: la imagen inexistente falló.');
+      broken.addEventListener('error-changed', report);
+      customElements.whenDefined('iron-image').then(report);
+      document.getElementById('go').addEventListener('click', () => (document.getElementById('slow').preventLoad = false));
+    </script>
+  </body>
+</html>
