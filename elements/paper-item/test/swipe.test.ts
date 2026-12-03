@@ -299,4 +299,75 @@ test('al cerrar la fila con foco, pasa a la siguiente', async () => {
   equal(document.activeElement, document.body, 'ninguna');
 });
 
+const CLOSABLE = (attributes = '', extra = 'dismiss') =>
+  `<paper-item ${attributes} toggles elevation="1"><span class="text">Aviso</span><paper-button slot="item-action" id="cerrar" ${extra}>Cerrar</paper-button></paper-item>`;
+
+test('una acción con dismiss cierra la fila sin dismissible ni script', async () => {
+  const element = await mount(CLOSABLE());
+  const seen: string[] = [];
+  element.addEventListener('paper-item-dismiss', (event) => seen.push(`antes ${(event as PaperItemDismissEvent).detail.direction}`));
+  element.addEventListener('paper-item-dismissed', () => seen.push('después'));
+  find(element, '#cerrar').click();
+  await until(() => seen.length === 2, 'eventos');
+  equal(seen.join(), 'antes null,después', 'orden');
+  equal(element.dismissed, true, 'cerrada');
+  equal(element.active, false, 'no activa la fila');
+  element.dismissed = false;
+  await settle(element);
+  equal(Math.round(box(element).height), 48, 'vuelve entera');
+});
+
+test('sin dismiss, o fuera de las acciones, no cierra', async () => {
+  const element = await mount('<paper-item><span class="text" dismiss>Texto</span><paper-button slot="item-action" id="otra">Otra</paper-button></paper-item>');
+  find(element, '#otra').click();
+  find(element, '.text').click();
+  await wait(MOTION);
+  equal(element.dismissed, false, 'sigue');
+});
+
+test('preventDefault en el clic o en el aviso la conserva', async () => {
+  const element = await mount(CLOSABLE());
+  const keep = (event: Event) => event.preventDefault();
+  find(element, '#cerrar').addEventListener('click', keep);
+  find(element, '#cerrar').click();
+  await wait(MOTION);
+  equal(element.dismissed, false, 'por el clic');
+  find(element, '#cerrar').removeEventListener('click', keep);
+  element.addEventListener('paper-item-dismiss', keep);
+  find(element, '#cerrar').click();
+  await wait(MOTION);
+  equal(element.dismissed, false, 'por el aviso');
+});
+
+test('un botón de cerrar o una fila deshabilitados no cierran', async () => {
+  const element = await mount(CLOSABLE('', 'dismiss disabled'));
+  find(element, '#cerrar').click();
+  await wait(MOTION);
+  equal(element.dismissed, false, 'botón');
+  const row = await mount(CLOSABLE('disabled'));
+  find(row, '#cerrar').click();
+  await wait(MOTION);
+  equal(row.dismissed, false, 'fila');
+});
+
+test('dismiss vale al inicio y en un botón envuelto', async () => {
+  await mount(
+    '<paper-item><paper-button slot="item-icon" id="uno" dismiss>X</paper-button>A</paper-item>' +
+      '<paper-item>B<span slot="item-action"><button id="dos" dismiss>X</button></span></paper-item>',
+  );
+  const [first, second] = fixture.querySelectorAll('paper-item');
+  find(first!, '#uno').click();
+  find(second!, '#dos').click();
+  await until(() => first!.dismissed && second!.dismissed, 'cierre');
+});
+
+test('en una fila swipe, la acción descubierta la cierra', async () => {
+  const element = await mount(CLOSABLE('swipe'));
+  element.openSwipe('end');
+  find(element, '#cerrar').click();
+  await until(() => element.dismissed, 'cierre');
+  equal(element.swiped, null, 'sin lado');
+  equal(surface(element).style.transform, '', 'en su sitio');
+});
+
 await run();

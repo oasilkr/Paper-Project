@@ -16,9 +16,13 @@ import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
  * Botón redondo con un icono. La onda sale del centro; con el foco por teclado
  * se queda puesta.
  *
- * Atributos: `icon`, `src`, `alt` (nombre accesible), `noink`, `disabled`,
- * `toggles`, `active`, `aria-active-attribute`; de solo lectura, `pressed` y
- * `focused`. `noink` quita la onda al pulsar, no la del foco por teclado.
+ * Atributos: `icon`, `active-icon`, `src`, `alt` (nombre accesible), `noink`,
+ * `disabled`, `toggles`, `active`, `aria-active-attribute`; de solo lectura,
+ * `pressed` y `focused`. `noink` quita la onda al pulsar, no la del foco por
+ * teclado. `active-icon` (no está en el original) es el icono que se muestra
+ * mientras el botón está `active`; el color del estado lo pone la página con
+ * `paper-icon-button[active]`. El nombre accesible no debe cambiar con el
+ * estado, que ya lo anuncia `aria-pressed`.
  *
  * Variables: `--paper-icon-button-ink-color` (`--primary-text-color`),
  * `--paper-icon-button-disabled-text` (`--disabled-text-color`). Parte `icon`.
@@ -65,12 +69,15 @@ export class PaperIconButton extends IronButtonStateElement {
 
   static override properties: PropertyDeclarations = {
     icon: { type: String },
+    activeIcon: { type: String, attribute: 'active-icon' },
     src: { type: String },
     alt: { type: String },
     noink: { type: Boolean },
   };
 
   declare icon: string | undefined;
+  /** Icono mientras está `active`; sin él no cambia. */
+  declare activeIcon: string | null | undefined;
   declare src: string | undefined;
   declare alt: string | null | undefined;
   declare noink: boolean;
@@ -83,7 +90,8 @@ export class PaperIconButton extends IronButtonStateElement {
   }
 
   override render() {
-    return html`<iron-icon part="icon" .icon=${this.icon} .src=${this.src}></iron-icon>`;
+    const icon = (this.active && this.activeIcon) || this.icon;
+    return html`<iron-icon part="icon" .icon=${icon} .src=${this.src}></iron-icon>`;
   }
 
   protected override updated(changed: PropertyValues): void {

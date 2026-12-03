@@ -30,6 +30,41 @@ test('el icono llena el botón al cambiar su tamaño', async () => {
   equal(icon(element).getBoundingClientRect().width, 84, 'icono');
 });
 
+test('active-icon: se muestra mientras está activo', async () => {
+  const element = await mount('<paper-icon-button icon="star-border" active-icon="star" alt="destacar" toggles></paper-icon-button>');
+  const shown = async () => {
+    await settle(element);
+    return icon(element).icon;
+  };
+  equal(await shown(), 'star-border', 'apagado');
+  element.click();
+  equal(await shown(), 'star', 'encendido');
+  equal(element.getAttribute('aria-pressed'), 'true', 'aria-pressed');
+  equal(element.getAttribute('aria-label'), 'destacar', 'el nombre no cambia');
+  equal(element.icon, 'star-border', 'icon se conserva');
+  element.click();
+  equal(await shown(), 'star-border', 'apagado otra vez');
+  key(element, 'keydown', ' ');
+  key(element, 'keyup', ' ');
+  equal(await shown(), 'star', 'con la barra');
+});
+
+test('active-icon: también por código, y sin él no cambia', async () => {
+  const element = await mount('<paper-icon-button icon="menu" active></paper-icon-button>');
+  equal(icon(element).icon, 'menu', 'sin active-icon');
+  element.setAttribute('active-icon', 'close');
+  await settle(element);
+  equal(element.activeIcon, 'close', 'propiedad');
+  equal(icon(element).icon, 'close', 'al ponerlo');
+  element.active = false;
+  await settle(element);
+  equal(icon(element).icon, 'menu', 'al apagar');
+  element.setAttribute('active', '');
+  element.removeAttribute('active-icon');
+  await settle(element);
+  equal(icon(element).icon, 'menu', 'al quitarlo');
+});
+
 test('icon y src llegan al iron-icon', async () => {
   const element = await mount('<paper-icon-button icon="menu"></paper-icon-button>');
   equal(icon(element).icon, 'menu', 'icon');

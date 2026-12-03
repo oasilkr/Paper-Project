@@ -1,7 +1,7 @@
 /**
  * Deslizar una fila para descubrir sus acciones (`swipe`) o para cerrarla
- * (`dismissible`), con el mouse o con el dedo. No está en los originales de
- * Polymer.
+ * (`dismissible`), con el mouse o con el dedo, y cerrarla desde una acción con
+ * `dismiss`. No está en los originales de Polymer.
  */
 import { ROW_ACTION_SLOT, ROW_ICON_SLOT, fromRowAction, isRowAction } from '../iron-behaviors/row-action.js';
 import type { PaperItemBase } from './paper-item-base.js';
@@ -15,6 +15,8 @@ export type PaperItemDirection = 'left' | 'right' | null;
 /** Evento `paper-item-dismiss`. */
 export type PaperItemDismissEvent = CustomEvent<{ direction: PaperItemDirection }>;
 
+/** Atributo que convierte una acción en el botón de cerrar de su fila. */
+const DISMISS_ATTRIBUTE = 'dismiss';
 /** Movimiento mínimo para que una pulsación sea un arrastre. */
 const DRAG_START = 8;
 /** Lo que hay que pasar de las acciones, como poco, para cerrar. */
@@ -57,6 +59,8 @@ export class PaperItemSwipe {
     _host.addEventListener('pointerdown', this._onPointerDown);
     // En captura: debe llegar antes que la fila y que la lista.
     _host.addEventListener('click', this._onClick, true);
+    // Sin captura: antes la ven los manejadores del propio botón.
+    _host.addEventListener('click', this._onDismissClick);
     _host.addEventListener('keydown', this._onKeyDown);
     _host.addEventListener('focusin', this._onFocusIn);
     _host.addEventListener('focusout', this._onFocusOut);
@@ -98,9 +102,11 @@ export class PaperItemSwipe {
       return false;
     }
     this._leaving = true;
+    // Si no se arrastró, la tarjeta sale hacia donde ya estaba desplazada.
+    const sign = direction ? (direction === 'right' ? 1 : -1) : (this._side === 'end' ? -1 : 1) * this._direction;
     this._forget();
     this._passFocus();
-    const animations = await this._leave(direction);
+    const animations = await this._leave(sign);
     host.dismissed = true;
     await host.updateComplete;
     for (const animation of animations) animation.cancel();
@@ -247,6 +253,16 @@ export class PaperItemSwipe {
     event.stopImmediatePropagation();
   };
 
+  /** Pulsar una acción con `dismiss` cierra la fila; `preventDefault()` lo evita. */
+  private readonly _onDismissClick = (event: Event): void => {
+    if (event.defaultPrevented || this._host.disabled || !fromRowAction(event, this._host)) return;
+    const path = event.composedPath();
+    const closes = path
+      .slice(0, path.indexOf(this._host))
+      .some((node) => node instanceof Element && node.hasAttribute(DISMISS_ATTRIBUTE) && !node.hasAttribute('disabled'));
+    if (closes) void this.dismiss();
+  };
+
   private readonly _onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape' && this._side) {
@@ -317,20 +333,24 @@ export class PaperItemSwipe {
     (document.activeElement as HTMLElement | null)?.blur();
   }
 
-  /** La tarjeta sale y después se cierra el hueco. */
-  private async _leave(direction: PaperItemDirection): Promise<Animation[]> {
+  /** La tarjeta sale y después se cierra el hueco. `sign`: 1 a la derecha, -1 a la izquierda. */
+  private async _leave(sign: number): Promise<Animation[]> {
     const host = this._host;
     const surface = this._surface;
-    if (!surface || matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
-    const sign = direction ? (direction === 'right' ? 1 : -1) : this._direction;
-    const out = surface.animate(
-      [
-        { transform: surface.style.transform || 'translateX(0)' },
-        { transform: `translateX(${sign * host.offsetWidth}px)`, opacity: 0 },
-      ],
-      MOTION,
-    );
-    await finished(out);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
+    const animations: Animation[] = [];
+    // Una fila que no se desliza solo cierra su hueco.
+    if (surface && (host.swipe || host.dismissible)) {
+      const out = surface.animate(
+        [
+          { transform: surface.style.transform || 'translateX(0)' },
+          { transform: `translateX(${sign * host.offsetWidth}px)`, opacity: 0 },
+        ],
+        MOTION,
+      );
+      animations.push(out);
+      await finished(out);
+    }
     const { marginTop, marginBottom } = getComputedStyle(host);
     const collapse = host.animate(
       [
@@ -339,7 +359,8 @@ export class PaperItemSwipe {
       ],
       MOTION,
     );
+    animations.push(collapse);
     await finished(collapse);
-    return [out, collapse];
+    return animations;
   }
 }

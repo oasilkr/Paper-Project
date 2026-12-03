@@ -378,4 +378,21 @@ test('una fila cerrada se salta y el foco pasa a la siguiente', async () => {
   equal(active(element), 0, 'vuelve a recorrerse');
 });
 
+test('Enter en un botón dismiss cierra la fila sin seleccionarla y pasa el foco', async () => {
+  const element = await mountActions(
+    `<paper-listbox>${['Alfa', 'Beta']
+      .map((name) => `<paper-item><span class="text">${name}</span><paper-button slot="item-action" dismiss>x</paper-button></paper-item>`)
+      .join('')}</paper-listbox>`,
+  );
+  const activations = count(element, 'iron-activate');
+  const first = element.items[0] as PaperItem;
+  element.focus();
+  press(element, 'ArrowRight');
+  press(element, 'Enter');
+  await until(() => first.dismissed, 'cierre');
+  equal(active(element), 1, 'foco en la siguiente');
+  equal(element.selected, undefined, 'selección');
+  equal(activations(), 0, 'iron-activate');
+});
+
 await run();

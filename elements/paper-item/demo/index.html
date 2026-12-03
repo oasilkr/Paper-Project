@@ -29,6 +29,7 @@
       .box { border: 1px solid #e0e0e0; }
       .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffd54f; display: flex; align-items: center; justify-content: center; }
       .blue { background: #4fc3f7; }
+      paper-icon-button[active-icon='star'][active] { color: #fbc02d; }
     </style>
   </head>
   <body>
@@ -53,7 +54,7 @@
     <div class="box">
       <paper-item><iron-icon slot="item-icon" icon="folder"></iron-icon>Proyectos<paper-button slot="item-action">Abrir</paper-button></paper-item>
       <paper-item>Sin icono, solo acción<paper-icon-button slot="item-action" icon="delete" alt="quitar"></paper-icon-button></paper-item>
-      <paper-item><paper-icon-button slot="item-icon" icon="star-border" alt="destacar" toggles></paper-icon-button>Dos acciones<paper-button slot="item-action">Abrir</paper-button></paper-item>
+      <paper-item><paper-icon-button slot="item-icon" icon="star-border" active-icon="star" alt="destacar" toggles></paper-icon-button>Dos acciones<paper-button slot="item-action">Abrir</paper-button></paper-item>
     </div>
     <h2>Con elevación</h2>
     <div class="cards" role="listbox" aria-label="Elevadas">

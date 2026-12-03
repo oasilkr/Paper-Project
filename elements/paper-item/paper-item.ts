@@ -35,6 +35,10 @@ import { PaperItemBase } from './paper-item-base.js';
  * métodos `openSwipe()`, `closeSwipe()` y `dismiss()`; parte `surface`. En estas
  * filas el texto no se puede seleccionar arrastrando. No está en el original.
  *
+ * Una acción con el atributo `dismiss` es el botón de cerrar: al pulsarla cierra
+ * su fila, con o sin `dismissible`, con los mismos eventos. La conservan un
+ * `preventDefault()` en ese clic o en `paper-item-dismiss`.
+ *
  * Puede llevar un icono al inicio y acciones al final (no están en el
  * original). Si lo del inicio es un control (`paper-button`,
  * `paper-icon-button`, un botón, un enlace o una casilla) es también una acción.

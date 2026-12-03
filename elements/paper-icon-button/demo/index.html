@@ -31,6 +31,7 @@
       paper-icon-button[active] { color: #ff9800; }
       paper-icon-button-light { width: 40px; height: 40px; }
       paper-icon-button-light iron-icon { pointer-events: none; }
+      paper-icon-button[active-icon='star'][active] { color: #fbc02d; }
     </style>
   </head>
   <body>
@@ -46,7 +47,7 @@
     <h2>Sin onda al pulsar, y conmutable</h2>
     <div class="row">
       <paper-icon-button icon="close" alt="cerrar" noink></paper-icon-button>
-      <paper-icon-button icon="star" alt="destacar" toggles></paper-icon-button>
+      <paper-icon-button icon="star-border" active-icon="star" alt="destacar" toggles></paper-icon-button>
     </div>
     <h2>Con estilos</h2>
     <div class="row">

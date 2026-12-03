@@ -25,6 +25,7 @@
     <script type="module" src="/dist/elements/paper-icon-button/paper-icon-button.js"></script>
     <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
     <script type="module" src="/dist/elements/iron-icons/av-icons.js"></script>
+    <script type="module" src="/dist/elements/paper-toast/paper-toast.js"></script>
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 460px; background: #fff; color: #212121; }
       h2 { font-size: 18px; margin: 32px 0 8px; border-bottom: 1px solid #e0e0e0; }
@@ -36,9 +37,11 @@
       iron-icon[slot='item-icon'] { color: #757575; }
       .dark iron-icon[slot='item-icon'] { color: inherit; }
       .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffd54f; display: flex; align-items: center; justify-content: center; }
-      #undo { display: flex; align-items: center; justify-content: space-between; background: #323232; color: #fff; border-radius: 2px; padding: 4px 8px 4px 16px; margin: 8px 0; }
-      #undo[hidden] { display: none; }
-      #undo paper-button { color: #ffd54f; }
+      /* Sitio bajo el último contenido para que el aviso no lo tape. */
+      body { padding-bottom: 120px; }
+      #undo { display: flex; align-items: center; justify-content: space-between; }
+      #undo paper-button { color: #ffd54f; margin: -8px -16px -8px 16px; }
+      paper-icon-button[active-icon='star'][active] { color: #fbc02d; }
       #log { position: sticky; bottom: 0; background: #fff; padding: 8px 0; }
     </style>
   </head>
@@ -107,7 +110,7 @@
       <paper-icon-item>
         <div slot="item-icon" class="avatar" aria-hidden="true">A</div>
         <paper-item-body two-line><div>Ana</div><div secondary>Disponible</div></paper-item-body>
-        <paper-icon-button slot="item-action" icon="star-border" alt="destacar a Ana" toggles></paper-icon-button>
+        <paper-icon-button slot="item-action" icon="star-border" active-icon="star" alt="destacar a Ana" toggles></paper-icon-button>
         <paper-icon-button slot="item-action" icon="delete" alt="quitar a Ana"></paper-icon-button>
       </paper-icon-item>
       <paper-icon-item>
@@ -134,7 +137,7 @@
     <paper-listbox class="box" aria-label="Tareas">
       <paper-item>
 
-        <paper-icon-button slot="item-icon" icon="star-border" alt="destacar el informe" toggles></paper-icon-button>
+        <paper-icon-button slot="item-icon" icon="star-border" active-icon="star" alt="destacar el informe" toggles></paper-icon-button>
         Enviar informe
         <paper-button slot="item-action">Abrir</paper-button>
       </paper-item>
@@ -179,7 +182,7 @@
         <paper-button slot="item-action">Rechazar</paper-button>
       </paper-item>
       <paper-item swipe elevation="1">
-        <paper-icon-button slot="item-icon" icon="star-border" alt="destacar la factura" toggles></paper-icon-button>
+        <paper-icon-button slot="item-icon" icon="star-border" active-icon="star" alt="destacar la factura" toggles></paper-icon-button>
         Factura de octubre
         <paper-icon-button slot="item-action" icon="archive" alt="archivar la factura"></paper-icon-button>
         <paper-icon-button slot="item-action" icon="delete" alt="borrar la factura" ></paper-icon-button>
@@ -203,15 +206,15 @@
       <paper-item  dismissible elevation="1">
         <iron-icon slot="item-icon" icon="info"></iron-icon>
         Copia terminada
-        <paper-icon-button slot="item-action" icon="close" alt="cerrar el aviso de la copia" data-dismiss></paper-icon-button>
+        <paper-icon-button slot="item-action" icon="close" alt="cerrar el aviso de la copia" dismiss></paper-icon-button>
       </paper-item>
       <paper-item dismissible elevation="1">
         <iron-icon slot="item-icon" icon="info"></iron-icon>
         Actualización disponible
-        <paper-icon-button slot="item-action" icon="close" alt="cerrar el aviso de la actualización" data-dismiss></paper-icon-button>
+        <paper-icon-button slot="item-action" icon="close" alt="cerrar el aviso de la actualización" dismiss></paper-icon-button>
       </paper-item>
     </paper-listbox>
-    <div id="undo" hidden role="status"><span></span><paper-button>Deshacer</paper-button></div>
+    <paper-toast id="undo" duration="6000" vertical-offset="40"><paper-button>Deshacer</paper-button></paper-toast>
 
     <p id="log" aria-live="polite">Sin cambios todavía.</p>
     <script type="module">
@@ -222,16 +225,16 @@
       }
       document.addEventListener('click', (event) => {
         const action = event.target.closest('[slot="item-action"], paper-button[slot="item-icon"], paper-icon-button[slot="item-icon"]');
-        if (action) log.textContent = `Acción: ${action.getAttribute('aria-label') || action.textContent.trim()} (la fila no cambia)`;
-        if (action?.hasAttribute('data-dismiss')) action.parentElement.dismiss();
+        const effect = action?.hasAttribute('dismiss') ? 'la fila se cierra' : 'la fila no cambia';
+        if (action) log.textContent = `Acción: ${action.getAttribute('aria-label') || action.textContent.trim()} (${effect})`;
       });
       // La fila solo se oculta; guardar lo borrado y deshacer es de la página.
       const undo = document.getElementById('undo');
       const closed = [];
       const offer = () => {
         const row = closed.at(-1);
-        undo.hidden = !row;
-        if (row) undo.querySelector('span').textContent = `Cerrada: ${[...row.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('')}`;
+        if (!row) return undo.hide();
+        undo.show(`Cerrada: ${[...row.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('')}`);
       };
       document.addEventListener('paper-item-dismissed', (event) => {
         closed.push(event.target);
