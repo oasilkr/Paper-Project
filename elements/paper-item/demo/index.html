@@ -26,6 +26,7 @@
       .box { border: 1px solid #e0e0e0; }
       .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffd54f; display: flex; align-items: center; justify-content: center; }
       .blue { background: #4fc3f7; }
+      .cards > * { margin: 12px 0; }
     </style>
   </head>
   <body>
@@ -45,6 +46,16 @@
     <div class="box" role="listbox" aria-label="Varias líneas">
       <paper-item><paper-item-body two-line><div>Estado</div><div secondary>Visible para todas las personas, con un texto tan largo que se recorta</div></paper-item-body></paper-item>
       <paper-icon-item><div slot="item-icon" class="avatar">R</div><paper-item-body three-line><div>Reunión</div><div secondary>Mañana a las 10</div><div secondary>Sala 2</div></paper-item-body></paper-icon-item>
+    </div>
+    <h2>Con elevación</h2>
+    <div class="cards" role="listbox" aria-label="Elevadas">
+      <paper-item elevation="1">elevation="1"</paper-item>
+      <paper-item elevation="2">elevation="2"</paper-item>
+      <paper-item elevation="3">elevation="3"</paper-item>
+      <paper-item elevation="4">elevation="4"</paper-item>
+      <paper-item elevation="5">elevation="5"</paper-item>
+      <paper-icon-item elevation="1"><div slot="item-icon" class="avatar">I</div><paper-item-body two-line><div>Informe.pdf</div><div secondary>Con icono y dos líneas</div></paper-item-body></paper-icon-item>
+      <paper-item elevation="2" disabled>Elevada y deshabilitada</paper-item>
     </div>
     <p id="log" aria-live="polite">Sin clics todavía.</p>
     <script type="module">

@@ -108,4 +108,72 @@ test('paper-item-body: dos y tres líneas', async () => {
   equal(secondary.textOverflow, 'ellipsis', 'recorte');
 });
 
+const shadow = (element: Element) => getComputedStyle(element).boxShadow;
+
+test('elevation: por defecto la fila es plana y sin atributo', async () => {
+  const element = await mount('<paper-item>Uno</paper-item>');
+  equal(element.elevation, 0, 'valor');
+  equal(element.hasAttribute('elevation'), false, 'atributo');
+  equal(shadow(element), 'none', 'sombra');
+  equal(getComputedStyle(element).backgroundColor, 'rgba(0, 0, 0, 0)', 'fondo');
+  equal(getComputedStyle(element).borderTopLeftRadius, '0px', 'esquinas');
+});
+
+test('elevation: de 1 a 5 hay sombra, fondo y esquinas, sin margen impuesto', async () => {
+  const element = await mount('<paper-item elevation="1">Uno</paper-item>');
+  const seen = new Set<string>();
+  for (const level of [1, 2, 3, 4, 5]) {
+    element.elevation = level;
+    await settle(element);
+    equal(element.getAttribute('elevation'), String(level), 'reflejo');
+    equal(shadow(element) === 'none', false, `sombra ${level}`);
+    equal(getComputedStyle(element).backgroundColor, 'rgb(255, 255, 255)', 'fondo');
+    equal(getComputedStyle(element).borderTopLeftRadius, '2px', 'esquinas');
+    seen.add(shadow(element));
+  }
+  equal(seen.size, 5, 'sombras distintas');
+  equal(getComputedStyle(element).marginTop, '0px', 'margen');
+});
+
+test('elevation: 0 o quitar el atributo la deja plana', async () => {
+  const element = await mount('<paper-item elevation="3">Uno</paper-item>');
+  element.elevation = 0;
+  await settle(element);
+  equal(shadow(element), 'none', 'cero');
+  element.setAttribute('elevation', '2');
+  await settle(element);
+  element.removeAttribute('elevation');
+  await settle(element);
+  equal(element.elevation, 0, 'valor restaurado');
+  equal(shadow(element), 'none', 'sin atributo');
+});
+
+test('elevation: fondo de la lista, y cambios desde fuera', async () => {
+  const element = await mount('<paper-item elevation="1">Uno</paper-item>');
+  fixture.style.setProperty('--paper-listbox-background-color', 'rgb(38, 50, 56)');
+  equal(getComputedStyle(element).backgroundColor, 'rgb(38, 50, 56)', 'de la lista');
+  fixture.style.removeProperty('--paper-listbox-background-color');
+  element.style.background = 'rgb(1, 2, 3)';
+  equal(getComputedStyle(element).backgroundColor, 'rgb(1, 2, 3)', 'desde fuera');
+  element.style.setProperty('--paper-material-elevation-1', 'rgb(255, 0, 0) 0px 0px 4px 0px');
+  equal(shadow(element), 'rgb(255, 0, 0) 0px 0px 4px 0px', 'sombra propia');
+});
+
+test('elevation: el velo del foco respeta las esquinas', async () => {
+  const element = await mount('<paper-item elevation="2">Uno</paper-item>');
+  element.focus();
+  await settle(element);
+  equal(getComputedStyle(element, '::before').borderTopLeftRadius, '2px', 'velo');
+});
+
+test('elevation: también en paper-icon-item', async () => {
+  await mount('<paper-item></paper-item><paper-icon-item elevation="2">Dos</paper-icon-item>');
+  const element = fixture.querySelector('paper-icon-item')!;
+  await settle(element);
+  equal(element.elevation, 2, 'valor');
+  equal(shadow(element) === 'none', false, 'sombra');
+  equal(getComputedStyle(element).borderTopLeftRadius, '2px', 'esquinas');
+  equal(element.getAttribute('role'), 'option', 'role');
+});
+
 await run();

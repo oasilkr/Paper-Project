@@ -4,8 +4,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css, html } from 'lit';
-import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
-import { paperItemHostStyles, paperItemSharedStyles } from './paper-item-shared-styles.js';
+import { PaperItemBase, paperItemElementStyles } from './paper-item-base.js';
 
 /**
  * `paper-item` con una columna para el icono.
@@ -16,10 +15,9 @@ import { paperItemHostStyles, paperItemSharedStyles } from './paper-item-shared-
  * @slot item-icon - El icono o avatar.
  * @slot - Contenido de la fila.
  */
-export class PaperIconItem extends IronButtonStateElement {
+export class PaperIconItem extends PaperItemBase {
   static override styles = [
-    paperItemSharedStyles,
-    paperItemHostStyles,
+    ...paperItemElementStyles,
     css`
       .content-icon {
         display: flex;
@@ -30,10 +28,6 @@ export class PaperIconItem extends IronButtonStateElement {
       }
     `,
   ];
-
-  protected override get _defaultRole(): string {
-    return 'option';
-  }
 
   override render() {
     return html`<div class="content-icon" part="content-icon"><slot name="item-icon"></slot></div>

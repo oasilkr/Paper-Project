@@ -54,8 +54,24 @@ export const paperItemSharedStyles = css`
     inset: 0;
     background: currentColor;
     content: '';
+    border-radius: inherit;
     opacity: var(--dark-divider-opacity, 0.12);
     pointer-events: none;
+  }
+`;
+
+/**
+ * Superficie de una fila elevada (la sombra la pone `paperMaterialElevation`).
+ * Con sombra hace falta fondo propio: toma el de la lista que la contiene.
+ */
+export const paperItemElevationStyles = css`
+  :host([elevation='1']),
+  :host([elevation='2']),
+  :host([elevation='3']),
+  :host([elevation='4']),
+  :host([elevation='5']) {
+    background: var(--paper-listbox-background-color, var(--primary-background-color, white));
+    border-radius: 2px;
   }
 `;
 

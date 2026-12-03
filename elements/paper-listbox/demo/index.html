@@ -25,6 +25,9 @@
       h2 { font-size: 16px; margin: 24px 0 8px; }
       .box { border: 1px solid #e0e0e0; }
       paper-listbox.dark { --paper-listbox-background-color: #263238; --paper-listbox-color: #fff; }
+      .cards paper-item { margin: 8px 12px; }
+      /* En oscuro la sombra apenas se ve: la superficie elevada va más clara. */
+      .cards.dark paper-item[elevation] { background: #37474f; }
     </style>
   </head>
   <body>
@@ -43,6 +46,17 @@
       <paper-item data-day="lun">Lunes</paper-item>
       <paper-item data-day="mar">Martes</paper-item>
       <paper-item data-day="mie">Miércoles</paper-item>
+    </paper-listbox>
+    <h2>Filas elevadas</h2>
+    <paper-listbox class="box cards" aria-label="Archivos">
+      <paper-item elevation="1">Informe.pdf</paper-item>
+      <paper-item elevation="1">Presupuesto.ods</paper-item>
+      <paper-item elevation="1">Notas.txt</paper-item>
+    </paper-listbox>
+    <h2>Filas elevadas en una lista oscura</h2>
+    <paper-listbox class="box cards dark" aria-label="Avisos">
+      <paper-item elevation="2">Copia terminada</paper-item>
+      <paper-item elevation="2">Actualización lista</paper-item>
     </paper-listbox>
     <p id="log" aria-live="polite">Sin cambios todavía.</p>
     <script type="module">
