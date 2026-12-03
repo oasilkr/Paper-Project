@@ -77,6 +77,106 @@ def elements():
             yield family, folder.name
 
 
+PACKAGES = r"""// Genera un paquete npm por elemento, como en Polymer, a partir de `dist/`.
+//   node scripts/packages.mjs            crea packages/<nombre>/ y sus .tgz
+//   node scripts/packages.mjs --publish  además los publica, dependencias primero
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const dist = join(root, 'dist');
+const out = join(root, 'packages');
+const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const scope = '@oasilkr';
+const publish = process.argv.includes('--publish');
+const npm = (args, cwd, stdio = 'pipe') =>
+  execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd, stdio, shell: process.platform === 'win32' });
+
+const folders = (path) => readdirSync(path, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+const elements = new Map();
+for (const collection of folders(dist).filter((entry) => entry.name.endsWith('-elements'))) {
+  for (const element of folders(join(dist, collection.name))) {
+    elements.set(element.name, { collection: collection.name, path: join(dist, collection.name, element.name) });
+  }
+}
+const owners = new Map([...elements].map(([name, element]) => [resolve(element.path), name]));
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(join(out, 'tarballs'), { recursive: true });
+
+const requires = new Map();
+for (const [name, element] of elements) {
+  const target = join(out, name);
+  mkdirSync(target);
+  const files = readdirSync(element.path).filter((file) => /\.(js|d\.ts)$/.test(file));
+  const internal = new Set();
+  let usesLit = false;
+  for (const file of files) {
+    const text = readFileSync(join(element.path, file), 'utf8').replace(
+      /((?:\bfrom|\bimport)\s*\(?\s*)(['"])(\.\.?\/[^'"]+)\2/g,
+      (match, lead, quote, specifier) => {
+        const imported = resolve(element.path, specifier);
+        const owner = owners.get(dirname(imported));
+        if (!owner) throw new Error(`${name}/${file}: no sé a qué paquete pertenece ${specifier}`);
+        if (owner === name) return match;
+        internal.add(owner);
+        return `${lead}${quote}${scope}/${owner}/${basename(imported)}${quote}`;
+      },
+    );
+    usesLit ||= /(?:\bfrom|\bimport)\s*['"]lit(\/[^'"]*)?['"]/.test(text);
+    writeFileSync(join(target, file), text);
+  }
+  requires.set(name, [...internal].sort());
+
+  const scripts = files.filter((file) => file.endsWith('.js'));
+  const main = scripts.includes(`${name}.js`) ? `${name}.js` : scripts[0];
+  const dependencies = Object.fromEntries([
+    ...[...internal].sort().map((dependency) => [`${scope}/${dependency}`, manifest.version]),
+    ...(usesLit ? [['lit', manifest.dependencies.lit]] : []),
+  ]);
+  const types = main.replace(/\.js$/, '.d.ts');
+  writeFileSync(join(target, 'package.json'), `${JSON.stringify({
+    name: `${scope}/${name}`,
+    version: manifest.version,
+    description: `${name} sobre Lit (Paper).`,
+    type: 'module',
+    main: `./${main}`,
+    types: `./${types}`,
+    exports: { '.': { types: `./${types}`, default: `./${main}` }, './*.js': { types: './*.d.ts', default: './*.js' } },
+    dependencies,
+    repository: { type: 'git', url: 'git+https://github.com/oasilkr/Paper.git', directory: `${element.collection}/${name}` },
+    // Solo GitHub Packages: evita publicarlo por error en el registro público.
+    publishConfig: { registry: 'https://npm.pkg.github.com' },
+  }, null, 2)}\n`);
+  writeFileSync(join(target, 'README.md'), `# ${scope}/${name}\n\n\`\`\`js\nimport '${scope}/${name}';\n\`\`\`\n`);
+  copyFileSync(join(root, 'NOTICE.md'), join(target, 'NOTICE.md'));
+}
+
+// Orden en el que cada paquete aparece después de aquellos que necesita.
+const ordered = [];
+const visit = (name) => {
+  if (ordered.includes(name)) return;
+  requires.get(name).forEach(visit);
+  ordered.push(name);
+};
+[...requires.keys()].sort().forEach(visit);
+
+for (const name of ordered) {
+  npm(['pack', '--pack-destination', '../tarballs'], join(out, name));
+  const needs = requires.get(name);
+  console.log(`${scope}/${name}@${manifest.version}${needs.length ? ` (necesita ${needs.join(', ')})` : ''}`);
+}
+
+if (publish) {
+  for (const name of ordered) npm(['publish'], join(out, name), 'inherit');
+} else {
+  console.log(`\n${ordered.length} paquetes en packages/. No se ha publicado nada.`);
+}
+"""
+
+
 def modules(name):
     """Archivos TypeScript públicos de una carpeta de `elements/`."""
     return sorted(file.stem for file in (ELEMENTS / name).glob("*.ts"))
@@ -134,6 +234,8 @@ def package_json(names):
             "build": "tsc -p tsconfig.json",
             "prepare": "npm run build",
             "start": "npm run build && node scripts/serve.mjs",
+            "packages": "npm run build && node scripts/packages.mjs",
+            "packages:publish": "npm run build && node scripts/packages.mjs --publish",
         },
         "dependencies": {"lit": "^3.3.3"},
         "devDependencies": {"typescript": "5.9.3"},
@@ -218,6 +320,62 @@ un mapa de importación.
 
 Si clonó el repositorio en lugar de instalarlo directamente, cree el paquete
 con `npm pack` y instale el archivo `.tgz` desde su proyecto.
+
+## Un paquete por elemento
+
+Como en Polymer, cada elemento puede ser un paquete propio:
+
+| Paquete | Necesita |
+|---|---|
+| `@oasilkr/paper-button` | `paper-ripple`, `paper-styles` |
+| `@oasilkr/paper-card` | `iron-image`, `paper-styles` |
+| `@oasilkr/paper-ripple` | — |
+| `@oasilkr/paper-styles` | — |
+| `@oasilkr/iron-image` | — |
+
+Se generan en `packages/`, con un `.tgz` por paquete en `packages/tarballs/`:
+
+```bash
+npm run packages
+```
+
+### Instalar uno sin publicarlo
+
+Hay que indicar también los paquetes que necesita. Para `paper-button`, desde
+su proyecto y con `Paper` en la carpeta contigua:
+
+```bash
+npm install ../Paper/packages/tarballs/oasilkr-paper-button-0.1.0.tgz ../Paper/packages/tarballs/oasilkr-paper-ripple-0.1.0.tgz ../Paper/packages/tarballs/oasilkr-paper-styles-0.1.0.tgz
+```
+
+### Publicarlos en GitHub Packages
+
+Todavía **no están publicados**. Hace falta un token de GitHub (classic) con
+el permiso `write:packages`; úselo como contraseña al iniciar sesión:
+
+```bash
+npm login --scope=@oasilkr --auth-type=legacy --registry=https://npm.pkg.github.com
+```
+
+```bash
+npm run packages:publish
+```
+
+Cada publicación necesita una versión nueva en `package.json`.
+
+### Instalar uno ya publicado
+
+En el proyecto que lo use, añada a `.npmrc` la línea
+`@oasilkr:registry=https://npm.pkg.github.com`, inicie sesión con un token con
+`read:packages` y ejecute:
+
+```bash
+npm install @oasilkr/paper-button
+```
+
+Las dependencias se instalan solas. No mezcle en una misma aplicación el
+paquete conjunto `@oasilkr/paper` con los separados: cargaría el código dos
+veces.
 
 ## Catálogo, demostraciones y pruebas
 
@@ -342,7 +500,7 @@ def main(destination):
     out = Path(destination).resolve()
     if out == ROOT or ROOT in out.parents:
         sys.exit("El destino debe estar fuera de este proyecto.")
-    generated = ["src", "assets", "demo-assets", "test-support", "scripts", "dist"]
+    generated = ["src", "assets", "demo-assets", "test-support", "scripts", "dist", "packages"]
     for folder in generated + [f"{family}-elements" for family in FAMILIES]:
         shutil.rmtree(out / folder, ignore_errors=True)
     names = list(elements())
@@ -374,11 +532,12 @@ def main(destination):
     (out / "index.html").write_text(index_html(names), "utf-8")
     (out / "scripts").mkdir(exist_ok=True)
     (out / "scripts/serve.mjs").write_text(SERVER, "utf-8")
+    (out / "scripts/packages.mjs").write_text(PACKAGES, "utf-8")
     (out / "tsconfig.json").write_text(json.dumps(TSCONFIG, indent=2) + "\n", "utf-8")
     (out / "package.json").write_text(json.dumps(package_json(names), indent=2, ensure_ascii=False) + "\n", "utf-8")
     (out / "README.md").write_text(readme(names), "utf-8")
     shutil.copy(ROOT / "NOTICE.md", out / "NOTICE.md")
-    (out / ".gitignore").write_text("node_modules/\ndist/\n.DS_Store\n.idea/\n", "utf-8")
+    (out / ".gitignore").write_text("node_modules/\ndist/\npackages/\n.DS_Store\n.idea/\n", "utf-8")
 
     bad = [str(f.relative_to(out)) for f in out.rglob("*")
            if f.is_file() and not {".git", "node_modules"} & set(f.relative_to(out).parts)
