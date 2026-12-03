@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-a11y-announcer: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px; background: #fff; color: #212121; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-a11y-announcer sobre Lit</h1>
+    <p>La región es invisible: el texto lo lee un lector de pantalla. Aquí se repite debajo para comprobarlo.</p>
+    <button type="button" id="send">Anunciar</button>
+    <p id="log">Sin anuncios todavía.</p>
+    <script type="module">
+      import { IronA11yAnnouncer } from '/dist/elements/iron-a11y-announcer/iron-a11y-announcer.js';
+
+      IronA11yAnnouncer.requestAvailability();
+      let total = 0;
+      document.getElementById('send').addEventListener('click', () => {
+        const text = `Anuncio número ${++total}`;
+        document.dispatchEvent(new CustomEvent('iron-announce', { detail: { text } }));
+        document.getElementById('log').textContent = `Pedido: ${text}`;
+      });
+    </script>
+  </body>
+</html>
