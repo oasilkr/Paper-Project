@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-button: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
+    <style>
+      body {
+        font: 14px/1.5 Roboto, Noto, sans-serif;
+        margin: 24px;
+        background: #fff;
+        color: #212121;
+      }
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      paper-button.indigo {
+        background: #3f51b5;
+        color: #fff;
+      }
+      /* Fondo oscuro: el contorno índigo no se vería. */
+      paper-button.indigo:focus-visible {
+        outline-color: currentColor;
+      }
+      paper-button.pink-ink {
+        --paper-button-ink-color: #ff4081;
+      }
+      paper-button[toggles][active] {
+        background: #ffe082;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>paper-button sobre Lit</h1>
+    <h2>Planos</h2>
+    <section>
+      <paper-button>Plano</paper-button>
+      <paper-button noink>Sin onda</paper-button>
+      <paper-button class="pink-ink">Onda rosa</paper-button>
+      <paper-button disabled>Deshabilitado</paper-button>
+    </section>
+    <h2>Elevados</h2>
+    <section>
+      <paper-button raised>Elevado</paper-button>
+      <paper-button raised class="indigo">Con color</paper-button>
+      <paper-button raised toggles>Alternable</paper-button>
+      <paper-button raised disabled>Deshabilitado</paper-button>
+    </section>
+    <p id="log" aria-live="polite">Sin eventos todavía.</p>
+    <script type="module">
+      const log = document.getElementById('log');
+      let clicks = 0;
+      document.addEventListener('click', (event) => {
+        if (event.target.localName === 'paper-button') {
+          log.textContent = `Clic ${++clicks}: ${event.target.textContent.trim()}`;
+        }
+      });
+    </script>
+
+
+  </body>
+</html>
