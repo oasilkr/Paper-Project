@@ -208,3 +208,41 @@ open -a "Brave Browser" http://localhost:8765/elements/paper-card/demo/index.htm
 ```bash
 open -a "Brave Browser" http://localhost:8765/elements/iron-image/demo/index.html
 ```
+
+## Informe: paper-input (2026-12-02)
+
+Lectura estática de `@polymer/paper-input` y de sus dependencias `iron-input`, `iron-a11y-announcer`, `iron-form-element-behavior` e `IronControlState`. No se ejecutó el original.
+
+### Elementos creados
+| Elemento | Archivo | Uso |
+|---|---|---|
+| `iron-a11y-announcer` | [código](elements/iron-a11y-announcer/iron-a11y-announcer.ts) | anuncios para lectores de pantalla |
+| `iron-input` | [código](elements/iron-input/iron-input.ts) | valor enlazado, filtro de caracteres, validación |
+| `paper-input-container` | [código](elements/paper-input/paper-input-container.ts) | etiqueta flotante, subrayado, añadidos |
+| `paper-input-error` | [código](elements/paper-input/paper-input-error.ts) | mensaje de error |
+| `paper-input-char-counter` | [código](elements/paper-input/paper-input-char-counter.ts) | contador |
+| `paper-input` | [código](elements/paper-input/paper-input.ts) | campo completo |
+
+`paper-textarea` no se creó: necesita `iron-autogrow-textarea`.
+
+### Diferencias con el original
+- `paper-input` es un elemento asociado a formularios (`ElementInternals`): envía su valor, valida, se reinicia y Enter envía. Sustituye a `iron-form-element-behavior`.
+- El foco usa `delegatesFocus`; desaparecen el `tabindex="0"` del host y el apaño de Shift+Tab.
+- `validator` es una función u objeto, no un nombre registrado en `iron-meta`.
+- Los caracteres no permitidos se filtran con `beforeinput` en lugar de `keypress`. Una inserción de varios caracteres se rechaza entera.
+- Los mixins `@apply` se sustituyen por `::part()`. No se crearon variables CSS nuevas.
+- El método de los añadidos se llama `updateAddon` (`update` pertenece a Lit).
+- `addon-attached` ya no sale del shadow root que lo contiene.
+- `aria-describedby` incluye el error solo cuando el campo no es válido; el input recibe `aria-invalid`.
+- `invalid` se refleja como atributo en `paper-input`.
+- `updateValueAndPreserveCaret` actúa sobre el input real; en el original apunta a `iron-input`.
+
+### Verificación
+- Navegador integrado: `iron-input` 8 de 8, `paper-input` 26 de 26.
+- Demostración: escritura con teclado, filtro de dígitos, error al salir y envío con Enter.
+- Suite de tarjetas: 247 pruebas, 235 superadas, 0 fallidas, 12 omitidas.
+- Exportación y empaquetado de prueba en una carpeta temporal: 8 paquetes; nada publicado.
+
+### Limitaciones
+- No probado en Brave, Safari ni Firefox, ni con lector de pantalla.
+- Los mixins del original para botones internos del input (`-webkit-spinner`, `-webkit-clear`, calendario) no tienen equivalente fiable con `::part()`.
