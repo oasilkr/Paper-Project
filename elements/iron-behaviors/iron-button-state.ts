@@ -113,6 +113,11 @@ export abstract class IronButtonStateElement extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this._applyHostAttributes();
+  }
+
+  /** Pone `role` y `tabindex` si faltan; quien delegue el foco lo sustituye. */
+  protected _applyHostAttributes(): void {
     if (!this.hasAttribute('role')) this.setAttribute('role', this._defaultRole);
     if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '0');
   }

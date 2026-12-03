@@ -24,9 +24,10 @@
   <body>
     <h1>iron-a11y-announcer sobre Lit</h1>
     <p>La región es invisible: el texto lo lee un lector de pantalla. Aquí se repite debajo para comprobarlo.</p>
-    <button type="button" id="send">Anunciar</button>
+    <paper-button raised id="send">Anunciar</paper-button>
     <p id="log">Sin anuncios todavía.</p>
     <script type="module">
+      import '/dist/elements/paper-button/paper-button.js';
       import { IronA11yAnnouncer } from '/dist/elements/iron-a11y-announcer/iron-a11y-announcer.js';
 
       IronA11yAnnouncer.requestAvailability();

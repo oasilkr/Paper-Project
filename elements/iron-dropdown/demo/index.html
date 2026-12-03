@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-dropdown: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 680px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      .anchor { display: inline-block; margin: 0 12px 12px 0; }
+      [slot='dropdown-content'] { background: #fff; padding: 16px 20px; max-width: 250px; border-radius: 3px; box-shadow: 0 2px 6px #999; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-dropdown sobre Lit</h1>
+    <h2>Alineación</h2>
+    <div class="anchor"><paper-button raised>Arriba izquierda</paper-button>
+      <iron-dropdown><div slot="dropdown-content" tabindex="0">Sale arriba a la izquierda del botón.</div></iron-dropdown></div>
+    <div class="anchor"><paper-button raised>Debajo, sin tapar</paper-button>
+      <iron-dropdown no-overlap><div slot="dropdown-content" tabindex="0">No tapa el botón.</div></iron-dropdown></div>
+    <div class="anchor"><paper-button raised>Abajo derecha</paper-button>
+      <iron-dropdown horizontal-align="right" vertical-align="bottom"><div slot="dropdown-content" tabindex="0">Alineado abajo a la derecha.</div></iron-dropdown></div>
+
+    <h2>Al desplazar la página</h2>
+    <div class="anchor"><paper-button raised>Bloquea (por omisión)</paper-button>
+      <iron-dropdown no-overlap><div slot="dropdown-content" tabindex="0">La página no se desplaza.</div></iron-dropdown></div>
+    <div class="anchor"><paper-button raised>Se recoloca</paper-button>
+      <iron-dropdown no-overlap scroll-action="refit"><div slot="dropdown-content" tabindex="0">Sigue al botón.</div></iron-dropdown></div>
+    <div class="anchor"><paper-button raised>Se cierra</paper-button>
+      <iron-dropdown no-overlap scroll-action="cancel"><div slot="dropdown-content" tabindex="0">Desaparece al desplazar.</div></iron-dropdown></div>
+
+    <h2>Con animación</h2>
+    <div class="anchor"><paper-button raised>Animado</paper-button>
+      <iron-dropdown class="animated" no-overlap><div slot="dropdown-content" tabindex="0">Crece desde arriba y se funde al salir.</div></iron-dropdown></div>
+    <div style="height: 600px"></div>
+    <script type="module">
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/iron-dropdown/iron-dropdown.js';
+      import '/dist/elements/neon-animation/scale-up-animation.js';
+      import '/dist/elements/neon-animation/fade-out-animation.js';
+      for (const anchor of document.querySelectorAll('.anchor')) {
+        anchor.querySelector('paper-button').addEventListener('click', () => anchor.querySelector('iron-dropdown').open());
+      }
+      for (const dropdown of document.querySelectorAll('.animated')) {
+        dropdown.openAnimationConfig = { name: 'scale-up-animation', axis: 'y', transformOrigin: '0 0', timing: { duration: 200 } };
+        dropdown.closeAnimationConfig = { name: 'fade-out-animation', timing: { duration: 200 } };
+      }
+    </script>
+  </body>
+</html>

@@ -104,4 +104,22 @@ test('resetFit devuelve los estilos propios; refit sigue los cambios', async () 
   equal(element.style.width, '100px', 'conserva lo suyo');
 });
 
+test('expand-sizing-target-for-scrollbars suma el grosor de la barra', async () => {
+  const sheet = document.createElement('style');
+  sheet.textContent = '.bars::-webkit-scrollbar { width: 20px; height: 20px; background: #ccc; }';
+  const measure = async (attributes: string) => {
+    const element = await mount('display:block;overflow:auto', `class="bars" horizontal-align="left" vertical-align="top" ${attributes}`);
+    fixture.append(sheet);
+    // Al limitar el alto aparece la barra vertical.
+    element.innerHTML = '<div style="width:100px;height:900px"></div>';
+    element.positionTarget = await container('position:fixed;left:40px;top:60px;width:10px;height:10px');
+    element.fitInto = window;
+    element.refit();
+    return parseFloat(element.style.maxWidth);
+  };
+  const plain = await measure('');
+  const expanded = await measure('expand-sizing-target-for-scrollbars');
+  near(expanded - plain, 20, 'el límite crece lo que mide la barra');
+});
+
 run();

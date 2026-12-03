@@ -59,6 +59,7 @@ export abstract class IronFitBehavior extends LitElement {
     noOverlap: { type: Boolean, attribute: 'no-overlap' },
     dynamicAlign: { type: Boolean, attribute: 'dynamic-align' },
     autoFitOnAttach: { type: Boolean, attribute: 'auto-fit-on-attach' },
+    expandSizingTargetForScrollbars: { type: Boolean, attribute: 'expand-sizing-target-for-scrollbars' },
   };
 
   private _fitInto: FitTarget = window;
@@ -71,6 +72,8 @@ export abstract class IronFitBehavior extends LitElement {
   declare noOverlap: boolean;
   declare dynamicAlign: boolean;
   declare autoFitOnAttach: boolean;
+  /** Suma a los límites el grosor de las barras que aparezcan al colocar. */
+  declare expandSizingTargetForScrollbars: boolean;
 
   private _fitInfo: FitInfo | null = null;
 
@@ -90,6 +93,7 @@ export abstract class IronFitBehavior extends LitElement {
     this.noOverlap = false;
     this.dynamicAlign = false;
     this.autoFitOnAttach = false;
+    this.expandSizingTargetForScrollbars = false;
   }
 
   override connectedCallback(): void {
@@ -137,6 +141,7 @@ export abstract class IronFitBehavior extends LitElement {
     const area = rectOf(this.fitInto);
     const { margin, sizedBy } = info;
     const size = { width: rect.width + margin.left + margin.right, height: rect.height + margin.top + margin.bottom };
+    const bars = this.expandSizingTargetForScrollbars ? this._scrollbars() : null;
     const best = this._choose(size, rect, target, area);
 
     let left = best.left + margin.left;
@@ -151,6 +156,37 @@ export abstract class IronFitBehavior extends LitElement {
     // El margen ya cuenta en `left`/`top`: se descuenta porque el navegador lo vuelve a sumar.
     this.style.left = `${left - rect.left}px`;
     this.style.top = `${top - rect.top}px`;
+    if (bars) this._expandForScrollbars(bars, best, area, margin);
+  }
+
+  private _scrollbars(): { width: number; height: number } {
+    const target = this.sizingTarget;
+    return { width: target.offsetWidth - target.clientWidth, height: target.offsetHeight - target.clientHeight };
+  }
+
+  /** Primero el alto, que puede bastar para que desaparezca la barra vertical. */
+  private _expandForScrollbars(
+    before: { width: number; height: number },
+    best: Candidate,
+    area: Rect,
+    margin: FitInfo['margin'],
+  ): void {
+    for (const side of ['height', 'width'] as const) {
+      const grown = this._scrollbars()[side] - before[side];
+      if (grown <= 0) continue;
+      const vertical = side === 'height';
+      const property = vertical ? 'maxHeight' : 'maxWidth';
+      const room = area[side] - (vertical ? margin.top + margin.bottom : margin.left + margin.right);
+      const size = () => (vertical ? this.sizingTarget.offsetHeight : this.sizingTarget.offsetWidth);
+      const previous = size();
+      this.sizingTarget.style[property] = `${Math.min(room, parseFloat(this.sizingTarget.style[property]) + grown)}px`;
+      const added = size() - previous;
+      // El lado alineado no se mueve.
+      const aligned = vertical ? best.v : best.h;
+      const shift = aligned === 'top' || aligned === 'left' ? 0 : aligned === 'bottom' || aligned === 'right' ? added : added / 2;
+      const edge = vertical ? 'top' : 'left';
+      this.style[edge] = `${parseFloat(this.style[edge]) - shift}px`;
+    }
   }
 
   /** Limita el tamaño al de `fitInto` cuando no hay alineación pedida. */

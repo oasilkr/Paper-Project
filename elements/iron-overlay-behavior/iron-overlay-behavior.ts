@@ -272,7 +272,8 @@ export abstract class IronOverlayBehavior extends IronFitBehavior implements Man
     void this.offsetWidth;
   }
 
-  private _applyFocus(): void {
+  /** Pone el foco al abrir y lo devuelve al cerrar. */
+  protected _applyFocus(): void {
     if (this.opened) {
       if (!this.noAutoFocus) this._focusNode.focus();
       return;

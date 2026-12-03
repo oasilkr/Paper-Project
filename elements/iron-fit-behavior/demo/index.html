@@ -22,21 +22,32 @@
       h2 { font-size: 16px; margin: 32px 0 8px; }
       #target { margin: 120px auto; width: 160px; height: 80px; border: 1px solid #212121; display: flex; align-items: center; justify-content: center; }
       demo-fit { display: block; width: 120px; height: 60px; background: #b3e5fc; opacity: 0.9; padding: 8px; box-sizing: border-box; }
-      label { margin-right: 12px; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+      paper-dropdown-menu { width: 140px; }
     </style>
   </head>
   <body>
     <h1>iron-fit-behavior sobre Lit</h1>
-    <label>Horizontal <select id="h"><option>left</option><option>center</option><option>right</option><option>auto</option></select></label>
-    <label>Vertical <select id="v"><option>top</option><option>middle</option><option>bottom</option><option>auto</option></select></label>
-    <label><input type="checkbox" id="overlap" /> sin solapar</label>
-    <label><input type="checkbox" id="dynamic" /> alineación dinámica</label>
+    <div class="controls">
+      <paper-dropdown-menu id="h" label="Horizontal">
+        <paper-listbox slot="dropdown-content" selected="0"><paper-item>left</paper-item><paper-item>center</paper-item><paper-item>right</paper-item><paper-item>auto</paper-item></paper-listbox>
+      </paper-dropdown-menu>
+      <paper-dropdown-menu id="v" label="Vertical">
+        <paper-listbox slot="dropdown-content" selected="0"><paper-item>top</paper-item><paper-item>middle</paper-item><paper-item>bottom</paper-item><paper-item>auto</paper-item></paper-listbox>
+      </paper-dropdown-menu>
+      <paper-checkbox id="overlap">sin solapar</paper-checkbox>
+      <paper-checkbox id="dynamic">alineación dinámica</paper-checkbox>
+    </div>
     <div id="target">Objetivo</div>
     <demo-fit id="box">Ajustado</demo-fit>
 
     <script type="module">
       import { html } from 'lit';
       import { IronFitBehavior } from '/dist/elements/iron-fit-behavior/iron-fit-behavior.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-item.js';
       customElements.define('demo-fit', class extends IronFitBehavior {
         render() { return html`<slot></slot>`; }
       });
@@ -44,13 +55,14 @@
       const box = get('box');
       box.positionTarget = get('target');
       const apply = () => {
-        box.horizontalAlign = get('h').value;
-        box.verticalAlign = get('v').value;
+        box.horizontalAlign = get('h').value || 'left';
+        box.verticalAlign = get('v').value || 'top';
         box.noOverlap = get('overlap').checked;
         box.dynamicAlign = get('dynamic').checked;
         box.refit();
       };
-      for (const id of ['h', 'v', 'overlap', 'dynamic']) get(id).addEventListener('change', apply);
+      for (const id of ['h', 'v']) get(id).addEventListener('value-changed', apply);
+      for (const id of ['overlap', 'dynamic']) get(id).addEventListener('change', apply);
       window.addEventListener('resize', apply);
       window.addEventListener('scroll', apply);
       requestAnimationFrame(apply);

@@ -26,14 +26,14 @@
   <body>
     <h1>iron-overlay-behavior sobre Lit</h1>
     <p>Escape o un clic fuera la cancelan.</p>
-    <button type="button" data-open="plain">Simple</button>
-    <button type="button" data-open="modal">Con fondo y foco retenido</button>
-    <button type="button" data-open="locked">Bloquea el desplazamiento</button>
+    <paper-button raised data-open="plain">Simple</paper-button>
+    <paper-button raised data-open="modal">Con fondo y foco retenido</paper-button>
+    <paper-button raised data-open="locked">Bloquea el desplazamiento</paper-button>
     <demo-overlay id="plain"><p>Superposición simple.</p></demo-overlay>
     <demo-overlay id="modal" with-backdrop restore-focus-on-close>
       <p>Tab no sale de aquí.</p>
-      <button type="button" autofocus data-close>Aceptar</button>
-      <button type="button" data-close>Cancelar</button>
+      <paper-button raised autofocus data-close>Aceptar</paper-button>
+      <paper-button data-close>Cancelar</paper-button>
     </demo-overlay>
     <demo-overlay id="locked" scroll-action="lock"><p>La rueda no desplaza la página.</p></demo-overlay>
     <p id="log" aria-live="polite">Sin cambios todavía.</p>
@@ -41,6 +41,7 @@
 
     <script type="module">
       import { html } from 'lit';
+      import '/dist/elements/paper-button/paper-button.js';
       import { IronOverlayBehavior } from '/dist/elements/iron-overlay-behavior/iron-overlay-behavior.js';
       customElements.define('demo-overlay', class extends IronOverlayBehavior {
         render() { return html`<slot></slot>`; }

@@ -31,7 +31,7 @@
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px; background: #fff; color: #212121; }
       h2 { font-size: 16px; margin: 24px 0 8px; border-bottom: 1px solid #e0e0e0; }
-      input { font: inherit; padding: 8px; width: min(100%, 320px); }
+      paper-input { max-width: 320px; }
       ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; list-style: none; padding: 0; }
       li { text-align: center; font-size: 11px; padding: 8px 4px; overflow-wrap: anywhere; }
       li iron-icon { display: block; margin: 0 auto 6px; }
@@ -42,10 +42,11 @@
   <body>
     <h1>iron-icons sobre Lit</h1>
     <p id="total">Cargando…</p>
-    <input id="filter" type="search" placeholder="Buscar icono" aria-label="Buscar icono" />
+    <paper-input id="filter" type="search" label="Buscar icono"></paper-input>
     <main id="sets"></main>
     <script type="module">
       import { IronMeta } from '/dist/elements/iron-meta/iron-meta.js';
+      import '/dist/elements/paper-input/paper-input.js';
 
       await customElements.whenDefined('iron-iconset-svg');
       const sets = ['icons', 'av', 'communication', 'device', 'editor', 'hardware', 'image', 'maps', 'notification', 'places', 'social'];
@@ -69,8 +70,8 @@
         document.getElementById('sets').append(section);
       }
       document.getElementById('total').textContent = `${total} iconos en ${sets.length} conjuntos.`;
-      document.getElementById('filter').addEventListener('input', (event) => {
-        const text = event.target.value.trim().toLowerCase();
+      document.getElementById('filter').addEventListener('value-changed', (event) => {
+        const text = (event.detail.value ?? '').trim().toLowerCase();
         for (const section of document.querySelectorAll('section')) {
           let visible = 0;
           for (const item of section.querySelectorAll('li')) {
