@@ -6,6 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, html, type PropertyDeclarations } from 'lit';
+import { fromRowAction } from '../iron-behaviors/row-action.js';
 
 /** Índice del elemento, o el valor de su atributo `attrForSelected`. */
 export type IronSelectableValue = string | number;
@@ -26,6 +27,9 @@ const EXCLUDED = new Set(['template', 'style', 'script']);
  * `selected-items-changed`, `items-changed`. Además `iron-activate`
  * (cancelable, `detail.selected` e `item`), `iron-select`, `iron-deselect`
  * (`detail.item`) e `iron-items-changed`.
+ *
+ * Lo que ocurre en un control con `slot="item-action"` dentro de un elemento
+ * no lo selecciona.
  *
  * `selectedValues` hay que reemplazarlo; modificar la lista no se detecta.
  */
@@ -302,7 +306,7 @@ export abstract class IronSelectableElement extends LitElement {
       if (index < 0) continue;
       const item = node as HTMLElement;
       const value = this._indexToValue(index);
-      if (value === null) return;
+      if (value === null || fromRowAction(event, item)) return;
       if (this._fire('iron-activate', { selected: value, item }, true)) this.select(value);
       return;
     }

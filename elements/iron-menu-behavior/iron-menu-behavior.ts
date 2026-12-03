@@ -6,9 +6,15 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { type PropertyDeclarations } from 'lit';
+import { ROW_ACTION_SLOT, ROW_ICON_SLOT, fromRowAction, isRowAction } from '../iron-behaviors/row-action.js';
 import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 
 const SEARCH_RESET_MS = 1000;
+const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
+
+const setTabindex = (element: Element, value: string) => {
+  if (element.getAttribute('tabindex') !== value) element.setAttribute('tabindex', value);
+};
 
 /**
  * Lista seleccionable que se maneja con teclado. Un solo elemento está en el
@@ -19,6 +25,12 @@ const SEARCH_RESET_MS = 1000;
  *
  * Teclado: flechas arriba y abajo, Inicio, Fin, Escape (quita el foco) y
  * escribir el principio del texto de un elemento.
+ *
+ * Un elemento puede tener acciones: al final (`slot="item-action"`) y al inicio
+ * (un control con `slot="item-icon"`). Solo las del elemento tabulable entran
+ * en el orden de tabulación. Las flechas laterales las recorren como se ven
+ * (inicio, fila, final; al revés en RTL) y Escape regresa a la fila. No está en
+ * el original.
  */
 export abstract class IronMenuElement extends IronSelectableElement {
   static override properties: PropertyDeclarations = {
@@ -32,9 +44,12 @@ export abstract class IronMenuElement extends IronSelectableElement {
   private _focusedItem: HTMLElement | null = null;
   private _search = '';
   private _searchTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Un elemento que se deshabilita o habilita puede cambiar el de tabulación. */
-  private readonly _disabledObserver = new MutationObserver((records) => {
-    if (records.some((record) => this.items.includes(record.target as HTMLElement))) this._resetTabindices();
+  /** `tabindex` propio de las acciones que están fuera del orden de tabulación. */
+  private readonly _actionTabindex = new WeakMap<Element, string | null>();
+  /** Deshabilitar un elemento o cambiar sus acciones afecta a la tabulación. */
+  private readonly _itemObserver = new MutationObserver((records) => {
+    const inItem = (node: Node) => this.items.some((item) => item.contains(node));
+    if (records.some((record) => inItem(record.target))) this._resetTabindices();
   });
 
   constructor() {
@@ -71,12 +86,12 @@ export abstract class IronMenuElement extends IronSelectableElement {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', this._defaultRole);
     this._resetTabindices();
-    this._disabledObserver.observe(this, { subtree: true, attributeFilter: ['disabled'] });
+    this._itemObserver.observe(this, { subtree: true, childList: true, attributeFilter: ['disabled', 'tabindex', 'slot'] });
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this._disabledObserver.disconnect();
+    this._itemObserver.disconnect();
     clearTimeout(this._searchTimer);
     this._search = '';
   }
@@ -102,7 +117,8 @@ export abstract class IronMenuElement extends IronSelectableElement {
     else this.removeAttribute('aria-multiselectable');
   }
 
-  protected override _itemsChanged(): void {
+  protected override _itemsChanged(_added: HTMLElement[], removed: HTMLElement[]): void {
+    for (const item of removed) this._syncActions(item, true);
     if (this._focusedItem && !this.items.includes(this._focusedItem)) this._focusedItem = null;
     this._resetTabindices();
   }
@@ -126,9 +142,66 @@ export abstract class IronMenuElement extends IronSelectableElement {
   private _resetTabindices(): void {
     const stop = this._tabStop();
     for (const item of this.items) {
-      item.setAttribute('tabindex', item === stop ? '0' : '-1');
+      setTabindex(item, item === stop ? '0' : '-1');
       item.setAttribute('aria-selected', String(this._isSelected(item)));
+      // Con la lista deshabilitada, las acciones se dejan como estaban.
+      this._syncActions(item, this.disabled || item === stop);
     }
+  }
+
+  /** Controles de las acciones de un elemento que pueden recibir el foco. */
+  private _actionsOf(item: HTMLElement, slot: string): HTMLElement[] {
+    return [...item.children]
+      .filter((child) => child.getAttribute('slot') === slot && isRowAction(child))
+      .flatMap((child) => [child, ...child.querySelectorAll('*')] as HTMLElement[])
+      .filter((node) => node.matches(FOCUSABLE) && !node.hasAttribute('disabled'));
+  }
+
+  private _syncActions(item: HTMLElement, tabbable: boolean): void {
+    for (const action of [ROW_ICON_SLOT, ROW_ACTION_SLOT].flatMap((slot) => this._actionsOf(item, slot))) {
+      if (!tabbable) {
+        if (!this._actionTabindex.has(action)) this._actionTabindex.set(action, action.getAttribute('tabindex'));
+        setTabindex(action, '-1');
+        continue;
+      }
+      if (!this._actionTabindex.has(action)) continue;
+      const own = this._actionTabindex.get(action)!;
+      this._actionTabindex.delete(action);
+      if (own === null) action.removeAttribute('tabindex');
+      else setTabindex(action, own);
+    }
+  }
+
+  /** Flechas laterales y Escape entre la fila y sus acciones. */
+  private _moveInRow(event: KeyboardEvent, item: HTMLElement): boolean {
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+    const leaving = event.key === 'Escape' && fromRowAction(event, item);
+    if (event.key !== forward && event.key !== back && !leaving) return false;
+
+    const start = this._actionsOf(item, ROW_ICON_SLOT);
+    const stops = [...start, item, ...this._actionsOf(item, ROW_ACTION_SLOT)];
+    if (stops.length === 1) return false;
+    const current = event.composedPath().find((node) => stops.includes(node as HTMLElement));
+    if (!current) return false;
+    const index = leaving ? start.length : stops.indexOf(current as HTMLElement) + (event.key === forward ? 1 : -1);
+    stops[index]?.focus();
+    return true;
+  }
+
+  /** Texto de un elemento para buscarlo, sin el del icono ni el de las acciones. */
+  private _titleOf(item: HTMLElement): string {
+    if (this.attrForItemTitle) {
+      const property = (item as unknown as Record<string, unknown>)[this.attrForItemTitle];
+      return String(property || item.getAttribute(this.attrForItemTitle) || '').trim();
+    }
+    return [...item.childNodes]
+      .filter((node) => node.nodeType !== Node.COMMENT_NODE)
+      .filter((node) => !(node instanceof Element && [ROW_ICON_SLOT, ROW_ACTION_SLOT].includes(node.slot)))
+      .map((node) => node.textContent)
+      .join('')
+      .trim();
   }
 
   private _hasFocus(): boolean {
@@ -174,6 +247,12 @@ export abstract class IronMenuElement extends IronSelectableElement {
     if (origin.isContentEditable || origin.matches?.('input, textarea, select')) return;
 
     const from = this._itemIn(event) ?? this._focusedItem;
+    if (from && this._moveInRow(event, from)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    const inAction = from ? fromRowAction(event, from) : false;
     const current = from ? this.indexOf(from) : -1;
     if (event.key === 'ArrowDown') this._walk(current, 1);
     else if (event.key === 'ArrowUp') this._walk(current < 0 ? 0 : current, -1);
@@ -182,7 +261,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
     else if (event.key === 'Escape') {
       this._focusedItem?.blur();
       return;
-    } else if (event.key.length === 1 && (event.key !== ' ' || this._search)) {
+    } else if (!inAction && event.key.length === 1 && (event.key !== ' ' || this._search)) {
       this._typeAhead(event.key);
     } else return;
 
@@ -194,14 +273,9 @@ export abstract class IronMenuElement extends IronSelectableElement {
     clearTimeout(this._searchTimer);
     this._search += key.toLocaleLowerCase();
     this._searchTimer = setTimeout(() => (this._search = ''), SEARCH_RESET_MS);
-    const attribute = this.attrForItemTitle || 'textContent';
-    const match = this.items.find((item) => {
-      if (item.hasAttribute('disabled')) return false;
-      const title = String(
-        (item as unknown as Record<string, unknown>)[attribute] || item.getAttribute(attribute) || '',
-      ).trim();
-      return title.toLocaleLowerCase().startsWith(this._search);
-    });
+    const match = this.items.find(
+      (item) => !item.hasAttribute('disabled') && this._titleOf(item).toLocaleLowerCase().startsWith(this._search),
+    );
     if (match) this._moveTo(match, true);
   }
 }

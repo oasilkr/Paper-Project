@@ -100,6 +100,11 @@ export abstract class IronButtonStateElement extends LitElement {
     return 'button';
   }
 
+  /** `true` si el clic o la pulsación son de un control interior. */
+  protected _isForeign(_event: Event): boolean {
+    return false;
+  }
+
   /** Empieza una pulsación; sin evento cuando viene del teclado. */
   protected _pressStart(_event?: PointerEvent): void {}
 
@@ -160,8 +165,8 @@ export abstract class IronButtonStateElement extends LitElement {
     this._oldTabIndex = undefined;
   }
 
-  private _onClick(): void {
-    if (this.disabled) return;
+  private _onClick(event: Event): void {
+    if (this.disabled || this._isForeign(event)) return;
     if (!this.toggles) {
       this.active = false;
       return;
@@ -171,7 +176,7 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   private _onPointerDown(event: PointerEvent): void {
-    if (this.disabled || event.button !== 0) return;
+    if (this.disabled || event.button !== 0 || this._isForeign(event)) return;
     this._pointerDown = true;
     this._pressed = true;
     this._focusVisible = false;
