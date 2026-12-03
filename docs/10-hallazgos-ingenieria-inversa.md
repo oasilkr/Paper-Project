@@ -620,3 +620,50 @@ Origen: `@polymer/paper-spinner` 3.x (`paper-spinner-behavior.js`, `paper-spinne
 - Fallo propio corregido tras avisarlo el usuario: la plantilla original usa `strip-whitespace`; sin él, el blanco entre las dos mitades del círculo desplazaba la derecha (4 px en un indicador de 84 px) y el arco salía partido. Ahora las capas usan `display: flex`, con una prueba de geometría.
 - Comparado en Chromium, lado a lado y con las animaciones detenidas en el mismo instante, con el original de `polymerElements/`. No probado con lector de pantalla.
 
+### seconds y for en los indicadores (añadidos propios)
+A petición del usuario («en una variable seconds», «hazlo nativo»).
+- `seconds` detiene el indicador solo y emite `paper-spinner-done`; la cuenta se reinicia en cada activación y espera mientras el elemento está fuera de la página.
+- `for="id"` lo activa al pulsar ese elemento, en su mismo árbol; se ignora un disparador deshabilitado o un clic con `preventDefault`. La demo ya no usa script para ello.
+
+### Variedades de indicador (añadido propio)
+A petición del usuario, que adjuntó la imagen de un aro tenue con un tramo dorado.
+- Atributo `variant` en `paper-spinner` y `paper-spinner-lite`: `ring` (el de la imagen), `dual`, `comet`, `dots`, `bounce`, `bars`. En `paper-spinner` alternan los cuatro colores. En `paper-spinner-variants.ts`, sin código del original.
+- `comet` usa `conic-gradient` y `mask`. Probado solo en Chromium.
+
+## paper-tabs, paper-tab e IronMenubarElement (2026-12-03)
+Origen: `@polymer/paper-tabs` 3.x (`paper-tab.js`, `paper-tabs.js`, `paper-tabs-icons.js`) y `IronMenubarBehavior` de `@polymer/iron-menu-behavior`, leídos en el código.
+
+### Dependencias
+`iron-menu-behavior` (con la base nueva `iron-menubar-behavior.ts`), `paper-behaviors`, `paper-icon-button`, `iron-iconset-svg` (vía `iron-icons/define-iconset.js`, solo las dos flechas) y `paper-styles`. `iron-resizable-behavior` no se porta: se usa `ResizeObserver`. `iron-menu-behavior.ts` se reorganizó (`_moveByKey` protegido) para que la barra horizontal cambie las teclas.
+
+### Diferencias con el original
+- Barra y onda en índigo (`--paper-tabs-selection-bar-color`, `--paper-tab-ink`); en el original, amarillo `a100`.
+- `for="id"` (añadido propio): copia `selected` en otro elemento, en un solo sentido.
+- `link`: el enlace llena y centra sin estilos de página, y recibe `tabindex="-1"` si no trae uno.
+- Una pestaña deshabilitada se atenúa (0,38) y no recibe el puntero.
+- Arrastre y botones de desplazamiento con eventos de puntero; los botones van fuera de la tabulación y ocultos a lectores de pantalla.
+- Los `@apply` se sustituyen por partes `container`, `content`, `selection-bar` (pestañas) y `content` (pestaña).
+
+### Verificación y límites
+- Comparado en Chromium con el original, lado a lado y con la misma tipografía: posiciones y anchos coinciden (1 px de diferencia como máximo) y la barra pasa por los mismos puntos en las fases de estirar y encoger.
+- La demostración del original carga Roboto desde Google Fonts; aquí no se descarga ninguna fuente.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## paper-tooltip (2026-12-03)
+Origen: `@polymer/paper-tooltip` 3.x (`paper-tooltip.js`), leído en el código. Depende solo de Polymer y de `paper-styles`.
+
+### Diferencias con el original
+- Posición: se mide el origen real colocando el elemento en (0, 0). El original resta el rectángulo de `offsetParent`, que se desvía cuando es un `body` estático con margen (inferido de la fórmula; no reproducido en el original).
+- Ancho `max-content` con tope de 320 px, para que un rótulo cerca del borde derecho no se estreche en una columna.
+- `fit-to-visible-bounds` pasa al lado contrario si ahí cabe y después acota a la ventana.
+- `slide-down` entra con las variables de entrada (`--paper-tooltip-delay-in`, `-duration-in`); el original usaba las de salida.
+- Una animación inexistente o anulada ya no deja el rótulo a medias, y el `animationend` del contenido se ignora.
+- `animation="fade|scale|slide-down|none"` (añadido propio) en lugar de dar dos nombres de clase.
+- No se portan `marginTop` ni `animationConfig`, marcados como obsoletos en el original.
+- Los `@apply` `--paper-tooltip` y `--paper-tooltip-animation` se sustituyen por la parte `tooltip`.
+
+### Verificación y límites
+- Comparado en Chromium con el original, lado a lado y con la misma tipografía: posiciones y tamaños coinciden (1 px de diferencia como máximo) y los fundidos y el crecimiento dan los mismos valores en los instantes muestreados.
+- Como el original, no enlaza el destino con `aria-describedby` ni se cierra con Escape.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+

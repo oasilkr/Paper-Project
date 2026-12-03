@@ -41,8 +41,10 @@ DESCRIPTIONS = {
     "paper-input": "Campo y área de texto con etiqueta flotante y validación",
     "paper-progress": "Barra de progreso, determinada o indeterminada",
     "paper-ripple": "Onda que nace en el punto de contacto",
-    "paper-spinner": "Indicador circular de espera, de cuatro colores o de uno",
+    "paper-spinner": "Indicadores de espera de varias formas, de cuatro colores o de uno",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
+    "paper-tabs": "Pestañas con barra de selección, desplazables y enlazables con páginas",
+    "paper-tooltip": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco",
     "iron-image": "Imagen con carga controlada y fundido",
     "iron-range-behavior": "Valor entre un mínimo y un máximo, compartido",
     "iron-icon": "Icono de un conjunto registrado o de un archivo",
@@ -384,6 +386,8 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-progress` | `iron-range-behavior` |
 | `@__SCOPE__/iron-range-behavior` | — |
 | `@__SCOPE__/paper-spinner` | — |
+| `@__SCOPE__/paper-tabs` | `iron-icon`, `iron-icons`, `iron-menu-behavior`, `paper-behaviors`, `paper-icon-button`, `paper-styles` |
+| `@__SCOPE__/paper-tooltip` | `paper-styles` |
 | `@__SCOPE__/paper-styles` | — |
 | `@__SCOPE__/iron-image` | — |
 | `@__SCOPE__/iron-icon` | `iron-meta` |
