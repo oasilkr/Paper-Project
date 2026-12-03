@@ -20,13 +20,15 @@
     <script type="module" src="/dist/elements/paper-item/paper-item.js"></script>
     <script type="module" src="/dist/elements/paper-item/paper-icon-item.js"></script>
     <script type="module" src="/dist/elements/paper-item/paper-item-body.js"></script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
+    <script type="module" src="/dist/elements/paper-icon-button/paper-icon-button.js"></script>
+    <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 420px; background: #fff; color: #212121; }
       h2 { font-size: 16px; margin: 24px 0 8px; }
       .box { border: 1px solid #e0e0e0; }
       .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffd54f; display: flex; align-items: center; justify-content: center; }
       .blue { background: #4fc3f7; }
-      .cards > * { margin: 12px 0; }
     </style>
   </head>
   <body>
@@ -46,6 +48,12 @@
     <div class="box" role="listbox" aria-label="Varias líneas">
       <paper-item><paper-item-body two-line><div>Estado</div><div secondary>Visible para todas las personas, con un texto tan largo que se recorta</div></paper-item-body></paper-item>
       <paper-icon-item><div slot="item-icon" class="avatar">R</div><paper-item-body three-line><div>Reunión</div><div secondary>Mañana a las 10</div><div secondary>Sala 2</div></paper-item-body></paper-icon-item>
+    </div>
+    <h2>Con icono y acción</h2>
+    <div class="box">
+      <paper-item><iron-icon slot="item-icon" icon="folder"></iron-icon>Proyectos<paper-button slot="item-action">Abrir</paper-button></paper-item>
+      <paper-item>Sin icono, solo acción<paper-icon-button slot="item-action" icon="delete" alt="quitar"></paper-icon-button></paper-item>
+      <paper-item><paper-icon-button slot="item-icon" icon="star-border" alt="destacar" toggles></paper-icon-button>Dos acciones<paper-button slot="item-action">Abrir</paper-button></paper-item>
     </div>
     <h2>Con elevación</h2>
     <div class="cards" role="listbox" aria-label="Elevadas">

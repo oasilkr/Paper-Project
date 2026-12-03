@@ -1,8 +1,12 @@
 import '../paper-item.js';
 import '../paper-icon-item.js';
 import '../paper-item-body.js';
+import '../../paper-button/paper-button.js';
+import '../../paper-ripple/paper-ripple.js';
+import type { PaperButton } from '../../paper-button/paper-button.js';
+import type { PaperRipple } from '../../paper-ripple/paper-ripple.js';
 import type { PaperItem } from '../paper-item.js';
-import { count, equal, fixture, key, mountElement, run, settle, test } from '../../test-support/harness.js';
+import { count, equal, fixture, key, mountElement, pointerDown, pointerUp, run, settle, test, wait } from '../../test-support/harness.js';
 
 const mount = (markup: string) => mountElement<PaperItem>('paper-item', markup);
 const box = (element: Element) => element.getBoundingClientRect();
@@ -119,7 +123,7 @@ test('elevation: por defecto la fila es plana y sin atributo', async () => {
   equal(getComputedStyle(element).borderTopLeftRadius, '0px', 'esquinas');
 });
 
-test('elevation: de 1 a 5 hay sombra, fondo y esquinas, sin margen impuesto', async () => {
+test('elevation: de 1 a 5 hay sombra, fondo, esquinas y separación', async () => {
   const element = await mount('<paper-item elevation="1">Uno</paper-item>');
   const seen = new Set<string>();
   for (const level of [1, 2, 3, 4, 5]) {
@@ -129,10 +133,29 @@ test('elevation: de 1 a 5 hay sombra, fondo y esquinas, sin margen impuesto', as
     equal(shadow(element) === 'none', false, `sombra ${level}`);
     equal(getComputedStyle(element).backgroundColor, 'rgb(255, 255, 255)', 'fondo');
     equal(getComputedStyle(element).borderTopLeftRadius, '2px', 'esquinas');
+    equal(getComputedStyle(element).margin, '8px 12px', `separación ${level}`);
     seen.add(shadow(element));
   }
   equal(seen.size, 5, 'sombras distintas');
-  equal(getComputedStyle(element).marginTop, '0px', 'margen');
+});
+
+test('elevation: las planas van unidas y las elevadas se separan solas', async () => {
+  await mount('<paper-item>A</paper-item><paper-item>B</paper-item><paper-item elevation="1">C</paper-item><paper-item elevation="1">D</paper-item>');
+  const rows = [...fixture.querySelectorAll('paper-item')];
+  for (const row of rows) await settle(row);
+  const gap = (index: number) => Math.round(box(rows[index]!).top - box(rows[index - 1]!).bottom);
+  equal(gap(1), 0, 'planas');
+  equal(gap(2), 8, 'plana y elevada');
+  equal(gap(3), 8, 'elevadas');
+  rows[2]!.elevation = 0;
+  await settle(rows[2]!);
+  equal(gap(2), 0, 'al quitar la elevación se une');
+});
+
+test('elevation: la separación se cambia desde la página', async () => {
+  const element = await mount('<paper-item elevation="1">Uno</paper-item>');
+  element.style.margin = '0';
+  equal(getComputedStyle(element).marginTop, '0px', 'margen propio');
 });
 
 test('elevation: 0 o quitar el atributo la deja plana', async () => {
@@ -174,6 +197,145 @@ test('elevation: también en paper-icon-item', async () => {
   equal(shadow(element) === 'none', false, 'sombra');
   equal(getComputedStyle(element).borderTopLeftRadius, '2px', 'esquinas');
   equal(element.getAttribute('role'), 'option', 'role');
+});
+
+const column = (element: Element, name: 'icon' | 'action') => element.shadowRoot!.querySelector<HTMLElement>(`.content-${name}`)!;
+const withBoth = '<paper-item><span slot="item-icon">★</span><span class="text">Texto</span><paper-button slot="item-action">Abrir</paper-button></paper-item>';
+
+async function mountRow(markup: string) {
+  const element = await mount(markup);
+  await wait(0);
+  await settle(element);
+  const button = element.querySelector('paper-button') as PaperButton;
+  if (button) await settle(button);
+  return { element, button };
+}
+
+test('sin icono ni acción no se reserva espacio', async () => {
+  const { element } = await mountRow('<paper-item><span class="text">Texto</span></paper-item>');
+  equal(getComputedStyle(column(element, 'icon')).display, 'none', 'icono');
+  equal(getComputedStyle(column(element, 'action')).display, 'none', 'acción');
+  equal(Math.round(box(element.querySelector('.text')!).left - box(element).left), 16, 'texto');
+});
+
+test('icono al inicio y acción al final', async () => {
+  const { element, button } = await mountRow(withBoth);
+  equal(Math.round(box(column(element, 'icon')).width), 56, 'columna');
+  equal(Math.round(box(element.querySelector('.text')!).left - box(element).left), 72, 'texto');
+  equal(Math.round(box(element).right - box(column(element, 'action')).right), 16, 'al final');
+  element.classList.add('iron-selected');
+  equal(getComputedStyle(button).fontWeight, '400', 'el botón no hereda la negrita');
+});
+
+test('quitar el icono o la acción libera el espacio', async () => {
+  const { element, button } = await mountRow(withBoth);
+  button.remove();
+  element.querySelector('[slot="item-icon"]')!.remove();
+  await wait(0);
+  await settle(element);
+  equal(getComputedStyle(column(element, 'action')).display, 'none', 'acción');
+  equal(getComputedStyle(column(element, 'icon')).display, 'none', 'icono');
+});
+
+test('un clic o una pulsación en la acción no son de la fila', async () => {
+  const { element, button } = await mountRow(withBoth.replace('<paper-item>', '<paper-item toggles>'));
+  const own = count(button, 'click');
+  const bubbled = count(fixture, 'click');
+  pointerDown(button);
+  equal(element.pressed, false, 'sin pulsar la fila');
+  pointerUp();
+  button.click();
+  await settle(element);
+  equal(element.active, false, 'la fila no cambia');
+  equal(own(), 1, 'el botón recibe el clic');
+  equal(bubbled(), 1, 'y sigue burbujeando');
+  element.querySelector<HTMLElement>('.text')!.click();
+  equal(element.active, true, 'el resto de la fila sí');
+});
+
+test('el clic sobre una acción deshabilitada tampoco es de la fila', async () => {
+  const { element, button } = await mountRow(withBoth.replace('<paper-item>', '<paper-item toggles>').replace('slot="item-action"', 'slot="item-action" disabled'));
+  element.scrollIntoView();
+  const area = box(button);
+  const hit = element.shadowRoot!.elementFromPoint(area.left + area.width / 2, area.top + area.height / 2) as HTMLElement;
+  equal(hit, column(element, 'action'), 'el puntero cae en la zona de acciones');
+  pointerDown(hit);
+  equal(element.pressed, false, 'sin pulsar la fila');
+  pointerUp();
+  hit.click();
+  await settle(element);
+  equal(element.active, false, 'la fila no cambia');
+});
+
+test('Enter en la acción no activa la fila', async () => {
+  const { element, button } = await mountRow(withBoth);
+  const rows = count(element, 'click');
+  key(button, 'keydown', 'Enter');
+  equal(rows(), 1, 'solo el clic del botón');
+});
+
+test('una onda puesta en la fila no nace en la acción', async () => {
+  const { element, button } = await mountRow(withBoth.replace('</paper-item>', '<paper-ripple></paper-ripple></paper-item>'));
+  const ripple = element.querySelector('paper-ripple') as PaperRipple;
+  await settle(ripple);
+  pointerDown(button);
+  pointerUp();
+  equal(ripple.ripples.length, 0, 'en la acción');
+  pointerDown(element.querySelector('.text')!);
+  equal(ripple.ripples.length, 1, 'en la fila');
+});
+
+const start = (attributes = '', label = '★') =>
+  `<paper-item toggles><paper-button slot="item-icon" ${attributes}>${label}</paper-button><span class="text">Texto</span><paper-button slot="item-action">Abrir</paper-button></paper-item>`;
+
+test('un botón al inicio es otra acción y no es de la fila', async () => {
+  const { element, button } = await mountRow(start());
+  const clicks = count(button, 'click');
+  pointerDown(button);
+  equal(element.pressed, false, 'sin pulsar la fila');
+  pointerUp();
+  button.click();
+  key(button, 'keydown', 'Enter');
+  await settle(element);
+  equal(element.active, false, 'la fila no cambia');
+  equal(clicks(), 2, 'el botón recibe clic y Enter');
+  equal(Math.round(box(column(element, 'icon')).width), 56, 'columna');
+  equal(Math.round(box(element.querySelector('.text')!).left - box(element).left), 72, 'texto alineado');
+});
+
+test('un texto largo al inicio ensancha la columna', async () => {
+  const { element, button } = await mountRow(start('', 'Seguir leyendo'));
+  const area = box(column(element, 'icon'));
+  equal(area.width > 56, true, 'crece');
+  equal(box(button).right <= area.right, true, 'sin desbordar');
+  equal(box(element.querySelector('.text')!).left >= area.right, true, 'el texto va después');
+});
+
+test('al inicio, un control deshabilitado tampoco activa la fila', async () => {
+  const { element, button } = await mountRow(start('disabled'));
+  element.scrollIntoView();
+  const area = box(button);
+  const hit = element.shadowRoot!.elementFromPoint(area.left + area.width / 2, area.top + area.height / 2) as HTMLElement;
+  equal(hit, column(element, 'icon'), 'el puntero cae en la columna');
+  hit.click();
+  equal(element.active, false, 'la fila no cambia');
+});
+
+test('un icono al inicio sigue siendo de la fila', async () => {
+  const { element } = await mountRow(withBoth.replace('<paper-item>', '<paper-item toggles>'));
+  element.querySelector<HTMLElement>('[slot="item-icon"]')!.click();
+  equal(element.active, true, 'en el icono');
+  column(element, 'icon').click();
+  equal(element.active, false, 'en su columna');
+});
+
+test('paper-icon-item admite acción y conserva la columna sin icono', async () => {
+  await mount('<paper-item></paper-item><paper-icon-item><span class="text">T</span><paper-button slot="item-action">Ir</paper-button></paper-icon-item>');
+  const element = fixture.querySelector('paper-icon-item')!;
+  await wait(0);
+  await settle(element);
+  equal(Math.round(box(element.querySelector('.text')!).left - box(element).left), 72, 'texto');
+  equal(getComputedStyle(column(element, 'action')).display, 'flex', 'acción');
 });
 
 await run();

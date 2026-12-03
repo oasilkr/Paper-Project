@@ -19,50 +19,164 @@
     </script>
     <script type="module" src="/dist/elements/paper-listbox/paper-listbox.js"></script>
     <script type="module" src="/dist/elements/paper-item/paper-item.js"></script>
-    <script type="module" src="/dist/elements/paper-ripple/paper-ripple.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-icon-item.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-item-body.js"></script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
+    <script type="module" src="/dist/elements/paper-icon-button/paper-icon-button.js"></script>
+    <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
+    <script type="module" src="/dist/elements/iron-icons/av-icons.js"></script>
     <style>
-      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 420px; background: #fff; color: #212121; }
-      h2 { font-size: 16px; margin: 24px 0 8px; }
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 460px; background: #fff; color: #212121; }
+      h2 { font-size: 18px; margin: 32px 0 8px; border-bottom: 1px solid #e0e0e0; }
+      h3 { font-size: 14px; margin: 16px 0 8px; }
       .box { border: 1px solid #e0e0e0; }
       paper-listbox.dark { --paper-listbox-background-color: #263238; --paper-listbox-color: #fff; }
-      .cards paper-item { margin: 8px 12px; }
       /* En oscuro la sombra apenas se ve: la superficie elevada va más clara. */
       .cards.dark paper-item[elevation] { background: #37474f; }
+      iron-icon[slot='item-icon'] { color: #757575; }
+      .dark iron-icon[slot='item-icon'] { color: inherit; }
+      .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffd54f; display: flex; align-items: center; justify-content: center; }
+      #log { position: sticky; bottom: 0; background: #fff; padding: 8px 0; }
     </style>
   </head>
   <body>
     <h1>paper-listbox sobre Lit</h1>
-    <p>Flechas, Inicio y Fin para moverse; Enter o Espacio para elegir; escribir salta al texto.</p>
-    <h2>Selección simple</h2>
-    <paper-listbox class="box" aria-label="Carpetas" selected="1" id="single">
+    <p>Flechas arriba y abajo para moverse; Enter o Espacio para elegir; escribir salta al texto. En las filas con botones, las flechas laterales van de la fila a ellos y vuelven.</p>
+
+    <h2>Listas simples</h2>
+    <h3>Selección simple</h3>
+    <paper-listbox class="box" aria-label="Carpetas" selected="1">
       <paper-item>Entrada</paper-item>
       <paper-item>Destacados</paper-item>
       <paper-item disabled>Archivo (deshabilitado)</paper-item>
       <paper-item>Enviados</paper-item>
       <paper-item>Borradores</paper-item>
     </paper-listbox>
-    <h2>Selección múltiple</h2>
-    <paper-listbox class="box dark" aria-label="Días" multi attr-for-selected="data-day" id="multi">
-      <paper-item data-day="lun">Lunes</paper-item>
-      <paper-item data-day="mar">Martes</paper-item>
-      <paper-item data-day="mie">Miércoles</paper-item>
+    <h3>Selección múltiple, en oscuro</h3>
+    <paper-listbox class="box dark" aria-label="Días" multi attr-for-selected="data-day">
+      <paper-item data-day="lunes">Lunes</paper-item>
+      <paper-item data-day="martes">Martes</paper-item>
+      <paper-item data-day="miércoles">Miércoles</paper-item>
     </paper-listbox>
-    <h2>Filas elevadas</h2>
-    <paper-listbox class="box cards" aria-label="Archivos">
+
+    <h2>Listas con elevación</h2>
+    <p>Con <code>elevation</code> de 1 a 5 la fila se separa sola; sin ella queda unida.</p>
+    <paper-listbox class="box " aria-label="Archivos">
       <paper-item elevation="1">Informe.pdf</paper-item>
       <paper-item elevation="1">Presupuesto.ods</paper-item>
       <paper-item elevation="1">Notas.txt</paper-item>
     </paper-listbox>
-    <h2>Filas elevadas en una lista oscura</h2>
+    <h3>Mezcladas: planas unidas, elevadas separadas</h3>
+    <paper-listbox class="box" aria-label="Mezcla">
+      <paper-item>Plana uno</paper-item>
+      <paper-item>Plana dos</paper-item>
+      <paper-item elevation="1">Elevada</paper-item>
+      <paper-item>Plana tres</paper-item>
+      <paper-item>Plana cuatro</paper-item>
+    </paper-listbox>
+    <h3>En oscuro</h3>
     <paper-listbox class="box cards dark" aria-label="Avisos">
       <paper-item elevation="2">Copia terminada</paper-item>
       <paper-item elevation="2">Actualización lista</paper-item>
     </paper-listbox>
+
+    <h2>Listas con icono y acción</h2>
+    <h3>Icono y botón</h3>
+    <paper-listbox class="box" aria-label="Documentos">
+      <paper-item>
+        <iron-icon slot="item-icon" icon="folder"></iron-icon>
+        Proyectos
+        <paper-button slot="item-action">Abrir</paper-button>
+      </paper-item>
+      <paper-item>
+        <iron-icon slot="item-icon" icon="description"></iron-icon>
+        Contrato.pdf
+        <paper-button slot="item-action">Ver</paper-button>
+      </paper-item>
+      <paper-item>
+        <iron-icon slot="item-icon" icon="image"></iron-icon>
+        Portada.png
+        <paper-button slot="item-action" disabled>Ver</paper-button>
+      </paper-item>
+    </paper-listbox>
+    <h3>Avatar, dos líneas y varios botones de icono</h3>
+    <paper-listbox class="box" aria-label="Contactos">
+      <paper-icon-item>
+        <div slot="item-icon" class="avatar" aria-hidden="true">A</div>
+        <paper-item-body two-line><div>Ana</div><div secondary>Disponible</div></paper-item-body>
+        <paper-icon-button slot="item-action" icon="star-border" alt="destacar a Ana" toggles></paper-icon-button>
+        <paper-icon-button slot="item-action" icon="delete" alt="quitar a Ana"></paper-icon-button>
+      </paper-icon-item>
+      <paper-icon-item>
+        <paper-item-body two-line><div>Luis (sin icono, alineado)</div><div secondary>Ausente</div></paper-item-body>
+        <paper-button slot="item-action" raised>Llamar</paper-button>
+      </paper-icon-item>
+    </paper-listbox>
+    <h3>Con elevación, icono y acción</h3>
+    <paper-listbox class="box cards" aria-label="Descargas">
+      <paper-item elevation="1">
+
+        <iron-icon slot="item-icon" icon="file-download"></iron-icon>
+        Instalador.dmg
+        <paper-button slot="item-action">Instalar</paper-button>
+      </paper-item>
+      <paper-item elevation="1">
+        <iron-icon slot="item-icon" icon="file-download"></iron-icon>
+        Manual.pdf
+        <paper-icon-button slot="item-action" icon="close" alt="descartar"></paper-icon-button>
+      </paper-item>
+    </paper-listbox>
+
+    <h3>Dos acciones: al inicio y al final</h3>
+    <paper-listbox class="box" aria-label="Tareas">
+      <paper-item>
+
+        <paper-icon-button slot="item-icon" icon="star-border" alt="destacar el informe" toggles></paper-icon-button>
+        Enviar informe
+        <paper-button slot="item-action">Abrir</paper-button>
+      </paper-item>
+      <paper-item>
+        <paper-button slot="item-icon" aria-label="reproducir la grabación"><iron-icon icon="av:play-arrow"></iron-icon></paper-button>
+        Grabación.mp3
+        <paper-icon-button slot="item-action" icon="delete" alt="borrar la grabación"></paper-icon-button>
+      </paper-item>
+      <paper-item>
+        <paper-button slot="item-icon" disabled aria-label="completar la copia"><iron-icon icon="check"></iron-icon></paper-button>
+        Copia (inicio deshabilitado)
+        <paper-button slot="item-action">Ver</paper-button>
+      </paper-item>
+      <paper-item>
+        <iron-icon slot="item-icon" icon="info"></iron-icon>
+        Un icono sigue siendo de la fila
+        <paper-button slot="item-action">Más</paper-button>
+      </paper-item>
+    </paper-listbox>
+    <h3>Botón con texto al inicio, con elevación</h3>
+    <paper-listbox class="box cards" aria-label="Invitaciones">
+      <paper-item elevation="1">
+        Reunión del lunes
+        <paper-button slot="item-icon">Aceptar</paper-button>
+        <paper-button slot="item-action">Rechazar</paper-button>
+      </paper-item>
+      <paper-item elevation="1">
+        <paper-ripple></paper-ripple>
+        Reunión del lunes
+        <paper-button slot="item-action">Aceptar</paper-button>
+        <paper-button slot="item-action">Rechazar</paper-button>
+      </paper-item>
+    </paper-listbox>
+
     <p id="log" aria-live="polite">Sin cambios todavía.</p>
     <script type="module">
       const log = document.getElementById('log');
-      document.getElementById('single').addEventListener('selected-changed', (event) => (log.textContent = `Carpeta: ${event.detail.value}`));
-      document.getElementById('multi').addEventListener('selected-values-changed', (event) => (log.textContent = `Días: ${event.detail.value.join(', ') || 'ninguno'}`));
+      for (const list of document.querySelectorAll('paper-listbox')) {
+        const name = list.getAttribute('aria-label');
+        list.addEventListener('iron-activate', (event) => (log.textContent = `${name}: fila ${event.detail.selected}`));
+      }
+      document.addEventListener('click', (event) => {
+        const action = event.target.closest('[slot="item-action"], paper-button[slot="item-icon"], paper-icon-button[slot="item-icon"]');
+        if (action) log.textContent = `Acción: ${action.getAttribute('aria-label') || action.textContent.trim()} (la fila no cambia)`;
+      });
     </script>
   </body>
 </html>

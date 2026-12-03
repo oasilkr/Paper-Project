@@ -1,5 +1,9 @@
 import '../paper-listbox.js';
 import '../../paper-item/paper-item.js';
+import '../../paper-button/paper-button.js';
+import '../../paper-icon-button/paper-icon-button.js';
+import type { PaperButton } from '../../paper-button/paper-button.js';
+import type { PaperIconButton } from '../../paper-icon-button/paper-icon-button.js';
 import type { PaperListbox } from '../paper-listbox.js';
 import { count, equal, key, mountElement, run, settle, test, wait } from '../../test-support/harness.js';
 
@@ -161,6 +165,160 @@ test('elementos añadidos y botones nativos', async () => {
   equal(tabs(element), '0 -1', 'tabindex');
   added.click();
   equal(element.selectedItem, added, 'seleccionado');
+});
+
+const row = (name: string, extra = '') =>
+  `<paper-item><span slot="item-icon">★</span>${name}<paper-button slot="item-action" id="${name}">Abrir</paper-button>${extra}</paper-item>`;
+const actions = (element: PaperListbox) => [...element.querySelectorAll<HTMLElement>('[slot="item-action"]')];
+const actionTabs = (element: PaperListbox) => actions(element).map((a) => a.getAttribute('tabindex')).join(' ');
+
+async function mountActions(markup: string): Promise<PaperListbox> {
+  const element = await mount(markup);
+  for (const action of actions(element)) if ('updateComplete' in action) await settle(action as PaperButton);
+  await wait(0);
+  return element;
+}
+
+const list = (attributes = '') => `<paper-listbox ${attributes}>${row('Alfa')}${row('Beta')}${row('Gama')}</paper-listbox>`;
+const focused = () => (document.activeElement as HTMLElement).id || (document.activeElement as HTMLElement).textContent!.trim();
+
+test('acciones: pulsarlas no selecciona la fila', async () => {
+  const element = await mountActions(list());
+  const activations = count(element, 'iron-activate');
+  actions(element)[1]!.click();
+  equal(element.selected, undefined, 'selección');
+  equal(activations(), 0, 'iron-activate');
+  element.items[1]!.shadowRoot!.querySelector<HTMLElement>('[part="content-action"]')!.click();
+  equal(element.selected, undefined, 'zona de acciones (acción deshabilitada)');
+  element.items[1]!.click();
+  equal(element.selected, 1, 'la fila sí');
+});
+
+test('acciones: solo las de la fila tabulable entran en la tabulación', async () => {
+  const element = await mountActions(list());
+  equal(actionTabs(element), '0 -1 -1', 'inicial');
+  element.items[2]!.focus();
+  equal(actionTabs(element), '-1 -1 0', 'sigue al foco');
+});
+
+test('acciones: flecha derecha entra, izquierda y Escape vuelven', async () => {
+  const two = `<paper-listbox>${row('Alfa', '<button slot="item-action" id="extra">x</button>')}${row('Beta')}</paper-listbox>`;
+  const element = await mountActions(two);
+  element.focus();
+  press(element, 'ArrowRight');
+  equal(focused(), 'Alfa', 'primera acción');
+  press(element, 'ArrowRight');
+  equal(focused(), 'extra', 'segunda');
+  press(element, 'ArrowRight');
+  equal(focused(), 'extra', 'no pasa del final');
+  press(element, 'ArrowLeft');
+  equal(focused(), 'Alfa', 'atrás');
+  press(element, 'ArrowLeft');
+  equal(active(element), 0, 'la fila');
+  press(element, 'ArrowRight');
+  press(element, 'Escape');
+  equal(active(element), 0, 'Escape');
+});
+
+test('acciones: arriba y abajo cambian de fila; escribir no busca', async () => {
+  const element = await mountActions(list());
+  element.focus();
+  press(element, 'ArrowRight');
+  press(element, 'g');
+  equal(focused(), 'Alfa', 'sin búsqueda');
+  press(element, 'ArrowDown');
+  equal(active(element), 1, 'fila siguiente');
+});
+
+test('acciones: en RTL las flechas se invierten', async () => {
+  const element = await mountActions(list('dir="rtl"'));
+  element.focus();
+  press(element, 'ArrowLeft');
+  equal(focused(), 'Alfa', 'entra');
+  press(element, 'ArrowRight');
+  equal(active(element), 0, 'vuelve');
+});
+
+test('acciones: la búsqueda ignora el texto del icono y del botón', async () => {
+  const element = await mountActions(list());
+  element.focus();
+  press(element, 'g');
+  equal(active(element), 2, 'Gama');
+});
+
+test('acciones: deshabilitadas y añadidas después', async () => {
+  const element = await mountActions(list());
+  const second = actions(element)[1] as PaperButton;
+  second.disabled = true;
+  await settle(second);
+  element.items[1]!.focus();
+  press(element, 'ArrowRight');
+  equal(active(element), 1, 'se salta la deshabilitada');
+  second.disabled = false;
+  await settle(second);
+  await wait(0);
+  equal(second.getAttribute('tabindex'), '0', 'vuelve a la tabulación');
+  const added = document.createElement('button');
+  added.slot = 'item-action';
+  element.items[0]!.append(added);
+  await wait(0);
+  equal(added.getAttribute('tabindex'), '-1', 'fuera, por ser de otra fila');
+  element.items[0]!.focus();
+  equal(added.hasAttribute('tabindex'), false, 'recupera el suyo');
+});
+
+test('acciones: paper-icon-button y lista deshabilitada', async () => {
+  const markup = '<paper-listbox><paper-item>A<paper-icon-button slot="item-action" alt="x"></paper-icon-button></paper-item><paper-item>B<paper-icon-button slot="item-action" alt="y"></paper-icon-button></paper-item></paper-listbox>';
+  const element = await mountActions(markup);
+  equal(actionTabs(element), '0 -1', 'tabulación');
+  element.disabled = true;
+  await settle(element);
+  equal(actionTabs(element), '0 0', 'sin gestión');
+});
+
+const both = (name: string, extra = '') =>
+  `<paper-item><button slot="item-icon" id="ini-${name}">i</button>${name}<button slot="item-action" id="fin-${name}">f</button>${extra}</paper-item>`;
+
+test('dos acciones: ninguna selecciona la fila', async () => {
+  const element = await mountActions(`<paper-listbox>${both('Alfa')}${both('Beta')}</paper-listbox>`);
+  const activations = count(element, 'iron-activate');
+  element.querySelector<HTMLElement>('#ini-Beta')!.click();
+  element.querySelector<HTMLElement>('#fin-Beta')!.click();
+  equal(element.selected, undefined, 'selección');
+  equal(activations(), 0, 'iron-activate');
+});
+
+test('dos acciones: las flechas siguen el orden en que se ven', async () => {
+  const element = await mountActions(`<paper-listbox>${both('Alfa')}${both('Beta')}</paper-listbox>`);
+  const tabbable = () => [...element.querySelectorAll('button')].map((b) => b.getAttribute('tabindex') ?? '0').join(' ');
+  equal(tabbable(), '0 0 -1 -1', 'solo la fila tabulable');
+  element.focus();
+  press(element, 'ArrowLeft');
+  equal(focused(), 'ini-Alfa', 'inicio');
+  press(element, 'ArrowLeft');
+  equal(focused(), 'ini-Alfa', 'no pasa del principio');
+  press(element, 'ArrowRight');
+  equal(active(element), 0, 'la fila');
+  press(element, 'ArrowRight');
+  equal(focused(), 'fin-Alfa', 'final');
+  press(element, 'ArrowLeft');
+  press(element, 'ArrowLeft');
+  press(element, 'Escape');
+  equal(active(element), 0, 'Escape desde el inicio');
+  press(element, 'ArrowDown');
+  equal(tabbable(), '-1 -1 0 0', 'sigue al foco');
+});
+
+test('dos acciones: en RTL y solo con acción al inicio', async () => {
+  const markup = '<paper-listbox dir="rtl"><paper-item><paper-icon-button slot="item-icon" id="solo" alt="x"></paper-icon-button>Alfa</paper-item><paper-item><span slot="item-icon" id="adorno">★</span>Beta</paper-item></paper-listbox>';
+  const element = await mountActions(markup);
+  await settle(element.querySelector('paper-icon-button') as PaperIconButton);
+  element.focus();
+  press(element, 'ArrowRight');
+  equal(focused(), 'solo', 'entra');
+  press(element, 'ArrowLeft');
+  equal(active(element), 0, 'vuelve');
+  equal(element.querySelector('#adorno')!.hasAttribute('tabindex'), false, 'un adorno no se toca');
 });
 
 await run();

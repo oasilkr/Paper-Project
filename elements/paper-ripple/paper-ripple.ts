@@ -7,6 +7,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css } from 'lit';
+import { fromRowAction } from '../iron-behaviors/row-action.js';
 
 const MAX_RADIUS = 300;
 const OUTER_OPACITY_PER_SECOND = 0.3;
@@ -282,7 +283,7 @@ export class PaperRipple extends LitElement {
 
   private readonly _onPointerDown = (event: Event): void => {
     const pointer = event as PointerEvent;
-    if (pointer.button !== 0) return;
+    if (pointer.button !== 0 || this._isFromAction(pointer)) return;
     this.uiDownAction(pointer);
     window.addEventListener('pointerup', this._onPointerEnd);
     window.addEventListener('pointercancel', this._onPointerEnd);
@@ -298,13 +299,17 @@ export class PaperRipple extends LitElement {
     window.removeEventListener('pointercancel', this._onPointerEnd);
   }
 
+  private _isFromAction(event: Event): boolean {
+    return this._boundTarget !== null && fromRowAction(event, this._boundTarget);
+  }
+
   private _isActivationKey(event: KeyboardEvent): boolean {
     return !(event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey);
   }
 
   private readonly _onKeyDown = (event: Event): void => {
     const key = event as KeyboardEvent;
-    if (!this._isActivationKey(key)) return;
+    if (!this._isActivationKey(key) || this._isFromAction(key)) return;
     if (key.key === 'Enter') {
       this.uiDownAction();
       this.uiUpAction();

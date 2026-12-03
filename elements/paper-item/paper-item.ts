@@ -5,8 +5,7 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { html } from 'lit';
-import { PaperItemBase, paperItemElementStyles } from './paper-item-base.js';
+import { PaperItemBase } from './paper-item-base.js';
 
 /**
  * Fila de lista que se puede pulsar. `role="option"` salvo que traiga otro.
@@ -21,19 +20,21 @@ import { PaperItemBase, paperItemElementStyles } from './paper-item-base.js';
  * `--paper-material-elevation-1..5`.
  *
  * Una fila elevada toma como fondo `--paper-listbox-background-color` (o
- * `--primary-background-color`); se cambia con `paper-item[elevation] {
- * background: ... }`. La separación entre filas la pone la página con `margin`:
- * pegadas, la sombra no se lee como altura.
+ * `--primary-background-color`) y se separa sola de las demás (`margin: 8px
+ * 12px`); las planas quedan unidas. Ambas cosas se cambian desde la página con
+ * `paper-item[elevation] { background: ...; margin: ... }`.
  *
+ * Puede llevar un icono al inicio y acciones al final (no están en el
+ * original). Si lo del inicio es un control (`paper-button`,
+ * `paper-icon-button`, un botón, un enlace o una casilla) es también una acción.
+ * Un clic en una acción no activa la fila ni la selecciona en la lista. Partes
+ * `content-icon` y `content-action`.
+ *
+ * @slot item-icon - Opcional: icono, avatar o, como primera acción, un botón.
  * @slot - Contenido de la fila.
+ * @slot item-action - Opcional: botones al final de la fila.
  */
-export class PaperItem extends PaperItemBase {
-  static override styles = paperItemElementStyles;
-
-  override render() {
-    return html`<slot></slot>`;
-  }
-}
+export class PaperItem extends PaperItemBase {}
 
 declare global {
   interface HTMLElementTagNameMap {

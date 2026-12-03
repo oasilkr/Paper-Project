@@ -3,35 +3,22 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, html } from 'lit';
-import { PaperItemBase, paperItemElementStyles } from './paper-item-base.js';
+import { PaperItemBase } from './paper-item-base.js';
 
 /**
- * `paper-item` con una columna para el icono.
+ * `paper-item` que reserva la columna del icono aunque esté vacía, para que
+ * los textos queden alineados.
  *
  * Además de las variables de `paper-item`: `--paper-item-icon-width` (56px);
- * parte `content-icon`.
+ * partes `content-icon` y `content-action`.
  *
  * @slot item-icon - El icono o avatar.
  * @slot - Contenido de la fila.
+ * @slot item-action - Opcional: botones al final de la fila.
  */
 export class PaperIconItem extends PaperItemBase {
-  static override styles = [
-    ...paperItemElementStyles,
-    css`
-      .content-icon {
-        display: flex;
-        flex: none;
-        flex-direction: row;
-        align-items: center;
-        width: var(--paper-item-icon-width, 56px);
-      }
-    `,
-  ];
-
-  override render() {
-    return html`<div class="content-icon" part="content-icon"><slot name="item-icon"></slot></div>
-      <slot></slot>`;
+  protected override get _keepsIconColumn(): boolean {
+    return true;
   }
 }
 

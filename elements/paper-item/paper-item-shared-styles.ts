@@ -62,7 +62,9 @@ export const paperItemSharedStyles = css`
 
 /**
  * Superficie de una fila elevada (la sombra la pone `paperMaterialElevation`).
- * Con sombra hace falta fondo propio: toma el de la lista que la contiene.
+ * Con sombra hace falta fondo propio: toma el de la lista que la contiene. Y se
+ * separa sola de las demás, porque pegada la sombra no se lee como altura; las
+ * filas planas quedan unidas.
  */
 export const paperItemElevationStyles = css`
   :host([elevation='1']),
@@ -72,6 +74,57 @@ export const paperItemElevationStyles = css`
   :host([elevation='5']) {
     background: var(--paper-listbox-background-color, var(--primary-background-color, white));
     border-radius: 2px;
+    margin: 8px 12px;
+  }
+`;
+
+/** Columnas opcionales: icono o acción al inicio y acciones al final. */
+export const paperItemSlotStyles = css`
+  .content-icon {
+    display: flex;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    width: var(--paper-item-icon-width, 56px);
+  }
+
+  .content-action {
+    display: flex;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    padding-inline-start: 8px;
+    /* La negrita de la fila seleccionada no pasa a los botones. */
+    font-size: 14px;
+    font-weight: normal;
+  }
+
+  /* Un botón al inicio: la columna mide lo mismo y crece si no cabe. */
+  .content-icon.has-action {
+    box-sizing: border-box;
+    width: auto;
+    min-width: var(--paper-item-icon-width, 56px);
+    padding-inline-end: 16px;
+    font-size: 14px;
+    font-weight: normal;
+  }
+
+  .content-icon.has-action ::slotted(paper-button) {
+    min-width: 0;
+    margin-inline: 0;
+  }
+
+  /* Su relleno se descuenta para que quede en la línea de los iconos. */
+  .content-icon.has-action ::slotted(paper-icon-button),
+  .content-icon.has-action ::slotted(paper-button:not([raised])) {
+    margin-inline-start: -8px;
+  }
+
+  .content-icon[hidden],
+  .content-action[hidden] {
+    display: none;
   }
 `;
 
