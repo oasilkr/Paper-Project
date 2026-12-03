@@ -18,6 +18,7 @@
       }
     </script>
     <script type="module" src="/dist/elements/paper-input/paper-input.js"></script>
+    <script type="module" src="/dist/elements/paper-input/paper-textarea.js"></script>
     <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
     <style>
       body {
@@ -65,6 +66,11 @@
       <span slot="suffix" class="unit">USD</span>
     </paper-input>
     <paper-input label="Deshabilitado" value="No editable" disabled></paper-input>
+
+    <h2>Varias líneas (paper-textarea)</h2>
+    <paper-textarea label="Comentario"></paper-textarea>
+    <paper-textarea label="Como máximo cuatro líneas" max-rows="4" char-counter maxlength="200"></paper-textarea>
+    <paper-textarea label="Resumen (obligatorio)" rows="2" required auto-validate error-message="Escribe un resumen"></paper-textarea>
 
     <h2>En un formulario</h2>
     <form id="form">

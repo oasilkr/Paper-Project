@@ -151,6 +151,7 @@ export class PaperInputContainer extends LitElement {
     .input-content ::slotted(input),
     .input-content ::slotted(iron-input),
     .input-content ::slotted(textarea),
+    .input-content ::slotted(iron-autogrow-textarea),
     .input-content ::slotted(.paper-input-input) {
       ${paperInputSharedInputStyle}
     }

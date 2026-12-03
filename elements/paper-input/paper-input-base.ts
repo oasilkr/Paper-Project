@@ -1,0 +1,324 @@
+/**
+ * Lo común de `paper-input` y `paper-textarea`.
+ *
+ * Comportamiento tomado de `PaperInputBehavior`, `IronControlState` e
+ * `IronFormElementBehavior`.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import './paper-input-container.js';
+import './paper-input-error.js';
+import './paper-input-char-counter.js';
+import type { PaperInputContainer } from './paper-input-container.js';
+
+/** Evento de los avisos `*-changed`. */
+export type PaperInputChangedEvent<T> = CustomEvent<{ value: T }>;
+
+export type PaperInputValidator = ((value: string) => boolean) | { validate(value: string): boolean };
+
+/** El elemento que va en el slot `input` del contenedor. */
+export type PaperInputControl = HTMLElement & {
+  bindValue: string;
+  invalid: boolean;
+  validate(): boolean;
+};
+
+const VALIDITY_FLAGS = [
+  'valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'tooShort',
+  'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput', 'customError',
+] as const;
+
+/** Omite el atributo cuando no hay valor. */
+export const opt = <T>(value: T | null | undefined | '') =>
+  value === null || value === undefined || value === '' ? nothing : value;
+
+export abstract class PaperInputBase extends LitElement {
+  static formAssociated = true;
+
+  static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+
+  static override properties: PropertyDeclarations = {
+    label: { type: String },
+    value: { type: String },
+    disabled: { type: Boolean },
+    invalid: { type: Boolean, reflect: true },
+    errorMessage: { type: String, attribute: 'error-message' },
+    charCounter: { type: Boolean, attribute: 'char-counter' },
+    autoValidate: { type: Boolean, attribute: 'auto-validate' },
+    noLabelFloat: { type: Boolean, attribute: 'no-label-float' },
+    alwaysFloatLabel: { type: Boolean, attribute: 'always-float-label' },
+    validator: { attribute: false },
+    required: { type: Boolean, reflect: true },
+    readonly: { type: Boolean, reflect: true },
+    placeholder: { type: String },
+    name: { type: String, reflect: true },
+    autocomplete: { type: String },
+    inputmode: { type: String },
+    minlength: { type: Number },
+    maxlength: { type: Number },
+    // Este atributo ya tiene propiedad propia en `HTMLElement`.
+    inputAutocapitalize: { type: String, attribute: 'autocapitalize' },
+    _focused: { state: true },
+    _formDisabled: { state: true },
+  };
+
+  declare label: string | undefined;
+  declare errorMessage: string | undefined;
+  declare charCounter: boolean;
+  declare autoValidate: boolean;
+  declare noLabelFloat: boolean;
+  declare alwaysFloatLabel: boolean;
+  declare validator: PaperInputValidator | undefined;
+  declare required: boolean;
+  declare readonly: boolean;
+  declare placeholder: string;
+  declare name: string | undefined;
+  declare autocomplete: string;
+  declare inputmode: string | undefined;
+  declare minlength: number | undefined;
+  declare maxlength: number | undefined;
+  declare inputAutocapitalize: string;
+  private declare _focused: boolean;
+  private declare _formDisabled: boolean;
+
+  private readonly _internals: ElementInternals;
+  private _value = '';
+  private _disabled = false;
+  private _invalid = false;
+  private _defaultValue: string | undefined;
+
+  constructor() {
+    super();
+    this._internals = this.attachInternals();
+    this.charCounter = false;
+    this.autoValidate = false;
+    this.noLabelFloat = false;
+    this.alwaysFloatLabel = false;
+    this.required = false;
+    this.readonly = false;
+    this.placeholder = '';
+    this.autocomplete = 'off';
+    this.inputAutocapitalize = 'none';
+    this._focused = false;
+    this._formDisabled = false;
+    this.addEventListener('focusin', () => this._setFocused(true));
+    this.addEventListener('focusout', () => this._setFocused(false));
+    // Lo emite el navegador cuando un formulario encuentra el campo no válido.
+    this.addEventListener('invalid', () => (this.invalid = true));
+  }
+
+  /** El elemento interno que enlaza el valor y valida. */
+  abstract get inputElement(): PaperInputControl | null;
+
+  /** El `<input>` o `<textarea>` real. */
+  abstract get nativeInput(): HTMLInputElement | HTMLTextAreaElement | null;
+
+  get value(): string {
+    return this._value;
+  }
+
+  set value(value: string | null | undefined) {
+    const next = value === null || value === undefined ? '' : String(value);
+    if (next === this._value) return;
+    this._value = next;
+    // Sin esperar al render, para poder validar justo después de asignar.
+    if (this.inputElement) this.inputElement.bindValue = next;
+    this._syncForm();
+    this._notify('value-changed', next);
+  }
+
+  get disabled(): boolean {
+    return this._disabled;
+  }
+
+  set disabled(value: boolean) {
+    if (value === this._disabled) return;
+    this._disabled = value;
+    // Se refleja aquí y no con `reflect`: en un elemento de formulario el
+    // atributo dispara `formDisabledCallback`, y dentro del render se perdería.
+    this.toggleAttribute('disabled', value);
+    this._notify('disabled-changed', value);
+  }
+
+  get invalid(): boolean {
+    return this._invalid;
+  }
+
+  set invalid(value: boolean) {
+    if (value === this._invalid) return;
+    this._invalid = value;
+    if (this.inputElement) this.inputElement.invalid = value;
+    if (this._container) this._container.invalid = value;
+    this._notify('invalid-changed', value);
+  }
+
+  /** `true` si el campo o su contenido tienen el foco. */
+  get focused(): boolean {
+    return this._focused;
+  }
+
+  get form(): HTMLFormElement | null {
+    return this._internals.form;
+  }
+
+  get validity(): ValidityState {
+    return this._internals.validity;
+  }
+
+  get validationMessage(): string {
+    return this._internals.validationMessage;
+  }
+
+  /** Valida y marca el campo. */
+  validate(): boolean {
+    this._flush();
+    const valid = this.inputElement?.validate() ?? true;
+    this._syncForm();
+    return valid;
+  }
+
+  checkValidity(): boolean {
+    this._flush();
+    this._syncForm();
+    return this._internals.checkValidity();
+  }
+
+  reportValidity(): boolean {
+    this._flush();
+    this._syncForm();
+    return this._internals.reportValidity();
+  }
+
+  /** Cambia el valor sin mover el cursor al final. */
+  updateValueAndPreserveCaret(value: string): void {
+    const input = this.nativeInput;
+    const start = input?.selectionStart ?? null;
+    this.value = value;
+    if (input && start !== null) input.setSelectionRange(start, start);
+  }
+
+  formResetCallback(): void {
+    const input = this.nativeInput;
+    if (input?.type === 'file') input.value = '';
+    this.value = this._defaultValue;
+    this.invalid = false;
+    this._syncForm();
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this._formDisabled = disabled;
+  }
+
+  formStateRestoreCallback(state: unknown): void {
+    if (typeof state === 'string') this.value = state;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._defaultValue ??= this.value;
+  }
+
+  protected override willUpdate(): void {
+    // Antes de deshabilitar el `<input>`, para que llegue el `focusout`.
+    if (this.disabled || this._formDisabled) (this.shadowRoot?.activeElement as HTMLElement | null)?.blur();
+  }
+
+  protected override firstUpdated(): void {
+    this._takeAutofocus();
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has('disabled') && (this.disabled || changed.get('disabled') !== undefined)) {
+      this.setAttribute('aria-disabled', String(this.disabled));
+    }
+    this.toggleAttribute('focused', this._focused);
+    this._syncForm();
+  }
+
+  protected get _isDisabled(): boolean {
+    return this.disabled || this._formDisabled;
+  }
+
+  protected get _floatLabel(): boolean {
+    return this.alwaysFloatLabel || Boolean(this.placeholder);
+  }
+
+  /** Toma el foco si se pidió `autofocus` y nadie lo tiene. */
+  protected _takeAutofocus(): void {
+    if (!this.autofocus) return;
+    const active = document.activeElement;
+    if (!active || active === document.body || active === document.documentElement) this.nativeInput?.focus();
+  }
+
+  protected _renderLabel() {
+    return html`<label id="label" part="label" for="input" slot="label" aria-hidden="true" ?hidden=${!this.label}
+      >${this.label}</label
+    >`;
+  }
+
+  protected _renderAddons() {
+    return html`${this.errorMessage
+      ? html`<paper-input-error id="error" part="error" aria-live="assertive" slot="add-on"
+          >${this.errorMessage}</paper-input-error
+        >`
+      : nothing}
+    ${this.charCounter
+      ? html`<paper-input-char-counter id="char-counter" part="char-counter" slot="add-on"></paper-input-char-counter>`
+      : nothing}`;
+  }
+
+  private get _container(): PaperInputContainer | null {
+    return this.renderRoot?.querySelector('paper-input-container') ?? null;
+  }
+
+  /** Aplica ya los cambios pendientes: los atributos del control deciden la validez. */
+  protected _flush(): void {
+    if (this.hasUpdated && this.isUpdatePending) this.performUpdate();
+  }
+
+  protected _onBindValue(event: Event): void {
+    this.value = (event as CustomEvent<{ value: string }>).detail.value;
+  }
+
+  protected _onInvalid(event: Event): void {
+    this.invalid = (event as CustomEvent<{ value: boolean }>).detail.value;
+  }
+
+  protected _syncForm(): void {
+    const input = this.nativeInput;
+    if (input instanceof HTMLInputElement && input.type === 'file') {
+      const data = new FormData();
+      for (const file of input.files ?? []) data.append(this.name ?? '', file);
+      this._internals.setFormValue(this.name ? data : null);
+    } else {
+      this._internals.setFormValue(this.value);
+    }
+    if (!input) return;
+
+    const validator = this.validator;
+    if (!input.validity.valid) {
+      const flags: ValidityStateFlags = {};
+      for (const flag of VALIDITY_FLAGS) if (input.validity[flag]) flags[flag] = true;
+      this._internals.setValidity(flags, this.errorMessage || input.validationMessage || 'Invalid value', input);
+    } else if (
+      validator &&
+      !(typeof validator === 'function' ? validator(this.value) : validator.validate(this.value))
+    ) {
+      this._internals.setValidity({ customError: true }, this.errorMessage || 'Invalid value', input);
+    } else {
+      this._internals.setValidity({});
+    }
+  }
+
+  private _setFocused(value: boolean): void {
+    if (value === this._focused) return;
+    this._focused = value;
+    this.toggleAttribute('focused', value);
+    this._notify('focused-changed', value);
+  }
+
+  private _notify(type: string, value: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail: { value } }));
+  }
+}
