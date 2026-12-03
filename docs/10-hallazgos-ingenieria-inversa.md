@@ -1,0 +1,210 @@
+# Polymorph — Documento 10: hallazgos de ingeniería inversa
+
+Informes tal como se entregaron en la sesión de trabajo, en orden cronológico. Describen el estado de cada momento: cambios posteriores (teclado, eventos y contorno de foco de `paper-button`) están en el código. El análisis fue lectura del código original; no se ejecutó.
+
+---
+
+## Informe: paper-button (2026-12-03, UTC)
+
+He instalado **Lit 3.3.3** (no estaba en el proyecto) y he creado el primer `paper-button` sobre Lit. Lo entendí así a partir de «Try again»: repetir la última petición. La ingeniería inversa fue lectura del código original, que es JavaScript legible.
+
+### Lo que hay ahora
+- [elements/paper-button/paper-button.ts](elements/paper-button/paper-button.ts): el componente, con la misma etiqueta, aspecto y atributos principales (`raised`, `disabled`, `toggles`, `active`, `noink`, `elevation`, `pressed`, `focused`).
+- [elements/paper-button/ripple-controller.ts](elements/paper-button/ripple-controller.ts): la onda, con las curvas de `paper-ripple`. Es interna, no un elemento público.
+- [Demostración](elements/paper-button/demo/index.html) y [pruebas](elements/paper-button/test/paper-button.test.ts), más [elements/tsconfig.json](elements/tsconfig.json).
+- [package.json](package.json): añade `lit` y los scripts `build:elements` y `demo:elements`.
+- `.claude/launch.json`, para el servidor de vista previa, y una nota en mi memoria del proyecto.
+
+La demostración está abierta en el panel del navegador. Para arrancarla otra vez, con ese servidor parado:
+
+```bash
+npm run demo:elements
+```
+
+Después se abre en `http://localhost:8765/elements/paper-button/demo/index.html`.
+
+### Verificación
+- **Pruebas en navegador:** 23 de 23 superadas. En la primera ejecución la página se colgó por un fallo de mi prueba, que no registraba el componente. En la segunda pasaron 22, porque el panel no tenía el foco. Con foco real pasan las 23.
+- **Teclado y ratón reales:** el clic alterna el botón `toggles`; con Tab aparecen la elevación 3 y la negrita; Espacio y Enter hacen un solo clic cada uno.
+- **Suite existente:** 247 pruebas, 235 superadas, 0 fallidas y 12 omitidas.
+- **Documentos 05–08, datos `draft-0.8` y validador:** los hashes que comprobé no cambian, y `draft-0.9` sigue sin existir.
+
+### Diferencias con el original (dígame si quiere alguna de vuelta)
+- **Mixins `@apply`** (`--paper-button`, `--paper-button-disabled` y los de foco): no son CSS nativo. Se estiliza con `paper-button`, `paper-button[disabled]` y `paper-button:focus-visible`.
+- **Variables:** no he creado ninguna nueva. Siguen funcionando `--paper-button-ink-color`, `--paper-material-elevation-1..5` y `--shadow-elevation-*`.
+- **Eventos:** solo se emite `change`. No se emiten `active-changed`, `focused-changed`, `disabled-changed` ni el `transitionend` propio, que se confundía con el nativo.
+- **Detalles internos:** desaparecen el atributo `animated` y la clase `.keyboard-focus`.
+- **Teclado:** se ignoran Enter y Espacio con teclas modificadoras, y los que van a un control enfocable dentro del botón.
+
+### Limitaciones
+- Solo se probó en el navegador integrado, no en Firefox ni Safari.
+- No lo comparé visualmente lado a lado con el original.
+- Las pruebas del componente necesitan navegador y no entran en `npm test`.
+- Como en el original, el foco por teclado en un botón plano solo se indica con negrita. Es poco visible y recomiendo añadir un indicador más claro.
+- La licencia BSD del código de Polymer sigue por confirmar (Documento 01); dejé la atribución en las cabeceras.
+- Mantuve la dependencia `@polymer/paper-button` en `package.json`. Se puede quitar si ya no la quiere como referencia.
+
+---
+
+## Informe: paper-ripple (2026-12-03, UTC)
+
+### Respuesta: el uso era implícito
+
+`paper-button` **nunca importa ni declara `paper-ripple`**. Llega a él a través de un comportamiento heredado, que crea la onda cuando hace falta:
+
+| Paso | Dónde (en `polymerElements/node_modules/@polymer/`) |
+|---|---|
+| `paper-button` importa `PaperButtonBehavior` | `paper-button/paper-button.js`, línea 14 |
+| Ese comportamiento incluye `PaperRippleBehavior` | `paper-behaviors/paper-button-behavior.js`, línea 16 |
+| Este importa `paper-ripple.js` | `paper-behaviors/paper-ripple-behavior.js`, línea 12 |
+| Crea el elemento con `createElement` y lo añade al shadow root | mismo archivo, líneas 116 y 75 |
+
+La **única referencia explícita** en `paper-button` es de estilo: `paper-ripple { color: var(--paper-button-ink-color) }` (línea 99). Además, su `package.json` no declara `paper-ripple`; la dependencia está en `paper-behaviors`. Lo averigüé leyendo el código, sin ejecutar el original.
+
+### Lo que he hecho
+- **Nuevo [paper-ripple](elements/paper-ripple/paper-ripple.ts)** sobre Lit, con `initial-opacity`, `opacity-decay-velocity`, `recenters`, `center`, `hold-down`, `noink`, `animating` y la clase `circle`.
+- **`paper-button` ahora lo usa como el original:** lo crea en su shadow root la primera vez que hace falta. Eliminé la onda interna que había escrito antes, para no tener dos.
+- **Pruebas y demostración** de `paper-ripple`, y las utilidades de prueba comunes en `elements/test-support/`.
+
+### Uso por separado
+```html
+<div style="position: relative">
+  Contenido
+  <paper-ripple></paper-ripple>
+</div>
+```
+
+### Diferencias con el original
+- **Evento:** `transitionend` pasa a llamarse `ripple-end`.
+- **Métodos:** no están `animate()` ni `animateRipple()`; `animate` chocaba con el método nativo del navegador. `ripples` es de solo lectura.
+- **`target`:** ahora se puede asignar, y con `null` deja de escuchar. `paper-button` lo usa para manejar la onda él mismo.
+- **Teclado:** ignora Ctrl, Alt, Cmd y las teclas canceladas, y mantener Espacio crea una sola onda.
+- **Momento de creación:** el original también creaba la onda al recibir el foco; aquí se crea en la primera pulsación.
+
+### Verificación
+- **Pruebas en navegador:** `paper-ripple` 14 de 14 y `paper-button` 37 de 37. En la primera ejecución fallaron dos de `paper-ripple` por mis expectativas sobre cómo el navegador escribe las medidas.
+- **Ratón real:** la onda se elimina y emite `ripple-end`; `hold-down` la mantiene. En el botón rosa se creó un solo `paper-ripple`, con su color.
+- **Suite existente:** 247 pruebas, 235 superadas, 0 fallidas y 12 omitidas. Documentos 07 y 08 sin cambios.
+- **Brave:** no lo he probado ahí.
+
+Con el servidor en marcha, la demostración nueva se abre así:
+
+```bash
+open -a "Brave Browser" http://localhost:8765/elements/paper-ripple/demo/index.html
+```
+
+---
+
+## Informe: paper-card (2026-12-03, UTC)
+
+### `paper-card`: análisis (solo lectura)
+
+No he creado ni cambiado nada. Los hallazgos vienen de leer el código; no ejecuté el original.
+
+### Qué es
+Un contenedor con sombra, con una cabecera opcional (imagen y título) y el contenido que usted ponga dentro.
+
+```
+paper-card
+├─ shadow root
+│   ├─ .header
+│   │   ├─ iron-image      (oculto si no hay image)
+│   │   └─ .title-text     (oculto si no hay heading; sobre la imagen si la hay)
+│   └─ <slot>
+└─ hijos suyos: .card-content, .card-actions
+```
+
+### API
+| Atributo | Por defecto | Para qué |
+|---|---|---|
+| `heading` | `''` | Título; también pone `aria-label` |
+| `image`, `alt` | `''`, sin valor | Imagen de cabecera y su texto alternativo |
+| `preload-image`, `fade-image`, `placeholder-image` | desactivados | Imagen provisional y fundido mientras carga |
+| `elevation` | `1` | Sombra de 0 a 5; 1 equivale a 2dp |
+| `animated-shadow` | `false` | Pensado para animar la sombra |
+
+No define eventos ni métodos públicos.
+
+### Dependencias
+- **Usa explícitamente `iron-image`:** lo importa (línea 14) y lo declara en su plantilla (línea 156).
+- **Usa `paper-styles`:** sombras y tema (líneas 15 y 16).
+- **No usa `paper-button` ni `paper-ripple`.** El botón solo aparece en el ejemplo de la documentación y en la demostración.
+
+### Aspecto
+| Parte | Valores |
+|---|---|
+| Tarjeta | `inline-block`, esquinas de 2px, fuente Roboto, fondo blanco por defecto |
+| Título | relleno de 16px, 24px, peso 400, color `#000` |
+| `.card-content` | relleno de 16px |
+| `.card-actions` | borde superior de 1px `#e8e8e8`, relleno de 5px y 16px |
+
+Las clases `.card-content` y `.card-actions` solo reciben estilo si son hijos directos de la tarjeta.
+
+### Problemas que encontré
+1. **`animated-shadow` no hace nada** en esta versión instalada: refleja el atributo `animated`, pero ninguna de las hojas de estilo que carga `paper-card` lo usa.
+2. **`aria-label` se queda desfasado:** si se cambia el atributo `heading` después de crear la tarjeta, la etiqueta conserva el texto anterior (líneas 231–236). Lo deduzco del código.
+3. **`aria-label` sin `role`:** la tarjeta no declara ninguno, así que un lector de pantalla puede ignorar la etiqueta.
+
+### Cómo lo haría en Lit
+
+| Asunto | Mi recomendación | Alternativa |
+|---|---|---|
+| Imagen | `<img>` nativo dentro de la tarjeta, con imagen provisional y fundido | Crear antes `iron-image` como elemento, como en el original |
+| 7 mixins `@apply` | `::part(header)`, `::part(title)` e `::part(image)`; `.card-content` y `.card-actions` se estilizan directamente | Perder la personalización de la cabecera |
+| Variables | Mantener `--paper-card-background-color`, `--paper-card-header-color` y las de elevación, sin crear ninguna | — |
+| `aria-label` | Corregir la actualización y añadir `role="group"` cuando haya título | Copiar el comportamiento original |
+| `animated-shadow` | Hacer que anime la sombra de verdad | Omitirlo |
+
+Sobre la imagen: `iron-image` tiene más opciones (`sizing`, `position`, estados de carga) que `paper-card` no usa. Con `paper-ripple` acabamos separando la dependencia en su propio elemento, así que si quiere seguir esa estructura, conviene crear `iron-image` primero.
+
+¿Creo `paper-card` con las recomendaciones, o prefiere hacer antes `iron-image`?
+
+---
+
+## Informe: iron-image y paper-card (creación) (2026-12-03, UTC)
+
+He creado **`iron-image`** y, sobre él, **`paper-card`**, los dos en Lit y con las recomendaciones de la tabla anterior.
+
+### `iron-image` ([código](elements/iron-image/iron-image.ts))
+- **Igual que el original:** `src`, `alt`, `crossorigin`, `prevent-load`, `sizing`, `position`, `preload`, `placeholder`, `fade`, `width`, `height`, y los estados `loading`, `loaded` y `error`.
+- **Eventos:** `loading-changed`, `loaded-changed` y `error-changed`.
+- **Diferencias:** el estado cambia tras el siguiente renderizado, no en el mismo instante en que se asigna `src`. `width` y `height` admiten además medidas como `50%` desde el HTML. El mixin del marcador pasa a `::part(placeholder)`.
+
+### `paper-card` ([código](elements/paper-card/paper-card.ts))
+
+| Asunto | Cómo quedó |
+|---|---|
+| Imagen | Usa `iron-image`, como el original |
+| Estilo de la cabecera | `::part(header)`, `::part(title)` y `::part(image)` en lugar de los mixins |
+| Variables | Las mismas; no he creado ninguna |
+| `aria-label` | Ahora se actualiza al cambiar `heading`, y la tarjeta recibe `role="group"`. Si pone los suyos, se respetan |
+| `animated-shadow` | Ahora sí anima la sombra |
+
+```html
+<paper-card heading="Viajes" image="foto.jpg" alt="Puerto">
+  <div class="card-content">Contenido</div>
+  <div class="card-actions"><paper-button>Explorar</paper-button></div>
+</paper-card>
+```
+
+Cada elemento se importa por separado: `paper-card` ya carga `iron-image`, pero `paper-button` hay que importarlo aparte.
+
+### Otro cambio
+Las sombras de elevación están ahora en [elements/paper-styles](elements/paper-styles/paper-material-styles.ts), compartidas por el botón y la tarjeta, como hacía el original.
+
+### Verificación
+- **Pruebas en navegador:** `iron-image` 12 de 12, `paper-card` 12 de 12, `paper-button` 37 de 37 y `paper-ripple` 14 de 14.
+- **Demostraciones:** revisadas en el navegador integrado, incluido el fundido. El error 404 de la consola corresponde a un recurso que no existe; la demostración incluye a propósito una imagen inexistente.
+- **Suite de tarjetas:** 247 pruebas, 235 superadas, 0 fallidas y 12 omitidas. Documentos 07 y 08 sin cambios.
+- **Brave:** no lo he probado ahí.
+
+### Para verlo
+La demostración usa las imágenes de la carpeta original de `paper-card`.
+
+```bash
+open -a "Brave Browser" http://localhost:8765/elements/paper-card/demo/index.html
+```
+
+```bash
+open -a "Brave Browser" http://localhost:8765/elements/iron-image/demo/index.html
+```
