@@ -3,7 +3,8 @@
 
 Uso: python3 scripts/export_paper.py <carpeta destino>
 
-Solo copia `elements/` y el aviso de licencia, agrupando por familia. Se
+Solo copia `elements/` y el aviso de licencia, agrupando cada familia en una
+colección `<familia>-elements/`. Se
 detiene si en el resultado aparece alguna referencia a material confidencial.
 """
 import json
@@ -14,7 +15,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ELEMENTS = ROOT / "elements"
-FAMILIES = ("iron", "paper", "neon", "gold")
+FAMILIES = ("paper", "iron", "neon", "gold")
+# Colecciones: descripción y color del borde de su tarjeta.
+COLLECTIONS = {
+    "paper": ("Elementos de interfaz Material Design", "#80cbc4"),
+    "iron": ("Elementos básicos", "#aed581"),
+    "neon": ("Animaciones y efectos", "#f48fb1"),
+    "gold": ("Formularios de comercio electrónico", "#ffd54f"),
+}
+DESCRIPTIONS = {
+    "paper-button": "Botón plano o elevado, con efecto de onda",
+    "paper-card": "Tarjeta con sombra, título e imagen",
+    "paper-ripple": "Onda que nace en el punto de contacto",
+    "paper-styles": "Sombras de elevación compartidas",
+    "iron-image": "Imagen con carga controlada y fundido",
+}
 FORBIDDEN = re.compile(r"confidencial|confidential|proprietary|IIN Range|Global Payment Network", re.I)
 
 SERVER = """// Servidor local sin dependencias para las demostraciones y las pruebas.
@@ -47,10 +62,10 @@ TSCONFIG = {
         "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [], "strict": True,
         "noImplicitReturns": True, "noImplicitOverride": True, "noUnusedLocals": True,
         "noUnusedParameters": True, "noFallthroughCasesInSwitch": True,
-        "exactOptionalPropertyTypes": True, "declaration": True, "rootDir": "src",
+        "exactOptionalPropertyTypes": True, "declaration": True, "rootDir": ".",
         "outDir": "dist", "skipLibCheck": True,
     },
-    "include": ["src/**/*.ts"],
+    "include": ["index.ts", "*-elements/**/*.ts", "test-support/**/*.ts"],
 }
 
 
@@ -68,29 +83,44 @@ def modules(name):
 
 
 def rewrite(text, family, relative):
-    """Adapta rutas al árbol `src/<familia>/<elemento>/`."""
+    """Adapta rutas al árbol `<familia>-elements/<elemento>/`."""
     for other_family, name in elements():
         if other_family != family:
-            text = text.replace(f"'../{name}/", f"'../../{other_family}/{name}/")
-        text = text.replace(f"/dist/elements/{name}/", f"/dist/{other_family}/{name}/")
-        text = text.replace(f"/elements/{name}/", f"/src/{other_family}/{name}/")
+            text = text.replace(f"'../{name}/", f"'../../{other_family}-elements/{name}/")
+        text = text.replace(f"/dist/elements/{name}/", f"/dist/{other_family}-elements/{name}/")
+        text = text.replace(f"/elements/{name}/", f"/{other_family}-elements/{name}/")
     text = text.replace("/elements/demo-assets/", "/demo-assets/")
     if relative.parts and relative.parts[0] == "test":
         text = text.replace("'../../test-support/", "'../../../test-support/")
     return text
 
 
+def collections(names):
+    """Familias presentes, en orden, con sus carpetas."""
+    return [(family, [name for f, name in names if f == family])
+            for family in FAMILIES if any(f == family for f, _ in names)]
+
+
+def public(folders):
+    """Carpetas que son elementos, no estilos compartidos."""
+    return [name for name in folders if not name.endswith("-styles")]
+
+
+def counted(number):
+    return f"{number} elemento" + ("" if number == 1 else "s")
+
+
 def package_json(names):
     entry = lambda path: {"types": f"./dist/{path}.d.ts", "default": f"./dist/{path}.js"}
     exports = {".": entry("index")}
-    for family in sorted({family for family, _ in names}):
-        exports[f"./{family}"] = entry(f"{family}/index")
+    for family, _ in collections(names):
+        exports[f"./{family}"] = entry(f"{family}-elements/index")
     for family, name in names:
         for module in modules(name):
-            exports[f"./{module}.js"] = entry(f"{family}/{name}/{module}")
+            exports[f"./{module}.js"] = entry(f"{family}-elements/{name}/{module}")
     return {
         "name": "@oasilkr/paper", "version": "0.1.0", "private": True,
-        "description": "Paper: Web Components sobre Lit, agrupados por familia.",
+        "description": "Paper: Web Components sobre Lit, agrupados por colecciones.",
         "type": "module", "main": "./dist/index.js", "types": "./dist/index.d.ts",
         "exports": exports,
         "files": ["dist", "NOTICE.md", "!dist/**/test", "!dist/test-support"],
@@ -105,25 +135,39 @@ def package_json(names):
     }
 
 
+def card_svg(family, number):
+    """Tarjeta de una colección, para la portada de GitHub."""
+    description, color = COLLECTIONS[family]
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="380" height="224" viewBox="0 0 380 224" font-family="-apple-system, Segoe UI, Roboto, sans-serif" text-anchor="middle">
+  <title>{family}-elements: {counted(number)}</title>
+  <rect x="2" y="2" width="376" height="220" rx="5" fill="#ffffff" stroke="{color}" stroke-width="2"/>
+  <text x="190" y="46" font-size="22" font-weight="700" fill="#000000">{family}-elements</text>
+  <text x="190" y="78" font-size="19" fill="#666666">{counted(number)}</text>
+  <text x="190" y="118" font-size="15" fill="#666666">{description}</text>
+  <line x1="26" y1="160" x2="354" y2="160" stroke="#e8e8e8"/>
+  <text x="190" y="195" font-size="15" fill="#2b6ca3">Paper</text>
+</svg>
+"""
+
+
 def readme(names):
-    rows = []
-    for family, name in names:
-        if name.endswith("-styles"):
-            continue
-        rows.append(f"| `{family}-` | [`{name}`](src/{family}/{name}/{name}.ts) | `@oasilkr/paper/{name}.js` |")
-    return """# Paper
+    groups = collections(names)
+    cells = [f"""<td><a href="{family}-elements"><img src="assets/collections/{family}-elements.svg" width="380" alt="{family}-elements: {counted(len(public(folders)))}"></a></td>"""
+             for family, folders in groups]
+    rows = "\n".join("<tr>\n" + "\n".join(cells[i:i + 2]) + "\n</tr>" for i in range(0, len(cells), 2))
+    pending = ", ".join(f"`{f}-elements`" for f in FAMILIES if f not in dict(groups))
+    return f"""# Paper
 Paper Library - Paper Project
 
-Web Components sobre [Lit](https://lit.dev), agrupados por familia.
+Web Components sobre [Lit](https://lit.dev).
 
-## Elementos
+## {len(groups)} colecciones
 
-| Familia | Elemento | Importación |
-|---|---|---|
-""" + "\n".join(rows) + """
+<table>
+{rows}
+</table>
 
-También se puede importar una familia entera (`@oasilkr/paper/iron`,
-`@oasilkr/paper/paper`) o todo (`@oasilkr/paper`).
+Sin elementos todavía: {pending}.
 
 ## Instalar en otro equipo
 
@@ -154,13 +198,7 @@ cd Paper
 npm install
 ```
 
-`npm install` también compila los elementos.
-
 ## Usarlo en un proyecto propio
-
-Con la instalación directa ya está disponible. Si clonó el repositorio, cree
-el paquete con `npm pack` dentro de `Paper` e instale el archivo `.tgz`
-resultante desde su proyecto.
 
 ```js
 import '@oasilkr/paper/paper-button.js';
@@ -170,26 +208,23 @@ import '@oasilkr/paper/paper-button.js';
 <paper-button raised>Aceptar</paper-button>
 ```
 
-Como cualquier paquete que importa `lit` por su nombre, necesita un
-empaquetador (Vite, esbuild, etc.) o un mapa de importación.
+También se puede importar una colección entera (`@oasilkr/paper/iron`,
+`@oasilkr/paper/paper`) o todo (`@oasilkr/paper`). Como cualquier paquete que
+importa `lit` por su nombre, necesita un empaquetador (Vite, esbuild, etc.) o
+un mapa de importación.
 
-## Demostraciones y pruebas
+Si clonó el repositorio en lugar de instalarlo directamente, cree el paquete
+con `npm pack` y instale el archivo `.tgz` desde su proyecto.
+
+## Catálogo, demostraciones y pruebas
 
 ```bash
 npm start
 ```
 
-Abra `http://localhost:8765/`. Las pruebas se ejecutan en el navegador; las de
-`paper-button` necesitan que la página tenga el foco.
-
-## Estructura
-
-| Carpeta | Contenido |
-|---|---|
-| `src/iron/` | Familia `iron-` |
-| `src/paper/` | Familia `paper-` y sus estilos compartidos |
-| `src/test-support/` | Utilidades de las pruebas |
-| `demo-assets/` | Ilustraciones de las demostraciones |
+Abra `http://localhost:8765/`: verá las colecciones y, desde cada una, las
+demostraciones y las pruebas. Las pruebas de `paper-button` necesitan que la
+página tenga el foco.
 
 ## Licencia
 
@@ -197,12 +232,114 @@ Ver [NOTICE.md](NOTICE.md). El resto del proyecto no declara licencia todavía.
 """
 
 
+def collection_readme(family, folders):
+    rows = []
+    for name in folders:
+        source = ", ".join(f"[`{m}.ts`]({name}/{m}.ts)" for m in modules(name))
+        imports = ", ".join(f"`@oasilkr/paper/{m}.js`" for m in modules(name))
+        rows.append(f"| `{name}` | {DESCRIPTIONS.get(name, '')} | {source} | {imports} |")
+    return f"""# {family}-elements
+
+{COLLECTIONS[family][0]}. {counted(len(public(folders)))}.
+
+| Carpeta | Para qué | Código | Importación |
+|---|---|---|---|
+""" + "\n".join(rows) + """
+
+[← Todas las colecciones](../README.md)
+"""
+
+
+IMPORT_MAP = {"imports": {
+    "lit": "/node_modules/lit/index.js", "lit/": "/node_modules/lit/",
+    "lit-html": "/node_modules/lit-html/lit-html.js", "lit-html/": "/node_modules/lit-html/",
+    "lit-element/": "/node_modules/lit-element/",
+    "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+    "@lit/reactive-element/": "/node_modules/@lit/reactive-element/",
+}}
+
+
+def index_html(names):
+    """Catálogo local, construido con `paper-card`."""
+    groups = collections(names)
+    cards = []
+    for family, folders in groups:
+        description, color = COLLECTIONS[family]
+        items = "\n".join(
+            f'            <li><span>{name}</span> <a href="/{family}-elements/{name}/demo/index.html">demostración</a> · '
+            f'<a href="/{family}-elements/{name}/test/index.html">pruebas</a></li>' for name in public(folders))
+        cards.append(f"""        <paper-card style="--accent: {color}">
+          <div class="card-content">
+            <h3>{family}-elements</h3>
+            <p class="count">{counted(len(public(folders)))}</p>
+            <p>{description}</p>
+          </div>
+          <ul class="card-actions">
+{items}
+          </ul>
+        </paper-card>""")
+    total = sum(len(public(folders)) for _, folders in groups)
+    return f"""<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper</title>
+    <link rel="icon" href="data:," />
+    <script type="importmap">{json.dumps(IMPORT_MAP)}</script>
+    <script type="module" src="/dist/paper-elements/paper-card/paper-card.js"></script>
+    <style>
+      body {{ margin: 0; font: 15px/1.6 Roboto, Noto, sans-serif; color: #666; background: linear-gradient(#f1f2f3, #fff 320px) fixed; }}
+      main {{ display: flex; flex-wrap: wrap-reverse; align-items: flex-start; justify-content: center; gap: 40px; padding: 40px 16px; }}
+      section {{ flex: 1 1 320px; max-width: 770px; }}
+      h1 {{ margin: 0; font-size: 36px; color: #222; }}
+      h2 {{ margin: 4px 0 16px; font-weight: 400; font-size: 23px; color: #222; }}
+      .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; }}
+      paper-card {{ border: 1px solid var(--accent, #ddd); border-radius: 5px; text-align: center; }}
+      h3 {{ margin: 8px 0 0; font-size: 21px; color: #000; }}
+      p {{ margin: 6px 0; }}
+      .count {{ font-size: 18px; }}
+      ul {{ list-style: none; margin: 0; }}
+      ul.card-actions {{ padding: 12px 16px; }}
+      li span {{ color: #222; margin-right: 6px; }}
+      a {{ color: #2b6ca3; text-decoration: none; }}
+      aside {{ flex: 0 1 270px; }}
+      aside paper-card {{ width: 100%; }}
+      .logo {{ display: grid; place-items: center; height: 200px; background: #eceef0; }}
+      .logo b {{ display: grid; place-items: center; width: 150px; height: 150px; border-radius: 50%; background: #fff; font-size: 64px; color: #3f51b5; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); }}
+    </style>
+  </head>
+  <body>
+    <main>
+      <section>
+        <h1>Paper</h1>
+        <h2>{len(groups)} colecciones</h2>
+        <div class="grid">
+""" + "\n".join(cards) + f"""
+        </div>
+      </section>
+      <aside>
+        <paper-card>
+          <div class="logo" aria-hidden="true"><b>P</b></div>
+          <div class="card-content">
+            <h3>Paper</h3>
+            <p>{counted(total)} sobre Lit</p>
+          </div>
+        </paper-card>
+      </aside>
+    </main>
+  </body>
+</html>
+"""
+
+
 def main(destination):
     out = Path(destination).resolve()
     if out == ROOT or ROOT in out.parents:
         sys.exit("El destino debe estar fuera de este proyecto.")
-    for generated in ("src", "demo-assets", "scripts", "dist"):
-        shutil.rmtree(out / generated, ignore_errors=True)
+    generated = ["src", "assets", "demo-assets", "test-support", "scripts", "dist"]
+    for folder in generated + [f"{family}-elements" for family in FAMILIES]:
+        shutil.rmtree(out / folder, ignore_errors=True)
     names = list(elements())
     for family, name in names:
         source = ELEMENTS / name
@@ -210,28 +347,24 @@ def main(destination):
             relative = file.relative_to(source)
             if not file.is_file() or any(part.startswith(".") for part in relative.parts):
                 continue
-            target = out / "src" / family / name / relative
+            target = out / f"{family}-elements" / name / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(rewrite(file.read_text("utf-8"), family, relative), "utf-8")
-    (out / "src/test-support").mkdir(parents=True, exist_ok=True)
-    shutil.copy(ELEMENTS / "test-support/harness.ts", out / "src/test-support/harness.ts")
+    (out / "test-support").mkdir(parents=True, exist_ok=True)
+    shutil.copy(ELEMENTS / "test-support/harness.ts", out / "test-support/harness.ts")
     shutil.copytree(ELEMENTS / "demo-assets", out / "demo-assets", ignore=shutil.ignore_patterns(".*"))
+    (out / "assets/collections").mkdir(parents=True)
 
-    families = sorted({family for family, _ in names})
-    for family in families:
-        lines = [f"export * from './{name}/{module}.js';"
-                 for f, name in names if f == family for module in modules(name)]
-        (out / "src" / family / "index.ts").write_text("\n".join(lines) + "\n", "utf-8")
-    (out / "src/index.ts").write_text("".join(f"export * from './{f}/index.js';\n" for f in families), "utf-8")
-
-    links = "\n".join(
-        f'      <li>{name}: <a href="/src/{family}/{name}/demo/index.html">demostración</a> · '
-        f'<a href="/src/{family}/{name}/test/index.html">pruebas</a></li>'
-        for family, name in names if not name.endswith("-styles"))
-    (out / "index.html").write_text(
-        '<!doctype html>\n<html lang="es">\n  <head>\n    <meta charset="utf-8" />\n    <title>Paper</title>\n'
-        '    <link rel="icon" href="data:," />\n  </head>\n  <body>\n    <h1>Paper</h1>\n    <ul>\n'
-        f"{links}\n    </ul>\n  </body>\n</html>\n", "utf-8")
+    groups = collections(names)
+    for family, folders in groups:
+        root = out / f"{family}-elements"
+        lines = [f"export * from './{name}/{module}.js';" for name in folders for module in modules(name)]
+        (root / "index.ts").write_text("\n".join(lines) + "\n", "utf-8")
+        (root / "README.md").write_text(collection_readme(family, folders), "utf-8")
+        (out / f"assets/collections/{family}-elements.svg").write_text(card_svg(family, len(public(folders))), "utf-8")
+    (out / "index.ts").write_text(
+        "".join(f"export * from './{family}-elements/index.js';\n" for family, _ in groups), "utf-8")
+    (out / "index.html").write_text(index_html(names), "utf-8")
     (out / "scripts").mkdir(exist_ok=True)
     (out / "scripts/serve.mjs").write_text(SERVER, "utf-8")
     (out / "tsconfig.json").write_text(json.dumps(TSCONFIG, indent=2) + "\n", "utf-8")
