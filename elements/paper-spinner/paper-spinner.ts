@@ -3,6 +3,9 @@
  *
  * `<paper-spinner active alt="Cargando contactos"></paper-spinner>`
  *
+ * `seconds` lo detiene solo y `for` lo arranca desde un botón, sin script.
+ * Con `variant` cambia de forma, alternando también los cuatro colores.
+ *
  * Variables: `--paper-spinner-layer-1-color` a `-4-color` (azul, rojo, amarillo
  * y verde) y `--paper-spinner-stroke-width` (3px). Se agranda con `width` y
  * `height`.
@@ -14,6 +17,8 @@
 import { PaperSpinnerElement } from './paper-spinner-behavior.js';
 
 export class PaperSpinner extends PaperSpinnerElement {
+  protected override readonly _multicolor: boolean = true;
+
   protected override _renderLayers() {
     return [1, 2, 3, 4].map((layer) => this._renderLayer(`layer-${layer}`));
   }

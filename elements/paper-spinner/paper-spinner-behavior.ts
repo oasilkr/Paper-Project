@@ -7,30 +7,59 @@
  */
 import { LitElement, html, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { paperSpinnerStyles } from './paper-spinner-styles.js';
+import { paperSpinnerVariantStyles, renderVariant } from './paper-spinner-variants.js';
 
 const DEFAULT_ALT = 'loading';
+/** El mayor retardo que admite `setTimeout`. */
+const MAX_DELAY = 2147483647;
 
 /**
  * Gira mientras `active` está puesto; al quitarlo se desvanece antes de parar.
+ *
+ * `variant` cambia la forma (añadido propio): `ring`, `dual`, `comet`, `dots`,
+ * `bounce` o `bars`. Sin él, o con otro valor, es el arco original. Usan
+ * `--paper-spinner-duration` (1s) y, en `ring`, `--paper-spinner-track-color` y
+ * `--paper-spinner-track-opacity` (0.25).
+ *
+ * Añadidos propios, que el original no tiene: con `seconds` se detiene solo al
+ * pasar ese tiempo y emite `paper-spinner-done` (si se detiene antes, no); la
+ * cuenta se reinicia en cada activación o al cambiar `seconds`, y se detiene
+ * mientras el elemento está fuera de la página. Con `for="id"`, pulsar ese
+ * elemento lo activa; pulsarlo mientras gira no reinicia la cuenta. Así:
+ *
+ * `<paper-spinner for="cargar" seconds="3"></paper-spinner>`
  *
  * Es un `progressbar` sin valor. Su nombre es `alt` (por omisión `loading`, o el
  * `aria-label` que ya traiga); con `alt=""` se toma por decorativo. Inactivo
  * lleva `aria-hidden`.
  */
 export abstract class PaperSpinnerElement extends LitElement {
-  static override styles = paperSpinnerStyles;
+  static override styles = [paperSpinnerStyles, paperSpinnerVariantStyles];
 
   static override properties: PropertyDeclarations = {
     active: { type: Boolean, noAccessor: true },
     alt: { type: String },
+    seconds: { type: Number, noAccessor: true },
+    for: { type: String },
+    variant: { type: String },
   };
 
   declare alt: string;
+  declare for: string | null | undefined;
+  declare variant: string | null | undefined;
+  /** Si las variantes alternan los cuatro colores. */
+  protected readonly _multicolor: boolean = false;
 
   private _active = false;
   private _coolingDown = false;
   /** El `aria-label` puesto por el elemento; otro distinto es de la página. */
   private _label: string | null = null;
+  private _seconds: number | undefined;
+  /** Milisegundos que faltan; solo mientras hay cuenta atrás. */
+  private _remaining: number | undefined;
+  private _since = 0;
+  private _timer: number | undefined;
+  private _root: Node | undefined;
 
   constructor() {
     super();
@@ -47,12 +76,38 @@ export abstract class PaperSpinnerElement extends LitElement {
     this._active = next;
     this._coolingDown = !next;
     this.toggleAttribute('active', next);
+    this._restartCountdown();
     this.requestUpdate('active', !next);
+  }
+
+  /** Cuánto gira antes de detenerse solo. Sin un número mayor que 0, no se detiene. */
+  get seconds(): number | undefined {
+    return this._seconds;
+  }
+
+  set seconds(value: number | null | undefined) {
+    const next = value === null || value === undefined ? undefined : Number(value);
+    if (Object.is(next, this._seconds)) return;
+    const old = this._seconds;
+    this._seconds = next;
+    this._restartCountdown();
+    this.requestUpdate('seconds', old);
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'progressbar');
+    // Se escucha en la raíz: el disparador puede llegar después que el indicador.
+    this._root = this.getRootNode();
+    this._root.addEventListener('click', this._onRootClick);
+    this._resumeCountdown();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._root?.removeEventListener('click', this._onRootClick);
+    this._root = undefined;
+    this._pauseCountdown();
   }
 
   protected override updated(): void {
@@ -62,9 +117,11 @@ export abstract class PaperSpinnerElement extends LitElement {
   }
 
   override render() {
-    const classes = [this.active || this._coolingDown ? 'active' : '', this._coolingDown ? 'cooldown' : ''];
-    return html`<div id="spinnerContainer" part="container" class=${classes.join(' ').trim()} @animationend=${this._onAnimationEnd}>
-      ${this._renderLayers()}
+    const variant = this.variant ?? '';
+    const shape = renderVariant(variant);
+    const classes = [shape ? 'variant' : '', this.active || this._coolingDown ? 'active' : '', this._coolingDown ? 'cooldown' : ''];
+    return html`<div id="spinnerContainer" part="container" class=${classes.filter(Boolean).join(' ')} @animationend=${this._onAnimationEnd}>
+      ${shape ? html`<div class="shape ${variant} ${this._multicolor ? 'multi' : ''}">${shape}</div>` : this._renderLayers()}
     </div>`;
   }
 
@@ -86,6 +143,41 @@ export abstract class PaperSpinnerElement extends LitElement {
     if (this._label !== null) this.setAttribute('aria-label', this._label);
     else this.removeAttribute('aria-label');
   }
+
+  private _restartCountdown(): void {
+    this._pauseCountdown();
+    const delay = (this._seconds ?? Number.NaN) * 1000;
+    this._remaining = this._active && delay > 0 && delay < Infinity ? Math.min(delay, MAX_DELAY) : undefined;
+    this._resumeCountdown();
+  }
+
+  private _resumeCountdown(): void {
+    if (this._remaining === undefined || this._timer !== undefined || !this.isConnected) return;
+    this._since = performance.now();
+    this._timer = window.setTimeout(this._onTimeUp, this._remaining);
+  }
+
+  private _pauseCountdown(): void {
+    if (this._timer === undefined) return;
+    window.clearTimeout(this._timer);
+    this._timer = undefined;
+    this._remaining = Math.max(0, this._remaining! - (performance.now() - this._since));
+  }
+
+  private readonly _onTimeUp = (): void => {
+    this._timer = undefined;
+    this._remaining = undefined;
+    this.active = false;
+    this.dispatchEvent(new CustomEvent('paper-spinner-done', { bubbles: true, composed: true }));
+  };
+
+  private readonly _onRootClick = (event: Event): void => {
+    if (!this.for || event.defaultPrevented) return;
+    const trigger = event
+      .composedPath()
+      .find((node): node is Element => node instanceof Element && node.id === this.for && node.getRootNode() === this._root);
+    if (trigger && !trigger.matches('[disabled], [aria-disabled="true"]')) this.active = true;
+  };
 
   /** La única animación que termina es la de desvanecerse. */
   private _onAnimationEnd(event: AnimationEvent): void {

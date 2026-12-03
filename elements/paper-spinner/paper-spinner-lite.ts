@@ -3,6 +3,9 @@
  *
  * `<paper-spinner-lite active alt="Cargando"></paper-spinner-lite>`
  *
+ * `seconds` lo detiene solo y `for` lo arranca desde un botón, sin script.
+ * Con `variant` cambia de forma: `<paper-spinner-lite active variant="ring">`.
+ *
  * Variables: `--paper-spinner-color` (azul) y `--paper-spinner-stroke-width`
  * (3px). Se agranda con `width` y `height`.
  *

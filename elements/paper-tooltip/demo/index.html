@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-tooltip: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 160px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 40px 0 8px; }
+      .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; padding: 40px 0; }
+      .round { border-radius: 50%; color: #fff; }
+      .blue { background: #4fc3f7; }
+      .orange { background: #ffc107; }
+      .pink { background: #e91e63; }
+      .custom { --paper-tooltip-background: #000; --paper-tooltip-text-color: #f8bbd0; width: 190px; }
+      .custom iron-icon { float: left; margin-right: 8px; --iron-icon-width: 32px; --iron-icon-height: 32px; }
+      .indigo { --paper-tooltip-background: #3f51b5; --paper-tooltip-opacity: 1; }
+      .indigo::part(tooltip) { font-size: 13px; padding: 10px 14px; border-radius: 6px; }
+      .slow { --paper-tooltip-duration-in: 5000ms; --paper-tooltip-duration-out: 5000ms; }
+      .end { justify-content: flex-end; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-tooltip sobre Lit</h1>
+
+    <h2>Unido a un elemento con <code>for</code></h2>
+    <p>Pasa el puntero o llega con el tabulador. <code>offset="0"</code> compensa el margen interior del botón.</p>
+    <div class="row">
+      <paper-icon-button id="favorito" icon="icons:favorite" alt="favorito"></paper-icon-button>
+      <paper-icon-button id="alarma" icon="icons:alarm-on" alt="alarma"></paper-icon-button>
+      <paper-icon-button id="ajustes" class="round blue" icon="icons:settings" alt="ajustes"></paper-icon-button>
+      <paper-icon-button id="ayuda" class="round orange" icon="icons:help" alt="ayuda"></paper-icon-button>
+      <paper-tooltip for="favorito" offset="0">&lt;3 &lt;3 &lt;3</paper-tooltip>
+      <paper-tooltip for="alarma" offset="0">¡despierta!</paper-tooltip>
+      <paper-tooltip for="ajustes">ayuda, estoy atrapado en un rótulo</paper-tooltip>
+      <paper-tooltip for="ayuda">¡miau!</paper-tooltip>
+    </div>
+
+    <h2>Sin <code>for</code>: acompaña a su padre</h2>
+    <p>Como en el original, cada caja lleva <code>tabindex="0"</code> para mostrar el rótulo al llegar con el tabulador.</p>
+    <div class="row">
+      <div tabindex="0"><paper-checkbox>alosaurio</paper-checkbox><paper-tooltip>el nombre significa «lagarto distinto»</paper-tooltip></div>
+      <div tabindex="0"><paper-checkbox>brontosaurio</paper-checkbox><paper-tooltip>el nombre significa «lagarto trueno»</paper-tooltip></div>
+      <div tabindex="0"><paper-checkbox>megalosaurio</paper-checkbox><paper-tooltip>el nombre significa «gran lagarto»</paper-tooltip></div>
+    </div>
+
+    <h2>Las cuatro posiciones, sin espera</h2>
+    <div class="row">
+      <paper-button raised id="izquierda">Izquierda</paper-button>
+      <paper-button raised id="arriba">Arriba</paper-button>
+      <paper-button raised id="abajo">Abajo</paper-button>
+      <paper-button raised id="derecha">Derecha</paper-button>
+      <paper-tooltip for="izquierda" position="left" animation-delay="0">a la izquierda</paper-tooltip>
+      <paper-tooltip for="arriba" position="top" animation-delay="0">arriba</paper-tooltip>
+      <paper-tooltip for="abajo" position="bottom" animation-delay="0">abajo</paper-tooltip>
+      <paper-tooltip for="derecha" position="right" animation-delay="0">a la derecha</paper-tooltip>
+    </div>
+
+    <h2>Efectos con el atributo <code>animation</code></h2>
+    <div class="row">
+      <paper-button raised id="fundido">fade</paper-button>
+      <paper-button raised id="escala">scale</paper-button>
+      <paper-button raised id="caida">slide-down</paper-button>
+      <paper-button raised id="seco">none</paper-button>
+      <paper-tooltip for="fundido" animation="fade" animation-delay="0">aparece fundiéndose</paper-tooltip>
+      <paper-tooltip for="escala" animation="scale" animation-delay="0">crece desde el centro</paper-tooltip>
+      <paper-tooltip for="caida" animation="slide-down" animation-delay="0">cae desde arriba</paper-tooltip>
+      <paper-tooltip for="seco" animation="none" animation-delay="0">sin efecto</paper-tooltip>
+    </div>
+
+    <h2>A cámara lenta: 5 segundos</h2>
+    <div class="row">
+      <paper-icon-button id="lento" icon="icons:schedule" alt="reloj"></paper-icon-button>
+      <paper-tooltip for="lento" class="slow">entro despacio; pulsa el reloj para quitarme</paper-tooltip>
+    </div>
+
+    <h2>Con estilo propio y contenido</h2>
+    <div class="row">
+      <paper-icon-button id="rico" icon="icons:favorite" alt="detalle"></paper-icon-button>
+      <paper-tooltip for="rico" class="custom" animation-delay="0">
+        <iron-icon icon="icons:info"></iron-icon>
+        Se puede poner contenido, aunque Material Design recomienda solo texto corto.
+      </paper-tooltip>
+      <paper-button raised id="grande">Más grande, en índigo</paper-button>
+      <paper-tooltip for="grande" class="indigo" animation-delay="0">cambiado con variables y ::part(tooltip)</paper-tooltip>
+    </div>
+
+    <h2><code>fit-to-visible-bounds</code>: no se sale de la ventana</h2>
+    <div class="row end">
+      <paper-button raised id="borde">Junto al borde</paper-button>
+      <paper-tooltip for="borde" position="right" fit-to-visible-bounds animation-delay="0">si no cabe a la derecha, paso al otro lado, aunque el texto sea tan largo como este</paper-tooltip>
+    </div>
+
+    <script type="module">
+      import '/dist/elements/paper-tooltip/paper-tooltip.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/iron-icon/iron-icon.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+    </script>
+  </body>
+</html>

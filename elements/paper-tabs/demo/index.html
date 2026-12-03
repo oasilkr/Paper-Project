@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-tabs: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      paper-tabs + paper-tabs { margin-top: 12px; }
+      .line { border-bottom: 1px solid #e0e0e0; }
+      .blue { background: #0d47a1; color: #fff; --paper-tabs-selection-bar-color: #ffff8d; --paper-tab-ink: #ffff8d; }
+      .blue[no-bar] paper-tab.iron-selected { color: #ffff8d; }
+      .half { width: 60%; }
+      neon-animated-pages { height: 120px; overflow: hidden; background: #e8eaf6; }
+      neon-animatable { display: flex; align-items: center; justify-content: center; font-size: 20px; color: #1a237e; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-tabs sobre Lit</h1>
+
+    <h2>Sencillas</h2>
+    <paper-tabs selected="0" class="line">
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+
+    <h2>Sobre fondo azul, con la barra amarilla del original</h2>
+    <paper-tabs selected="0" class="blue">
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+
+    <h2>Con páginas: solo con atributos</h2>
+    <p><code>for="vistas"</code> lleva la selección a las páginas y <code>animation</code> elige el efecto.</p>
+    <paper-tabs class="blue" selected="0" for="vistas">
+      <paper-tab>Inicio</paper-tab>
+      <paper-tab>Pagos</paper-tab>
+      <paper-tab>Ajustes</paper-tab>
+    </paper-tabs>
+    <neon-animated-pages id="vistas" selected="0" animation="slide-left">
+      <neon-animatable>Página de inicio</neon-animatable>
+      <neon-animatable>Página de pagos</neon-animatable>
+      <neon-animatable>Página de ajustes</neon-animatable>
+    </neon-animated-pages>
+
+    <h2>Con iconos</h2>
+    <paper-tabs class="line" selected="0">
+      <paper-tab aria-label="Inicio"><iron-icon icon="icons:home"></iron-icon></paper-tab>
+      <paper-tab aria-label="Favoritos"><iron-icon icon="icons:favorite"></iron-icon></paper-tab>
+      <paper-tab><iron-icon icon="icons:settings"></iron-icon>&nbsp;Ajustes</paper-tab>
+      <paper-tab disabled><iron-icon icon="icons:lock"></iron-icon>&nbsp;Bloqueada</paper-tab>
+    </paper-tabs>
+
+    <h2><code>no-bar</code>: sin barra</h2>
+    <paper-tabs class="blue" selected="0" no-bar>
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+
+    <h2><code>no-slide</code>: la barra salta sin animarse</h2>
+    <paper-tabs class="line" selected="0" no-slide>
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+
+    <h2><code>noink</code>: sin onda al pulsar</h2>
+    <paper-tabs class="line" selected="0" noink>
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+
+    <h2><code>scrollable</code>: se desplazan en lugar de apretarse</h2>
+    <p>Mantén pulsada una flecha o arrastra las pestañas.</p>
+    <paper-tabs class="blue" selected="0" scrollable>
+      <paper-tab>El número uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>La tercera</paper-tab>
+      <paper-tab>El elemento cuatro</paper-tab>
+      <paper-tab>Quinta</paper-tab>
+      <paper-tab>La sexta pestaña</paper-tab>
+      <paper-tab>Número siete</paper-tab>
+      <paper-tab>Ocho</paper-tab>
+      <paper-tab>El nueve</paper-tab>
+      <paper-tab>La décima</paper-tab>
+      <paper-tab>Elemento once</paper-tab>
+      <paper-tab>Duodécima</paper-tab>
+    </paper-tabs>
+
+    <h2><code>fit-container</code>: si caben, se estiran</h2>
+    <paper-tabs class="line" selected="0" scrollable fit-container>
+      <paper-tab>El número uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>La tercera</paper-tab>
+    </paper-tabs>
+    <paper-tabs class="line half" selected="0" scrollable fit-container>
+      <paper-tab>El número uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>La tercera</paper-tab>
+    </paper-tabs>
+
+    <h2><code>align-bottom</code>: la barra arriba</h2>
+    <paper-tabs class="blue" selected="0" align-bottom>
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+
+    <h2><code>link</code>: pestañas con enlace</h2>
+    <paper-tabs class="line" selected="0">
+      <paper-tab link><a href="#uno">Uno</a></paper-tab>
+      <paper-tab link><a href="#dos">Dos</a></paper-tab>
+      <paper-tab link><a href="#tres">Tres</a></paper-tab>
+    </paper-tabs>
+
+    <h2><code>autoselect</code>: las flechas del teclado también eligen</h2>
+    <p>Sin espera y con <code>autoselect-delay="1000"</code>.</p>
+    <paper-tabs class="line" selected="0" autoselect>
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+    <paper-tabs class="line" selected="0" autoselect autoselect-delay="1000">
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+
+    <h2>De derecha a izquierda</h2>
+    <div dir="rtl">
+      <paper-tabs class="line" selected="0">
+        <paper-tab>Uno</paper-tab>
+        <paper-tab>Dos</paper-tab>
+        <paper-tab>Tres</paper-tab>
+      </paper-tabs>
+      <paper-tabs class="blue" selected="0" scrollable>
+        <paper-tab>El número uno</paper-tab>
+        <paper-tab>Dos</paper-tab>
+        <paper-tab>La tercera</paper-tab>
+        <paper-tab>El elemento cuatro</paper-tab>
+        <paper-tab>Quinta</paper-tab>
+        <paper-tab>La sexta pestaña</paper-tab>
+        <paper-tab>Número siete</paper-tab>
+        <paper-tab>Ocho</paper-tab>
+        <paper-tab>El nueve</paper-tab>
+        <paper-tab>La décima</paper-tab>
+        <paper-tab>Elemento once</paper-tab>
+        <paper-tab>Duodécima</paper-tab>
+      </paper-tabs>
+    </div>
+
+    <script type="module">
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/neon-animation/neon-animated-pages.js';
+      import '/dist/elements/neon-animation/neon-animatable.js';
+      import '/dist/elements/iron-icon/iron-icon.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+    </script>
+  </body>
+</html>

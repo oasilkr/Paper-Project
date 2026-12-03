@@ -20,10 +20,14 @@
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 680px; background: #fff; color: #212121; }
       h2 { font-size: 16px; margin: 32px 0 8px; }
-      .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+      .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin-bottom: 8px; }
       .big { width: 56px; height: 56px; --paper-spinner-stroke-width: 6px; }
       .thin { --paper-spinner-stroke-width: 1px; }
       .indigo { --paper-spinner-color: #3f51b5; }
+      .gallery { display: flex; flex-wrap: wrap; gap: 32px; align-items: center; }
+      figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      .gallery .big { --paper-spinner-stroke-width: 6px; }
+      .gold { --paper-spinner-color: #b8902f; }
       .blues { --paper-spinner-layer-1-color: #1a237e; --paper-spinner-layer-2-color: #3f51b5; --paper-spinner-layer-3-color: #7986cb; --paper-spinner-layer-4-color: #00b0ff; }
     </style>
   </head>
@@ -36,6 +40,34 @@
       <paper-checkbox id="on" checked>activo</paper-checkbox>
     </div>
 
+    <h2>Variedades: atributo variant</h2>
+    <div class="gallery">
+      <figure><paper-spinner-lite class="big indigo" active variant="ring" alt="ring"></paper-spinner-lite><figcaption>ring</figcaption></figure>
+      <figure><paper-spinner-lite class="big indigo" active variant="dual" alt="dual"></paper-spinner-lite><figcaption>dual</figcaption></figure>
+      <figure><paper-spinner-lite class="big indigo" active variant="comet" alt="comet"></paper-spinner-lite><figcaption>comet</figcaption></figure>
+      <figure><paper-spinner-lite class="big indigo" active variant="dots" alt="dots"></paper-spinner-lite><figcaption>dots</figcaption></figure>
+      <figure><paper-spinner-lite class="big indigo" active variant="bounce" alt="bounce"></paper-spinner-lite><figcaption>bounce</figcaption></figure>
+      <figure><paper-spinner-lite class="big indigo" active variant="bars" alt="bars"></paper-spinner-lite><figcaption>bars</figcaption></figure>
+    </div>
+
+    <h2>Con paper-spinner, alternando colores</h2>
+    <div class="gallery">
+      <figure><paper-spinner class="big" active variant="ring" alt="ring"></paper-spinner><figcaption>ring</figcaption></figure>
+      <figure><paper-spinner class="big" active variant="dual" alt="dual"></paper-spinner><figcaption>dual</figcaption></figure>
+      <figure><paper-spinner class="big" active variant="comet" alt="comet"></paper-spinner><figcaption>comet</figcaption></figure>
+      <figure><paper-spinner class="big" active variant="dots" alt="dots"></paper-spinner><figcaption>dots</figcaption></figure>
+      <figure><paper-spinner class="big" active variant="bounce" alt="bounce"></paper-spinner><figcaption>bounce</figcaption></figure>
+      <figure><paper-spinner class="big" active variant="bars" alt="bars"></paper-spinner><figcaption>bars</figcaption></figure>
+    </div>
+
+    <h2>En dorado</h2>
+    <div class="gallery">
+      <paper-spinner-lite class="gold" active variant="ring" alt="Cargando"></paper-spinner-lite>
+      <paper-spinner-lite class="gold big" active variant="ring" alt="Cargando"></paper-spinner-lite>
+      <paper-spinner-lite class="gold big" active variant="comet" alt="Cargando"></paper-spinner-lite>
+      <paper-spinner-lite class="gold big" active variant="dots" alt="Cargando"></paper-spinner-lite>
+    </div>
+
     <h2>Tamaño, grosor y colores propios</h2>
     <div class="row">
       <paper-spinner class="big" active alt="Grande"></paper-spinner>
@@ -44,30 +76,23 @@
       <paper-spinner-lite class="big indigo" active alt="Índigo"></paper-spinner-lite>
     </div>
 
-    <h2>Mientras se hace algo</h2>
+    <h2>Solo con atributos: seconds y for</h2>
+    <p>El botón arranca el indicador y este se para solo. No hay script de la página.</p>
     <div class="row">
-      <paper-button raised id="load">Cargar 3 segundos</paper-button>
-      <paper-spinner-lite id="work" class="indigo" alt="Cargando datos"></paper-spinner-lite>
-      <output id="status"></output>
+      <paper-button raised id="short">Cargar 3 segundos</paper-button>
+      <paper-spinner-lite for="short" seconds="3" class="indigo" alt="Cargando datos"></paper-spinner-lite>
+    </div>
+    <div class="row">
+      <paper-button raised id="long">Cargar 8 segundos</paper-button>
+      <paper-spinner for="long" seconds="8" alt="Cargando archivos"></paper-spinner>
     </div>
     <script type="module">
       import '/dist/elements/paper-spinner/paper-spinner.js';
       import '/dist/elements/paper-spinner/paper-spinner-lite.js';
       import '/dist/elements/paper-button/paper-button.js';
       import '/dist/elements/paper-checkbox/paper-checkbox.js';
-      const get = (id) => document.getElementById(id);
-      get('on').addEventListener('checked-changed', (event) => {
+      document.getElementById('on').addEventListener('checked-changed', (event) => {
         for (const spinner of document.querySelectorAll('.toggled')) spinner.active = event.detail.value;
-      });
-      get('load').addEventListener('click', () => {
-        get('load').disabled = true;
-        get('work').active = true;
-        get('status').textContent = 'Cargando…';
-        setTimeout(() => {
-          get('load').disabled = false;
-          get('work').active = false;
-          get('status').textContent = 'Listo';
-        }, 3000);
       });
     </script>
   </body>
