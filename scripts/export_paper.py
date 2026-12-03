@@ -62,6 +62,11 @@ def elements():
             yield family, folder.name
 
 
+def modules(name):
+    """Archivos TypeScript públicos de una carpeta de `elements/`."""
+    return sorted(file.stem for file in (ELEMENTS / name).glob("*.ts"))
+
+
 def rewrite(text, family, relative):
     """Adapta rutas al árbol `src/<familia>/<elemento>/`."""
     for other_family, name in elements():
@@ -81,7 +86,8 @@ def package_json(names):
     for family in sorted({family for family, _ in names}):
         exports[f"./{family}"] = entry(f"{family}/index")
     for family, name in names:
-        exports[f"./{name}.js"] = entry(f"{family}/{name}/{name}")
+        for module in modules(name):
+            exports[f"./{module}.js"] = entry(f"{family}/{name}/{module}")
     return {
         "name": "@oasilkr/paper", "version": "0.1.0", "private": True,
         "description": "Paper: Web Components sobre Lit, agrupados por familia.",
@@ -121,7 +127,20 @@ También se puede importar una familia entera (`@oasilkr/paper/iron`,
 
 ## Instalar en otro equipo
 
-Necesita Node 18 o posterior, git y acceso al repositorio.
+Necesita Node 18 o posterior, git y acceso a este repositorio, que es privado.
+
+### Directamente en su proyecto
+
+Con una clave SSH registrada en GitHub:
+
+```bash
+npm install --allow-git=all git+ssh://git@github.com/oasilkr/Paper.git
+```
+
+`--allow-git=all` es necesario en npm 12, que bloquea por defecto las
+dependencias de git. La instalación compila los elementos.
+
+### Clonando el repositorio
 
 ```bash
 git clone https://github.com/oasilkr/Paper.git
@@ -139,11 +158,9 @@ npm install
 
 ## Usarlo en un proyecto propio
 
-Desde la carpeta de su proyecto, apuntando a la copia clonada:
-
-```bash
-npm install ../Paper
-```
+Con la instalación directa ya está disponible. Si clonó el repositorio, cree
+el paquete con `npm pack` dentro de `Paper` e instale el archivo `.tgz`
+resultante desde su proyecto.
 
 ```js
 import '@oasilkr/paper/paper-button.js';
@@ -202,7 +219,8 @@ def main(destination):
 
     families = sorted({family for family, _ in names})
     for family in families:
-        lines = [f"export * from './{name}/{name}.js';" for f, name in names if f == family]
+        lines = [f"export * from './{name}/{module}.js';"
+                 for f, name in names if f == family for module in modules(name)]
         (out / "src" / family / "index.ts").write_text("\n".join(lines) + "\n", "utf-8")
     (out / "src/index.ts").write_text("".join(f"export * from './{f}/index.js';\n" for f in families), "utf-8")
 
