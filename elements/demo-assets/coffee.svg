@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340">
+  <title>Taza de café</title>
+  <rect width="600" height="340" fill="#d7ccc8"/>
+  <ellipse cx="290" cy="275" rx="150" ry="22" fill="#fafafa"/>
+  <path d="M190 120 H390 V200 Q390 270 290 270 Q190 270 190 200 Z" fill="#fafafa"/>
+  <path d="M388 142 q65 0 55 45 q-8 38 -62 35" fill="none" stroke="#fafafa" stroke-width="20"/>
+  <ellipse cx="290" cy="122" rx="100" ry="20" fill="#4e342e"/>
+  <g fill="none" stroke="#8d6e63" stroke-width="8" stroke-linecap="round"><path d="M255 90 q-18 -22 0 -44"/><path d="M320 90 q-18 -22 0 -44"/></g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340">
+  <title>Puerto con veleros</title>
+  <rect width="600" height="340" fill="#5c6bc0"/>
+  <rect y="200" width="600" height="140" fill="#1a237e"/>
+  <g stroke="#eceff1" stroke-width="4"><path d="M130 70 V230"/><path d="M300 40 V230"/><path d="M470 90 V230"/></g>
+  <g fill="#eceff1"><path d="M135 80 L135 200 L200 200 Z"/><path d="M305 50 L305 200 L390 200 Z"/><path d="M475 100 L475 200 L525 200 Z"/></g>
+  <g fill="#ffb300"><path d="M80 225 H190 L170 250 H100 Z"/><path d="M240 225 H380 L355 255 H265 Z"/><path d="M430 225 H530 L512 248 H448 Z"/></g>
+</svg>

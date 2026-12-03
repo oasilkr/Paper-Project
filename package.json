@@ -1,0 +1,28 @@
+{
+  "name": "paper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paper: Web Components sobre Lit, organizados por familias (paper-, iron-, neon-, gold-).",
+  "main": "dist/src/card-validation/index.js",
+  "types": "dist/src/card-validation/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test:unit": "npm run build && node --test \"dist/tests/unit/**/*.test.js\"",
+    "test:functional": "npm run build && node --test \"dist/tests/functional/**/*.test.js\"",
+    "test:synthetic": "npm run build && node --test \"dist/tests/synthetic/**/*.test.js\"",
+    "test:privacy": "npm run build && node --test \"dist/tests/privacy/**/*.test.js\"",
+    "test:integration": "npm run build && node --test \"dist/tests/integration/**/*.test.js\"",
+    "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
+    "test:presentation": "npm run build && node --test \"dist/tests/presentation/**/*.test.js\"",
+    "build:elements": "tsc -p elements/tsconfig.json",
+    "demo:elements": "npm run build:elements && python3 -m http.server 8765 --bind 127.0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@polymer/paper-button": "^3.0.1",
+    "lit": "^3.3.3"
+  }
+}

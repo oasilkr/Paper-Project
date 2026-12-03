@@ -1,0 +1,87 @@
+/** Utilidades comunes de las pruebas en navegador. */
+import type { LitElement } from 'lit';
+
+interface Result {
+  name: string;
+  ok: boolean;
+  error?: string;
+}
+
+const tests: Array<[string, () => Promise<void>]> = [];
+
+export const test = (name: string, body: () => Promise<void>) => tests.push([name, body]);
+
+export const fixture = document.getElementById('fixture') as HTMLElement;
+
+export function equal(actual: unknown, expected: unknown, label: string): void {
+  if (actual !== expected) {
+    throw new Error(`${label}: esperado ${String(expected)}, obtenido ${String(actual)}`);
+  }
+}
+
+export async function settle(element: LitElement): Promise<void> {
+  while (!(await element.updateComplete)) {
+    /* espera a que no queden renderizados pendientes */
+  }
+}
+
+export async function mountElement<T extends LitElement>(tag: string, markup: string): Promise<T> {
+  fixture.innerHTML = markup;
+  const element = fixture.querySelector(tag) as T;
+  if (!element.matches(':defined')) throw new Error(`${tag} no está registrado`);
+  await settle(element);
+  return element;
+}
+
+export function count(target: EventTarget, type: string): () => number {
+  let total = 0;
+  target.addEventListener(type, () => total++);
+  return () => total;
+}
+
+export function key(target: Element, type: 'keydown' | 'keyup', value: string, init: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent(type, { key: value, bubbles: true, composed: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+export function pointerDown(target: Element, button = 0): void {
+  const box = target.getBoundingClientRect();
+  target.dispatchEvent(
+    new PointerEvent('pointerdown', { button, bubbles: true, clientX: box.left + 5, clientY: box.top + 5 }),
+  );
+}
+
+export const pointerUp = () => window.dispatchEvent(new PointerEvent('pointerup'));
+
+export async function until(condition: () => boolean, label: string): Promise<void> {
+  const limit = Date.now() + 4000;
+  while (!condition()) {
+    if (Date.now() > limit) throw new Error(`tiempo agotado: ${label}`);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
+export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function run(): Promise<void> {
+  const results: Result[] = [];
+  for (const [name, body] of tests.splice(0)) {
+    try {
+      await body();
+      results.push({ name, ok: true });
+    } catch (error) {
+      results.push({ name, ok: false, error: error instanceof Error ? error.message : String(error) });
+    }
+    pointerUp();
+  }
+  fixture.innerHTML = '';
+
+  const failed = results.filter((result) => !result.ok).length;
+  const report = [
+    `${results.length - failed}/${results.length} superadas, ${failed} fallidas`,
+    ...results.map((result) => `${result.ok ? 'ok  ' : 'FALLO'} ${result.name}${result.error ? ` — ${result.error}` : ''}`),
+  ].join('\n');
+  document.getElementById('report')!.textContent = report;
+  console.log(report);
+}
