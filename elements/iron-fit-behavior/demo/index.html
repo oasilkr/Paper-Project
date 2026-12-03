@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-fit-behavior: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      #target { margin: 120px auto; width: 160px; height: 80px; border: 1px solid #212121; display: flex; align-items: center; justify-content: center; }
+      demo-fit { display: block; width: 120px; height: 60px; background: #b3e5fc; opacity: 0.9; padding: 8px; box-sizing: border-box; }
+      label { margin-right: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-fit-behavior sobre Lit</h1>
+    <label>Horizontal <select id="h"><option>left</option><option>center</option><option>right</option><option>auto</option></select></label>
+    <label>Vertical <select id="v"><option>top</option><option>middle</option><option>bottom</option><option>auto</option></select></label>
+    <label><input type="checkbox" id="overlap" /> sin solapar</label>
+    <label><input type="checkbox" id="dynamic" /> alineación dinámica</label>
+    <div id="target">Objetivo</div>
+    <demo-fit id="box">Ajustado</demo-fit>
+
+    <script type="module">
+      import { html } from 'lit';
+      import { IronFitBehavior } from '/dist/elements/iron-fit-behavior/iron-fit-behavior.js';
+      customElements.define('demo-fit', class extends IronFitBehavior {
+        render() { return html`<slot></slot>`; }
+      });
+      const get = (id) => document.getElementById(id);
+      const box = get('box');
+      box.positionTarget = get('target');
+      const apply = () => {
+        box.horizontalAlign = get('h').value;
+        box.verticalAlign = get('v').value;
+        box.noOverlap = get('overlap').checked;
+        box.dynamicAlign = get('dynamic').checked;
+        box.refit();
+      };
+      for (const id of ['h', 'v', 'overlap', 'dynamic']) get(id).addEventListener('change', apply);
+      window.addEventListener('resize', apply);
+      window.addEventListener('scroll', apply);
+      requestAnimationFrame(apply);
+    </script>
+  </body>
+</html>
