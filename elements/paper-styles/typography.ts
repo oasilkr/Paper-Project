@@ -5,7 +5,7 @@
  */
 import { css } from 'lit';
 
-const paperFontCommonBase = css`
+export const paperFontCommonBase = css`
   font-family: 'Roboto', 'Noto', sans-serif;
   -webkit-font-smoothing: antialiased;
 `;

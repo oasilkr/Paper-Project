@@ -20,7 +20,9 @@ export type PaperButtonChangedEvent = CustomEvent<{ value: boolean }>;
  * `paper-ripple` que se crea en el shadow root la primera vez que hace falta.
  *
  * Atributos: `raised`, `disabled`, `toggles`, `active`, `noink`,
- * `aria-active-attribute`. De solo lectura, reflejados: `elevation` (0-5),
+ * `aria-active-attribute`, `type` (`submit` o `reset`: actúa sobre el
+ * formulario que lo contiene, o sobre el de `form="id"`; `preventDefault()` en
+ * el clic lo evita). De solo lectura, reflejados: `elevation` (0-5),
  * `pressed`, `focused`.
  *
  * Eventos:
@@ -102,10 +104,12 @@ export class PaperButton extends IronButtonStateElement {
   static override properties: PropertyDeclarations = {
     raised: { type: Boolean, reflect: true },
     noink: { type: Boolean },
+    type: { type: String },
   };
 
   declare raised: boolean;
   declare noink: boolean;
+  declare type: 'button' | 'submit' | 'reset' | undefined;
 
   private _ripple: PaperRipple | undefined;
 
@@ -113,6 +117,7 @@ export class PaperButton extends IronButtonStateElement {
     super();
     this.raised = false;
     this.noink = false;
+    this.addEventListener('click', this._onFormClick);
   }
 
   /** Profundidad de la sombra, de 0 a 4. Siempre 0 si no es `raised`. */
@@ -122,6 +127,26 @@ export class PaperButton extends IronButtonStateElement {
     if (this._focusVisible) return 3;
     return 1;
   }
+
+  private get _form(): HTMLFormElement | null {
+    const id = this.getAttribute('form');
+    if (!id) return this.closest('form');
+    const other = (this.getRootNode() as Document | ShadowRoot).getElementById(id);
+    return other instanceof HTMLFormElement ? other : null;
+  }
+
+  private readonly _onFormClick = (event: Event): void => {
+    const type = this.type;
+    if (this.disabled || (type !== 'submit' && type !== 'reset')) return;
+    const form = this._form;
+    if (!form) return;
+    // Después de los demás listeners, para que puedan cancelar el clic.
+    setTimeout(() => {
+      if (event.defaultPrevented || this.matches('fieldset:disabled *')) return;
+      if (type === 'submit') form.requestSubmit();
+      else form.reset();
+    });
+  };
 
   override render() {
     return html`<slot></slot>`;

@@ -1,0 +1,288 @@
+/**
+ * `paper-menu-button`: un disparador que despliega un menú.
+ *
+ * Comportamiento y estilos tomados de `@polymer/paper-menu-button` 3.x.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import type { DropdownAnimationConfig, IronDropdown } from '../iron-dropdown/iron-dropdown.js';
+import '../iron-dropdown/iron-dropdown.js';
+import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
+import '../neon-animation/fade-in-animation.js';
+import '../neon-animation/fade-out-animation.js';
+import './paper-menu-button-animations.js';
+
+const EASING = 'cubic-bezier(.3,.95,.5,1)';
+
+const openAnimation = (): DropdownAnimationConfig => [
+  { name: 'fade-in-animation', timing: { delay: 100, duration: 200 } },
+  { name: 'paper-menu-grow-width-animation', timing: { delay: 100, duration: 150, easing: EASING } },
+  { name: 'paper-menu-grow-height-animation', timing: { delay: 100, duration: 275, easing: EASING } },
+];
+
+const closeAnimation = (): DropdownAnimationConfig => [
+  { name: 'fade-out-animation', timing: { duration: 150 } },
+  { name: 'paper-menu-shrink-width-animation', timing: { delay: 100, duration: 50, easing: EASING } },
+  { name: 'paper-menu-shrink-height-animation', timing: { duration: 200, easing: 'ease-in' } },
+];
+
+/**
+ * El disparador va en `slot="dropdown-trigger"` y el menú en
+ * `slot="dropdown-content"`. Al elegir (`iron-select`) se cierra, salvo con
+ * `ignore-select`; con `close-on-activate` se cierra también al pulsar lo ya
+ * elegido. Si el disparador es un control, lleva `aria-haspopup` y
+ * `aria-expanded`.
+ *
+ * Eventos: `opened-changed`, `paper-dropdown-open`, `paper-dropdown-close`.
+ */
+export class PaperMenuButton extends LitElement {
+  static override styles = css`
+    :host {
+      display: inline-block;
+      position: relative;
+      padding: 8px;
+      outline: none;
+    }
+
+    :host([disabled]) {
+      cursor: auto;
+      color: var(--disabled-text-color, #9b9b9b);
+    }
+
+    .dropdown-content {
+      position: relative;
+      border-radius: 2px;
+      background-color: var(--paper-menu-button-dropdown-background, var(--primary-background-color, #fff));
+      box-shadow: var(
+        --shadow-elevation-2dp,
+        0 2px 2px 0 rgba(0, 0, 0, 0.14),
+        0 1px 5px 0 rgba(0, 0, 0, 0.12),
+        0 3px 1px -2px rgba(0, 0, 0, 0.2)
+      );
+    }
+
+    :host([vertical-align='top']) .dropdown-content {
+      margin-bottom: 20px;
+      margin-top: -10px;
+      top: 10px;
+    }
+
+    :host([vertical-align='bottom']) .dropdown-content {
+      bottom: 10px;
+      margin-bottom: -10px;
+      margin-top: 20px;
+    }
+
+    #trigger {
+      cursor: pointer;
+    }
+  `;
+
+  static override properties: PropertyDeclarations = {
+    opened: { type: Boolean, noAccessor: true },
+    disabled: { type: Boolean, reflect: true },
+    horizontalAlign: { type: String, attribute: 'horizontal-align', reflect: true },
+    verticalAlign: { type: String, attribute: 'vertical-align', reflect: true },
+    dynamicAlign: { type: Boolean, attribute: 'dynamic-align' },
+    horizontalOffset: { type: Number, attribute: 'horizontal-offset' },
+    verticalOffset: { type: Number, attribute: 'vertical-offset' },
+    noOverlap: { type: Boolean, attribute: 'no-overlap' },
+    noAnimations: { type: Boolean, attribute: 'no-animations' },
+    ignoreSelect: { type: Boolean, attribute: 'ignore-select' },
+    closeOnActivate: { type: Boolean, attribute: 'close-on-activate' },
+    openAnimationConfig: { attribute: false },
+    closeAnimationConfig: { attribute: false },
+    allowOutsideScroll: { type: Boolean, attribute: 'allow-outside-scroll' },
+    restoreFocusOnClose: { attribute: false },
+    expandSizingTargetForScrollbars: { type: Boolean, attribute: 'expand-sizing-target-for-scrollbars' },
+  };
+
+  declare disabled: boolean;
+  declare horizontalAlign: HorizontalAlign;
+  declare verticalAlign: VerticalAlign;
+  declare dynamicAlign: boolean;
+  declare horizontalOffset: number;
+  declare verticalOffset: number;
+  declare noOverlap: boolean;
+  declare noAnimations: boolean;
+  declare ignoreSelect: boolean;
+  declare closeOnActivate: boolean;
+  declare openAnimationConfig: DropdownAnimationConfig | undefined;
+  declare closeAnimationConfig: DropdownAnimationConfig | undefined;
+  declare allowOutsideScroll: boolean;
+  declare restoreFocusOnClose: boolean;
+  declare expandSizingTargetForScrollbars: boolean;
+
+  private _opened = false;
+  private readonly _controlState = new IronControlState(this);
+
+  constructor() {
+    super();
+    this.disabled = false;
+    this.horizontalAlign = 'left';
+    this.verticalAlign = 'top';
+    this.dynamicAlign = false;
+    this.horizontalOffset = 0;
+    this.verticalOffset = 0;
+    this.noOverlap = false;
+    this.noAnimations = false;
+    this.ignoreSelect = false;
+    this.closeOnActivate = false;
+    this.openAnimationConfig = openAnimation();
+    this.closeAnimationConfig = closeAnimation();
+    this.allowOutsideScroll = false;
+    this.restoreFocusOnClose = true;
+    this.expandSizingTargetForScrollbars = false;
+    this.addEventListener('iron-select', this._onSelect);
+    this.addEventListener('iron-activate', this._onActivate);
+  }
+
+  get opened(): boolean {
+    return this._opened;
+  }
+
+  set opened(value: boolean) {
+    const next = Boolean(value);
+    if (next === this._opened) return;
+    this._opened = next;
+    this.requestUpdate('opened', !next);
+    const dropdown = this._dropdown;
+    if (dropdown) {
+      // El contenido puede haber cambiado desde el último dibujo.
+      if (next) dropdown.focusTarget = this.contentElement;
+      if (dropdown.opened !== next) dropdown.opened = next;
+    }
+    this._applyExpanded();
+    this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: next } }));
+    this._fire(next ? 'paper-dropdown-open' : 'paper-dropdown-close');
+  }
+
+  get focused(): boolean {
+    return this._controlState.focused;
+  }
+
+  /** El elemento de `slot="dropdown-content"`. */
+  get contentElement(): HTMLElement | undefined {
+    return this._slotted('dropdown-content');
+  }
+
+  open(): void {
+    if (this.disabled) return;
+    const dropdown = this._dropdown;
+    if (!dropdown) {
+      this.opened = true;
+      return;
+    }
+    dropdown.focusTarget = this.contentElement;
+    dropdown.open();
+  }
+
+  close(): void {
+    const dropdown = this._dropdown;
+    if (dropdown) dropdown.close();
+    else this.opened = false;
+  }
+
+  toggle(): void {
+    if (this.opened) this.close();
+    else this.open();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (!changed.has('disabled')) return;
+    this._controlState.applyDisabled(this.disabled);
+    if (this.disabled && this.opened) this.close();
+  }
+
+  override render() {
+    return html`
+      <div id="trigger" @click=${this.toggle}>
+        <slot name="dropdown-trigger" @slotchange=${this._applyExpanded}></slot>
+      </div>
+      <iron-dropdown
+        id="dropdown"
+        .opened=${this.opened}
+        .horizontalAlign=${this.horizontalAlign}
+        .verticalAlign=${this.verticalAlign}
+        .dynamicAlign=${this.dynamicAlign}
+        .horizontalOffset=${this.horizontalOffset}
+        .verticalOffset=${this.verticalOffset}
+        .noOverlap=${this.noOverlap}
+        .openAnimationConfig=${this.openAnimationConfig}
+        .closeAnimationConfig=${this.closeAnimationConfig}
+        .noAnimations=${this.noAnimations}
+        .focusTarget=${this.contentElement}
+        .allowOutsideScroll=${this.allowOutsideScroll}
+        .restoreFocusOnClose=${this.restoreFocusOnClose}
+        .expandSizingTargetForScrollbars=${this.expandSizingTargetForScrollbars}
+        @opened-changed=${this._onDropdownOpened}
+        @iron-overlay-canceled=${this._onCanceled}
+      >
+        <div slot="dropdown-content" class="dropdown-content">
+          <slot id="content" name="dropdown-content" @slotchange=${this._onContentChange}></slot>
+        </div>
+      </iron-dropdown>
+    `;
+  }
+
+  private get _dropdown(): IronDropdown | null {
+    return this.renderRoot?.querySelector<IronDropdown>('#dropdown') ?? null;
+  }
+
+  private _slotted(name: string): HTMLElement | undefined {
+    const child = [...this.children].find((one) => one.slot === name);
+    if (child instanceof HTMLSlotElement) return child.assignedElements({ flatten: true })[0] as HTMLElement | undefined;
+    return child as HTMLElement | undefined;
+  }
+
+  private _applyExpanded(): void {
+    const trigger = this._slotted('dropdown-trigger');
+    // En un contenedor sin papel ni foco estos atributos no dicen nada.
+    if (!trigger || (!trigger.hasAttribute('role') && trigger.tabIndex < 0)) return;
+    if (!trigger.hasAttribute('aria-haspopup')) trigger.setAttribute('aria-haspopup', 'true');
+    trigger.setAttribute('aria-expanded', String(this.opened));
+  }
+
+  private _onContentChange(): void {
+    this.requestUpdate();
+    this._dropdown?.requestRefit();
+  }
+
+  private _onDropdownOpened(event: Event): void {
+    event.stopPropagation();
+    this.opened = (event.currentTarget as IronDropdown).opened;
+  }
+
+  /** Un clic en el disparador no cancela: ya lo alterna él. */
+  private _onCanceled(event: CustomEvent<Event | undefined>): void {
+    const trigger = this.renderRoot.querySelector('#trigger')!;
+    if (event.detail?.composedPath().includes(trigger)) event.preventDefault();
+  }
+
+  private readonly _onSelect = (): void => {
+    if (!this.ignoreSelect) this.close();
+  };
+
+  private readonly _onActivate = (): void => {
+    if (this.closeOnActivate) this.close();
+  };
+
+  private _fire(type: string): void {
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-menu-button': PaperMenuButton;
+  }
+}
+
+if (!customElements.get('paper-menu-button')) customElements.define('paper-menu-button', PaperMenuButton);

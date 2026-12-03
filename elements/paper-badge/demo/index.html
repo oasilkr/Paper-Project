@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-badge: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 550px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 24px; }
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+      paper-icon-button, demo-button { margin: 0 30px; }
+      .container { display: inline-block; margin: 0 30px; padding: 4px; }
+      /* Como superíndice del texto. */
+      .container > paper-badge { --paper-badge-margin-left: 20px; }
+      .red { --paper-badge-background: #e57373; }
+      .blue { --paper-badge-background: #4fc3f7; }
+      paper-badge.large { --paper-badge-width: 30px; --paper-badge-height: 30px; margin-left: 5px; }
+      paper-badge.large-icon { --paper-badge-icon-width: 30px; --paper-badge-icon-height: 30px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-badge sobre Lit</h1>
+
+    <h2>Sobre un elemento concreto: for</h2>
+    <div class="row">
+      <paper-icon-button id="number" icon="communication:email" aria-label="Buzón"></paper-icon-button>
+      <paper-badge for="number" label="4"></paper-badge>
+      <paper-icon-button id="icon" icon="account-box" aria-label="Persona"></paper-icon-button>
+      <paper-badge for="icon" icon="social:mood" label="contento"></paper-badge>
+    </div>
+
+    <h2>Sobre su padre, sin for</h2>
+    <div class="row">
+      <div class="container" tabindex="0"><span>Entrada</span><paper-badge label="4"></paper-badge></div>
+      <div class="container" tabindex="0"><span>Ánimo</span><paper-badge icon="social:mood" label="contento"></paper-badge></div>
+    </div>
+
+    <h2>Con variables propias</h2>
+    <div class="row">
+      <paper-icon-button id="number2" icon="communication:email" aria-label="Buzón"></paper-icon-button>
+      <paper-badge for="number2" label="4" class="red"></paper-badge>
+      <paper-icon-button id="icon2" icon="account-box" aria-label="Persona"></paper-icon-button>
+      <paper-badge for="icon2" icon="social:mood" label="contento" class="blue"></paper-badge>
+    </div>
+
+    <h2>Insignia grande, sin y con el icono ampliado</h2>
+    <div class="row">
+      <paper-icon-button id="icon3" icon="communication:email" aria-label="Buzón"></paper-icon-button>
+      <paper-badge for="icon3" icon="social:mood" label="contento" class="large"></paper-badge>
+      <paper-icon-button id="icon4" icon="account-box" aria-label="Persona"></paper-icon-button>
+      <paper-badge for="icon4" icon="social:mood" label="contento" class="large large-icon"></paper-badge>
+    </div>
+
+    <h2>Dentro de otro componente</h2>
+    <demo-button></demo-button>
+
+    <h2>Se recoloca sola cuando su botón cambia de tamaño</h2>
+    <div class="row">
+      <paper-button raised id="inbox">Mensajes</paper-button>
+      <paper-badge id="count" for="inbox" label="0"></paper-badge>
+      <paper-button id="more">Llega otro</paper-button>
+      <paper-button id="toggle" toggles>Ocultar insignia</paper-button>
+    </div>
+
+    <script type="module">
+      import { LitElement, css, html } from 'lit';
+      import '/dist/elements/paper-badge/paper-badge.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/social-icons.js';
+      import '/dist/elements/iron-icons/communication-icons.js';
+
+      customElements.define('demo-button', class extends LitElement {
+        static styles = css`
+          :host { display: inline-block; position: relative; }
+          paper-badge { --paper-badge-background: #4fc3f7; }
+        `;
+        render() {
+          return html`<paper-icon-button id="button" icon="menu" aria-label="Menú"></paper-icon-button>
+            <paper-badge for="button" label="♠︎"></paper-badge>`;
+        }
+      });
+
+      const get = (id) => document.getElementById(id);
+      let total = 0;
+      get('more').addEventListener('click', () => {
+        total += 1;
+        get('count').label = String(total);
+        get('inbox').textContent = `Mensajes${' nuevos'.repeat(((total - 1) % 3) + 1)}`;
+      });
+      get('toggle').addEventListener('change', () => (get('count').hidden = get('toggle').active));
+    </script>
+  </body>
+</html>

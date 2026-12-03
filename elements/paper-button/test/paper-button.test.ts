@@ -435,4 +435,69 @@ test('hidden lo oculta', async () => {
   equal(getComputedStyle(b).display, 'none', 'display');
 });
 
+const formWith = async (markup: string) => {
+  fixture.innerHTML = `<form id="f"><input name="a" value="uno">${markup}</form>`;
+  const form = fixture.querySelector('form')!;
+  const sent = { total: 0 };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    sent.total++;
+  });
+  const button = fixture.querySelector('paper-button')!;
+  if (button) await settle(button);
+  return { form, button, sent, input: form.querySelector('input')! };
+};
+const later = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test('type="submit" envía su formulario, también con Enter', async () => {
+  const { button, sent } = await formWith('<paper-button type="submit">Enviar</paper-button>');
+  button.click();
+  await later();
+  equal(sent.total, 1, 'clic');
+  button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  await later();
+  equal(sent.total, 2, 'Enter');
+});
+
+test('type="reset" restaura el formulario', async () => {
+  const { button, input, sent } = await formWith('<paper-button type="reset">Restaurar</paper-button>');
+  input.value = 'dos';
+  button.click();
+  await later();
+  equal(input.value, 'uno', 'restaurado');
+  equal(sent.total, 0, 'sin envío');
+});
+
+test('sin type, deshabilitado, cancelado o en un fieldset no toca el formulario', async () => {
+  for (const markup of [
+    '<paper-button>x</paper-button>',
+    '<paper-button type="button">x</paper-button>',
+    '<paper-button type="submit" disabled>x</paper-button>',
+    '<fieldset disabled><paper-button type="submit">x</paper-button></fieldset>',
+  ]) {
+    const { button, sent } = await formWith(markup);
+    button.click();
+    await later();
+    equal(sent.total, 0, markup);
+  }
+  const { button, sent } = await formWith('<paper-button type="submit">x</paper-button>');
+  button.addEventListener('click', (event) => event.preventDefault());
+  button.click();
+  await later();
+  equal(sent.total, 0, 'cancelado');
+});
+
+test('form="id" actúa sobre un formulario que no lo contiene', async () => {
+  const { form, sent } = await formWith('');
+  const outside = document.createElement('paper-button');
+  outside.type = 'submit';
+  outside.setAttribute('form', 'f');
+  fixture.append(outside);
+  await settle(outside);
+  outside.click();
+  await later();
+  equal(form.contains(outside), false, 'fuera');
+  equal(sent.total, 1, 'enviado');
+});
+
 await run();

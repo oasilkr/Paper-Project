@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-menu-button: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 680px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+      paper-listbox { min-width: 160px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-menu-button sobre Lit</h1>
+    <h2>Con icono y con botón</h2>
+    <div class="row">
+      <paper-menu-button>
+        <paper-icon-button slot="dropdown-trigger" icon="more-vert" aria-label="Más acciones"></paper-icon-button>
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Compartir</paper-item><paper-item>Duplicar</paper-item><paper-item>Eliminar</paper-item>
+        </paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button no-overlap>
+        <paper-button raised slot="dropdown-trigger">Debajo del botón</paper-button>
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item>
+        </paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button horizontal-align="right" vertical-align="bottom">
+        <paper-button raised slot="dropdown-trigger">Abajo a la derecha</paper-button>
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item>
+        </paper-listbox>
+      </paper-menu-button>
+    </div>
+
+    <h2>Varias opciones: con ignore-select no se cierra a la primera</h2>
+    <paper-menu-button ignore-select>
+      <paper-button raised slot="dropdown-trigger">Columnas</paper-button>
+      <paper-listbox slot="dropdown-content" multi>
+        <paper-item>Nombre</paper-item><paper-item>Fecha</paper-item><paper-item>Importe</paper-item>
+      </paper-listbox>
+    </paper-menu-button>
+
+    <h2>Otra animación de neon-animation, sin animación y deshabilitado</h2>
+    <div class="row">
+      <paper-menu-button id="custom">
+        <paper-button raised slot="dropdown-trigger">Crece desde la esquina</paper-button>
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item>
+        </paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button no-animations>
+        <paper-button raised slot="dropdown-trigger">Sin animación</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item></paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button disabled>
+        <paper-button raised disabled slot="dropdown-trigger">Deshabilitado</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item></paper-listbox>
+      </paper-menu-button>
+    </div>
+    <script type="module">
+      import '/dist/elements/paper-menu-button/paper-menu-button.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/neon-animation/scale-up-animation.js';
+      import '/dist/elements/neon-animation/scale-down-animation.js';
+      const custom = document.getElementById('custom');
+      custom.openAnimationConfig = { name: 'scale-up-animation', transformOrigin: '0 0', timing: { duration: 250 } };
+      custom.closeAnimationConfig = { name: 'scale-down-animation', transformOrigin: '0 0', timing: { duration: 200 } };
+    </script>
+  </body>
+</html>

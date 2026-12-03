@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-dropdown-menu: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 680px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+      #colored { --paper-dropdown-menu-focus-color: #00897b; --paper-dropdown-menu-color: #00695c; }
+      output { display: block; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-dropdown-menu sobre Lit</h1>
+    <h2>paper-dropdown-menu</h2>
+    <div class="row">
+      <paper-dropdown-menu id="basic" label="Dinosaurio">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu>
+      <paper-dropdown-menu label="Con selección previa">
+        <paper-listbox slot="dropdown-content" selected="1">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu>
+      <paper-dropdown-menu no-label-float label="Sin etiqueta flotante">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu>
+      <paper-dropdown-menu disabled label="Deshabilitado">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu>
+    </div>
+    <output id="chosen">Elegido: nada</output>
+
+    <h2>paper-dropdown-menu-light</h2>
+    <div class="row">
+      <paper-dropdown-menu-light label="Dinosaurio">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu-light>
+      <paper-dropdown-menu-light id="colored" label="Con color propio">
+        <paper-listbox slot="dropdown-content" selected="2">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu-light>
+      <paper-dropdown-menu-light no-label-float label="Sin etiqueta flotante">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu-light>
+      <paper-dropdown-menu-light disabled label="Deshabilitado">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu-light>
+    </div>
+
+    <h2>En un formulario, obligatorio</h2>
+    <form id="form">
+      <div class="row">
+      <paper-dropdown-menu name="uno" required error-message="Elige uno" label="Obligatorio">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu>
+      <paper-dropdown-menu-light name="dos" required error-message="Elige uno" label="Obligatorio (light)">
+        <paper-listbox slot="dropdown-content">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu-light>
+      </div>
+      <p><paper-button raised type="submit">Enviar</paper-button> <paper-button type="reset" raised>Restaurar</paper-button> <output id="result"></output></p>
+    </form>
+    <script type="module">
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu-light.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      const get = (id) => document.getElementById(id);
+      get('basic').addEventListener('selected-item-label-changed', (event) => {
+        get('chosen').textContent = `Elegido: ${event.detail.value || 'nada'}`;
+      });
+      const form = get('form');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const menus = [...form.querySelectorAll('[required]')];
+        const valid = menus.map((menu) => menu.validate()).every(Boolean);
+        get('result').textContent = valid ? JSON.stringify(Object.fromEntries(new FormData(form))) : 'Falta elegir';
+      });
+      // Sin validación nativa, para que la marque cada menú.
+      form.noValidate = true;
+    </script>
+  </body>
+</html>

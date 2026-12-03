@@ -64,19 +64,20 @@
     </section>
     <section>
       <div class="box">hold-down<paper-ripple id="held"></paper-ripple></div>
-      <button id="toggle" type="button" aria-pressed="false">Mantener pulsado</button>
+      <paper-button raised toggles id="toggle">Mantener pulsado</paper-button>
     </section>
     <p id="log" aria-live="polite">Sin eventos todavía.</p>
     <script type="module">
+      import '/dist/elements/paper-button/paper-button.js';
       const log = document.getElementById('log');
       let ends = 0;
-      document.addEventListener('ripple-end', () => (log.textContent = `ripple-end: ${++ends}`));
+      // Solo las ondas sueltas de la página, no la interna del botón.
+      document.addEventListener('ripple-end', (event) => {
+        if (event.target.localName === 'paper-ripple') log.textContent = `ripple-end: ${++ends}`;
+      });
       const held = document.getElementById('held');
       const toggle = document.getElementById('toggle');
-      toggle.addEventListener('click', () => {
-        held.holdDown = !held.holdDown;
-        toggle.setAttribute('aria-pressed', String(held.holdDown));
-      });
+      toggle.addEventListener('change', () => (held.holdDown = toggle.active));
     </script>
   </body>
 </html>

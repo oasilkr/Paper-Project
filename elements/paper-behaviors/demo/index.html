@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-behaviors: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 680px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      .row { display: flex; gap: 24px; align-items: center; }
+      demo-button { position: relative; display: inline-block; padding: 10px 20px; border-radius: 3px; background: #3f51b5; color: #fff; cursor: pointer; user-select: none; outline: none; transition: box-shadow .28s; }
+      demo-button[disabled] { opacity: .45; cursor: auto; pointer-events: none; }
+      demo-button[elevation='1'] { box-shadow: 0 2px 2px rgba(0,0,0,.24); }
+      demo-button[elevation='3'] { box-shadow: 0 6px 10px rgba(0,0,0,.3); }
+      demo-button[elevation='4'] { box-shadow: 0 8px 14px rgba(0,0,0,.35); }
+      paper-checkbox { margin-right: 24px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-behaviors sobre Lit</h1>
+    <h2>PaperButtonBehavior: elevación, onda y foco de teclado</h2>
+    <div class="row"><demo-button>Púlsame</demo-button><demo-button toggles>Conmutable</demo-button><demo-button disabled>Deshabilitado</demo-button></div>
+    <h2>PaperCheckedElementBehavior, en paper-checkbox: marcado, onda de foco y formulario</h2>
+    <form id="form">
+      <paper-checkbox name="avisos">Recibir avisos</paper-checkbox>
+      <paper-checkbox name="terminos" required>Obligatorio</paper-checkbox>
+      <p><paper-button raised type="submit">Enviar</paper-button> <paper-button raised type="reset">Restaurar</paper-button> <output id="result"></output></p>
+    </form>
+    <script type="module">
+      import { html } from 'lit';
+      import '/dist/elements/paper-button/paper-button.js';
+      import { PaperButtonBehavior } from '/dist/elements/paper-behaviors/paper-button-behavior.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+
+      customElements.define('demo-button', class extends PaperButtonBehavior {
+        render() { return html`<slot></slot>`; }
+      });
+
+      const form = document.getElementById('form');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        document.getElementById('result').textContent = JSON.stringify(Object.fromEntries(new FormData(form)));
+      });
+    </script>
+  </body>
+</html>

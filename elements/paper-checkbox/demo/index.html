@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-checkbox: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 550px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 16px; }
+      .list paper-checkbox { display: block; margin: 0 24px 24px 8px; }
+      output { display: block; margin-top: 8px; }
+      .red {
+        --paper-checkbox-size: 2em;
+        --paper-checkbox-checked-color: #f44336;
+        --paper-checkbox-checked-ink-color: #f44336;
+        --paper-checkbox-unchecked-color: #b71c1c;
+        --paper-checkbox-unchecked-ink-color: #b71c1c;
+        --paper-checkbox-label-color: #d32f2f;
+        --paper-checkbox-vertical-align: top;
+      }
+      .green {
+        border: 1px solid #a5d6a7;
+        padding: 8px 16px;
+        --paper-checkbox-checked-color: #4caf50;
+        --paper-checkbox-checked-ink-color: #4caf50;
+        --paper-checkbox-unchecked-color: #1b5e20;
+        --paper-checkbox-unchecked-ink-color: #1b5e20;
+        --paper-checkbox-label-color: #388e3c;
+        --paper-checkbox-label-spacing: 0;
+        --paper-checkbox-margin: 8px 16px 8px 0;
+        --paper-checkbox-vertical-align: top;
+      }
+      .blue {
+        --paper-checkbox-checked-color: #2196f3;
+        --paper-checkbox-checked-ink-color: #2196f3;
+        --paper-checkbox-unchecked-color: #0d47a1;
+        --paper-checkbox-unchecked-ink-color: #0d47a1;
+        --paper-checkbox-label-color: #1976d2;
+        --paper-checkbox-label-checked-color: #0d47a1;
+      }
+      .title { display: block; font-size: 1.2em; }
+      .subtitle { display: block; font-size: 0.9em; max-width: 150px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-checkbox sobre Lit</h1>
+
+    <h2>Marcada, sin marcar y deshabilitada</h2>
+    <div class="list">
+      <paper-checkbox>Casilla</paper-checkbox>
+      <paper-checkbox checked>Casilla marcada</paper-checkbox>
+      <paper-checkbox disabled>Deshabilitada</paper-checkbox>
+      <paper-checkbox disabled checked>Deshabilitada y marcada</paper-checkbox>
+    </div>
+
+    <h2>Sin onda: noink</h2>
+    <div class="list"><paper-checkbox noink>Casilla</paper-checkbox></div>
+
+    <h2>Con variables propias</h2>
+    <div class="list">
+      <paper-checkbox class="red">
+        <span class="title">Casilla</span>
+        <span class="subtitle">Con subtítulo</span>
+      </paper-checkbox>
+      <paper-checkbox checked class="green">
+        <span class="title">Casilla</span>
+        <span class="subtitle">Con un subtítulo más largo que pasa a otra línea</span>
+      </paper-checkbox>
+      <paper-checkbox class="blue"><span class="title">Casilla</span></paper-checkbox>
+    </div>
+
+    <h2>En un formulario</h2>
+    <form id="form">
+      <div class="list">
+        <paper-checkbox name="avisos">Recibir avisos</paper-checkbox>
+        <paper-checkbox name="terminos" value="aceptados" required>Acepto los términos (obligatorio)</paper-checkbox>
+      </div>
+      <paper-button raised type="submit">Enviar</paper-button>
+      <paper-button raised type="reset">Restaurar</paper-button>
+      <output id="result"></output>
+    </form>
+    <script type="module">
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      const form = document.getElementById('form');
+      const result = document.getElementById('result');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const valid = form.querySelector('[required]').validate();
+        result.textContent = valid ? JSON.stringify(Object.fromEntries(new FormData(form))) : 'Falta aceptar los términos';
+      });
+      form.addEventListener('reset', () => (result.textContent = ''));
+      // Sin validación nativa, para que la marque la casilla.
+      form.noValidate = true;
+    </script>
+  </body>
+</html>
