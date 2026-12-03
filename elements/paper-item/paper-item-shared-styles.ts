@@ -13,6 +13,7 @@ export const paperItemSharedStyles = css`
     position: relative;
     min-height: var(--paper-item-min-height, 48px);
     padding: 0px 16px;
+    cursor: pointer;
   }
 
   .paper-item {

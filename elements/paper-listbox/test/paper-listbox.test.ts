@@ -134,6 +134,14 @@ test('multi', async () => {
   equal(element.selectedValues.join(), '2', 'quita');
 });
 
+test('cursor de mano en las filas, salvo con la lista deshabilitada', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  equal(getComputedStyle(element.items[0]!).cursor, 'pointer', 'activa');
+  element.disabled = true;
+  await settle(element);
+  equal(getComputedStyle(element.items[0]!).cursor, 'default', 'deshabilitada');
+});
+
 test('disabled bloquea la lista', async () => {
   const element = await mount(`<paper-listbox disabled>${items()}</paper-listbox>`);
   equal(element.getAttribute('aria-disabled'), 'true', 'aria');

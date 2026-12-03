@@ -41,6 +41,13 @@ test('Enter y Espacio sobre un control interior no activan la fila', async () =>
   equal(clicks(), 0, 'clics');
 });
 
+test('cursor de mano', async () => {
+  const element = await mount('<paper-item>Uno</paper-item>');
+  equal(getComputedStyle(element).cursor, 'pointer', 'cursor');
+  element.style.cursor = 'default';
+  equal(getComputedStyle(element).cursor, 'default', 'se puede cambiar desde fuera');
+});
+
 test('foco y velo', async () => {
   const element = await mount('<paper-item>Uno</paper-item>');
   element.focus();

@@ -14,7 +14,8 @@ import { paperItemHostStyles, paperItemSharedStyles } from './paper-item-shared-
  *
  * Atributos: `disabled`, `toggles`, `active`, `aria-active-attribute`; de solo
  * lectura, `pressed` y `focused`. La clase `iron-selected`, que pone la lista,
- * la muestra en negrita.
+ * la muestra en negrita. El cursor es una mano (no está en el original); se
+ * cambia con `paper-item { cursor: default }`.
  *
  * Variables: `--paper-item-min-height`, `--paper-item-selected-weight`,
  * `--paper-item-disabled-color`, `--dark-divider-opacity` (velo del foco).

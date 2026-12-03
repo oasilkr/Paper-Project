@@ -31,6 +31,11 @@ export class PaperListbox extends IronMenuElement {
     :host([hidden]) {
       display: none !important;
     }
+
+    /* Con la lista deshabilitada el clic no elige: sin mano. */
+    :host([disabled]) ::slotted(*) {
+      cursor: default;
+    }
   `;
 
   protected override get _defaultRole(): string {
