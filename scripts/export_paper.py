@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ELEMENTS = ROOT / "elements"
 # Prefijo de los paquetes (organización de GitHub) y repositorio del código.
 NPM_SCOPE = "peipers"
-GITHUB_REPO = "oasilkr/Paper"
+GITHUB_REPO = "peipers/Paper"
 # Única fuente de la versión de `Paper` y de todos sus paquetes.
 VERSION = (ELEMENTS / "VERSION").read_text("utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", VERSION):
