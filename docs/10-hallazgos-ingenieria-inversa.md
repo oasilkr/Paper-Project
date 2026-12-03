@@ -277,3 +277,38 @@ Lectura estática de `@polymer/iron-autogrow-textarea` y de `paper-textarea.js`.
 ### Limitaciones
 - No probado en Safari, Firefox ni Brave, ni con lector de pantalla. `aria-description` y la unidad `lh` requieren navegadores recientes.
 - Las pruebas de `paper-textarea` están en `elements/paper-input/test/textarea.html`; el catálogo no la enlaza.
+
+## Informe: paper-item y paper-listbox (2026-12-02)
+
+Lectura estática de `@polymer/paper-item` 3.0.1, `paper-listbox` 3.0.1, `iron-selector`, `iron-menu-behavior` e `iron-behaviors`. No se ejecutó el original.
+
+### ¿Existió `paper-list`?
+No se encontró un `paper-list` oficial: `@polymer/paper-list` no está en npm, `PolymerElements/paper-list` no existe y la lista de dependencias de `paper-elements` 0.5 (en `googlearchive/paper-elements`) no lo incluye. Relacionados: `core-list` (0.5), `iron-list` y `paper-listbox`. El `paper-list` de npm es de un tercero y depende de React.
+
+### Elementos creados
+- [`paper-item`](elements/paper-item/paper-item.ts), [`paper-icon-item`](elements/paper-item/paper-icon-item.ts), [`paper-item-body`](elements/paper-item/paper-item-body.ts) y [estilos compartidos](elements/paper-item/paper-item-shared-styles.ts).
+- [`paper-listbox`](elements/paper-listbox/paper-listbox.ts).
+- [`iron-selector`](elements/iron-selector/iron-selector.ts), con la selección en [`iron-selectable.ts`](elements/iron-selector/iron-selectable.ts).
+- Bases compartidas: [`iron-menu-behavior`](elements/iron-menu-behavior/iron-menu-behavior.ts) e [`iron-button-state`](elements/iron-behaviors/iron-button-state.ts), sacada de `paper-button`.
+
+### Diferencias con el original
+- Enter sobre un control interior de la fila ya no activa la fila.
+- En la lista solo un elemento está en el orden de tabulación; el contenedor no tiene `tabindex` ni hace falta el apaño de Shift+Tab.
+- Seleccionar por código no roba el foco.
+- Se añaden Inicio y Fin.
+- La lista ya no detiene la propagación del clic ni de las teclas que no usa.
+- Una lista `disabled` tampoco admite selección.
+- `selectedValues` hay que reemplazarlo; modificar la lista no se detecta.
+- La activación usa `click` en lugar del gesto `tap`.
+- El fondo de `.paper-item` usa `--primary-background-color` en vez de blanco fijo.
+
+### Verificación
+- Navegador integrado: `paper-button` 37 de 37, `paper-item` 10 de 10, `paper-listbox` 13 de 13, `iron-selector` 9 de 9.
+- Demostración con teclado: flechas, Enter, Espacio, Tab y Shift+Tab.
+- Suite de tarjetas: 247 pruebas, 235 superadas, 0 fallidas, 12 omitidas.
+- Exportación y empaquetado de prueba en una carpeta temporal: 14 paquetes; nada publicado.
+
+### Limitaciones
+- No probado en Brave, Safari ni Firefox, ni con lector de pantalla.
+- En esta Mac solo está instalada `Roboto-Bold`: todo el texto con Roboto se ve en negrita y la fila seleccionada no se distingue, aunque su peso calculado es 700 frente a 400.
+- No se crearon `iron-menubar-behavior` ni `iron-list`.

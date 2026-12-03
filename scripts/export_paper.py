@@ -33,11 +33,16 @@ COLLECTIONS = {
 DESCRIPTIONS = {
     "paper-button": "Botón plano o elevado, con efecto de onda",
     "paper-card": "Tarjeta con sombra, título e imagen",
+    "paper-item": "Filas de lista, con icono y varias líneas",
+    "paper-listbox": "Lista con selección y teclado",
     "paper-input": "Campo y área de texto con etiqueta flotante y validación",
     "paper-ripple": "Onda que nace en el punto de contacto",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
     "iron-image": "Imagen con carga controlada y fundido",
     "iron-autogrow-textarea": "Área de texto que crece con su contenido",
+    "iron-selector": "Selección sobre cualquier lista de hijos",
+    "iron-behaviors": "Comportamiento de botón compartido",
+    "iron-menu-behavior": "Manejo de listas con teclado, compartido",
     "iron-input": "Input con valor enlazado, filtro de caracteres y validación",
     "iron-a11y-announcer": "Región compartida de anuncios para lectores de pantalla",
 }
@@ -224,8 +229,8 @@ def catalog(names):
 
 
 def public(folders):
-    """Carpetas que son elementos, no estilos compartidos."""
-    return [name for name in folders if not name.endswith("-styles")]
+    """Carpetas que son elementos, no estilos ni comportamientos compartidos."""
+    return [name for name in folders if not name.endswith(("-styles", "-behavior", "-behaviors"))]
 
 
 def counted(number):
@@ -347,15 +352,20 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 
 | Paquete | Necesita |
 |---|---|
-| `@__SCOPE__/paper-button` | `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-button` | `iron-behaviors`, `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
 | `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-input`, `paper-styles` |
+| `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |
+| `@__SCOPE__/paper-listbox` | `iron-menu-behavior` |
 | `@__SCOPE__/paper-ripple` | — |
 | `@__SCOPE__/paper-styles` | — |
 | `@__SCOPE__/iron-image` | — |
 | `@__SCOPE__/iron-input` | `iron-a11y-announcer` |
 | `@__SCOPE__/iron-a11y-announcer` | — |
 | `@__SCOPE__/iron-autogrow-textarea` | — |
+| `@__SCOPE__/iron-selector` | — |
+| `@__SCOPE__/iron-menu-behavior` | `iron-selector` |
+| `@__SCOPE__/iron-behaviors` | — |
 
 Se publican en GitHub Packages, en la organización `__SCOPE__`.
 
