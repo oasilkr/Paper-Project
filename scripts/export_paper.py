@@ -365,7 +365,7 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-icon-button` | `iron-behaviors`, `iron-icon`, `paper-ripple` |
 | `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |
 | `@__SCOPE__/paper-listbox` | `iron-menu-behavior` |
-| `@__SCOPE__/paper-ripple` | — |
+| `@__SCOPE__/paper-ripple` | `iron-behaviors` |
 | `@__SCOPE__/paper-styles` | — |
 | `@__SCOPE__/iron-image` | — |
 | `@__SCOPE__/iron-icon` | `iron-meta` |
@@ -375,8 +375,8 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/iron-input` | `iron-a11y-announcer` |
 | `@__SCOPE__/iron-a11y-announcer` | — |
 | `@__SCOPE__/iron-autogrow-textarea` | — |
-| `@__SCOPE__/iron-selector` | — |
-| `@__SCOPE__/iron-menu-behavior` | `iron-selector` |
+| `@__SCOPE__/iron-selector` | `iron-behaviors` |
+| `@__SCOPE__/iron-menu-behavior` | `iron-behaviors`, `iron-selector` |
 | `@__SCOPE__/iron-behaviors` | — |
 
 Se publican en GitHub Packages, en la organización `__SCOPE__`.

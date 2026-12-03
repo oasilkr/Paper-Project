@@ -383,3 +383,37 @@ Originales leídos: `@polymer/iron-iconset-svg` 3.0.1 e `@polymer/iron-icons` 3.
 - Demostraciones revisadas, con el buscador funcionando.
 - Exportación y empaquetado de prueba en una carpeta temporal: 19 paquetes; nada publicado.
 - No probado en Brave, Safari ni Firefox.
+
+## Icono y acciones en las filas de lista (2026-12-03)
+
+Pedido por el usuario; no está en los originales de Polymer.
+
+### Uso
+- `slot="item-icon"`: icono o avatar al inicio. Si es un control (`paper-button`, `paper-icon-button`, botón, enlace, casilla o algo que los envuelva) es además la primera acción.
+- `slot="item-action"`: uno o varios controles al final.
+
+### Comportamiento
+- Lo que ocurre en una acción no pulsa ni activa la fila, no la selecciona en la lista y no inicia ondas puestas en la fila. El evento `click` sigue burbujeando.
+- Una acción deshabilitada no recibe el puntero, así que el clic caía en la fila y la seleccionaba. Se detectó en la demostración y se corrigió: cuentan como acción la zona del final y, si su control está deshabilitado, la columna del inicio.
+- Teclado: flechas laterales en el orden visible (inicio, fila, final; invertido en RTL), Escape vuelve a la fila. Solo las acciones de la fila tabulable entran en la tabulación; con Tab se recorren la fila y después sus acciones.
+- La búsqueda al escribir ignora el texto del icono y de las acciones.
+- La columna del inicio mide 56px; con un botón crece si no cabe, y entonces el texto de esa fila no queda alineado con el de las demás.
+
+### Archivos
+- Nuevo [`iron-behaviors/row-action.ts`](elements/iron-behaviors/row-action.ts).
+- Cambios en `iron-button-state`, `iron-selectable`, `iron-menu-behavior`, `paper-ripple`, `paper-item`, `paper-icon-item`, `paper-item-base`, estilos compartidos, demostraciones, pruebas y `scripts/export_paper.py` (tabla de dependencias).
+
+### Limitaciones
+- ARIA desaconseja controles interactivos dentro de `role="option"`: un lector de pantalla puede no exponerlos. No se probó con lector de pantalla.
+
+### Verificación
+- Navegador integrado: `paper-item` 29 de 29, `paper-listbox` 25 de 25, `paper-button` 37 de 37, `paper-icon-button` 18 de 18, `paper-ripple` 14 de 14, `iron-selector` 9 de 9. Las de foco requieren hacer clic en la página.
+- Demostración probada con clics y teclado reales.
+- Exportación y empaquetado de prueba en una carpeta temporal: 19 paquetes; nada publicado.
+- No probado en Brave, Safari ni Firefox.
+
+### Separación automática de las filas elevadas (2026-12-03)
+
+A petición del usuario, una fila con `elevation` de 1 a 5 lleva `margin: 8px 12px`; las planas quedan unidas. Sustituye a la separación que antes ponía la página. Se cambia con `paper-item[elevation] { margin: ... }`; un reinicio de estilos de la página (`* { margin: 0 }`) también la anula.
+
+- Navegador integrado: `paper-item` 31 de 31, `paper-listbox` 25 de 25. Demostración revisada.
