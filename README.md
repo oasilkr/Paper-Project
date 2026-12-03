@@ -1,2 +1,2 @@
 # Paper
-Paper Library
+Paper Library - Paper Project
