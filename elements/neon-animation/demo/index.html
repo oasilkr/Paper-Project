@@ -37,10 +37,10 @@
     <h1>neon-animation sobre Lit</h1>
     <h2>Páginas que se relevan</h2>
     <div class="controls">
-      <paper-button raised data-pair="slide-from-right,slide-left">Deslizar</paper-button>
-      <paper-button raised data-pair="fade-in,fade-out">Fundir</paper-button>
-      <paper-button raised data-pair="scale-up,fade-out">Crecer</paper-button>
-      <paper-button raised data-pair="slide-from-bottom,slide-up">Hacia arriba</paper-button>
+      <paper-button raised data-effect="slide-left">Deslizar</paper-button>
+      <paper-button raised data-effect="fade">Fundir</paper-button>
+      <paper-button raised data-effect="scale">Crecer</paper-button>
+      <paper-button raised data-effect="slide-up">Hacia arriba</paper-button>
     </div>
     <neon-animated-pages id="pages" selected="0">
       <neon-animatable class="a">Uno</neon-animatable>
@@ -65,14 +65,11 @@
       const get = (id) => document.getElementById(id);
 
       const pages = get('pages');
-      const choose = (pair) => {
-        const [entry, exit] = pair.split(',');
-        pages.entryAnimation = `${entry}-animation`;
-        pages.exitAnimation = `${exit}-animation`;
-        pages.selectNext();
-      };
-      for (const button of document.querySelectorAll('[data-pair]')) {
-        button.addEventListener('click', () => choose(button.dataset.pair));
+      for (const button of document.querySelectorAll('[data-effect]')) {
+        button.addEventListener('click', () => {
+          pages.animation = button.dataset.effect;
+          pages.selectNext();
+        });
       }
 
       const runner = new NeonAnimationRunner(new EventTarget());

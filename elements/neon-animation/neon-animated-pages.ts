@@ -10,13 +10,15 @@ import { IronSelectableElement } from '../iron-selector/iron-selectable.js';
 import { getAnimationConfig } from './neon-animatable-behavior.js';
 import type { AnimationConfig, SharedElementOwner } from './neon-animation-behavior.js';
 import { NeonAnimationRunner } from './neon-animation-runner-behavior.js';
+import { pageEffect } from './neon-effects.js';
 
 type Page = HTMLElement & SharedElementOwner & { getAnimationConfig?: unknown };
 
 /**
- * Muestra la página elegida con `selected`. Las animaciones salen de
- * `entry-animation` y `exit-animation`, o de la `animationConfig` de cada
- * página. Con `animate-initial-selection` anima también la primera.
+ * Muestra la página elegida con `selected`. Lo más corto es `animation`:
+ * `fade`, `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o
+ * `none`, sin importar nada más. `entry-animation` y `exit-animation` tienen
+ * preferencia sobre él; sin ninguno, vale la `animationConfig` de cada página. Con `animate-initial-selection` anima también la primera.
  */
 export class NeonAnimatedPages extends IronSelectableElement {
   static override styles = css`
@@ -43,11 +45,13 @@ export class NeonAnimatedPages extends IronSelectableElement {
   `;
 
   static override properties: PropertyDeclarations = {
+    animation: { type: String },
     entryAnimation: { type: String, attribute: 'entry-animation' },
     exitAnimation: { type: String, attribute: 'exit-animation' },
     animateInitialSelection: { type: Boolean, attribute: 'animate-initial-selection' },
   };
 
+  declare animation: string | undefined;
   declare entryAnimation: string | undefined;
   declare exitAnimation: string | undefined;
   declare animateInitialSelection: boolean;
@@ -92,9 +96,15 @@ export class NeonAnimatedPages extends IronSelectableElement {
       if (name) configs.push({ name, node: target });
       else if (target.getAnimationConfig) configs.push({ animatable: target as AnimationConfig['animatable'] & Page, type });
     };
-    add(page, 'entry', this.entryAnimation);
+    const none = this.animation === 'none';
+    const effect = this.animation && !none ? pageEffect(this.animation) : undefined;
+    if (none && !this.entryAnimation && !this.exitAnimation) {
+      this._settle(old, page);
+      return;
+    }
+    add(page, 'entry', this.entryAnimation ?? effect?.entry);
     if (old && old !== page) {
-      add(old, 'exit', this.exitAnimation);
+      add(old, 'exit', this.exitAnimation ?? effect?.exit);
       old.classList.add('neon-animating');
     }
     page.classList.add('neon-animating');

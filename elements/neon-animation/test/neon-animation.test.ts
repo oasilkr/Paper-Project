@@ -208,4 +208,31 @@ test('cambiar a mitad de una animación deja solo la última', async () => {
   equal([0, 1, 2].filter((index) => shown(page(pages, index))).join(), '2', 'visible');
 });
 
+test('animation basta para animar las páginas, y entry-animation tiene preferencia', async () => {
+  const pages = await mountPages('animation="slide-left"');
+  const first = (index: number) => (page(pages, index).getAnimations()[0]!.effect as KeyframeEffect).getKeyframes()[0]!;
+  let done = count(pages, 'neon-animation-finish');
+  pages.selected = 1;
+  await until(() => page(pages, 1).getAnimations().length === 1, 'entrando');
+  equal(first(1).transform, 'translateX(100%)', 'desde la derecha');
+  equal(page(pages, 0).getAnimations().length, 1, 'sale la anterior');
+  await until(() => done() === 1, 'fin');
+  pages.entryAnimation = 'fade-in-animation';
+  await settle(pages);
+  done = count(pages, 'neon-animation-finish');
+  pages.selected = 2;
+  await until(() => page(pages, 2).getAnimations().length === 1, 'entrando');
+  equal(String(first(2).opacity), '0', 'preferencia');
+  await until(() => done() === 1, 'fin');
+});
+
+test('animation none y un efecto desconocido cambian de página sin error', async () => {
+  for (const name of ['none', 'inventado']) {
+    const pages = await mountPages(`animation="${name}"`);
+    pages.selected = 1;
+    await settle(pages);
+    await until(() => shown(page(pages, 1)) && !shown(page(pages, 0)), name);
+  }
+});
+
 run();
