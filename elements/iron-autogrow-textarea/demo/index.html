@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-autogrow-textarea: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/iron-autogrow-textarea/iron-autogrow-textarea.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px; background: #fff; color: #212121; }
+      iron-autogrow-textarea { max-width: 100%; }
+      iron-autogrow-textarea[invalid] { border-color: #dd2c00; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-autogrow-textarea sobre Lit</h1>
+    <p>Crece sin límite:</p>
+    <iron-autogrow-textarea label="Sin límite" placeholder="Escribe varias líneas"></iron-autogrow-textarea>
+    <p>Dos líneas como mínimo y cinco como máximo:</p>
+    <iron-autogrow-textarea label="Entre dos y cinco líneas" rows="2" max-rows="5"></iron-autogrow-textarea>
+    <p id="log" aria-live="polite">Sin cambios todavía.</p>
+    <script type="module">
+      document.addEventListener('bind-value-changed', (event) => {
+        document.getElementById('log').textContent = `${event.detail.value.length} caracteres`;
+      });
+    </script>
+  </body>
+</html>
