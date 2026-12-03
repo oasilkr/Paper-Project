@@ -417,3 +417,33 @@ Pedido por el usuario; no está en los originales de Polymer.
 A petición del usuario, una fila con `elevation` de 1 a 5 lleva `margin: 8px 12px`; las planas quedan unidas. Sustituye a la separación que antes ponía la página. Se cambia con `paper-item[elevation] { margin: ... }`; un reinicio de estilos de la página (`* { margin: 0 }`) también la anula.
 
 - Navegador integrado: `paper-item` 31 de 31, `paper-listbox` 25 de 25. Demostración revisada.
+
+## Deslizar y cerrar filas (2026-12-03)
+
+Pedido por el usuario; no está en los originales de Polymer.
+
+### Uso
+- `swipe` en `paper-item` o `paper-icon-item`: las acciones (control en `item-icon` y `item-action`) quedan escondidas; arrastrar a la derecha descubre la del inicio y a la izquierda las del final (invertido en RTL).
+- `dismissible`: arrastrar más de la mitad del ancho cierra la fila; también Supr o Retroceso. Son independientes y se pueden combinar.
+- Eventos `paper-item-dismiss` (cancelable, `detail.direction`) y `paper-item-dismissed`. La fila se oculta (`dismissed`), no se quita del documento; `dismissed = false` la devuelve.
+
+### Comportamiento
+- Mouse y dedo (eventos de puntero). Menos de 8px es un clic; en vertical se desplaza la página; desde un botón o un campo de texto no se arrastra.
+- Una sola fila abierta; se cierra con Escape o con un clic en ella o fuera.
+- El foco en una acción escondida la descubre. La lista salta las filas cerradas y el foco pasa a la siguiente.
+
+### Limitaciones
+- Al deslizar, el contenido se mueve con la tarjeta: parte del texto sale de la vista.
+- En estas filas no se puede seleccionar texto arrastrando.
+- Cerrar la fila seleccionada no cambia `selected` de la lista; si la página quita filas del documento, los índices cambian.
+- El gesto no se probó con una pantalla táctil real ni con lector de pantalla.
+
+### Archivos
+- Nuevo [`paper-item/paper-item-swipe.ts`](elements/paper-item/paper-item-swipe.ts) y pruebas en [`paper-item/test/swipe.test.ts`](elements/paper-item/test/swipe.test.ts).
+- Cambios en `paper-item-base`, estilos compartidos, `row-action`, `iron-menu-behavior`, demostración y pruebas de `paper-listbox`.
+
+### Verificación
+- Navegador integrado: deslizar y cerrar 24 de 24, `paper-item` 31 de 31, `paper-listbox` 28 de 28, `paper-button` 37 de 37, `paper-icon-button` 18 de 18, `paper-ripple` 14 de 14, `iron-selector` 9 de 9.
+- Demostración probada con arrastres, clics y teclado reales del mouse y el teclado.
+- Exportación y empaquetado de prueba en una carpeta temporal: 19 paquetes; nada publicado.
+- No probado en Brave, Safari ni Firefox.
