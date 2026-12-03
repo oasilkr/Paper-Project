@@ -1,5 +1,13 @@
-# Paper
-Paper Library - Paper Project
+# Paper-Project
+Investigación y desarrollo completos de Paper. **Repositorio privado: contiene
+referencias a material confidencial. No debe hacerse público ni copiarse al
+repositorio `Paper`.**
+
+Los elementos listos para instalar están en `Paper`, que se genera desde aquí:
+
+```bash
+python3 scripts/export_paper.py ../Paper
+```
 
 Web Components sobre [Lit](https://lit.dev), que recuperan los elementos de
 Polymer. Cada elemento conserva el prefijo de su familia.
@@ -13,7 +21,7 @@ Polymer. Cada elemento conserva el prefijo de su familia.
 | `paper-` | [`paper-button`](elements/paper-button/paper-button.ts) | `paper-ripple` |
 | `paper-` | [`paper-card`](elements/paper-card/paper-card.ts) | `iron-image` |
 | `neon-` | todavía ninguno | |
-| `gold-` | todavía ninguno | |
+| `gold-` | todavía ninguno (solo el servicio de `src/`) | |
 
 ## Uso
 
@@ -40,10 +48,16 @@ en ella y recárguela si falla alguna de foco.
 | Carpeta | Contenido |
 |---|---|
 | `elements/` | Componentes, estilos compartidos y utilidades de prueba |
-| `docs/` | Auditorías y decisiones. El proyecto se llamaba Polymorph cuando se escribieron |
+| `src/`, `tests/`, `tools/` | Servicio de validación de tarjetas (`gold-`). Pruebas: `npm test` |
+| `docs/01`–`04` | Auditorías y decisiones |
+| `docs/05`–`08` | Validación de tarjetas y evaluación de datos. Los datos son borradores **no aprobados para producción** |
+| `docs/09` | Correcciones propuestas a los documentos 07 y 08, **sin aprobar ni aplicar** |
+| `docs/10` | Hallazgos de ingeniería inversa de los elementos |
+| `docs/datos/` | Datos y casos, con su historial |
+| `scripts/` | Exportación del repositorio `Paper` |
 
-Los scripts `build` y `test*` de `package.json` pertenecen a una parte del
-proyecto que todavía no está publicada.
+El proyecto se llamaba Polymorph cuando se escribieron los documentos. Los
+paquetes originales de Polymer usados como referencia no se versionan.
 
 ## Licencia
 
