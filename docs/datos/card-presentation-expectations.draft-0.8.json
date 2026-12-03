@@ -1,0 +1,346 @@
+{
+  "$estado": "EXPECTATIVAS LITERALES de presentación (Documento 06 §5.2 y §5.3, aprobado como especificación funcional). Datos draft-0.8: borrador, no aprobado para producción.",
+  "dataVersion": "draft-0.8",
+  "origen": "Los textos están fijados literalmente. Se transcribieron una sola vez desde el Documento 06 aprobado. Ni el renderer ni presentacion_modelo.py generan ni regeneran estas expectativas. Limitación: los textos del Documento 06 fueron producidos originalmente por el modelo de escritorio y después revisados y aprobados por el responsable.",
+  "casos": [
+    {
+      "id": "PR01",
+      "entrada": "378282246310",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de American Express.",
+        "marca": "Marca provisional: American Express, con evidencia de alcance limitado. No está confirmada.",
+        "luhn": "No concluyente: faltan dígitos para la longitud de American Express.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR02",
+      "entrada": "4242424242424242",
+      "esperado": {
+        "entrada": "La longitud es compatible con Visa.",
+        "marca": "Marca provisional: Visa, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR03",
+      "entrada": "4242424242424241",
+      "esperado": {
+        "entrada": "La longitud es compatible con Visa.",
+        "marca": "Marca provisional: Visa, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR04",
+      "entrada": "6559510000246645",
+      "esperado": {
+        "entrada": "La longitud es compatible con Discover.",
+        "marca": "Marca provisional: Discover, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (2)",
+          "lineas": [
+            "Aviso: este prefijo también aparece en fuentes para RuPay. Es una advertencia de prefijo, no una colisión confirmada.",
+            "Aviso: este prefijo también aparece en fuentes para Troy. Es una advertencia de prefijo, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "PR05",
+      "entrada": "5555555555554444",
+      "esperado": {
+        "entrada": "La longitud es compatible con Mastercard.",
+        "marca": "Marca provisional: Mastercard, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [
+          "Aviso: el prefijo 55 figura también para Diners Club en una fuente secundaria. Está pendiente de verificar."
+        ],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR06",
+      "entrada": "622126",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Varias marcas posibles: Discover y UnionPay. El número coincide con ambas.",
+        "luhn": null,
+        "avisos": [
+          "Aviso: este intervalo figura para Discover y para UnionPay en fuentes públicas. Está pendiente de verificar."
+        ],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (1)",
+          "lineas": [
+            "Aviso: este prefijo también aparece en fuentes para otra red (GPN). Es una advertencia de prefijo, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "PR07",
+      "entrada": "3550998650131033",
+      "esperado": {
+        "entrada": "Cumple la política. Sin marca determinada: no se comprueba la longitud por marca.",
+        "marca": "Marca no reconocida en el alcance actual. No significa que el número sea inválido.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR08",
+      "entrada": "4242a4242",
+      "esperado": {
+        "entrada": "Carácter no permitido en la posición 5. Use solo dígitos, espacios o guiones.",
+        "marca": null,
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR09",
+      "entrada": "",
+      "esperado": {
+        "entrada": "Introduzca el número de la tarjeta.",
+        "marca": null,
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR10",
+      "entrada": "3782822463100050",
+      "esperado": {
+        "entrada": "Cumple la política. La longitud no coincide con la de American Express.",
+        "marca": "Marca provisional: American Express, con evidencia de alcance limitado. No está confirmada.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR11",
+      "entrada": "9",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca no reconocida en el alcance actual. No significa que el número sea inválido.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PR12",
+      "entrada": "424242424242424",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Visa.",
+        "marca": "Marca provisional: Visa, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "POL06",
+      "entrada": "12345678901234567890",
+      "esperado": {
+        "entrada": "Hay más de 19 dígitos.",
+        "marca": null,
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "E01",
+      "entrada": "",
+      "esperado": {
+        "entrada": "Introduzca el número de la tarjeta.",
+        "marca": null,
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "POL00",
+      "entrada": "378282246",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca provisional: American Express, con evidencia de alcance limitado. No está confirmada.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "E07",
+      "entrada": "3",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Siga introduciendo dígitos. Posibles: American Express y Diners Club.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "P04",
+      "entrada": "64",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Siga introduciendo dígitos. Posibles: Discover.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "P01",
+      "entrada": "62",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Por ahora coincide con UnionPay, pero Discover sigue siendo posible.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (1)",
+          "lineas": [
+            "Aviso: este prefijo también aparece en fuentes para otra red (GPN). Es una advertencia de prefijo, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "F11",
+      "entrada": "55",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca provisional: Mastercard, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": null,
+        "avisos": [
+          "Aviso: el prefijo 55 figura también para Diners Club en una fuente secundaria. Está pendiente de verificar."
+        ],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "O01",
+      "entrada": "622126",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Varias marcas posibles: Discover y UnionPay. El número coincide con ambas.",
+        "luhn": null,
+        "avisos": [
+          "Aviso: este intervalo figura para Discover y para UnionPay en fuentes públicas. Está pendiente de verificar."
+        ],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (1)",
+          "lineas": [
+            "Aviso: este prefijo también aparece en fuentes para otra red (GPN). Es una advertencia de prefijo, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "F17",
+      "entrada": "30",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca provisional: Diners Club, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": null,
+        "avisos": [
+          "Aviso: el subrango 300–305 de Diners Club no está verificado."
+        ],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "P14",
+      "entrada": "81",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca provisional: UnionPay, con evidencia de alcance limitado. No está confirmada.",
+        "luhn": null,
+        "avisos": [
+          "Aviso: el prefijo 81 figura también para RuPay en una fuente secundaria. La atribución de rangos está pendiente."
+        ],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (1)",
+          "lineas": [
+            "Aviso: este prefijo también aparece en fuentes para RuPay. Es una advertencia de prefijo, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "P10",
+      "entrada": "4571",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca provisional: Visa, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (1)",
+          "lineas": [
+            "Aviso: este prefijo también aparece en fuentes para Dankort. Es una advertencia de prefijo, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "F18",
+      "entrada": "4",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca provisional: Visa, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (1)",
+          "lineas": [
+            "Aviso: con más dígitos, el número podría coincidir con un prefijo de Dankort. Es una advertencia, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "P03",
+      "entrada": "622124",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca provisional: UnionPay, con evidencia de alcance limitado. No está confirmada.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": {
+          "etiqueta": "Avisos de prefijo (1)",
+          "lineas": [
+            "Aviso: este prefijo también aparece en fuentes para otra red (GPN). Es una advertencia de prefijo, no una colisión confirmada."
+          ]
+        }
+      }
+    },
+    {
+      "id": "P07",
+      "entrada": "3550998650131033",
+      "esperado": {
+        "entrada": "Cumple la política. Sin marca determinada: no se comprueba la longitud por marca.",
+        "marca": "Marca no reconocida en el alcance actual. No significa que el número sea inválido.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    }
+  ]
+}

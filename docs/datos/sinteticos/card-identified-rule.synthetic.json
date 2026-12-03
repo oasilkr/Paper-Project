@@ -1,0 +1,417 @@
+{
+  "$estado": "SINTÉTICO, NO APROBADO. Aislado del conjunto aprobado (card-brands.draft-0.8.json). Solo verifica la clasificación de marca y la regla de identified en el modelo de escritorio. No es un dato de rangos reales.",
+  "dataVersion": "synthetic-identified-rule-0.1",
+  "politicaEstructural": {
+    "minimoDigitos": 10,
+    "maximoDigitos": 19
+  },
+  "redes": [
+    {
+      "id": "sint-a",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-a-7",
+          "from": "7",
+          "to": "7",
+          "certeza": "verified-primary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-b",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-b-8",
+          "from": "8",
+          "to": "8",
+          "certeza": "verified-primary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": [
+            {
+              "id": "sint-x-85",
+              "red": "sint-x",
+              "from": "85",
+              "to": "85",
+              "fuente": "SINT",
+              "certeza": "secondary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sint-c",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-c-9",
+          "from": "9",
+          "to": "9",
+          "certeza": "verified-primary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [
+            "SC1"
+          ],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-d",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-d-5",
+          "from": "5",
+          "to": "5",
+          "certeza": "official-scope-limited",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-e",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-e-6",
+          "from": "6",
+          "to": "6",
+          "certeza": "verified-primary",
+          "alcance": "GB",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-f",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-f-3",
+          "from": "3",
+          "to": "3",
+          "certeza": "verified-primary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-g",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-g-34",
+          "from": "34",
+          "to": "34",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-h",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-h-2",
+          "from": "2",
+          "to": "2",
+          "certeza": "verified-primary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-i",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-i-2",
+          "from": "2",
+          "to": "2",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-j",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-j-1",
+          "from": "1",
+          "to": "1",
+          "certeza": "official-scope-limited",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": [
+            {
+              "id": "sint-y-12",
+              "red": "sint-y",
+              "from": "12",
+              "to": "12",
+              "fuente": "SINT",
+              "certeza": "secondary"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "casos": [
+    {
+      "id": "SI01",
+      "entrada": "7",
+      "esperado": {
+        "brand": "identified",
+        "reasons": []
+      },
+      "regla": "Una marca, sin parcial de otra marca, certeza verified-primary global, sin conflictos ni solapes.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI02",
+      "entrada": "8",
+      "esperado": {
+        "brand": "provisional",
+        "reasons": [
+          "overlap-partial-out-of-scope:sint-x:secondary"
+        ]
+      },
+      "regla": "El número puede llegar al solape 85: solape parcial, no identified.",
+      "aserciones_solape": [
+        {
+          "candidata": "sint-b",
+          "red": "sint-x",
+          "certeza": "secondary",
+          "estado": "partial"
+        }
+      ],
+      "nota_aserciones": "Comprueba el campo candidates[].overlaps[].estado, además de brand.status y brand.reasons.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI03",
+      "entrada": "85",
+      "esperado": {
+        "brand": "provisional",
+        "reasons": [
+          "overlap-out-of-scope:sint-x:secondary"
+        ]
+      },
+      "regla": "El número coincide con el solape: provisional.",
+      "aserciones_solape": [
+        {
+          "candidata": "sint-b",
+          "red": "sint-x",
+          "certeza": "secondary",
+          "estado": "match"
+        }
+      ],
+      "nota_aserciones": "Comprueba el campo candidates[].overlaps[].estado, además de brand.status y brand.reasons.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI04",
+      "entrada": "84",
+      "esperado": {
+        "brand": "identified",
+        "reasons": []
+      },
+      "regla": "El número ya no puede llegar a 85: no hay solape aplicable.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI05",
+      "entrada": "9",
+      "esperado": {
+        "brand": "provisional",
+        "reasons": [
+          "pending-conflict:SC1"
+        ]
+      },
+      "regla": "Conflicto pendiente en la entrada coincidente: no identified.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI06",
+      "entrada": "5",
+      "esperado": {
+        "brand": "provisional",
+        "reasons": [
+          "not-verified-primary:official-scope-limited"
+        ]
+      },
+      "regla": "Certeza official-scope-limited: no identified.",
+      "intencion": "Combinación deliberadamente inconsistente: official-scope-limited con alcance 'global'. Aísla la condición de certeza verified-primary. No es un metadato real.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI07",
+      "entrada": "6",
+      "esperado": {
+        "brand": "provisional",
+        "reasons": [
+          "scope-limited:GB"
+        ]
+      },
+      "regla": "verified-primary con alcance GB: no es global, no identified.",
+      "intencion": "Combinación deliberadamente inconsistente: verified-primary con alcance 'GB'. Aísla la condición de alcance global. No es un metadato real.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI08",
+      "entrada": "3",
+      "esperado": {
+        "brand": "indeterminate",
+        "reasons": [
+          "other-brand-may-match:sint-g"
+        ]
+      },
+      "regla": "Otra marca parcial (34): indeterminate antes de evaluar identified.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI09",
+      "entrada": "34",
+      "esperado": {
+        "brand": "ambiguous",
+        "reasons": [
+          "overlapping-match"
+        ]
+      },
+      "regla": "Dos marcas coinciden: ambiguous. No se evalúa identified.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI10",
+      "entrada": "2",
+      "esperado": {
+        "brand": "ambiguous",
+        "reasons": [
+          "overlapping-match"
+        ]
+      },
+      "regla": "Dos entradas coinciden (verified-primary y secondary): ambiguous.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI11",
+      "entrada": "1",
+      "esperado": {
+        "brand": "provisional",
+        "reasons": [
+          "not-verified-primary:official-scope-limited",
+          "overlap-partial-out-of-scope:sint-y:secondary"
+        ]
+      },
+      "regla": "Provisional por certeza limitada. La advertencia de solape parcial se informa igualmente; no se suprime.",
+      "aserciones_solape": [
+        {
+          "candidata": "sint-j",
+          "red": "sint-y",
+          "certeza": "secondary",
+          "estado": "partial"
+        }
+      ],
+      "nota_aserciones": "Comprueba el campo candidates[].overlaps[].estado, además de brand.status y brand.reasons.",
+      "intencion": "Combinación deliberadamente inconsistente: official-scope-limited con alcance 'global'. Aísla la certeza; el solape parcial se informa igualmente. No es un metadato real.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    },
+    {
+      "id": "SI12",
+      "entrada": "12",
+      "esperado": {
+        "brand": "provisional",
+        "reasons": [
+          "not-verified-primary:official-scope-limited",
+          "overlap-out-of-scope:sint-y:secondary"
+        ]
+      },
+      "regla": "Provisional por certeza limitada. La coincidencia directa con el solape se informa.",
+      "aserciones_solape": [
+        {
+          "candidata": "sint-j",
+          "red": "sint-y",
+          "certeza": "secondary",
+          "estado": "match"
+        }
+      ],
+      "nota_aserciones": "Comprueba el campo candidates[].overlaps[].estado, además de brand.status y brand.reasons.",
+      "intencion": "Combinación deliberadamente inconsistente: official-scope-limited con alcance 'global'. Aísla la certeza; el solape coincidente se informa igualmente. No es un metadato real.",
+      "alcance_de_la_prueba": "Clasificación de marca y regla identified en el modelo. No validación estructural (entrada de 1–2 dígitos)."
+    }
+  ],
+  "nota": "SI01 a SI12 comprueban la regla de §7.4 con datos sintéticos aislados. Algunas combinaciones de metadatos son deliberadamente inconsistentes para aislar condiciones (ver metadatosSinteticos). No cambian ningún resultado de los 91 casos aprobados.",
+  "alcanceDeLaPrueba": "Estos casos prueban exclusivamente la clasificación de marca y la regla de identified en el modelo de escritorio. No prueban la validación estructural completa: las entradas tienen entre uno y dos dígitos, por debajo del mínimo estructural de 10. No ejercitan longitud por marca ni Luhn. No son pruebas del servicio real.",
+  "metadatosSinteticos": "Combinaciones deliberadamente inconsistentes con los metadatos reales, usadas para aislar condiciones de forma independiente. No son combinaciones válidas de metadatos reales. (1) official-scope-limited con alcance 'global' en SI06, SI11 y SI12: aísla la condición de certeza verified-primary sin que intervenga el alcance. (2) verified-primary con alcance 'GB' en SI07: aísla la condición de alcance global sin que intervenga la certeza. En los datos reales, las entradas official-scope-limited llevan un alcance descriptivo, no 'global'."
+}

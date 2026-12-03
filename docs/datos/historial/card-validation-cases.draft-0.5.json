@@ -1,0 +1,1812 @@
+{
+  "$estado": "BORRADOR draft-0.5. Expectativas según docs/05 v0.5. NO ejecutadas contra el servicio: solo contrastadas con un modelo de escritorio.",
+  "dataVersion": "draft-0.5",
+  "tiposDeEntrada": {
+    "numero-publicado": "Número completo publicado (S3 o DIS-T). Solo dígitos y separadores.",
+    "prefijo-de-prueba": "Prefijo construido para una regla. No es una tarjeta.",
+    "prefijo-de-numero-publicado": "Prefijo literal de un número publicado. No es una tarjeta completa.",
+    "derivado-aprobado": "Negativo sintético derivado de un número publicado. Aprobado para pruebas automatizadas. No es un número publicado por la fuente.",
+    "sintetico-aprobado": "Valor sintético sin origen en un número publicado. Aprobado para pruebas de límite o de solape. No es una tarjeta."
+  },
+  "rutaDeComprobacion": "Cada caso evalúa solo los campos indicados en 'esperado'. 'candidatas' compara marca y rol; 'overlaps' y 'conflicts' se comparan si se indican.",
+  "casos": [
+    {
+      "id": "E01",
+      "grupo": "entrada",
+      "entrada": "",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "empty"
+        },
+        "checks": {
+          "structure": "not-run",
+          "luhn": {
+            "status": "not-run",
+            "notRunReason": "input-empty"
+          }
+        },
+        "brand": {
+          "status": "not-evaluated"
+        }
+      }
+    },
+    {
+      "id": "E02",
+      "grupo": "entrada",
+      "entrada": "4242a4242",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Índice basado en cero sobre la cadena original.",
+      "esperado": {
+        "input": {
+          "status": "structurally-invalid",
+          "error": {
+            "kind": "forbidden-character",
+            "index": 4
+          }
+        },
+        "checks": {
+          "structure": "fail"
+        },
+        "brand": {
+          "status": "not-evaluated"
+        }
+      }
+    },
+    {
+      "id": "E03",
+      "grupo": "entrada",
+      "entrada": "4242\t4242424242424",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Tabulador en el índice 4.",
+      "esperado": {
+        "input": {
+          "status": "structurally-invalid",
+          "error": {
+            "kind": "forbidden-character",
+            "index": 4
+          }
+        },
+        "brand": {
+          "status": "not-evaluated"
+        }
+      }
+    },
+    {
+      "id": "E04",
+      "grupo": "entrada",
+      "entrada": "4242.4242",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "structurally-invalid",
+          "error": {
+            "kind": "forbidden-character",
+            "index": 4
+          }
+        },
+        "brand": {
+          "status": "not-evaluated"
+        }
+      }
+    },
+    {
+      "id": "E05",
+      "grupo": "entrada",
+      "entrada": "4242-4242-4242-4242",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-VISA con guiones",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "pass"
+          },
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "E06",
+      "grupo": "entrada",
+      "entrada": "4242 4242 4242 4242",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-VISA con espacios",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "E07",
+      "grupo": "entrada",
+      "entrada": "3",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "not-run",
+            "notRunReason": "input-incomplete"
+          }
+        },
+        "brand": {
+          "status": "indeterminate",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "partial"
+            },
+            {
+              "brand": "diners",
+              "role": "partial"
+            }
+          ],
+          "reasons": [
+            "prefix-incomplete"
+          ]
+        }
+      }
+    },
+    {
+      "id": "E08",
+      "grupo": "entrada",
+      "entrada": "9",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "not-run",
+            "notRunReason": "input-incomplete"
+          }
+        },
+        "brand": {
+          "status": "unknown",
+          "reasons": [
+            "no-known-rule"
+          ]
+        }
+      }
+    },
+    {
+      "id": "POL01",
+      "grupo": "politica",
+      "entrada": "37828224631",
+      "tipoEntrada": "prefijo-de-numero-publicado",
+      "fuente": "prefijo de S3-AMEX-1",
+      "nota": "11 dígitos: por debajo del mínimo de la política. Luhn no se ejecuta.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "checks": {
+          "lengthPolicy": {
+            "status": "incomplete"
+          },
+          "luhn": {
+            "status": "not-run",
+            "notRunReason": "input-incomplete"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "POL02",
+      "grupo": "politica",
+      "entrada": "378282246310",
+      "tipoEntrada": "prefijo-de-numero-publicado",
+      "fuente": "prefijo de S3-AMEX-1",
+      "nota": "12 dígitos: mínimo de la política. Luhn se ejecuta aunque la longitud de Amex aún esté incompleta. El fallo no debe presentarse como error definitivo (ver presentación).",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthPolicy": {
+            "status": "pass"
+          },
+          "lengthByBrand": {
+            "status": "incomplete"
+          },
+          "luhn": {
+            "status": "fail"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "POL03",
+      "grupo": "politica",
+      "entrada": "6205500000000000004",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-UNIONPAY-19",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthPolicy": {
+            "status": "pass"
+          },
+          "lengthByBrand": {
+            "status": "pass"
+          },
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "POL04",
+      "grupo": "politica",
+      "entrada": "12345678901234567890",
+      "tipoEntrada": "sintetico-aprobado",
+      "nota": "Sintético de 20 dígitos para probar el límite estructural. No es un número real ni publicado.",
+      "esperado": {
+        "input": {
+          "status": "structurally-invalid",
+          "error": {
+            "kind": "too-long",
+            "max": 19
+          }
+        },
+        "checks": {
+          "lengthPolicy": {
+            "status": "fail"
+          },
+          "luhn": {
+            "status": "not-run",
+            "notRunReason": "input-invalid"
+          }
+        },
+        "brand": {
+          "status": "not-evaluated"
+        }
+      }
+    },
+    {
+      "id": "L01",
+      "grupo": "longitud",
+      "entrada": "424242424242424",
+      "tipoEntrada": "prefijo-de-numero-publicado",
+      "fuente": "prefijo de S3-VISA (15 dígitos)",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthPolicy": {
+            "status": "pass"
+          },
+          "lengthByBrand": {
+            "status": "incomplete"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "L02",
+      "grupo": "longitud",
+      "entrada": "3782822463100",
+      "tipoEntrada": "prefijo-de-numero-publicado",
+      "fuente": "prefijo de S3-AMEX-1 (13 dígitos)",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "incomplete"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "L03",
+      "grupo": "longitud",
+      "entrada": "378282246310005",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-AMEX-1",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "pass"
+          },
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "M01",
+      "grupo": "longitud-por-marca",
+      "entrada": "3782822463100050",
+      "tipoEntrada": "derivado-aprobado",
+      "derivadoDe": "S3-AMEX-1 (378282246310005) + dígito 0. No es un número publicado por Stripe.",
+      "nota": "Longitud y Luhn se informan por separado: ambos fallan.",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "fail",
+            "byCandidate": {
+              "amex": "fail"
+            }
+          },
+          "luhn": {
+            "status": "fail"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "M02",
+      "grupo": "longitud-por-marca",
+      "entrada": "3782822463100052",
+      "tipoEntrada": "derivado-aprobado",
+      "derivadoDe": "S3-AMEX-1 (378282246310005) + dígito 2. No es un número publicado por Stripe.",
+      "nota": "Luhn pasa y la longitud falla. Demuestra que un resultado no oculta al otro.",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "fail",
+            "byCandidate": {
+              "amex": "fail"
+            }
+          },
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "M03",
+      "grupo": "longitud-por-marca",
+      "entrada": "36227206271667",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-DINERS-14",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "pass"
+          },
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "diners",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "U01",
+      "grupo": "luhn",
+      "entrada": "4242424242424241",
+      "tipoEntrada": "derivado-aprobado",
+      "derivadoDe": "S3-VISA (4242424242424242) con el último dígito alterado. No es un número publicado por Stripe.",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "pass"
+          },
+          "luhn": {
+            "status": "fail"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "P01",
+      "grupo": "prefijo",
+      "entrada": "62",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "indeterminate",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "partial"
+            },
+            {
+              "brand": "unionpay",
+              "role": "match"
+            }
+          ],
+          "reasons": [
+            "other-brand-may-match:discover"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P02",
+      "grupo": "prefijo",
+      "entrada": "622",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "indeterminate",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "partial"
+            },
+            {
+              "brand": "unionpay",
+              "role": "match"
+            }
+          ],
+          "reasons": [
+            "other-brand-may-match:discover"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P03",
+      "grupo": "prefijo",
+      "entrada": "622124",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Fuera de 622126–622925: solo UnionPay.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "pending-conflict:C3",
+            "overlap-out-of-scope:gpn:secondary"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P04",
+      "grupo": "prefijo",
+      "entrada": "64",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "indeterminate",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "partial"
+            }
+          ],
+          "reasons": [
+            "prefix-incomplete"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P05",
+      "grupo": "prefijo",
+      "entrada": "643",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "P06",
+      "grupo": "prefijo",
+      "entrada": "35",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "JCB fuera de alcance: desconocida, no inválida.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "P07",
+      "grupo": "prefijo",
+      "entrada": "3550998650131033",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "DIS-JCB (JCB fuera de alcance)",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "P08",
+      "grupo": "prefijo",
+      "entrada": "3566002020360505",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-JCB (JCB fuera de alcance)",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "P09",
+      "grupo": "prefijo",
+      "entrada": "60",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Puede convertirse en Discover 6011. RuPay (60) está fuera de alcance y no se representa como candidata.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "indeterminate",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "partial"
+            }
+          ],
+          "reasons": [
+            "prefix-incomplete"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P10",
+      "grupo": "prefijo",
+      "entrada": "4571",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Subrango Dankort (S1). Advertencia de solape, no identificación.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match",
+              "overlaps": [
+                {
+                  "red": "dankort",
+                  "certeza": "secondary",
+                  "estado": "match"
+                }
+              ]
+            }
+          ],
+          "reasons": [
+            "overlap-out-of-scope:dankort:secondary"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P11",
+      "grupo": "prefijo",
+      "entrada": "65",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "El prefijo puede llegar a 6559 (BCcard/DinaCard, participantes). Indeterminado mientras se escribe.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "indeterminate",
+          "reasons": [
+            "overlap-official-partial:bccard-dinacard"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P12",
+      "grupo": "prefijo",
+      "entrada": "6559",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Subrango oficial de productos fuera de alcance (DIS-T).",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "indeterminate",
+          "reasons": [
+            "overlap-official-out-of-scope:bccard-dinacard"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P13",
+      "grupo": "prefijo",
+      "entrada": "6500",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Fuera de 6559. Advertencia de solape (S1), no identificación.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "overlap-out-of-scope:rupay:secondary"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P14",
+      "grupo": "prefijo",
+      "entrada": "81",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Prefijo 81 con evidencia de alcance limitado (JCB-MER). No identifica UnionPay de forma general.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "not-verified-primary:official-scope-limited",
+            "overlap-out-of-scope:rupay:secondary"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P15",
+      "grupo": "prefijo",
+      "entrada": "8",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Puede convertirse en 81 (UnionPay).",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "indeterminate",
+          "reasons": [
+            "prefix-incomplete"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F01",
+      "grupo": "frontera",
+      "entrada": "809999",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Justo por debajo de 810000.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "F02",
+      "grupo": "frontera",
+      "entrada": "810000",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Primer valor de S5. Certeza de la candidata = la menor de sus entradas coincidentes (secondary).",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "pending-conflict:C3",
+            "overlap-out-of-scope:rupay:secondary"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F03",
+      "grupo": "frontera",
+      "entrada": "817199",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Último valor de S5.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "F04",
+      "grupo": "frontera",
+      "entrada": "817200",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Fuera de 810000–817199 pero dentro del prefijo general 81: sigue provisional.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "not-verified-primary:official-scope-limited"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F05",
+      "grupo": "frontera",
+      "entrada": "2220",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "F06",
+      "grupo": "frontera",
+      "entrada": "2221",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "mastercard",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "F07",
+      "grupo": "frontera",
+      "entrada": "2720",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "mastercard",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "F08",
+      "grupo": "frontera",
+      "entrada": "2721",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "F09",
+      "grupo": "frontera",
+      "entrada": "50",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "F10",
+      "grupo": "frontera",
+      "entrada": "51",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Rango 51–54, sin conflicto.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "mastercard",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "F11",
+      "grupo": "frontera",
+      "entrada": "55",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Entrada incompleta. Mastercard provisional con C1. Nunca identificada.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "incomplete"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "mastercard",
+              "role": "match",
+              "conflicts": [
+                "C1"
+              ]
+            }
+          ],
+          "reasons": [
+            "pending-conflict:C1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F12",
+      "grupo": "frontera",
+      "entrada": "56",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "F13",
+      "grupo": "frontera",
+      "entrada": "33",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "F14",
+      "grupo": "frontera",
+      "entrada": "34",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ],
+          "reasons": [
+            "not-verified-primary:official-scope-limited"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F15",
+      "grupo": "frontera",
+      "entrada": "37",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "F16",
+      "grupo": "frontera",
+      "entrada": "38",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "diners",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "F17",
+      "grupo": "frontera",
+      "entrada": "30",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "diners",
+              "role": "match",
+              "conflicts": [
+                "C4"
+              ]
+            }
+          ],
+          "reasons": [
+            "pending-conflict:C4"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F18",
+      "grupo": "frontera",
+      "entrada": "4",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Sin solape en el prefijo '4' por sí solo (Dankort es 4571).",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "F19",
+      "grupo": "frontera",
+      "entrada": "40",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "O01",
+      "grupo": "solape",
+      "entrada": "622126",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "C2. Cada candidata conserva su certeza y conflictos.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "incomplete"
+          },
+          "luhn": {
+            "status": "not-run",
+            "notRunReason": "input-incomplete"
+          }
+        },
+        "brand": {
+          "status": "ambiguous",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match",
+              "conflicts": [
+                "C2",
+                "C3"
+              ]
+            },
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "overlapping-match"
+          ]
+        }
+      }
+    },
+    {
+      "id": "O02",
+      "grupo": "solape",
+      "entrada": "622925",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "ambiguous",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match"
+            },
+            {
+              "brand": "unionpay",
+              "role": "match"
+            }
+          ],
+          "reasons": [
+            "overlapping-match"
+          ]
+        }
+      }
+    },
+    {
+      "id": "O03",
+      "grupo": "solape",
+      "entrada": "622926",
+      "tipoEntrada": "prefijo-de-prueba",
+      "nota": "Fuera de C2: solo UnionPay.",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match"
+            }
+          ],
+          "reasons": [
+            "overlap-out-of-scope:gpn:secondary"
+          ]
+        }
+      }
+    },
+    {
+      "id": "O04",
+      "grupo": "solape",
+      "entrada": "622125",
+      "tipoEntrada": "prefijo-de-prueba",
+      "esperado": {
+        "input": {
+          "status": "incomplete"
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "O05",
+      "grupo": "solape",
+      "entrada": "6221260000000000",
+      "tipoEntrada": "sintetico-aprobado",
+      "nota": "Sintético de 16 dígitos aprobado. Marca, longitud y Luhn se evalúan por separado: ambiguo por marca, longitud correcta para ambas candidatas, Luhn pasa.",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "lengthByBrand": {
+            "status": "pass",
+            "byCandidate": {
+              "discover": "pass",
+              "unionpay": "pass"
+            }
+          },
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "ambiguous",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match"
+            },
+            {
+              "brand": "unionpay",
+              "role": "match"
+            }
+          ],
+          "reasons": [
+            "overlapping-match"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD01",
+      "grupo": "pendientes",
+      "entrada": "3056930009020004",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-DINERS",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "diners",
+              "role": "match",
+              "conflicts": [
+                "C4"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD02",
+      "grupo": "pendientes",
+      "entrada": "6011111111111117",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-DISCOVER",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "overlap-out-of-scope:rupay:secondary"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD03",
+      "grupo": "pendientes",
+      "entrada": "6200000000000005",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-UNIONPAY",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD04",
+      "grupo": "pendientes",
+      "entrada": "6262320002000067",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "DIS-UNIONPAY",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "unionpay",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD05",
+      "grupo": "pendientes",
+      "entrada": "6011000991543426",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "DIS-DISCOVER",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD06",
+      "grupo": "pendientes",
+      "entrada": "6011950006020887",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "DIS-DISCOVER-DEBIT (solo se usan dígitos)",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD07",
+      "grupo": "pendientes",
+      "entrada": "36134900834867",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "DIS-DINERS",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "diners",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD08",
+      "grupo": "pendientes",
+      "entrada": "6559510000246645",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "DIS-BCCARD (BCcard/DinaCard; el número lo publica Discover como prueba de un producto distinto de Discover Card)",
+      "nota": "No se presenta Discover como identificación positiva.",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "indeterminate",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "overlap-official-out-of-scope:bccard-dinacard"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD09",
+      "grupo": "pendientes",
+      "entrada": "6559510000247148",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "DIS-PARTICIPANTS (participantes de la red; el número lo publica Discover como prueba distinta de Discover Card)",
+      "nota": "No se presenta Discover como identificación positiva.",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "indeterminate",
+          "candidatas": [
+            {
+              "brand": "discover",
+              "role": "match",
+              "conflicts": [
+                "C3"
+              ]
+            }
+          ],
+          "reasons": [
+            "overlap-official-out-of-scope:discover-network-participants"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD10",
+      "grupo": "pendientes",
+      "entrada": "5555555555554444",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-MC",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "mastercard",
+              "role": "match",
+              "conflicts": [
+                "C1"
+              ]
+            }
+          ],
+          "reasons": [
+            "pending-conflict:C1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD11",
+      "grupo": "pendientes",
+      "entrada": "2223003122003222",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-MC-2",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "mastercard",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD12",
+      "grupo": "pendientes",
+      "entrada": "4000056655665556",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-VISA-DEBIT",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "visa",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PD13",
+      "grupo": "pendientes",
+      "entrada": "371449635398431",
+      "tipoEntrada": "numero-publicado",
+      "fuente": "S3-AMEX-2",
+      "esperado": {
+        "input": {
+          "status": "complete"
+        },
+        "checks": {
+          "luhn": {
+            "status": "pass"
+          }
+        },
+        "brand": {
+          "status": "provisional",
+          "candidatas": [
+            {
+              "brand": "amex",
+              "role": "match"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "privacidad": [
+    {
+      "id": "X01",
+      "esperado": "Ninguna salida, error, excepción o registro contiene los dígitos de la entrada. Se comprueba en cada caso."
+    },
+    {
+      "id": "X02",
+      "esperado": "Durante la validación no hay llamadas a fetch, XMLHttpRequest, localStorage, sessionStorage, IndexedDB, console, document.cookie ni Cache API (con espías)."
+    }
+  ],
+  "fueraDelArchivo": [
+    "Caducidad de la tarjeta (pertenece al componente de expiración de Gold)."
+  ]
+}
