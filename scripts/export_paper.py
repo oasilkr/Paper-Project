@@ -50,6 +50,9 @@ DESCRIPTIONS = {
     "iron-menu-behavior": "Manejo de listas con teclado, compartido",
     "iron-input": "Input con valor enlazado, filtro de caracteres y validación",
     "iron-a11y-announcer": "Región compartida de anuncios para lectores de pantalla",
+    "paper-toast": "Aviso breve en la parte inferior",
+    "iron-fit-behavior": "Ajuste y colocación de un elemento dentro de otro, compartido",
+    "iron-overlay-behavior": "Superposiciones: apertura, cierre, fondo y foco, compartido",
 }
 FORBIDDEN = re.compile(r"confidencial|confidential|proprietary|IIN Range|Global Payment Network", re.I)
 
@@ -378,6 +381,9 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/iron-selector` | `iron-behaviors` |
 | `@__SCOPE__/iron-menu-behavior` | `iron-behaviors`, `iron-selector` |
 | `@__SCOPE__/iron-behaviors` | — |
+| `@__SCOPE__/paper-toast` | `iron-a11y-announcer`, `iron-fit-behavior`, `iron-overlay-behavior` |
+| `@__SCOPE__/iron-overlay-behavior` | `iron-fit-behavior` |
+| `@__SCOPE__/iron-fit-behavior` | — |
 
 Se publican en GitHub Packages, en la organización `__SCOPE__`.
 

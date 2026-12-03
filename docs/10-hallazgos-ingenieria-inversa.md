@@ -447,3 +447,41 @@ Pedido por el usuario; no está en los originales de Polymer.
 - Demostración probada con arrastres, clics y teclado reales del mouse y el teclado.
 - Exportación y empaquetado de prueba en una carpeta temporal: 19 paquetes; nada publicado.
 - No probado en Brave, Safari ni Firefox.
+
+## Icono de estado en paper-icon-button (2026-12-03)
+
+A petición del usuario, `paper-icon-button` admite `active-icon` (no está en el original): se muestra mientras el botón está `active`. Sustituye a un script que cambiaba el icono en las demostraciones. El color lo sigue poniendo la página con `paper-icon-button[active]`.
+
+- Navegador integrado: `paper-icon-button` 20 de 20. Demostraciones de `paper-icon-button`, `paper-item` y `paper-listbox` revisadas.
+
+## Botón de cerrar nativo en las filas (2026-12-03)
+
+A petición del usuario, una acción de fila con el atributo `dismiss` cierra su fila al pulsarla (no está en los originales). Sustituye a un script de la demostración de `paper-listbox`.
+
+- Uso: `<paper-icon-button slot="item-action" icon="close" alt="cerrar" dismiss></paper-icon-button>`. Vale con o sin `dismissible`, al inicio o al final y en un botón envuelto.
+- Mismos eventos y mismo `dismissed` que al deslizar; `preventDefault()` en el clic o en `paper-item-dismiss` conserva la fila. No actúa con el botón o la fila deshabilitados.
+- Una fila sin `swipe` ni `dismissible` no desplaza el contenido: solo se pliega. «Deshacer» sigue siendo de la página.
+- Navegador integrado: deslizar y cerrar 30 de 30, `paper-listbox` 29 de 29, `paper-item` 31 de 31. En la demostración, clic real y teclado (flecha hasta el botón y Enter): el foco pasa a la fila siguiente y `selected` no cambia. Plegado de una fila plana medido a mitad de la animación.
+- Sin probar en Brave, Safari, Firefox ni con lector de pantalla. Sin exportar a `Paper`.
+
+## paper-toast, iron-overlay-behavior e iron-fit-behavior (2026-12-03)
+
+Originales: `@polymer/paper-toast` 3.0.1, `iron-overlay-behavior` 3.0.3 e `iron-fit-behavior` (leídos del código en `polymerElements/`). A petición del usuario, la barra «Deshacer» de la demostración de `paper-listbox` pasa a ser un `paper-toast`.
+
+### Lo creado
+- [`iron-fit-behavior`](elements/iron-fit-behavior/iron-fit-behavior.ts): centrar, limitar y colocar respecto de otro elemento.
+- [`iron-overlay-behavior`](elements/iron-overlay-behavior/iron-overlay-behavior.ts): abrir, cerrar, cancelar, pila con `z-index`, fondo, foco, bloqueo de desplazamiento.
+- [`paper-toast`](elements/paper-toast/paper-toast.ts): mismo aspecto, atributos, clases y propiedades CSS que el original.
+
+### Diferencias con el original
+- `show()` sobre un aviso ya abierto vuelve a anunciarlo y reinicia el plazo.
+- Sin transición CSS, el aviso termina de abrirse y cerrarse igual.
+- `iron-resizable-behavior` e `iron-a11y-keys-behavior` no se portan: se usan `resize`, un observador del contenido y `keydown`.
+- El clic fuera se detecta con `click` en lugar del gesto `tap`.
+- Quedan fuera los apaños para IE, ShadyDOM y las propiedades obsoletas (`visible`), y `expandSizingTargetForScrollbars`.
+
+### Verificación (navegador integrado)
+- `iron-fit-behavior` 9 de 9, `iron-overlay-behavior` 10 de 10, `paper-toast` 14 de 14. Un clic en la página mientras corren las de superposición cuenta como clic fuera y puede hacer fallar una.
+- Demostración de `paper-listbox`: cerrar con el ✕, aviso, «Deshacer» con clic real y cierre solo a los 6 s.
+- Exportación y empaquetado de prueba en una carpeta temporal; nada subido ni publicado.
+- Sin probar en Brave, Safari, Firefox, pantalla táctil ni lector de pantalla.
