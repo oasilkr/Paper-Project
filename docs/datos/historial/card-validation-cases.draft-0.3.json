@@ -1,0 +1,504 @@
+{
+  "$estado": "BORRADOR de casos de prueba. Los resultados esperados son las especificaciones de docs/05. No implementan el servicio.",
+  "dataVersion": "draft-0.3",
+  "reglas": [
+    "Solo se usan números publicados en S3 como entradas completas.",
+    "Los casos de frontera usan solo prefijos (no son tarjetas completas).",
+    "Los casos con 'derivadoDe' son negativos construidos a partir de un número publicado (un dígito alterado o uno añadido). No son tarjetas válidas. REQUIEREN APROBACIÓN del responsable antes de usarse.",
+    "Las salidas nunca deben contener el número de entrada (prueba de privacidad transversal)."
+  ],
+  "casos": [
+    {
+      "grupo": "entrada",
+      "id": "E01",
+      "entrada": "",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "empty"
+      }
+    },
+    {
+      "grupo": "entrada",
+      "id": "E02",
+      "entrada": "4242a4242",
+      "esperado": {
+        "state": "structurally-invalid",
+        "error": {
+          "kind": "forbidden-character",
+          "index": 4
+        }
+      }
+    },
+    {
+      "grupo": "entrada",
+      "id": "E03",
+      "entrada": "4242\t4242424242424",
+      "esperado": {
+        "state": "structurally-invalid",
+        "error": {
+          "kind": "forbidden-character",
+          "index": 4
+        }
+      }
+    },
+    {
+      "grupo": "entrada",
+      "id": "E04",
+      "entrada": "4242.4242",
+      "esperado": {
+        "state": "structurally-invalid",
+        "error": {
+          "kind": "forbidden-character",
+          "index": 4
+        }
+      }
+    },
+    {
+      "grupo": "entrada",
+      "id": "E05",
+      "entrada": "4242-4242-4242-4242",
+      "esperado": {
+        "state": "conforming-to-known-rules",
+        "brand": "visa",
+        "certeza": "secondary"
+      }
+    },
+    {
+      "grupo": "entrada",
+      "id": "E06",
+      "entrada": "4242 4242 4242 4242",
+      "esperado": {
+        "state": "conforming-to-known-rules",
+        "brand": "visa",
+        "certeza": "secondary"
+      }
+    },
+    {
+      "grupo": "entrada",
+      "id": "E07",
+      "entrada": "9",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      }
+    },
+    {
+      "grupo": "entrada",
+      "id": "E08",
+      "entrada": "3",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "prefix-incomplete"
+      }
+    },
+    {
+      "grupo": "longitud",
+      "id": "L01",
+      "entrada": "424242424242424",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "visa"
+      },
+      "nota": "15 dígitos; Visa admite 13, 16, 19. Puede completarse."
+    },
+    {
+      "grupo": "longitud",
+      "id": "L02",
+      "entrada": "37828224631000",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "amex"
+      },
+      "nota": "14 dígitos prefijo de número Amex (prefijo 37 con dígitos de prueba). Amex admite 15."
+    },
+    {
+      "grupo": "prefijo",
+      "id": "P01",
+      "entrada": "62",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "prefix-may-match-other-brand",
+        "candidateBrand": "unionpay"
+      },
+      "nota": "62 coincide con UnionPay pero Discover (622126–622925) aún puede coincidir."
+    },
+    {
+      "grupo": "prefijo",
+      "id": "P02",
+      "entrada": "622",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "prefix-may-match-other-brand",
+        "candidateBrand": "unionpay"
+      }
+    },
+    {
+      "grupo": "prefijo",
+      "id": "P03",
+      "entrada": "622124",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "unionpay"
+      },
+      "nota": "Fuera de 622126–622925: solo UnionPay."
+    },
+    {
+      "grupo": "prefijo",
+      "id": "P04",
+      "entrada": "64",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "prefix-incomplete"
+      },
+      "nota": "Puede convertirse en Discover 644–649."
+    },
+    {
+      "grupo": "prefijo",
+      "id": "P05",
+      "entrada": "643",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      },
+      "nota": "Sin regla con ese inicio y sin entrada parcial."
+    },
+    {
+      "grupo": "prefijo",
+      "id": "P06",
+      "entrada": "35",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      },
+      "nota": "JCB fuera del archivo. Desconocida, no inválida."
+    },
+    {
+      "grupo": "prefijo",
+      "id": "P07",
+      "entrada": "3566002020360505",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": true
+      },
+      "nota": "Número de prueba JCB publicado en S3. JCB fuera de alcance: desconocida, aunque Luhn pase."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F01",
+      "entrada": "809999",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      },
+      "nota": "Justo por debajo de 810000."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F02",
+      "entrada": "810000",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "unionpay"
+      },
+      "nota": "Primer valor del bloque S5."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F03",
+      "entrada": "817199",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "unionpay"
+      },
+      "nota": "Último valor del bloque S5."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F04",
+      "entrada": "817200",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      },
+      "nota": "Fuera de 810000–817199 y no empieza por 62: desconocida."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F05",
+      "entrada": "2220",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      },
+      "nota": "Justo por debajo de 2221."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F06",
+      "entrada": "2221",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "mastercard"
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F07",
+      "entrada": "2720",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "mastercard"
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F08",
+      "entrada": "2721",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F09",
+      "entrada": "50",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F10",
+      "entrada": "51",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "mastercard"
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F11",
+      "entrada": "55",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "mastercard"
+      },
+      "nota": "C1 no detectado por los datos. Se devuelve Mastercard, no 'ambiguous'."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F12",
+      "entrada": "56",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F13",
+      "entrada": "33",
+      "esperado": {
+        "state": "brand-unknown",
+        "luhnPassed": null
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F14",
+      "entrada": "34",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "amex"
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F15",
+      "entrada": "38",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "diners"
+      }
+    },
+    {
+      "grupo": "frontera",
+      "id": "F16",
+      "entrada": "40",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "visa"
+      },
+      "nota": "Empieza por 4 (Visa): candidata Visa con longitud incompleta."
+    },
+    {
+      "grupo": "frontera",
+      "id": "F17",
+      "entrada": "4",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "visa"
+      }
+    },
+    {
+      "grupo": "solape",
+      "id": "O01",
+      "entrada": "622126",
+      "esperado": {
+        "state": "ambiguous",
+        "candidates": [
+          "discover",
+          "unionpay"
+        ]
+      },
+      "nota": "C2. Cada candidata conserva su longitud y certeza."
+    },
+    {
+      "grupo": "solape",
+      "id": "O02",
+      "entrada": "622925",
+      "esperado": {
+        "state": "ambiguous",
+        "candidates": [
+          "discover",
+          "unionpay"
+        ]
+      },
+      "nota": "Último valor de C2."
+    },
+    {
+      "grupo": "solape",
+      "id": "O03",
+      "entrada": "622926",
+      "esperado": {
+        "state": "incomplete",
+        "reason": "length-incomplete",
+        "candidateBrand": "unionpay"
+      },
+      "nota": "Fuera de C2."
+    },
+    {
+      "grupo": "solape",
+      "id": "O04",
+      "entrada": "6221260000000000",
+      "esperado": {
+        "state": "ambiguous",
+        "candidates": [
+          "discover",
+          "unionpay"
+        ]
+      },
+      "nota": "16 dígitos: ambas candidatas admiten 16. Ambiguo por marca, no por longitud."
+    },
+    {
+      "grupo": "longitud-por-marca",
+      "id": "M01",
+      "entrada": "378282246310005",
+      "esperado": {
+        "state": "conforming-to-known-rules",
+        "brand": "amex",
+        "certeza": "verified-primary"
+      },
+      "nota": "Número publicado (S3)."
+    },
+    {
+      "grupo": "longitud-por-marca",
+      "id": "M02",
+      "entrada": "36227206271667",
+      "esperado": {
+        "state": "conforming-to-known-rules",
+        "brand": "diners",
+        "certeza": "secondary"
+      },
+      "nota": "Diners de 14 dígitos (S3)."
+    },
+    {
+      "grupo": "longitud-por-marca",
+      "id": "M03",
+      "entrada": "3782822463100050",
+      "esperado": {
+        "state": "length-incompatible",
+        "brand": "amex",
+        "allowed": [
+          15
+        ]
+      },
+      "derivadoDe": "378282246310005 (S3) + 1 dígito",
+      "nota": "Negativo derivado. Requiere aprobación."
+    },
+    {
+      "grupo": "luhn",
+      "id": "U01",
+      "entrada": "4242424242424241",
+      "esperado": {
+        "state": "luhn-failed",
+        "brand": "visa"
+      },
+      "derivadoDe": "4242424242424242 (S3) con último dígito alterado",
+      "nota": "Negativo derivado. Requiere aprobación."
+    },
+    {
+      "grupo": "pendientes",
+      "id": "PD01",
+      "entrada": "3056930009020004",
+      "esperado": {
+        "state": "conforming-to-known-rules",
+        "brand": "diners",
+        "certeza": "secondary"
+      },
+      "nota": "C4: el subrango 300–305 no está verificado. El resultado debe tener certeza secondary."
+    },
+    {
+      "grupo": "pendientes",
+      "id": "PD02",
+      "entrada": "6011111111111117",
+      "esperado": {
+        "state": "conforming-to-known-rules",
+        "brand": "discover",
+        "certeza": "secondary"
+      },
+      "nota": "Rango 6011 solo en S1. Certeza secondary."
+    },
+    {
+      "grupo": "pendientes",
+      "id": "PD03",
+      "entrada": "6200000000000005",
+      "esperado": {
+        "state": "conforming-to-known-rules",
+        "brand": "unionpay",
+        "certeza": "secondary"
+      },
+      "nota": "Luhn para UnionPay solo confirmado en S1/S2 de forma general."
+    },
+    {
+      "grupo": "privacidad",
+      "id": "X01",
+      "entrada": "4242424242424242",
+      "transversal": true,
+      "esperado": "Ninguna salida, error o registro contiene la cadena de entrada. Se comprueba con las cadenas de los demás casos."
+    },
+    {
+      "grupo": "privacidad",
+      "id": "X02",
+      "entrada": "todos",
+      "transversal": true,
+      "esperado": "Ninguna llamada a fetch, XMLHttpRequest, localStorage, sessionStorage, IndexedDB, console, document.cookie o Cache API durante la validación (con espías)."
+    }
+  ],
+  "fuentesDeNumerosPublicados": "S3 (Stripe Testing). Se verificó que cada número de entrada completa está en la lista de tarjetasDePrueba de card-brands.draft.json."
+}

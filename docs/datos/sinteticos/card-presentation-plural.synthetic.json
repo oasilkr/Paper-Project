@@ -1,0 +1,327 @@
+{
+  "$estado": "SINTÉTICO, NO APROBADO. Expectativas literales de presentación (Documento 06, M2 y M3). Aislado del conjunto aprobado (card-brands.draft-0.8.json) y de los 91 casos.",
+  "dataVersion": "synthetic-presentation-plural-0.1",
+  "alcanceDeLaPrueba": "Verifica el singular y el plural de M3 («sigue siendo posible» / «siguen siendo posibles»), la lista de tres marcas y los textos M2 con una y dos candidatas parciales. Las entradas son de un solo dígito (entrada incompleta, sin Luhn). No son tarjetas ni números publicados. No prueba conflictos ni solapes.",
+  "metadatosSinteticos": "Marcas ficticias con certeza 'secondary' y alcance 'global', sin conflictos ni solapes. Las longitudes son ficticias. Este fixture no modifica ni sustituye a card-presentation-mixed-length.synthetic.json.",
+  "politicaEstructural": {
+    "minimoDigitos": 10,
+    "maximoDigitos": 19
+  },
+  "redes": [
+    {
+      "id": "sint-1a",
+      "nombre": "Sint 1A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-1a-1",
+          "from": "1",
+          "to": "1",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-1b",
+      "nombre": "Sint 1B",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-1b-1",
+          "from": "15",
+          "to": "15",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-2a",
+      "nombre": "Sint 2A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-2a-1",
+          "from": "2",
+          "to": "2",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-2b",
+      "nombre": "Sint 2B",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-2b-1",
+          "from": "25",
+          "to": "25",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-2c",
+      "nombre": "Sint 2C",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-2c-1",
+          "from": "26",
+          "to": "26",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-3a",
+      "nombre": "Sint 3A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-3a-1",
+          "from": "3",
+          "to": "3",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-3b",
+      "nombre": "Sint 3B",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-3b-1",
+          "from": "35",
+          "to": "35",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-3c",
+      "nombre": "Sint 3C",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-3c-1",
+          "from": "36",
+          "to": "36",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-3d",
+      "nombre": "Sint 3D",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-3d-1",
+          "from": "37",
+          "to": "37",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-4a",
+      "nombre": "Sint 4A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-4a-1",
+          "from": "45",
+          "to": "45",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-4b",
+      "nombre": "Sint 4B",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-4b-1",
+          "from": "46",
+          "to": "46",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-5a",
+      "nombre": "Sint 5A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-5a-1",
+          "from": "55",
+          "to": "55",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    }
+  ],
+  "casos": [
+    {
+      "id": "PL01",
+      "escenario": "M3, una marca sigue siendo posible (singular)",
+      "entrada": "1",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Por ahora coincide con Sint 1A, pero Sint 1B sigue siendo posible.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PL02",
+      "escenario": "M3, dos marcas siguen siendo posibles (plural)",
+      "entrada": "2",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Por ahora coincide con Sint 2A, pero Sint 2B y Sint 2C siguen siendo posibles.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PL03",
+      "escenario": "M3, tres marcas siguen siendo posibles (plural, lista de tres)",
+      "entrada": "3",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Por ahora coincide con Sint 3A, pero Sint 3B, Sint 3C y Sint 3D siguen siendo posibles.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PL04",
+      "escenario": "M2, sin coincidencia y dos candidatas parciales",
+      "entrada": "4",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Siga introduciendo dígitos. Posibles: Sint 4A y Sint 4B.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PL05",
+      "escenario": "M2, sin coincidencia y una candidata parcial",
+      "entrada": "5",
+      "esperado": {
+        "entrada": "Faltan dígitos para cumplir la política (mínimo 10).",
+        "marca": "Marca aún no determinada. Siga introduciendo dígitos. Posibles: Sint 5A.",
+        "luhn": null,
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    }
+  ],
+  "nota": "Las expectativas están escritas a mano a partir de las plantillas M2 y M3 del Documento 06. No las genera el renderer ni presentacion_modelo.py."
+}

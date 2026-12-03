@@ -1,0 +1,108 @@
+{
+  "$estado": "SINTÉTICO, NO APROBADO. Propuesta de pruebas de presentación (Documento 06). Aislado del conjunto aprobado y de los 91 casos.",
+  "dataVersion": "synthetic-presentation-cause-order-0.1",
+  "alcanceDeLaPrueba": "Comprueba que la causa breve de M4 se elige con una prioridad determinista y que cambiar el orden de brand.reasons no cambia el texto. Los resultados se construyen a partir del resultado real del servicio para la entrada base, sustituyendo solo brand.reasons. Con el servicio actual cada resultado provisional emite una sola razón de causa; estas combinaciones son construidas, no emitidas por el servicio.",
+  "entradaBase": "378282246310",
+  "datos": "docs/datos/card-brands.draft-0.8.json (marca American Express)",
+  "prioridad": [
+    "scope-limited:<alcance> (literal; si hay varios, el menor por orden alfabético)",
+    "not-verified-primary:official-scope-limited",
+    "not-verified-primary:secondary",
+    "sin causa"
+  ],
+  "casos": [
+    {
+      "id": "CO01",
+      "reasons": [
+        "not-verified-primary:secondary"
+      ],
+      "esperadoMarca": "Marca provisional: American Express, respaldada por fuentes secundarias. No está confirmada."
+    },
+    {
+      "id": "CO02",
+      "reasons": [
+        "not-verified-primary:official-scope-limited"
+      ],
+      "esperadoMarca": "Marca provisional: American Express, con evidencia de alcance limitado. No está confirmada.",
+      "nota": "Razón real del servicio para PR01 y PR10."
+    },
+    {
+      "id": "CO03",
+      "reasons": [
+        "scope-limited:GB"
+      ],
+      "esperadoMarca": "Marca provisional: American Express, con alcance limitado (GB). No está confirmada."
+    },
+    {
+      "id": "CO04",
+      "reasons": [
+        "not-verified-primary:secondary",
+        "not-verified-primary:official-scope-limited"
+      ],
+      "esperadoMarca": "Marca provisional: American Express, con evidencia de alcance limitado. No está confirmada."
+    },
+    {
+      "id": "CO05",
+      "reasons": [
+        "not-verified-primary:secondary",
+        "not-verified-primary:official-scope-limited",
+        "scope-limited:GB"
+      ],
+      "esperadoMarca": "Marca provisional: American Express, con alcance limitado (GB). No está confirmada."
+    },
+    {
+      "id": "CO06",
+      "reasons": [
+        "not-verified-primary:secondary",
+        "scope-limited:GB",
+        "pending-conflict:C1",
+        "overlap-out-of-scope:rupay:secondary",
+        "overlap-partial-out-of-scope:dankort:secondary"
+      ],
+      "esperadoMarca": "Marca provisional: American Express, con alcance limitado (GB). No está confirmada.",
+      "nota": "Conflictos y solapes no son causas: no aparecen en la línea de Marca."
+    },
+    {
+      "id": "CO07",
+      "reasons": [
+        "scope-limited:US",
+        "scope-limited:GB"
+      ],
+      "esperadoMarca": "Marca provisional: American Express, con alcance limitado (GB). No está confirmada.",
+      "nota": "Varios alcances: el menor por orden alfabético."
+    },
+    {
+      "id": "CO08",
+      "reasons": [
+        "pending-conflict:C1"
+      ],
+      "esperadoMarca": "Marca provisional: American Express. No está confirmada."
+    }
+  ],
+  "alineacionConElServicio": [
+    {
+      "id": "PR01",
+      "entrada": "378282246310",
+      "motivosDelServicio": [
+        "not-verified-primary:official-scope-limited"
+      ],
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de American Express.",
+        "marca": "Marca provisional: American Express, con evidencia de alcance limitado. No está confirmada.",
+        "luhn": "No concluyente: faltan dígitos para la longitud de American Express."
+      }
+    },
+    {
+      "id": "PR10",
+      "entrada": "3782822463100050",
+      "motivosDelServicio": [
+        "not-verified-primary:official-scope-limited"
+      ],
+      "esperado": {
+        "entrada": "Cumple la política. La longitud no coincide con la de American Express.",
+        "marca": "Marca provisional: American Express, con evidencia de alcance limitado. No está confirmada.",
+        "luhn": "No supera la comprobación de Luhn."
+      }
+    }
+  ]
+}

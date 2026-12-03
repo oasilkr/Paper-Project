@@ -1,0 +1,502 @@
+{
+  "$estado": "SINTÉTICO, NO APROBADO. Propuesta de expectativas de presentación (Documento 06). Aislado del conjunto aprobado (card-brands.draft-0.8.json) y de los 91 casos.",
+  "dataVersion": "synthetic-presentation-mixed-length-0.1",
+  "alcanceDeLaPrueba": "Verifica la composición de la línea de Entrada y de Luhn cuando las candidatas coincidentes tienen resultados de longitud distintos (compatible, incompleta, incompatible) y el caso sin candidatas coincidentes. Las entradas son sintéticas de 13 dígitos. No son tarjetas ni números publicados. No prueba conflictos ni solapes.",
+  "metadatosSinteticos": "Marcas ficticias que comparten el prefijo de cada escenario, con certeza 'secondary' y alcance 'global', sin conflictos ni solapes. Las longitudes por marca son ficticias.",
+  "politicaEstructural": {
+    "minimoDigitos": 10,
+    "maximoDigitos": 19
+  },
+  "redes": [
+    {
+      "id": "sint-1a",
+      "nombre": "Sint 1A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-1a-1",
+          "from": "1",
+          "to": "1",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-1b",
+      "nombre": "Sint 1B",
+      "longitudes": [
+        13,
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-1b-1",
+          "from": "1",
+          "to": "1",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-2a",
+      "nombre": "Sint 2A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-2a-2",
+          "from": "2",
+          "to": "2",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-2b",
+      "nombre": "Sint 2B",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-2b-2",
+          "from": "2",
+          "to": "2",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-3a",
+      "nombre": "Sint 3A",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-3a-3",
+          "from": "3",
+          "to": "3",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-3b",
+      "nombre": "Sint 3B",
+      "longitudes": [
+        11
+      ],
+      "rangos": [
+        {
+          "id": "sint-3b-3",
+          "from": "3",
+          "to": "3",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-4a",
+      "nombre": "Sint 4A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-4a-4",
+          "from": "4",
+          "to": "4",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-4b",
+      "nombre": "Sint 4B",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-4b-4",
+          "from": "4",
+          "to": "4",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-4c",
+      "nombre": "Sint 4C",
+      "longitudes": [
+        11
+      ],
+      "rangos": [
+        {
+          "id": "sint-4c-4",
+          "from": "4",
+          "to": "4",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-5a",
+      "nombre": "Sint 5A",
+      "longitudes": [
+        11
+      ],
+      "rangos": [
+        {
+          "id": "sint-5a-5",
+          "from": "5",
+          "to": "5",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-5b",
+      "nombre": "Sint 5B",
+      "longitudes": [
+        12
+      ],
+      "rangos": [
+        {
+          "id": "sint-5b-5",
+          "from": "5",
+          "to": "5",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-6a",
+      "nombre": "Sint 6A",
+      "longitudes": [
+        16
+      ],
+      "rangos": [
+        {
+          "id": "sint-6a-6",
+          "from": "6",
+          "to": "6",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-6b",
+      "nombre": "Sint 6B",
+      "longitudes": [
+        19
+      ],
+      "rangos": [
+        {
+          "id": "sint-6b-6",
+          "from": "6",
+          "to": "6",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    },
+    {
+      "id": "sint-8a",
+      "nombre": "Sint 8A",
+      "longitudes": [
+        13
+      ],
+      "rangos": [
+        {
+          "id": "sint-8a-8",
+          "from": "8",
+          "to": "8",
+          "certeza": "secondary",
+          "alcance": "global",
+          "fuentes": [
+            "SINT"
+          ],
+          "conflictos": [],
+          "solapesFueraDeAlcance": []
+        }
+      ]
+    }
+  ],
+  "casos": [
+    {
+      "id": "PM01",
+      "escenario": "A todas compatibles (2 candidatas), Luhn correcto",
+      "entrada": "1000000000009",
+      "esperado": {
+        "entrada": "La longitud es compatible con Sint 1A y Sint 1B.",
+        "marca": "Varias marcas posibles: Sint 1A y Sint 1B. El número coincide con ambas.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM02",
+      "escenario": "A todas compatibles (2 candidatas), Luhn fallido",
+      "entrada": "1000000000000",
+      "esperado": {
+        "entrada": "La longitud es compatible con Sint 1A y Sint 1B.",
+        "marca": "Varias marcas posibles: Sint 1A y Sint 1B. El número coincide con ambas.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM03",
+      "escenario": "B compatible + incompleta, Luhn correcto",
+      "entrada": "2000000000008",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 2B. La longitud es compatible con Sint 2A.",
+        "marca": "Varias marcas posibles: Sint 2A y Sint 2B. El número coincide con ambas.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM04",
+      "escenario": "B compatible + incompleta, Luhn fallido",
+      "entrada": "2000000000009",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 2B. La longitud es compatible con Sint 2A.",
+        "marca": "Varias marcas posibles: Sint 2A y Sint 2B. El número coincide con ambas.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM05",
+      "escenario": "C incompleta + incompatible (sin compatibles), Luhn correcto",
+      "entrada": "3000000000007",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 3A. La longitud no coincide con la de Sint 3B.",
+        "marca": "Varias marcas posibles: Sint 3A y Sint 3B. El número coincide con ambas.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM06",
+      "escenario": "C incompleta + incompatible (sin compatibles), Luhn fallido",
+      "entrada": "3000000000008",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 3A. La longitud no coincide con la de Sint 3B.",
+        "marca": "Varias marcas posibles: Sint 3A y Sint 3B. El número coincide con ambas.",
+        "luhn": "No concluyente: faltan dígitos para la longitud de Sint 3A. Para Sint 3B, la longitud ya no coincide.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM07",
+      "escenario": "D compatible + incompleta + incompatible, Luhn correcto",
+      "entrada": "4000000000006",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 4B. La longitud no coincide con la de Sint 4C. La longitud es compatible con Sint 4A.",
+        "marca": "Varias marcas posibles: Sint 4A, Sint 4B y Sint 4C. El número coincide con todas.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM08",
+      "escenario": "D compatible + incompleta + incompatible, Luhn fallido",
+      "entrada": "4000000000007",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 4B. La longitud no coincide con la de Sint 4C. La longitud es compatible con Sint 4A.",
+        "marca": "Varias marcas posibles: Sint 4A, Sint 4B y Sint 4C. El número coincide con todas.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM09",
+      "escenario": "E todas incompatibles, Luhn correcto",
+      "entrada": "5000000000005",
+      "esperado": {
+        "entrada": "Cumple la política. La longitud no coincide con la de Sint 5A y Sint 5B.",
+        "marca": "Varias marcas posibles: Sint 5A y Sint 5B. El número coincide con ambas.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM10",
+      "escenario": "E todas incompatibles, Luhn fallido",
+      "entrada": "5000000000006",
+      "esperado": {
+        "entrada": "Cumple la política. La longitud no coincide con la de Sint 5A y Sint 5B.",
+        "marca": "Varias marcas posibles: Sint 5A y Sint 5B. El número coincide con ambas.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM11",
+      "escenario": "F todas incompletas, Luhn correcto",
+      "entrada": "6000000000004",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 6A y Sint 6B.",
+        "marca": "Varias marcas posibles: Sint 6A y Sint 6B. El número coincide con ambas.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM12",
+      "escenario": "F todas incompletas, Luhn fallido",
+      "entrada": "6000000000005",
+      "esperado": {
+        "entrada": "Cumple la política. Faltan dígitos para la longitud de Sint 6A y Sint 6B.",
+        "marca": "Varias marcas posibles: Sint 6A y Sint 6B. El número coincide con ambas.",
+        "luhn": "No concluyente: faltan dígitos para la longitud de Sint 6A y Sint 6B.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM13",
+      "escenario": "G sin candidatas coincidentes (E8), Luhn correcto",
+      "entrada": "7000000000003",
+      "esperado": {
+        "entrada": "Cumple la política. Sin marca determinada: no se comprueba la longitud por marca.",
+        "marca": "Marca no reconocida en el alcance actual. No significa que el número sea inválido.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM14",
+      "escenario": "G sin candidatas coincidentes (E8), Luhn fallido",
+      "entrada": "7000000000004",
+      "esperado": {
+        "entrada": "Cumple la política. Sin marca determinada: no se comprueba la longitud por marca.",
+        "marca": "Marca no reconocida en el alcance actual. No significa que el número sea inválido.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM15",
+      "escenario": "H una sola candidata compatible, Luhn correcto",
+      "entrada": "8000000000002",
+      "esperado": {
+        "entrada": "La longitud es compatible con Sint 8A.",
+        "marca": "Marca provisional: Sint 8A, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": "Dígito de control correcto. No confirma que la tarjeta exista ni que pueda utilizarse.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    },
+    {
+      "id": "PM16",
+      "escenario": "H una sola candidata compatible, Luhn fallido",
+      "entrada": "8000000000003",
+      "esperado": {
+        "entrada": "La longitud es compatible con Sint 8A.",
+        "marca": "Marca provisional: Sint 8A, respaldada por fuentes secundarias. No está confirmada.",
+        "luhn": "No supera la comprobación de Luhn.",
+        "avisos": [],
+        "avisosPrefijo": null
+      }
+    }
+  ],
+  "nota": "Las expectativas de texto son una propuesta pendiente de aprobación. La presentación no está implementada."
+}

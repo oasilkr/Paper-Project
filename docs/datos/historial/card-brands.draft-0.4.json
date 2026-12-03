@@ -1,0 +1,141 @@
+{
+  "$estado": "DRAFT-0.4. No aprobado. No usar en producción. Ningún rango está marcado como 'identified' en esta versión.",
+  "dataVersion": "draft-0.4",
+  "consultedOn": "2026-10-12",
+  "supersede": "draft-0.3 (historial/card-brands.draft-0.3.json). Cambios: C1 representado en el rango 55; C2 y C3 marcados; solapes con redes fuera de alcance; certeza con alcance; sin datos de D1; JCB excluida.",
+  "alcance": {
+    "tipo": "inicial, no universal",
+    "redesEnAlcance": ["visa", "mastercard", "amex", "discover", "unionpay", "diners"],
+    "fueraDeAlcance": ["jcb", "y cualquier otra red no listada"],
+    "nota": "Una red fuera de alcance produce 'unknown' o una candidata en solape, nunca 'invalid'."
+  },
+  "modelo": {
+    "rango": "Entrada [from, to] inclusiva con len(from) = len(to) = n. Coincide si el número tiene al menos n dígitos y d[0..n) está entre from y to (comparación de cadenas de igual longitud).",
+    "parcial": "Un número con k < n dígitos es 'parcial' para la entrada si from[0..k) <= d <= to[0..k).",
+    "solapes": "Se permiten. Cada coincidencia conserva su marca, certeza, alcance, conflictos y solapes con redes fuera de alcance.",
+    "longitudes": "Un número cumple la longitud de una marca si su número de dígitos está en 'longitudes'. Es 'incompleto' si no está y alguna longitud admitida es mayor. Es 'incompatible' en otro caso.",
+    "minimoConocido": 13,
+    "minimoConocidoNota": "Mínimo de longitudes de todas las marcas del archivo. Se usa solo para decidir si una marca desconocida ya tiene suficientes dígitos para ejecutar Luhn. Heurística pendiente de aprobación."
+  },
+  "certeza": {
+    "secondary": "Solo fuentes secundarias.",
+    "official-scope-limited": "Fuente oficial, con alcance declarado más estrecho (por ejemplo, un solo país). No se considera verificada globalmente.",
+    "verified-primary": "Fuente oficial de la red con alcance global confirmado. Ninguna entrada de draft-0.4 lo tiene."
+  },
+  "fuentes": [
+    {"id": "A1", "nombre": "American Express, página de comerciantes (Reino Unido)", "url": "https://www.americanexpress.com/uk/merchant/get-started.html", "tipo": "oficial de la red", "alcance": "Reino Unido (GB) según el texto de la página", "consultada": "2026-10-12", "uso": "Prefijos 34 y 37; 15 dígitos."},
+    {"id": "S1", "nombre": "Wikipedia, Payment card number", "url": "https://en.wikipedia.org/wiki/Payment_card_number", "tipo": "secundaria", "consultada": "2026-10-12", "uso": "Rangos de Visa, Mastercard, Discover, UnionPay, Diners; solapes declarados con redes fuera de alcance; Luhn como dígito de control general."},
+    {"id": "S2", "nombre": "Wikipedia, Luhn algorithm", "url": "https://en.wikipedia.org/wiki/Luhn_algorithm", "tipo": "secundaria", "consultada": "2026-10-12", "uso": "Procedimiento de Luhn."},
+    {"id": "S3", "nombre": "Stripe, Testing", "url": "https://docs.stripe.com/testing", "tipo": "documentación de proveedor", "consultada": "2026-10-12", "uso": "Números de prueba publicados. No son datos de rangos."},
+    {"id": "S4", "nombre": "PayJunction, Mastercard 2-series", "url": "https://blog.payjunction.com/mastercard-2-series", "tipo": "secundaria no oficial", "consultada": "2026-10-12", "uso": "Equivalencia 2221–2720 = 222100–272099."},
+    {"id": "S5", "nombre": "Datatrans, China UnionPay new BIN range", "url": "https://datatrans.ch/en/know-how/news/detail/china-unionpay-has-new-bin-range", "tipo": "secundaria (procesador)", "consultada": "2026-10-12", "uso": "Bloque 810000–817199 desde 2019. Solo para ese bloque."},
+    {"id": "DIS-T", "nombre": "Discover, Test your terminal (números de prueba para sistemas POS de EE. UU. y e internacionales)", "url": "https://www.discoverglobalnetwork.com/resources/businesses/test-your-terminal/", "tipo": "oficial de la red (publicación para pruebas de terminales)", "consultada": "2026-10-12", "uso": "Números de prueba publicados (Discover, Discover Debit, Diners, BCcard/DinaCard, JCB, UnionPay, Discover Network Participants). Sin caducidades ni CVV en este archivo."},
+    {"id": "JCB-OFF", "nombre": "JCB, página de contacto corporativa (jcb.co.jp)", "url": "https://www.jcb.co.jp/corporate/contact/index.html", "tipo": "oficial de la red (página de producto)", "consultada": "2026-10-12", "uso": "Prefijos 354, 355 y 3573 para productos corporativos concretos. No indica el rango 3528–3589. JCB sigue excluida."},
+    {"id": "MC-ACC", "nombre": "Mastercard Developers, BIN Lookup y SBART (condiciones de acceso)", "url": "https://developer.mastercard.com/bin-lookup/documentation/onboarding-checklist/", "tipo": "oficial de la red (condiciones)", "consultada": "2026-10-12", "uso": "Tabla de rangos no disponible públicamente. Requiere solicitud de acceso y aceptación de condiciones. No se incorporan datos."},
+    {"id": "UP-OFF", "nombre": "UnionPay International (unionpayintl.com)", "url": "https://www.unionpayintl.com/", "tipo": "oficial de la red", "consultada": "2026-10-12", "uso": "No se encontró una tabla de BIN pública en la búsqueda realizada. Sin confirmación oficial de 62 ni 81."},
+    {"id": "D1", "nombre": "Discover, Global Payment Network – IIN Range Summary (documento marcado como confidencial y propietario)", "tipo": "oficial, CONFIDENCIAL. No autorizada.", "consultada": "2026-10-12", "uso": "NO UTILIZADA. Ninguno de sus rangos ni tablas se reproduce en este archivo. Sus rangos fueron eliminados del archivo de trabajo y del directorio de tool-results. Se conserva solo esta nota de auditoría. Su uso requiere autorización explícita."},
+    {"id": "NC-ISO", "nombre": "ISO/IEC 7812-1 (registro oficial de IIN)", "estado": "NO CONSULTADA. No se afirma verificación contra este registro."}
+  ],
+  "redes": [
+    {
+      "id": "visa",
+      "nombre": "Visa",
+      "longitudes": [13, 16, 19],
+      "luhn": "secondary (S1, S2)",
+      "rangos": [
+        {"from": "4", "to": "4", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": [], "solapesFueraDeAlcance": ["visa-electron (inactiva según S1)", "dankort (co-marca según S1)"]}
+      ],
+      "notas": "Sin documentación oficial de Visa sobre prefijos consultada."
+    },
+    {
+      "id": "mastercard",
+      "nombre": "Mastercard",
+      "longitudes": [16],
+      "luhn": "secondary (S1, S2)",
+      "rangos": [
+        {"from": "51", "to": "54", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": [], "solapesFueraDeAlcance": []},
+        {"from": "55", "to": "55", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": ["C1"], "solapesFueraDeAlcance": []},
+        {"from": "2221", "to": "2720", "certeza": "secondary", "alcance": "global", "fuentes": ["S1", "S4"], "conflictos": [], "solapesFueraDeAlcance": []}
+      ],
+      "notas": "El rango 51–55 se divide en 51–54 y 55 para representar C1 exactamente en el prefijo afectado. La entrada de Diners para 55 NO está en el archivo."
+    },
+    {
+      "id": "amex",
+      "nombre": "American Express",
+      "longitudes": [15],
+      "luhn": "secondary (S1, S2)",
+      "rangos": [
+        {"from": "34", "to": "34", "certeza": "official-scope-limited", "alcance": "GB", "fuentes": ["A1"], "conflictos": [], "solapesFueraDeAlcance": []},
+        {"from": "37", "to": "37", "certeza": "official-scope-limited", "alcance": "GB", "fuentes": ["A1"], "conflictos": [], "solapesFueraDeAlcance": []}
+      ],
+      "notas": "A1 solo confirma el alcance del Reino Unido. Sin confirmación de alcance global."
+    },
+    {
+      "id": "discover",
+      "nombre": "Discover",
+      "longitudes": [16, 17, 18, 19],
+      "luhn": "secondary (S1, S2)",
+      "rangos": [
+        {"from": "6011", "to": "6011", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": ["C3"], "solapesFueraDeAlcance": ["rupay (60, según S1)"]},
+        {"from": "644", "to": "649", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": ["C3"], "solapesFueraDeAlcance": []},
+        {"from": "65", "to": "65", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": ["C3"], "solapesFueraDeAlcance": ["rupay (65, según S1)", "troy (65, según S1)"]},
+        {"from": "622126", "to": "622925", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": ["C2", "C3"], "solapesFueraDeAlcance": ["gpn (60–63, según S1)"]}
+      ],
+      "notas": "C3: la fuente confidencial D1 difiere de S1. No se usa D1. Su contenido no se reproduce."
+    },
+    {
+      "id": "unionpay",
+      "nombre": "UnionPay",
+      "longitudes": [16, 17, 18, 19],
+      "luhn": "secondary (S1, S2)",
+      "rangos": [
+        {"from": "62", "to": "62", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": ["C3"], "solapesFueraDeAlcance": ["gpn (60–63, según S1)"]},
+        {"from": "810000", "to": "817199", "certeza": "secondary", "alcance": "global", "fuentes": ["S5"], "conflictos": ["C3"], "solapesFueraDeAlcance": ["rupay (81, según S1)", "rupay (82, según S1)"]}
+      ],
+      "notas": "El prefijo 81 general NO se atribuye a UnionPay: S1 lo asigna a RuPay. Solo el bloque 810000–817199 se toma de S5. Sin confirmación oficial de UnionPay."
+    },
+    {
+      "id": "diners",
+      "nombre": "Diners Club",
+      "longitudes": [14, 15, 16, 17, 18, 19],
+      "luhn": "secondary (S1, S2)",
+      "rangos": [
+        {"from": "30", "to": "30", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": ["C4"], "solapesFueraDeAlcance": []},
+        {"from": "36", "to": "36", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": [], "solapesFueraDeAlcance": []},
+        {"from": "38", "to": "39", "certeza": "secondary", "alcance": "global", "fuentes": ["S1"], "conflictos": [], "solapesFueraDeAlcance": []}
+      ],
+      "notas": "C4: el subrango 300–305 no está verificado. Las longitudes son de S1 (14–19)."
+    }
+  ],
+  "conflictos": [
+    {"id": "C1", "descripcion": "Prefijo 55: Mastercard (51–55) y Diners Club US & Canada (55) según S1.", "detectadoPorLosDatos": "sí, solo para el prefijo 55 (rango tagueado)", "efecto": "Un número que empieza por 55 es Mastercard 'provisional' con conflicto C1. Nunca 'identified'.", "estado": "PENDIENTE. Sin resolución."},
+    {"id": "C2", "descripcion": "Rango 622126–622925 (Discover en S1) dentro de UnionPay (62).", "detectadoPorLosDatos": "sí", "efecto": "Un número que empieza por 622126–622925 produce 'ambiguous' entre Discover y UnionPay.", "estado": "PENDIENTE. No se resuelve por especificidad."},
+    {"id": "C3", "descripcion": "Discover y UnionPay: la fuente confidencial D1 difiere de S1 en sus rangos. Su contenido no se reproduce.", "detectadoPorLosDatos": "solo la existencia del conflicto (los rangos de D1 no se usan)", "efecto": "Las entradas de Discover y UnionPay quedan 'provisional' con C3.", "estado": "PENDIENTE. Requiere fuente autorizada."},
+    {"id": "C4", "descripcion": "Subrango de Diners 300–305 no verificado.", "detectadoPorLosDatos": "sí, en el rango 30", "efecto": "Un número que empieza por 30 es Diners 'provisional' con conflicto C4.", "estado": "PENDIENTE de verificación."}
+  ],
+  "excluidos": [
+    {"red": "jcb", "motivo": "Sin fuente pública autorizada que confirme un rango general. JCB-OFF confirma solo prefijos de productos concretos (354, 355, 3573). El documento de D1 no se usa. Un número JCB produce 'unknown', no 'invalid'. Antes de ampliar la cobertura: confirmar vigencia y uso permitido de la fuente."}
+  ],
+  "numerosPublicados": [
+    {"id": "S3-VISA", "red": "visa", "digitos": "4242424242424242", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-VISA-DEBIT", "red": "visa", "digitos": "4000056655665556", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-MC", "red": "mastercard", "digitos": "5555555555554444", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-MC-2", "red": "mastercard", "digitos": "2223003122003222", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-AMEX-1", "red": "amex", "digitos": "378282246310005", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-AMEX-2", "red": "amex", "digitos": "371449635398431", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-DISCOVER", "red": "discover", "digitos": "6011111111111117", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-DINERS", "red": "diners", "digitos": "3056930009020004", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-DINERS-14", "red": "diners", "digitos": "36227206271667", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-JCB", "red": "jcb", "digitos": "3566002020360505", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-UNIONPAY", "red": "unionpay", "digitos": "6200000000000005", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "S3-UNIONPAY-19", "red": "unionpay", "digitos": "6205500000000000004", "fuente": "S3", "esNumeroPublicado": true},
+    {"id": "DIS-DISCOVER", "red": "discover", "digitos": "6011000991543426", "fuente": "DIS-T", "esNumeroPublicado": true},
+    {"id": "DIS-DISCOVER-DEBIT", "red": "discover (debit)", "digitos": "6011950006020887", "fuente": "DIS-T", "esNumeroPublicado": true},
+    {"id": "DIS-DINERS", "red": "diners", "digitos": "36134900834867", "fuente": "DIS-T", "esNumeroPublicado": true},
+    {"id": "DIS-BCCARD", "red": "bccard/dinacard (fuera de alcance)", "digitos": "6559510000246645", "fuente": "DIS-T", "esNumeroPublicado": true},
+    {"id": "DIS-JCB", "red": "jcb (fuera de alcance)", "digitos": "3550998650131033", "fuente": "DIS-T", "esNumeroPublicado": true},
+    {"id": "DIS-UNIONPAY", "red": "unionpay", "digitos": "6262320002000067", "fuente": "DIS-T", "esNumeroPublicado": true},
+    {"id": "DIS-PARTICIPANTS", "red": "discover network participants (fuera de alcance)", "digitos": "6559510000247148", "fuente": "DIS-T", "esNumeroPublicado": true}
+  ],
+  "nota_sobre_datos_de_prueba": "Solo se guardan los dígitos. No se guardan CVV, CID ni caducidades de DIS-T."
+}
