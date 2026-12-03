@@ -15,6 +15,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ELEMENTS = ROOT / "elements"
+# Prefijo de los paquetes (organización de GitHub) y repositorio del código.
+NPM_SCOPE = "peipers"
+GITHUB_REPO = "oasilkr/Paper"
 # Única fuente de la versión de `Paper` y de todos sus paquetes.
 VERSION = (ELEMENTS / "VERSION").read_text("utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", VERSION):
@@ -93,7 +96,10 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
 const out = join(root, 'packages');
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const scope = '@oasilkr';
+const scope = '@__SCOPE__';
+const repository = '__REPO__';
+// GitHub solo enlaza un paquete con un repositorio de su mismo propietario.
+const linked = repository.toLowerCase().startsWith(`${scope.slice(1)}/`);
 const publish = process.argv.includes('--publish');
 const npm = (args, cwd, stdio = 'pipe') =>
   execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd, stdio, shell: process.platform === 'win32' });
@@ -150,7 +156,9 @@ for (const [name, element] of elements) {
     types: `./${types}`,
     exports: { '.': { types: `./${types}`, default: `./${main}` }, './*.js': { types: './*.d.ts', default: './*.js' } },
     dependencies,
-    repository: { type: 'git', url: 'git+https://github.com/oasilkr/Paper.git', directory: `${element.collection}/${name}` },
+    ...(linked && {
+      repository: { type: 'git', url: `git+https://github.com/${repository}.git`, directory: `${element.collection}/${name}` },
+    }),
     // Solo GitHub Packages: evita publicarlo por error en el registro público.
     publishConfig: { registry: 'https://npm.pkg.github.com' },
   }, null, 2)}\n`);
@@ -220,6 +228,10 @@ def counted(number):
     return f"{number} elemento" + ("" if number == 1 else "s")
 
 
+def personalize(text):
+    return text.replace("__SCOPE__", NPM_SCOPE).replace("__REPO__", GITHUB_REPO)
+
+
 def package_json(names):
     entry = lambda path: {"types": f"./dist/{path}.d.ts", "default": f"./dist/{path}.js"}
     exports = {".": entry("index")}
@@ -229,7 +241,7 @@ def package_json(names):
         for module in modules(name):
             exports[f"./{module}.js"] = entry(f"{family}-elements/{name}/{module}")
     return {
-        "name": "@oasilkr/paper", "version": VERSION, "private": True,
+        "name": f"@{NPM_SCOPE}/paper", "version": VERSION, "private": True,
         "description": "Paper: Web Components sobre Lit, agrupados por colecciones.",
         "type": "module", "main": "./dist/index.js", "types": "./dist/index.d.ts",
         "exports": exports,
@@ -287,7 +299,7 @@ Necesita Node 18 o posterior, git y acceso a este repositorio, que es privado.
 Con una clave SSH registrada en GitHub:
 
 ```bash
-npm install --allow-git=all git+ssh://git@github.com/oasilkr/Paper.git
+npm install --allow-git=all git+ssh://git@github.com/__REPO__.git
 ```
 
 `--allow-git=all` es necesario en npm 12, que bloquea por defecto las
@@ -296,7 +308,7 @@ dependencias de git. La instalación compila los elementos.
 ### Clonando el repositorio
 
 ```bash
-git clone https://github.com/oasilkr/Paper.git
+git clone https://github.com/__REPO__.git
 ```
 
 ```bash
@@ -310,15 +322,15 @@ npm install
 ## Usarlo en un proyecto propio
 
 ```js
-import '@oasilkr/paper/paper-button.js';
+import '@__SCOPE__/paper/paper-button.js';
 ```
 
 ```html
 <paper-button raised>Aceptar</paper-button>
 ```
 
-También se puede importar una colección entera (`@oasilkr/paper/iron`,
-`@oasilkr/paper/paper`) o todo (`@oasilkr/paper`). Como cualquier paquete que
+También se puede importar una colección entera (`@__SCOPE__/paper/iron`,
+`@__SCOPE__/paper/paper`) o todo (`@__SCOPE__/paper`). Como cualquier paquete que
 importa `lit` por su nombre, necesita un empaquetador (Vite, esbuild, etc.) o
 un mapa de importación.
 
@@ -331,65 +343,43 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 
 | Paquete | Necesita |
 |---|---|
-| `@oasilkr/paper-button` | `paper-ripple`, `paper-styles` |
-| `@oasilkr/paper-card` | `iron-image`, `paper-styles` |
-| `@oasilkr/paper-ripple` | — |
-| `@oasilkr/paper-styles` | — |
-| `@oasilkr/iron-image` | — |
+| `@__SCOPE__/paper-button` | `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
+| `@__SCOPE__/paper-ripple` | — |
+| `@__SCOPE__/paper-styles` | — |
+| `@__SCOPE__/iron-image` | — |
 
-Están publicados en GitHub Packages, que es privado.
+Se publican en GitHub Packages, en la organización `__SCOPE__`.
 
 ### Instalar uno
 
 En el proyecto que lo use, cree un `.npmrc` con esta línea:
 
 ```
-@oasilkr:registry=https://npm.pkg.github.com
+@__SCOPE__:registry=https://npm.pkg.github.com
 ```
 
 Inicie sesión una vez en cada equipo, con un token (classic) de GitHub que
 tenga `read:packages`; el usuario va en `Username` y el token en `Password`:
 
 ```bash
-npm login --scope=@oasilkr --auth-type=legacy --registry=https://npm.pkg.github.com
+npm login --scope=@__SCOPE__ --auth-type=legacy --registry=https://npm.pkg.github.com
 ```
 
 ```bash
-npm install @oasilkr/paper-button
+npm install @__SCOPE__/paper-button
 ```
 
 Las dependencias se instalan solas. No mezcle en una misma aplicación el
-paquete conjunto `@oasilkr/paper` con los separados: cargaría el código dos
+paquete conjunto `@__SCOPE__/paper` con los separados: cargaría el código dos
 veces.
-
-### Usar el nombre `@paper/paper-button`
-
-Los paquetes se publican como `@oasilkr/...` porque GitHub Packages exige el
-nombre del dueño. En su proyecto puede instalarlos con el alias `@paper`.
-Su `.npmrc` necesita las dos líneas:
-
-```
-@oasilkr:registry=https://npm.pkg.github.com
-@paper:registry=https://npm.pkg.github.com
-```
-
-```bash
-npm install @paper/paper-button@npm:@oasilkr/paper-button
-```
-
-```js
-import '@paper/paper-button';
-```
-
-Las dependencias internas siguen llamándose `@oasilkr/...` y no hace falta
-nombrarlas. Si además importa directamente una de ellas, hágalo como
-`@oasilkr/...` para no cargar dos copias.
 
 ### Publicar una versión nueva
 
 La versión se define en un solo sitio: `elements/VERSION` en `Paper-Project`.
 No la cambie en esta carpeta, porque se regenera. Cambie ese archivo, vuelva a
-generar `Paper` y, desde aquí, con una sesión que tenga `write:packages`:
+generar `Paper` y, desde aquí, con una sesión de un miembro de la
+organización que tenga `write:packages`:
 
 ```bash
 npm run packages:publish
@@ -433,7 +423,7 @@ def collection_readme(family, folders):
     rows = []
     for name in folders:
         source = ", ".join(f"[`{m}.ts`]({name}/{m}.ts)" for m in modules(name))
-        imports = ", ".join(f"`@oasilkr/paper/{m}.js`" for m in modules(name))
+        imports = ", ".join(f"`@__SCOPE__/paper/{m}.js`" for m in modules(name))
         rows.append(f"| `{name}` | {DESCRIPTIONS.get(name, '')} | {source} | {imports} |")
     table = "\n| Carpeta | Para qué | Código | Importación |\n|---|---|---|---|\n" + "\n".join(rows) + "\n"
     return header + table + footer
@@ -552,17 +542,17 @@ def main(destination):
         if folders:
             lines = [f"export * from './{name}/{module}.js';" for name in folders for module in modules(name)]
             (root / "index.ts").write_text("\n".join(lines) + "\n", "utf-8")
-        (root / "README.md").write_text(collection_readme(family, folders), "utf-8")
+        (root / "README.md").write_text(personalize(collection_readme(family, folders)), "utf-8")
         (out / f"assets/collections/{family}-elements.svg").write_text(card_svg(family, len(public(folders))), "utf-8")
     (out / "index.ts").write_text(
         "".join(f"export * from './{family}-elements/index.js';\n" for family, _ in groups), "utf-8")
     (out / "index.html").write_text(index_html(names), "utf-8")
     (out / "scripts").mkdir(exist_ok=True)
     (out / "scripts/serve.mjs").write_text(SERVER, "utf-8")
-    (out / "scripts/packages.mjs").write_text(PACKAGES, "utf-8")
+    (out / "scripts/packages.mjs").write_text(personalize(PACKAGES), "utf-8")
     (out / "tsconfig.json").write_text(json.dumps(TSCONFIG, indent=2) + "\n", "utf-8")
     (out / "package.json").write_text(json.dumps(package_json(names), indent=2, ensure_ascii=False) + "\n", "utf-8")
-    (out / "README.md").write_text(readme(names), "utf-8")
+    (out / "README.md").write_text(personalize(readme(names)), "utf-8")
     shutil.copy(ROOT / "NOTICE.md", out / "NOTICE.md")
     (out / ".gitignore").write_text("node_modules/\ndist/\npackages/\n.DS_Store\n.idea/\n", "utf-8")
 
