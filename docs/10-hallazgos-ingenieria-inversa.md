@@ -246,3 +246,34 @@ Lectura estática de `@polymer/paper-input` y de sus dependencias `iron-input`, 
 ### Limitaciones
 - No probado en Brave, Safari ni Firefox, ni con lector de pantalla.
 - Los mixins del original para botones internos del input (`-webkit-spinner`, `-webkit-clear`, calendario) no tienen equivalente fiable con `::part()`.
+
+## Informe: iron-autogrow-textarea y paper-textarea (2026-12-02)
+
+Lectura estática de `@polymer/iron-autogrow-textarea` y de `paper-textarea.js`. No se ejecutó el original.
+
+### Elementos creados
+- [`iron-autogrow-textarea`](elements/iron-autogrow-textarea/iron-autogrow-textarea.ts): un espejo invisible marca el alto del área de texto.
+- [`paper-textarea`](elements/paper-input/paper-textarea.ts): va en el paquete de `paper-input`, como en el original.
+- Lo común con `paper-input` pasó a [`paper-input-base.ts`](elements/paper-input/paper-input-base.ts).
+
+### Observado al leer el original (no reproducido en ejecución)
+- El `change` del `<textarea>` interno no sale de su shadow root, así que no llegaría a `paper-textarea`.
+- `max-rows` solo limita saltos de línea escritos, no líneas que se ajustan al ancho.
+- `aria-labelledby` y `aria-describedby` se ponen en el `<textarea>` interno apuntando a identificadores de otro shadow root.
+
+### Diferencias con el original
+- `change` se emite hacia fuera.
+- `rows` y `max-rows` limitan el alto (unidad `lh`), también con líneas ajustadas.
+- El nombre accesible va en `aria-label` y el error en `aria-description`.
+- El espejo usa `pre-wrap` y texto plano, sin `innerHTML`; el `<textarea>` no tiene relleno propio.
+- `value-changed` no burbujea; `bind-value-changed` sí.
+- No se copió el ajuste de margen para iOS anterior a la versión 13.
+
+### Verificación
+- Navegador integrado: `iron-autogrow-textarea` 9 de 9, `paper-textarea` 13 de 13, `paper-input` 26 de 26, `iron-input` 8 de 8.
+- Demostración: escritura con teclado, ajuste de líneas y límite de cuatro.
+- Exportación y empaquetado de prueba en una carpeta temporal: 9 paquetes; nada publicado.
+
+### Limitaciones
+- No probado en Safari, Firefox ni Brave, ni con lector de pantalla. `aria-description` y la unidad `lh` requieren navegadores recientes.
+- Las pruebas de `paper-textarea` están en `elements/paper-input/test/textarea.html`; el catálogo no la enlaza.

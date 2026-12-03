@@ -33,10 +33,11 @@ COLLECTIONS = {
 DESCRIPTIONS = {
     "paper-button": "Botón plano o elevado, con efecto de onda",
     "paper-card": "Tarjeta con sombra, título e imagen",
-    "paper-input": "Campo de texto con etiqueta flotante y validación",
+    "paper-input": "Campo y área de texto con etiqueta flotante y validación",
     "paper-ripple": "Onda que nace en el punto de contacto",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
     "iron-image": "Imagen con carga controlada y fundido",
+    "iron-autogrow-textarea": "Área de texto que crece con su contenido",
     "iron-input": "Input con valor enlazado, filtro de caracteres y validación",
     "iron-a11y-announcer": "Región compartida de anuncios para lectores de pantalla",
 }
@@ -348,12 +349,13 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 |---|---|
 | `@__SCOPE__/paper-button` | `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
-| `@__SCOPE__/paper-input` | `iron-input`, `paper-styles` |
+| `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-input`, `paper-styles` |
 | `@__SCOPE__/paper-ripple` | — |
 | `@__SCOPE__/paper-styles` | — |
 | `@__SCOPE__/iron-image` | — |
 | `@__SCOPE__/iron-input` | `iron-a11y-announcer` |
 | `@__SCOPE__/iron-a11y-announcer` | — |
+| `@__SCOPE__/iron-autogrow-textarea` | — |
 
 Se publican en GitHub Packages, en la organización `__SCOPE__`.
 
