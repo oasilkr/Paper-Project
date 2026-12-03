@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>neon-animation: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 680px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      neon-animated-pages { height: 160px; overflow: hidden; border-radius: 4px; }
+      neon-animatable { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 24px; }
+      .a { background: #3f51b5; } .b { background: #00897b; } .c { background: #d81b60; }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+      #tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+      #tiles div { height: 56px; background: #ffca28; border-radius: 4px; }
+      #stage { height: 200px; }
+      #stage neon-animatable { display: block; color: inherit; }
+      .hero { position: absolute; background: #ff7043; border-radius: 4px; }
+      #small { left: 16px; top: 16px; width: 60px; height: 60px; }
+      #big { left: 220px; top: 40px; width: 240px; height: 140px; }
+    </style>
+  </head>
+  <body>
+    <h1>neon-animation sobre Lit</h1>
+    <h2>Páginas que se relevan</h2>
+    <div class="controls">
+      <paper-button raised data-pair="slide-from-right,slide-left">Deslizar</paper-button>
+      <paper-button raised data-pair="fade-in,fade-out">Fundir</paper-button>
+      <paper-button raised data-pair="scale-up,fade-out">Crecer</paper-button>
+      <paper-button raised data-pair="slide-from-bottom,slide-up">Hacia arriba</paper-button>
+    </div>
+    <neon-animated-pages id="pages" selected="0">
+      <neon-animatable class="a">Uno</neon-animatable>
+      <neon-animatable class="b">Dos</neon-animatable>
+      <neon-animatable class="c">Tres</neon-animatable>
+    </neon-animated-pages>
+
+    <h2>En cascada</h2>
+    <div class="controls"><paper-button raised id="cascade">Repetir</paper-button></div>
+    <div id="tiles"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+
+    <h2>Elemento compartido (hero)</h2>
+    <div class="controls"><paper-button raised id="swap">Cambiar de vista</paper-button></div>
+    <neon-animated-pages id="stage" selected="0">
+      <neon-animatable id="first"><div class="hero" id="small"></div></neon-animatable>
+      <neon-animatable id="second"><div class="hero" id="big"></div></neon-animatable>
+    </neon-animated-pages>
+    <script type="module">
+      import '/dist/elements/paper-button/paper-button.js';
+      import { NeonAnimationRunner } from '/dist/elements/neon-animation/neon-animation-runner-behavior.js';
+      import '/dist/elements/neon-animation/neon-animation.js';
+      const get = (id) => document.getElementById(id);
+
+      const pages = get('pages');
+      const choose = (pair) => {
+        const [entry, exit] = pair.split(',');
+        pages.entryAnimation = `${entry}-animation`;
+        pages.exitAnimation = `${exit}-animation`;
+        pages.selectNext();
+      };
+      for (const button of document.querySelectorAll('[data-pair]')) {
+        button.addEventListener('click', () => choose(button.dataset.pair));
+      }
+
+      const runner = new NeonAnimationRunner(new EventTarget());
+      const cascade = () =>
+        runner.play('in', [{ name: 'cascaded-animation', animation: 'scale-up-animation', nodes: [...get('tiles').children] }]);
+      get('cascade').addEventListener('click', cascade);
+      cascade();
+
+      for (const [id, other] of [['first', 'second'], ['second', 'first']]) {
+        const page = get(id);
+        page.sharedElements = { hero: page.querySelector('.hero') };
+        page.animationConfig = { entry: [{ name: 'hero-animation', id: 'hero', toPage: page, fromPage: get(other) }] };
+      }
+      const stage = get('stage');
+      get('swap').addEventListener('click', () => stage.selectNext());
+    </script>
+  </body>
+</html>
