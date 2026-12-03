@@ -223,8 +223,18 @@ export abstract class IronMenuElement extends IronSelectableElement {
     if (focus) item.focus();
   }
 
+  /** Teclas que recorren la lista; `current` es el índice de partida, o -1. */
+  protected _moveByKey(key: string, current: number): boolean {
+    if (key === 'ArrowDown') this._walk(current, 1);
+    else if (key === 'ArrowUp') this._walk(current < 0 ? 0 : current, -1);
+    else if (key === 'Home') this._walk(-1, 1);
+    else if (key === 'End') this._walk(0, -1);
+    else return false;
+    return true;
+  }
+
   /** Recorre desde `start` hasta encontrar un elemento que acepte el foco. */
-  private _walk(start: number, direction: 1 | -1): void {
+  protected _walk(start: number, direction: 1 | -1): void {
     const length = this.items.length;
     for (let step = 1; step <= length; step++) {
       const item = this.items[(((start + direction * step) % length) + length) % length]!;
@@ -257,11 +267,9 @@ export abstract class IronMenuElement extends IronSelectableElement {
     }
     const inAction = from ? fromRowAction(event, from) : false;
     const current = from ? this.indexOf(from) : -1;
-    if (event.key === 'ArrowDown') this._walk(current, 1);
-    else if (event.key === 'ArrowUp') this._walk(current < 0 ? 0 : current, -1);
-    else if (event.key === 'Home') this._walk(-1, 1);
-    else if (event.key === 'End') this._walk(0, -1);
-    else if (event.key === 'Escape') {
+    if (this._moveByKey(event.key, current)) {
+      // Ya atendida.
+    } else if (event.key === 'Escape') {
       this._focusedItem?.blur();
       return;
     } else if (!inAction && event.key.length === 1 && (event.key !== ' ' || this._search)) {
