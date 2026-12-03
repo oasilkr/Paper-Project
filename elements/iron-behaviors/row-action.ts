@@ -29,17 +29,25 @@ export function isRowAction(element: Element): boolean {
   return slot === ROW_ACTION_SLOT || (slot === ROW_ICON_SLOT && isRowControl(element));
 }
 
-const isDisabledStart = (element: Element) =>
-  element.getAttribute('slot') === ROW_ICON_SLOT &&
-  isRowControl(element) &&
-  (element.matches('[disabled]') || element.querySelector('[disabled]') !== null);
+const isDisabled = (element: Element) =>
+  element.matches('[disabled]') || element.querySelector('[disabled]') !== null;
+
+/** La zona del inicio es acción si se descubre deslizando o si su control está deshabilitado. */
+const isStartZone = (row: Element) =>
+  [...row.children].some(
+    (child) =>
+      child.getAttribute('slot') === ROW_ICON_SLOT &&
+      isRowControl(child) &&
+      (row.hasAttribute('swipe') || isDisabled(child)),
+  );
 
 /**
  * `true` si el evento nace en una acción de la fila `row`.
  *
  * Una acción deshabilitada no recibe el puntero (`pointer-events: none`) y su
  * clic cae en lo que la envuelve, así que eso también cuenta: la zona del final
- * entera, y la del inicio cuando su control está deshabilitado.
+ * entera, y la del inicio cuando su control está deshabilitado o la fila lo
+ * descubre al deslizarse.
  */
 export function fromRowAction(event: Event, row: EventTarget): boolean {
   return event.composedPath().some((node) => {
@@ -49,6 +57,6 @@ export function fromRowAction(event: Event, row: EventTarget): boolean {
     if (!(root instanceof ShadowRoot) || root.host !== row) return false;
     const part = node.getAttribute('part');
     if (part === ROW_ACTION_PART) return true;
-    return part === ROW_ICON_PART && [...root.host.children].some(isDisabledStart);
+    return part === ROW_ICON_PART && isStartZone(root.host);
   });
 }

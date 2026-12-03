@@ -12,6 +12,9 @@ import { IronSelectableElement, type IronSelectableValue } from '../iron-selecto
 const SEARCH_RESET_MS = 1000;
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
 
+/** Un elemento deshabilitado o cerrado no se recorre. */
+const isUnavailable = (item: Element) => item.hasAttribute('disabled') || item.hasAttribute('dismissed');
+
 const setTabindex = (element: Element, value: string) => {
   if (element.getAttribute('tabindex') !== value) element.setAttribute('tabindex', value);
 };
@@ -30,7 +33,8 @@ const setTabindex = (element: Element, value: string) => {
  * (un control con `slot="item-icon"`). Solo las del elemento tabulable entran
  * en el orden de tabulación. Las flechas laterales las recorren como se ven
  * (inicio, fila, final; al revés en RTL) y Escape regresa a la fila. No está en
- * el original.
+ * el original. Los elementos cerrados (`dismissed`) se saltan, como los
+ * deshabilitados.
  */
 export abstract class IronMenuElement extends IronSelectableElement {
   static override properties: PropertyDeclarations = {
@@ -86,7 +90,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', this._defaultRole);
     this._resetTabindices();
-    this._itemObserver.observe(this, { subtree: true, childList: true, attributeFilter: ['disabled', 'tabindex', 'slot'] });
+    this._itemObserver.observe(this, { subtree: true, childList: true, attributeFilter: ['disabled', 'dismissed', 'tabindex', 'slot'] });
   }
 
   override disconnectedCallback(): void {
@@ -129,12 +133,11 @@ export abstract class IronMenuElement extends IronSelectableElement {
 
   private _tabStop(): HTMLElement | null {
     if (this.disabled) return null;
-    const enabled = (item: HTMLElement | null | undefined) =>
-      item && !item.hasAttribute('disabled') ? item : null;
+    const enabled = (item: HTMLElement | null | undefined) => (item && !isUnavailable(item) ? item : null);
     return (
       enabled(this._focusedItem) ??
       enabled(this.selectedItem) ??
-      this.items.find((item) => !item.hasAttribute('disabled')) ??
+      this.items.find((item) => !isUnavailable(item)) ??
       null
     );
   }
@@ -225,7 +228,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
     const length = this.items.length;
     for (let step = 1; step <= length; step++) {
       const item = this.items[(((start + direction * step) % length) + length) % length]!;
-      if (item.hasAttribute('disabled')) continue;
+      if (isUnavailable(item)) continue;
       this._moveTo(item, true);
       if ((item.getRootNode() as Document | ShadowRoot).activeElement === item) return;
     }
@@ -274,7 +277,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
     this._search += key.toLocaleLowerCase();
     this._searchTimer = setTimeout(() => (this._search = ''), SEARCH_RESET_MS);
     const match = this.items.find(
-      (item) => !item.hasAttribute('disabled') && this._titleOf(item).toLocaleLowerCase().startsWith(this._search),
+      (item) => !isUnavailable(item) && this._titleOf(item).toLocaleLowerCase().startsWith(this._search),
     );
     if (match) this._moveTo(match, true);
   }
