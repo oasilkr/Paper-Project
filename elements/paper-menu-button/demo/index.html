@@ -56,14 +56,36 @@
       </paper-listbox>
     </paper-menu-button>
 
-    <h2>Otra animación de neon-animation, sin animación y deshabilitado</h2>
+    <h2>Efectos de neon-animation: solo el atributo animation</h2>
     <div class="row">
-      <paper-menu-button id="custom">
-        <paper-button raised slot="dropdown-trigger">Crece desde la esquina</paper-button>
-        <paper-listbox slot="dropdown-content">
-          <paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item>
-        </paper-listbox>
+      <paper-menu-button animation="fade">
+        <paper-button raised slot="dropdown-trigger">fade</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item></paper-listbox>
       </paper-menu-button>
+      <paper-menu-button animation="scale">
+        <paper-button raised slot="dropdown-trigger">scale</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item></paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button animation="slide-down">
+        <paper-button raised slot="dropdown-trigger">slide-down</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item></paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button animation="slide-up">
+        <paper-button raised slot="dropdown-trigger">slide-up</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item></paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button animation="slide-left">
+        <paper-button raised slot="dropdown-trigger">slide-left</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item></paper-listbox>
+      </paper-menu-button>
+      <paper-menu-button animation="slide-right">
+        <paper-button raised slot="dropdown-trigger">slide-right</paper-button>
+        <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-item>Tres</paper-item></paper-listbox>
+      </paper-menu-button>
+    </div>
+
+    <h2>Sin animación y deshabilitado</h2>
+    <div class="row">
       <paper-menu-button no-animations>
         <paper-button raised slot="dropdown-trigger">Sin animación</paper-button>
         <paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item><paper-item>Dos</paper-item></paper-listbox>
@@ -80,11 +102,6 @@
       import '/dist/elements/iron-icons/iron-icons.js';
       import '/dist/elements/paper-item/paper-item.js';
       import '/dist/elements/paper-listbox/paper-listbox.js';
-      import '/dist/elements/neon-animation/scale-up-animation.js';
-      import '/dist/elements/neon-animation/scale-down-animation.js';
-      const custom = document.getElementById('custom');
-      custom.openAnimationConfig = { name: 'scale-up-animation', transformOrigin: '0 0', timing: { duration: 250 } };
-      custom.closeAnimationConfig = { name: 'scale-down-animation', transformOrigin: '0 0', timing: { duration: 200 } };
     </script>
   </body>
 </html>

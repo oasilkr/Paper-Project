@@ -23,6 +23,8 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  * no cambia la selección. Participa en formularios; con `required` y sin valor
  * no es válido.
  *
+ * `animation` elige el efecto del menú, como en `paper-menu-button`.
+ *
  * Teclado: flechas arriba y abajo, Enter y Espacio abren; Escape cierra.
  *
  * Eventos con `detail.value`, sin burbujeo: `value-changed`, `opened-changed`,
@@ -46,6 +48,7 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
     noLabelFloat: { type: Boolean, attribute: 'no-label-float', reflect: true },
     alwaysFloatLabel: { type: Boolean, attribute: 'always-float-label' },
     noAnimations: { type: Boolean, attribute: 'no-animations' },
+    animation: { type: String },
     horizontalAlign: { type: String, attribute: 'horizontal-align' },
     verticalAlign: { type: String, attribute: 'vertical-align' },
     verticalOffset: { type: Number, attribute: 'vertical-offset' },
@@ -62,6 +65,7 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
   declare noLabelFloat: boolean;
   declare alwaysFloatLabel: boolean;
   declare noAnimations: boolean;
+  declare animation: string | undefined;
   declare horizontalAlign: HorizontalAlign;
   declare verticalAlign: VerticalAlign;
   declare verticalOffset: number | undefined;
@@ -263,6 +267,7 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
         .verticalOffset=${offset}
         .disabled=${this._isDisabled}
         .noAnimations=${this.noAnimations}
+        .animation=${this.animation}
         .closeOnActivate=${true}
         .allowOutsideScroll=${this.allowOutsideScroll}
         .restoreFocusOnClose=${this.restoreFocusOnClose}

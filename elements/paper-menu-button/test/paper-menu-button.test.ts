@@ -169,4 +169,30 @@ test('abre y cierra con las animaciones de neon-animation', async () => {
   await until(() => gone() === 1, 'cerrado');
 });
 
+test('animation elige el efecto sin importar nada, y none lo quita', async () => {
+  const menu = await mount('animation="scale" horizontal-align="right"');
+  const running = () => panel(menu).getAnimations();
+  const open = async (check: () => Promise<void> | void) => {
+    const done = count(menu, 'iron-overlay-opened');
+    trigger(menu).click();
+    await check();
+    await until(() => done() === 1, 'abierto');
+    await closed(menu, escape);
+  };
+  await open(async () => {
+    await until(() => running().length === 1, 'animando');
+    const frames = (running()[0]!.effect as KeyframeEffect).getKeyframes();
+    equal(frames[0]!.transform, 'scale(0)', 'efecto');
+    equal(panel(menu).style.transformOrigin.startsWith('100%'), true, 'desde la esquina alineada');
+  });
+  menu.animation = 'slide-down';
+  await settle(menu);
+  await settle(dropdown(menu));
+  await open(() => until(() => running().length === 2, 'deslizar y fundir'));
+  menu.animation = 'none';
+  await settle(menu);
+  await settle(dropdown(menu));
+  await open(() => equal(running().length, 0, 'nada en marcha'));
+});
+
 run();

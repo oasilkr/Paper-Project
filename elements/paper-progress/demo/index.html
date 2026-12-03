@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-progress: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 550px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      paper-progress { width: 100%; margin: 20px 0; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+      .slow { --paper-progress-indeterminate-cycle-duration: 20s; }
+      .red { --paper-progress-active-color: #f44336; --paper-progress-secondary-color: #ffcdd2; }
+      .green { --paper-progress-active-color: #8bc34a; --paper-progress-secondary-color: #dcedc8; }
+      .blue { --paper-progress-active-color: #03a9f4; --paper-progress-secondary-color: #b3e5fc; }
+      .tall { --paper-progress-height: 12px; --paper-progress-transition-duration: 0.4s; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-progress sobre Lit</h1>
+
+    <h2>Manejada por código</h2>
+    <div class="controls">
+      <span>Al empezar, da cinco vueltas.</span>
+      <paper-button raised id="start">Empezar</paper-button>
+    </div>
+    <paper-progress id="progress" show-percentage aria-label="Avance"><span id="turn">Sin empezar</span></paper-progress>
+
+    <h2>Con porcentaje y texto libre</h2>
+    <paper-progress value="40" show-percentage aria-label="Copia"></paper-progress>
+    <paper-progress value="40" show-percentage aria-label="Descarga">quedan 2 min</paper-progress>
+    <paper-progress value="3" max="12" aria-label="Archivos">3 de 12 archivos</paper-progress>
+    <paper-progress indeterminate aria-label="Conexión">Conectando…</paper-progress>
+
+    <h2>Sin saber cuánto falta: indeterminate</h2>
+    <paper-progress indeterminate aria-label="Cargando"></paper-progress>
+    <paper-progress indeterminate class="slow" aria-label="Cargando despacio"></paper-progress>
+
+    <h2>Con variables propias y barra secundaria</h2>
+    <paper-progress value="800" min="100" max="1000" class="red" aria-label="Rojo"></paper-progress>
+    <paper-progress value="60" class="green" aria-label="Verde"></paper-progress>
+    <paper-progress value="40" secondary-progress="80" class="blue" aria-label="Azul"></paper-progress>
+
+    <h2>Con transición, más alta</h2>
+    <paper-progress id="manual" value="30" secondary-progress="45" class="transiting tall" show-percentage aria-label="Manual"></paper-progress>
+    <div class="controls">
+      <paper-button raised id="less">Menos</paper-button>
+      <paper-button raised id="more">Más</paper-button>
+      <paper-checkbox id="unknown">indeterminada</paper-checkbox>
+      <paper-checkbox id="off">deshabilitada</paper-checkbox>
+      <output id="value">30</output>
+    </div>
+
+    <script type="module">
+      import '/dist/elements/paper-progress/paper-progress.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      const get = (id) => document.getElementById(id);
+
+      const progress = get('progress');
+      const start = get('start');
+      start.addEventListener('click', () => {
+        let turns = 0;
+        start.disabled = true;
+        progress.value = progress.min;
+        const report = (text) => (get('turn').textContent = text);
+        report('Vuelta 1 de 5');
+        const next = () => {
+          if (progress.value < progress.max) progress.value += progress.step || 1;
+          else if (++turns >= 5) {
+            report('Terminado');
+            start.disabled = false;
+            return;
+          } else {
+            progress.value = progress.min;
+            report(`Vuelta ${turns + 1} de 5`);
+          }
+          requestAnimationFrame(next);
+        };
+        next();
+      });
+
+      const manual = get('manual');
+      manual.addEventListener('value-changed', (event) => (get('value').textContent = String(event.detail.value)));
+      const move = (amount) => {
+        manual.value += amount;
+        manual.secondaryProgress = manual.value + 15;
+      };
+      get('less').addEventListener('click', () => move(-10));
+      get('more').addEventListener('click', () => move(10));
+      get('unknown').addEventListener('change', () => (manual.indeterminate = get('unknown').checked));
+      get('off').addEventListener('change', () => (manual.disabled = get('off').checked));
+    </script>
+  </body>
+</html>

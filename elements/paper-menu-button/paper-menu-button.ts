@@ -35,6 +35,10 @@ const closeAnimation = (): DropdownAnimationConfig => [
  * elegido. Si el disparador es un control, lleva `aria-haspopup` y
  * `aria-expanded`.
  *
+ * `animation` cambia el efecto de apertura y cierre con un solo valor: `fade`,
+ * `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o `none`. Sin
+ * él se usa el propio del menú.
+ *
  * Eventos: `opened-changed`, `paper-dropdown-open`, `paper-dropdown-close`.
  */
 export class PaperMenuButton extends LitElement {
@@ -90,6 +94,7 @@ export class PaperMenuButton extends LitElement {
     verticalOffset: { type: Number, attribute: 'vertical-offset' },
     noOverlap: { type: Boolean, attribute: 'no-overlap' },
     noAnimations: { type: Boolean, attribute: 'no-animations' },
+    animation: { type: String },
     ignoreSelect: { type: Boolean, attribute: 'ignore-select' },
     closeOnActivate: { type: Boolean, attribute: 'close-on-activate' },
     openAnimationConfig: { attribute: false },
@@ -107,6 +112,7 @@ export class PaperMenuButton extends LitElement {
   declare verticalOffset: number;
   declare noOverlap: boolean;
   declare noAnimations: boolean;
+  declare animation: string | undefined;
   declare ignoreSelect: boolean;
   declare closeOnActivate: boolean;
   declare openAnimationConfig: DropdownAnimationConfig | undefined;
@@ -218,6 +224,7 @@ export class PaperMenuButton extends LitElement {
         .openAnimationConfig=${this.openAnimationConfig}
         .closeAnimationConfig=${this.closeAnimationConfig}
         .noAnimations=${this.noAnimations}
+        .animation=${this.animation}
         .focusTarget=${this.contentElement}
         .allowOutsideScroll=${this.allowOutsideScroll}
         .restoreFocusOnClose=${this.restoreFocusOnClose}

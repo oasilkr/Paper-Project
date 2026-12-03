@@ -1,0 +1,281 @@
+/**
+ * `paper-progress` sobre Lit.
+ *
+ * Comportamiento y estilos tomados de `@polymer/paper-progress` 3.x.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js';
+
+/**
+ * Barra de progreso.
+ *
+ * Atributos: `value`, `min`, `max`, `step` (ver `IronRangeElement`),
+ * `secondary-progress` (por ejemplo, lo ya descargado), `indeterminate`,
+ * `disabled`. De solo lectura: `ratio` y `secondaryRatio`, de 0 a 100. Con la
+ * clase `transiting` se anima cada cambio. Conviene darle un `aria-label`.
+ *
+ * Añadidos propios, que el original no tiene: `show-percentage` muestra a la
+ * derecha el porcentaje de `ratio` (en el idioma de `lang`; no llega a 100 hasta
+ * completarse y no aparece con `indeterminate`), y el contenido del elemento se
+ * escribe debajo de la barra: un tiempo restante, un recuento, lo que calcule la
+ * página. Ese texto se anuncia con `aria-valuetext`, salvo que la página ponga
+ * el suyo.
+ *
+ * Variables: `--paper-progress-height` (4px), `--paper-progress-container-color`,
+ * `--paper-progress-active-color`, `--paper-progress-secondary-color`,
+ * `--paper-progress-disabled-active-color`,
+ * `--paper-progress-disabled-secondary-color`,
+ * `--paper-progress-transition-duration` (0.08s),
+ * `--paper-progress-transition-timing-function` (ease),
+ * `--paper-progress-transition-delay`,
+ * `--paper-progress-indeterminate-cycle-duration` (2s).
+ *
+ * Partes: `container`, `primary`, `secondary`, `percentage` y `text`.
+ */
+export class PaperProgress extends IronRangeElement {
+  static override styles = css`
+    :host {
+      display: block;
+      width: 200px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    :host([hidden]),
+    [hidden] {
+      display: none !important;
+    }
+
+    #row {
+      display: flex;
+      align-items: center;
+    }
+
+    #progressContainer {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      /* La animación indeterminada se sale de la barra. */
+      overflow: hidden;
+    }
+
+    #percentage {
+      flex: none;
+      min-width: 5ch;
+      margin-left: 8px;
+      text-align: right;
+      white-space: nowrap;
+      line-height: normal;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* La segunda regla es la franja de la animación indeterminada. */
+    #progressContainer,
+    .indeterminate::after {
+      height: var(--paper-progress-height, 4px);
+      background: var(--paper-progress-container-color, var(--google-grey-300, #e0e0e0));
+    }
+
+    #primaryProgress,
+    #secondaryProgress,
+    .indeterminate::after {
+      position: absolute;
+      inset: 0;
+    }
+
+    #primaryProgress,
+    #secondaryProgress {
+      transform-origin: left center;
+      transform: scaleX(0);
+      will-change: transform;
+    }
+
+    #primaryProgress {
+      background: var(--paper-progress-active-color, var(--paper-indigo-500, #3f51b5));
+    }
+
+    #secondaryProgress {
+      background: var(--paper-progress-secondary-color, var(--paper-indigo-100, #c5cae9));
+    }
+
+    :host(.transiting) #primaryProgress,
+    :host(.transiting) #secondaryProgress {
+      transition-property: transform;
+      transition-duration: var(--paper-progress-transition-duration, 0.08s);
+      transition-timing-function: var(--paper-progress-transition-timing-function, ease);
+      transition-delay: var(--paper-progress-transition-delay, 0s);
+    }
+
+    :host([disabled]) #primaryProgress {
+      background: var(--paper-progress-disabled-active-color, var(--google-grey-500, #9e9e9e));
+    }
+
+    :host([disabled]) #secondaryProgress {
+      background: var(--paper-progress-disabled-secondary-color, var(--google-grey-300, #e0e0e0));
+    }
+
+    :host(:not([disabled])) #primaryProgress.indeterminate {
+      transform-origin: right center;
+      animation: indeterminate-bar var(--paper-progress-indeterminate-cycle-duration, 2s) linear infinite;
+    }
+
+    :host(:not([disabled])) #primaryProgress.indeterminate::after {
+      content: '';
+      transform-origin: center center;
+      animation: indeterminate-splitter var(--paper-progress-indeterminate-cycle-duration, 2s) linear infinite;
+    }
+
+    @keyframes indeterminate-bar {
+      0% {
+        transform: scaleX(1) translateX(-100%);
+      }
+      50% {
+        transform: scaleX(1) translateX(0%);
+      }
+      75% {
+        transform: scaleX(1) translateX(0%);
+        animation-timing-function: cubic-bezier(0.28, 0.62, 0.37, 0.91);
+      }
+      100% {
+        transform: scaleX(0) translateX(0%);
+      }
+    }
+
+    @keyframes indeterminate-splitter {
+      0% {
+        transform: scaleX(0.75) translateX(-125%);
+      }
+      30% {
+        transform: scaleX(0.75) translateX(-125%);
+        animation-timing-function: cubic-bezier(0.42, 0, 0.6, 0.8);
+      }
+      90% {
+        transform: scaleX(0.75) translateX(125%);
+      }
+      100% {
+        transform: scaleX(0.75) translateX(125%);
+      }
+    }
+  `;
+
+  static override properties: PropertyDeclarations = {
+    secondaryProgress: { type: Number, attribute: 'secondary-progress', noAccessor: true },
+    indeterminate: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    showPercentage: { type: Boolean, attribute: 'show-percentage', reflect: true },
+  };
+
+  declare indeterminate: boolean;
+  declare disabled: boolean;
+  declare showPercentage: boolean;
+
+  private _secondaryProgress = 0;
+  private _secondaryRatio = 0;
+  /** El `aria-valuetext` puesto por el elemento; otro distinto es de la página. */
+  private _valueText: string | null = null;
+  private readonly _textObserver = new MutationObserver(() => this.requestUpdate());
+
+  constructor() {
+    super();
+    this.indeterminate = false;
+    this.disabled = false;
+    this.showPercentage = false;
+  }
+
+  get secondaryProgress(): number {
+    return this._secondaryProgress;
+  }
+
+  set secondaryProgress(value: number) {
+    const old = this._secondaryProgress;
+    if (Object.is(value, old)) return;
+    this._secondaryProgress = value;
+    if (this._rangeReady) this._rangeChanged();
+    this.requestUpdate('secondaryProgress', old);
+  }
+
+  get secondaryRatio(): number {
+    return this._secondaryRatio;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'progressbar');
+    this._textObserver.observe(this, { childList: true, characterData: true, subtree: true });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._textObserver.disconnect();
+  }
+
+  protected override _rangeChanged(): void {
+    const value = this._clampValue(this._secondaryProgress);
+    this._secondaryProgress = Number.isNaN(value) ? this._clampValue(this.min) : value;
+    this._secondaryRatio = this._calcRatio(this._secondaryProgress) * 100;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (this.indeterminate) this.removeAttribute('aria-valuenow');
+    else this.setAttribute('aria-valuenow', String(this.value));
+    this.setAttribute('aria-valuemin', String(this.min));
+    this.setAttribute('aria-valuemax', String(this.max));
+    this.setAttribute('aria-disabled', String(this.disabled));
+    this._applyValueText();
+  }
+
+  override render() {
+    return html`<div id="row">
+        <div id="progressContainer" part="container">
+          <div
+            id="secondaryProgress"
+            part="secondary"
+            ?hidden=${this.secondaryRatio === 0}
+            style="transform: scaleX(${this.secondaryRatio / 100})"
+          ></div>
+          <div
+            id="primaryProgress"
+            part="primary"
+            class=${this.indeterminate ? 'indeterminate' : ''}
+            style="transform: scaleX(${this.ratio / 100})"
+          ></div>
+        </div>
+        ${this.showPercentage && !this.indeterminate
+          ? html`<span id="percentage" part="percentage">${this._percentage}</span>`
+          : nothing}
+      </div>
+      <div id="text" part="text"><slot></slot></div>`;
+  }
+
+  private get _percentage(): string {
+    // Sin redondear a 100 mientras falte algo.
+    const whole = this.ratio < 100 ? Math.min(99, Math.round(this.ratio)) : 100;
+    const format = (locale?: string) => new Intl.NumberFormat(locale, { style: 'percent' }).format(whole / 100);
+    try {
+      return format(this.closest('[lang]')?.getAttribute('lang') || undefined);
+    } catch {
+      return format();
+    }
+  }
+
+  /** El contenido de una barra de progreso no se lee: se pasa a `aria-valuetext`. */
+  private _applyValueText(): void {
+    const current = this.getAttribute('aria-valuetext');
+    if (current !== null && current !== this._valueText) return;
+    const text = (this.textContent ?? '').replace(/\s+/g, ' ').trim();
+    this._valueText = !text ? null : this.indeterminate ? text : `${this._percentage}, ${text}`;
+    if (this._valueText !== null) this.setAttribute('aria-valuetext', this._valueText);
+    else if (current !== null) this.removeAttribute('aria-valuetext');
+  }
+}
+
+if (!customElements.get('paper-progress')) customElements.define('paper-progress', PaperProgress);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-progress': PaperProgress;
+  }
+}
