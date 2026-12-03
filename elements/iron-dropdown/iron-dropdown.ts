@@ -9,6 +9,7 @@ import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { IronOverlayBehavior } from '../iron-overlay-behavior/iron-overlay-behavior.js';
 import { getAnimationConfig } from '../neon-animation/neon-animatable-behavior.js';
+import { dropdownEffect } from '../neon-animation/neon-effects.js';
 import type { AnimationConfig } from '../neon-animation/neon-animation-behavior.js';
 import { NeonAnimationRunner } from '../neon-animation/neon-animation-runner-behavior.js';
 
@@ -21,8 +22,13 @@ export type DropdownAnimationConfig = AnimationConfig | AnimationConfig[];
  * Mientras está abierto bloquea el desplazamiento exterior; con
  * `allow-outside-scroll` se recoloca, y con `scroll-action="cancel"` se cierra.
  *
- * `openAnimationConfig` y `closeAnimationConfig` son configuraciones de
- * `neon-animation`; las animaciones que nombren hay que importarlas.
+ * `animation` elige un efecto ya preparado, sin script ni importaciones:
+ * `fade`, `scale` (crece desde la esquina alineada), `slide-down`, `slide-up`,
+ * `slide-left`, `slide-right` o `none`.
+ *
+ * Para otra cosa, `openAnimationConfig` y `closeAnimationConfig` son
+ * configuraciones de `neon-animation`; las animaciones que nombren hay que
+ * importarlas. `animation` tiene preferencia sobre ellas.
  */
 export class IronDropdown extends IronOverlayBehavior {
   static override styles = css`
@@ -44,6 +50,7 @@ export class IronDropdown extends IronOverlayBehavior {
     disabled: { type: Boolean, reflect: true },
     horizontalAlign: { type: String, attribute: 'horizontal-align', reflect: true },
     verticalAlign: { type: String, attribute: 'vertical-align', reflect: true },
+    animation: { type: String },
     openAnimationConfig: { attribute: false },
     closeAnimationConfig: { attribute: false },
     focusTarget: { attribute: false },
@@ -52,6 +59,7 @@ export class IronDropdown extends IronOverlayBehavior {
   };
 
   declare disabled: boolean;
+  declare animation: string | undefined;
   declare openAnimationConfig: DropdownAnimationConfig | undefined;
   declare closeAnimationConfig: DropdownAnimationConfig | undefined;
   /** Recibe el foco al abrir, en lugar del contenido. */
@@ -129,11 +137,11 @@ export class IronDropdown extends IronOverlayBehavior {
   }
 
   protected override _renderOpened(): void {
-    if (!this._play('open', this.openAnimationConfig)) super._renderOpened();
+    if (!this._play('open')) super._renderOpened();
   }
 
   protected override _renderClosed(): void {
-    if (!this._play('close', this.closeAnimationConfig)) super._renderClosed();
+    if (!this._play('close')) super._renderClosed();
   }
 
   protected override _applyFocus(): void {
@@ -142,8 +150,20 @@ export class IronDropdown extends IronOverlayBehavior {
     else super._applyFocus();
   }
 
-  private _play(type: 'open' | 'close', config: DropdownAnimationConfig | undefined): boolean {
-    if (this.noAnimations || !config) return false;
+  private _configFor(type: 'open' | 'close'): DropdownAnimationConfig | undefined {
+    if (this.animation) {
+      const x = this.horizontalAlign === 'right' ? '100%' : this.horizontalAlign === 'center' ? '50%' : '0';
+      const y = this.verticalAlign === 'bottom' ? '100%' : this.verticalAlign === 'middle' ? '50%' : '0';
+      const effect = dropdownEffect(this.animation, `${x} ${y}`);
+      if (effect) return effect[type];
+    }
+    return type === 'open' ? this.openAnimationConfig : this.closeAnimationConfig;
+  }
+
+  private _play(type: 'open' | 'close'): boolean {
+    if (this.noAnimations || this.animation === 'none') return false;
+    const config = this._configFor(type);
+    if (!config) return false;
     const node = this.containedElement;
     const configs = [config].flat().map((one) => ({ ...one, node }));
     this._setAnimating(true);
