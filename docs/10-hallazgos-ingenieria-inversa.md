@@ -588,3 +588,35 @@ Creado [`paper-badge`](elements/paper-badge/paper-badge.ts) a partir de `@polyme
 - Un ancla en línea (`display: inline`) no informa de sus cambios de tamaño (comportamiento de `ResizeObserver`; no probado aquí).
 - Como en el original, admite el foco (`tabindex="0"`) y no lo muestra.
 
+## paper-progress e iron-range-behavior (2026-12-03)
+
+Creados [`paper-progress`](elements/paper-progress/paper-progress.ts) e [`iron-range-behavior`](elements/iron-range-behavior/iron-range-behavior.ts) a partir de los originales 3.x (leídos `paper-progress.js`, su demostración e `iron-range-behavior.js`).
+
+### Diferencias con los originales
+- `iron-range-behavior` es una clase base (`IronRangeElement`) y dos funciones, `calcStep` y `clampValue`, reutilizables.
+- Los valores se ajustan al conectar el elemento y después en cada cambio, para que el orden de los atributos no recorte antes de tiempo.
+- Un intervalo vacío (`max` no mayor que `min`) da `ratio` 0.
+- Un valor inicial que no es número parte de 0, recortado al intervalo.
+- El mixin `--paper-progress-container` pasa a `::part(container)`; también hay partes `primary` y `secondary`.
+- `iron-flex-layout` pasa a CSS normal; los colores de `paper-styles`, a valores de reserva.
+
+### Porcentaje y texto libre (añadidos propios)
+A petición del usuario, tras preguntar si convenía un porcentaje o un tiempo restante.
+- `show-percentage` muestra a la derecha el porcentaje de `ratio`, formateado según `lang`; no llega a 100 hasta completarse y no aparece con `indeterminate`.
+- El contenido del elemento se escribe debajo de la barra. El tiempo restante no se calcula: lo escribe la página.
+- Como el contenido de una barra de progreso no se lee, se copia a `aria-valuetext`, salvo que la página ponga el suyo. No probado con lector de pantalla.
+- `#progressContainer` recorta ahora la animación indeterminada. Sin estos añadidos la barra mide lo mismo que antes.
+
+### Color índigo y efectos por atributo (añadidos propios)
+- `paper-progress` usa índigo por omisión (`--paper-indigo-500`, #3f51b5; secundaria `--paper-indigo-100`, #c5cae9) en lugar del verde del original. Las variables `--paper-progress-*` siguen igual.
+- `neon-animation/neon-effects.ts`: efectos con nombre (`fade`, `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right`; además `none`), sin script ni importaciones, con el atributo `animation` en `iron-dropdown`, `paper-menu-button`, `paper-dropdown-menu(-light)` y `neon-animated-pages`.
+- En los desplegables `animation` tiene preferencia sobre `openAnimationConfig`/`closeAnimationConfig`; en las páginas, `entry-animation`/`exit-animation` tienen preferencia sobre `animation`.
+- `cascaded`, `hero`, `ripple` y `transform` quedan fuera: necesitan datos de la página.
+
+## paper-spinner y paper-spinner-lite
+Origen: `@polymer/paper-spinner` 3.x (`paper-spinner-behavior.js`, `paper-spinner-styles.js`, leídos en el código). Depende solo de Polymer y de los colores de `paper-styles`, aquí como valores de respaldo.
+- Mismos atributos (`active`, `alt`), variables y animaciones; se quitaron los prefijos `-webkit-` y un selector `.gap-patch` sin uso. Parte `container` añadida.
+- Diferencias: lleva `role="progressbar"`; el nombre `loading` se escribe en `aria-label` (el original no lo escribía si no se daba `alt`); cambiar `alt` ya no quita `aria-hidden` a un indicador inactivo.
+- Fallo propio corregido tras avisarlo el usuario: la plantilla original usa `strip-whitespace`; sin él, el blanco entre las dos mitades del círculo desplazaba la derecha (4 px en un indicador de 84 px) y el arco salía partido. Ahora las capas usan `display: flex`, con una prueba de geometría.
+- Comparado en Chromium, lado a lado y con las animaciones detenidas en el mismo instante, con el original de `polymerElements/`. No probado con lector de pantalla.
+

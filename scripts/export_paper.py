@@ -39,9 +39,12 @@ DESCRIPTIONS = {
     "paper-item": "Filas de lista, con icono y varias líneas",
     "paper-listbox": "Lista con selección y teclado",
     "paper-input": "Campo y área de texto con etiqueta flotante y validación",
+    "paper-progress": "Barra de progreso, determinada o indeterminada",
     "paper-ripple": "Onda que nace en el punto de contacto",
+    "paper-spinner": "Indicador circular de espera, de cuatro colores o de uno",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
     "iron-image": "Imagen con carga controlada y fundido",
+    "iron-range-behavior": "Valor entre un mínimo y un máximo, compartido",
     "iron-icon": "Icono de un conjunto registrado o de un archivo",
     "iron-icons": "960 iconos Material en 11 conjuntos",
     "iron-iconset-svg": "Conjunto de iconos definido en SVG",
@@ -378,6 +381,9 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |
 | `@__SCOPE__/paper-listbox` | `iron-menu-behavior` |
 | `@__SCOPE__/paper-ripple` | `iron-behaviors` |
+| `@__SCOPE__/paper-progress` | `iron-range-behavior` |
+| `@__SCOPE__/iron-range-behavior` | — |
+| `@__SCOPE__/paper-spinner` | — |
 | `@__SCOPE__/paper-styles` | — |
 | `@__SCOPE__/iron-image` | — |
 | `@__SCOPE__/iron-icon` | `iron-meta` |
