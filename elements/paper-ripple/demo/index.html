@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-ripple: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/paper-ripple/paper-ripple.js"></script>
+    <style>
+      body {
+        font: 14px/1.5 Roboto, Noto, sans-serif;
+        margin: 24px;
+        background: #fff;
+        color: #212121;
+      }
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .box {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 160px;
+        height: 80px;
+        border-radius: 3px;
+        box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        user-select: none;
+      }
+      .round {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+      }
+      .blue {
+        color: #4285f4;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>paper-ripple sobre Lit</h1>
+    <section>
+      <div class="box" tabindex="0">Normal<paper-ripple></paper-ripple></div>
+      <div class="box blue" tabindex="0">Con color<paper-ripple></paper-ripple></div>
+      <div class="box" tabindex="0">recenters<paper-ripple recenters></paper-ripple></div>
+      <div class="box" tabindex="0">center<paper-ripple center></paper-ripple></div>
+      <div class="box round" tabindex="0">★<paper-ripple class="circle" center></paper-ripple></div>
+    </section>
+    <section>
+      <div class="box">hold-down<paper-ripple id="held"></paper-ripple></div>
+      <button id="toggle" type="button" aria-pressed="false">Mantener pulsado</button>
+    </section>
+    <p id="log" aria-live="polite">Sin eventos todavía.</p>
+    <script type="module">
+      const log = document.getElementById('log');
+      let ends = 0;
+      document.addEventListener('ripple-end', () => (log.textContent = `ripple-end: ${++ends}`));
+      const held = document.getElementById('held');
+      const toggle = document.getElementById('toggle');
+      toggle.addEventListener('click', () => {
+        held.holdDown = !held.holdDown;
+        toggle.setAttribute('aria-pressed', String(held.holdDown));
+      });
+    </script>
+  </body>
+</html>
