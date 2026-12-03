@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-toast: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      #close { color: #eeff41; margin: -8px -8px -8px 16px; }
+      #styled { --paper-toast-background-color: #c62828; --paper-toast-color: #fff; }
+      #container { border: 1px solid #9e9e9e; padding: 80px 16px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-toast sobre Lit</h1>
+    <h2>Se cierra a los 3 segundos; solo hay uno a la vez</h2>
+    <paper-button raised data-open="basic">Aviso simple</paper-button>
+    <paper-toast id="basic" text="Este aviso se cierra solo en 3 segundos"></paper-toast>
+
+    <h2>Se queda con duration 0</h2>
+    <paper-button raised data-open="sticky">Aviso permanente</paper-button>
+    <paper-toast id="sticky" duration="0" text="Se queda hasta cerrarlo o abrir otro.">
+      <paper-button id="close">Cerrar</paper-button>
+    </paper-toast>
+
+    <h2>Con estilo, a todo el ancho y en cápsula</h2>
+    <paper-button raised data-open="styled">Rojo, abajo del todo</paper-button>
+    <paper-button raised data-open="capsule">Cápsula</paper-button>
+    <paper-toast id="styled" class="fit-bottom" text="Este aviso es rojo y ocupa el ancho."></paper-toast>
+    <paper-toast id="capsule" class="capsule" text="Aviso en cápsula"></paper-toast>
+
+    <h2>Dentro de otro elemento</h2>
+    <div id="container"><paper-button raised data-open="inside">Aviso en la caja</paper-button></div>
+    <paper-toast id="inside" class="fit-bottom" text="Colocado dentro de la caja."></paper-toast>
+
+    <script type="module">
+      import '/dist/elements/paper-toast/paper-toast.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      const get = (id) => document.getElementById(id);
+      get('inside').fitInto = get('container');
+      for (const button of document.querySelectorAll('[data-open]')) {
+        button.addEventListener('click', () => get(button.dataset.open).open());
+      }
+      get('close').addEventListener('click', () => get('sticky').close());
+    </script>
+  </body>
+</html>
