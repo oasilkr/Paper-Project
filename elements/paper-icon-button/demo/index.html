@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-icon-button: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/paper-icon-button/paper-icon-button.js"></script>
+    <script type="module" src="/dist/elements/paper-icon-button/paper-icon-button-light.js"></script>
+    <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 420px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 24px 0 8px; }
+      .row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+      paper-icon-button.pink { color: #e91e63; --paper-icon-button-ink-color: #3f51b5; }
+      paper-icon-button.pink:hover { background: #e91e63; color: #fff; border-radius: 50%; }
+      paper-icon-button.blue { --paper-icon-button-ink-color: #ff9800; background: #03a9f4; color: #fff; border-radius: 3px; padding: 2px; }
+      paper-icon-button.giant { width: 100px; height: 100px; }
+      paper-icon-button[active] { color: #ff9800; }
+      paper-icon-button-light { width: 40px; height: 40px; }
+      paper-icon-button-light iron-icon { pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-icon-button sobre Lit</h1>
+    <p>Los iconos son de <code>iron-icons</code>. Use el tabulador para ver el foco.</p>
+    <h2>Icono, imagen y deshabilitado</h2>
+    <div class="row">
+      <paper-icon-button icon="menu" alt="menú" title="menú"></paper-icon-button>
+      <paper-icon-button icon="favorite" alt="favorito" title="favorito"></paper-icon-button>
+      <paper-icon-button src="/elements/demo-assets/coffee.svg" alt="café" title="café"></paper-icon-button>
+      <paper-icon-button icon="reply" alt="responder" title="responder" disabled></paper-icon-button>
+    </div>
+    <h2>Sin onda al pulsar, y conmutable</h2>
+    <div class="row">
+      <paper-icon-button icon="close" alt="cerrar" noink></paper-icon-button>
+      <paper-icon-button icon="star" alt="destacar" toggles></paper-icon-button>
+    </div>
+    <h2>Con estilos</h2>
+    <div class="row">
+      <paper-icon-button class="pink" icon="favorite" alt="favorito rosa"></paper-icon-button>
+      <paper-icon-button class="blue" icon="reply" alt="responder azul"></paper-icon-button>
+      <paper-icon-button class="giant" icon="star" alt="estrella grande"></paper-icon-button>
+    </div>
+    <h2>paper-icon-button-light</h2>
+    <div class="row">
+      <paper-icon-button-light><button title="favorito"><iron-icon icon="favorite"></iron-icon></button></paper-icon-button-light>
+      <paper-icon-button-light><button title="menú"><iron-icon icon="menu"></iron-icon></button></paper-icon-button-light>
+      <paper-icon-button-light><button title="responder" disabled><iron-icon icon="reply"></iron-icon></button></paper-icon-button-light>
+    </div>
+    <p id="log" aria-live="polite">Sin clics todavía.</p>
+    <script type="module">
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('paper-icon-button, paper-icon-button-light button');
+        if (button) document.getElementById('log').textContent = `Clic: ${button.getAttribute('aria-label') || button.title}`;
+      });
+    </script>
+  </body>
+</html>
