@@ -34,16 +34,22 @@ DESCRIPTIONS = {
     "paper-badge": "Insignia circular sobre otro elemento",
     "paper-button": "Botón plano o elevado, con efecto de onda",
     "paper-card": "Tarjeta con sombra, título e imagen",
+    "paper-dialog": "Cuadro de diálogo con animaciones",
+    "paper-dialog-behavior": "Base y estilos de los diálogos, compartidos",
+    "paper-dialog-scrollable": "Zona con desplazamiento dentro de un diálogo",
     "paper-checkbox": "Casilla de verificación con onda",
     "paper-icon-button": "Botón redondo con icono, y su versión ligera",
-    "paper-item": "Filas de lista, con icono y varias líneas",
+    "paper-item": "Filas de lista, con icono, casilla y varias líneas",
     "paper-listbox": "Lista con selección y teclado",
     "paper-input": "Campo y área de texto con etiqueta flotante y validación",
     "paper-progress": "Barra de progreso, determinada o indeterminada",
+    "paper-radio-button": "Botón de opción con onda",
+    "paper-radio-group": "Grupo de botones de opción: uno elegido como mucho",
     "paper-ripple": "Onda que nace en el punto de contacto",
     "paper-spinner": "Indicadores de espera de varias formas, de cuatro colores o de uno",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
     "paper-tabs": "Pestañas con barra de selección, desplazables y enlazables con páginas",
+    "paper-toolbar": "Barra de herramientas con título y acciones, en una, dos o tres alturas",
     "paper-tooltip": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco",
     "iron-image": "Imagen con carga controlada y fundido",
     "iron-range-behavior": "Valor entre un mínimo y un máximo, compartido",
@@ -58,12 +64,13 @@ DESCRIPTIONS = {
     "iron-input": "Input con valor enlazado, filtro de caracteres y validación",
     "iron-a11y-announcer": "Región compartida de anuncios para lectores de pantalla",
     "paper-toast": "Aviso breve en la parte inferior",
+    "paper-toggle-button": "Interruptor de encendido y apagado, que también se arrastra",
     "iron-fit-behavior": "Ajuste y colocación de un elemento dentro de otro, compartido",
     "iron-overlay-behavior": "Superposiciones: apertura, cierre, fondo y foco, compartido",
     "neon-animation": "Animaciones sobre Web Animations y páginas animadas",
     "iron-dropdown": "Contenido que se despliega junto a otro elemento",
     "paper-menu-button": "Botón que despliega un menú",
-    "paper-dropdown-menu": "Menú desplegable parecido a un select, y su versión ligera",
+    "paper-dropdown-menu": "Menú desplegable parecido a un select: normal, ligero y de selección múltiple",
     "paper-behaviors": "Onda, foco, botón y marcado, compartidos",
 }
 FORBIDDEN = re.compile(r"confidencial|confidential|proprietary|IIN Range|Global Payment Network", re.I)
@@ -375,22 +382,29 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | Paquete | Necesita |
 |---|---|
 | `@__SCOPE__/paper-button` | `iron-behaviors`, `paper-ripple`, `paper-styles` |
-| `@__SCOPE__/paper-badge` | `iron-icon`, `paper-styles` |
+| `@__SCOPE__/paper-badge` | `iron-behaviors`, `iron-icon`, `paper-styles` |
 | `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
 | `@__SCOPE__/paper-checkbox` | `paper-behaviors`, `paper-styles` |
-| `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-input`, `paper-styles` |
+| `@__SCOPE__/paper-dialog` | `neon-animation`, `paper-dialog-behavior` |
+| `@__SCOPE__/paper-dialog-behavior` | `iron-overlay-behavior`, `paper-styles` |
+| `@__SCOPE__/paper-dialog-scrollable` | `paper-dialog-behavior` |
+| `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-behaviors`, `iron-input`, `paper-styles` |
 | `@__SCOPE__/paper-icon-button` | `iron-behaviors`, `iron-icon`, `paper-ripple` |
 | `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |
 | `@__SCOPE__/paper-listbox` | `iron-menu-behavior` |
 | `@__SCOPE__/paper-ripple` | `iron-behaviors` |
 | `@__SCOPE__/paper-progress` | `iron-range-behavior` |
+| `@__SCOPE__/paper-radio-button` | `paper-behaviors`, `paper-styles` |
+| `@__SCOPE__/paper-radio-group` | `iron-menu-behavior`, `iron-selector`, `paper-radio-button` |
 | `@__SCOPE__/iron-range-behavior` | — |
-| `@__SCOPE__/paper-spinner` | — |
+| `@__SCOPE__/paper-spinner` | `iron-behaviors` |
 | `@__SCOPE__/paper-tabs` | `iron-icon`, `iron-icons`, `iron-menu-behavior`, `paper-behaviors`, `paper-icon-button`, `paper-styles` |
+| `@__SCOPE__/paper-toggle-button` | `iron-behaviors`, `paper-behaviors`, `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-toolbar` | `paper-styles` |
 | `@__SCOPE__/paper-tooltip` | `paper-styles` |
 | `@__SCOPE__/paper-styles` | — |
-| `@__SCOPE__/iron-image` | — |
-| `@__SCOPE__/iron-icon` | `iron-meta` |
+| `@__SCOPE__/iron-image` | `iron-behaviors` |
+| `@__SCOPE__/iron-icon` | `iron-behaviors`, `iron-meta` |
 | `@__SCOPE__/iron-icons` | `iron-icon`, `iron-iconset-svg` |
 | `@__SCOPE__/iron-iconset-svg` | `iron-meta` |
 | `@__SCOPE__/iron-meta` | — |
@@ -401,12 +415,12 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/iron-menu-behavior` | `iron-behaviors`, `iron-selector` |
 | `@__SCOPE__/iron-behaviors` | — |
 | `@__SCOPE__/paper-toast` | `iron-a11y-announcer`, `iron-fit-behavior`, `iron-overlay-behavior` |
-| `@__SCOPE__/iron-overlay-behavior` | `iron-fit-behavior` |
+| `@__SCOPE__/iron-overlay-behavior` | `iron-behaviors`, `iron-fit-behavior` |
 | `@__SCOPE__/iron-fit-behavior` | — |
 | `@__SCOPE__/neon-animation` | `iron-selector` |
 | `@__SCOPE__/iron-dropdown` | `iron-behaviors`, `iron-overlay-behavior`, `neon-animation` |
 | `@__SCOPE__/paper-menu-button` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `neon-animation` |
-| `@__SCOPE__/paper-dropdown-menu` | `iron-fit-behavior`, `iron-icon`, `iron-icons`, `paper-behaviors`, `paper-input`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-dropdown-menu` | `iron-behaviors`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `paper-behaviors`, `paper-input`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-behaviors` | `iron-behaviors`, `paper-ripple` |
 
 Se publican en GitHub Packages, en la organización `__SCOPE__`.

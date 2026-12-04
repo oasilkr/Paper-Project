@@ -667,3 +667,155 @@ Origen: `@polymer/paper-tooltip` 3.x (`paper-tooltip.js`), leído en el código.
 - Como el original, no enlaza el destino con `aria-describedby` ni se cierra con Escape.
 - No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
 
+## paper-toolbar (2026-12-03)
+Origen: `@polymer/paper-toolbar` 3.x (`paper-toolbar.js`), leído en el código; marcado como obsoleto en favor de `app-layout`. Depende de Polymer, `paper-styles` e `iron-flex-layout` (aquí, CSS).
+
+### Hallazgo
+- El original quita el margen del título que sigue a un botón con `::slotted(paper-icon-button + .title)`. `::slotted` solo admite un selector compuesto, así que con Shadow DOM nativo la regla no se aplica: en Chromium el título quedó a 136 px del borde tras el botón de menú. Aquí se marca el título con `data-after-icon-button` y queda a 80 px.
+
+### Diferencias con el original
+- Mismas clases (`tall`, `medium-tall`, `animate`, `title`, `fit`), huecos y atributos `justify`, `middle-justify`, `bottom-justify`.
+- Los `id` de los títulos se numeran en lugar de sortearse; `aria-labelledby` se retira si desaparecen y no pisa un `aria-label` o `aria-labelledby` propio.
+- `menu` también se reconoce como `icons:menu`.
+- Sin aviso de obsolescencia en consola. Los `@apply` se sustituyen por las partes `bar`, `top-bar`, `middle-bar`, `bottom-bar`; el título se estiliza desde la página.
+
+### Verificación y límites
+- Comparado en Chromium con el original a 640 y 360 px de ancho, con la misma tipografía: las posiciones y tamaños medidos coinciden salvo el título que sigue a un botón.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+
+## paper-radio-button y paper-radio-group (2026-12-03)
+Origen: `@polymer/paper-radio-button` y `@polymer/paper-radio-group` 3.x, leídos en el código y ejecutados en Chromium junto a la versión Lit. El grupo se apoya en `IronMenubarBehavior`; el botón, en `PaperCheckedElementBehavior`.
+
+### Hallazgos (observados en el original)
+- Pulsar el botón ya elegido de un grupo lo desmarca y el grupo lo vuelve a marcar: se emiten `change` y dos `iron-change` aunque nada cambie.
+- Pulsar un botón deshabilitado emite `change`.
+- En derecha a izquierda la regla `:dir(rtl)` no se aplica: la separación de 10 px queda del lado equivocado y la etiqueta toca el círculo.
+- Un botón que ya nace marcado muestra al recibir el foco la onda con el color de «sin marcar», porque la onda se crea después y no recibe `checked`.
+- Inicio y Fin no cambiaron la selección.
+
+### Diferencias con el original
+- Pulsar el elegido no emite nada; pulsar un deshabilitado, tampoco. Para ello `IronButtonState` ganó el gancho `_canToggle()`.
+- En un grupo, `change` se comporta como en los botones de opción nativos (a petición del usuario): lo emite el botón cuando el usuario cambia la selección con clic, flechas, Inicio, Fin o Espacio, con `selected` ya puesto; no por código ni al restaurar. En el original las flechas no lo emiten y con el clic llega antes de actualizarse `selected`. El botón ya no se marca solo dentro del grupo; `IronSelectableElement` ganó `_activateItem()`.
+- Cancelar `iron-activate` en un clic deja todo como estaba. La primera versión Lit dejaba dos botones marcados y emitía `change` (visto en las pruebas antes de corregirlo).
+- RTL separa la etiqueta hacia el lado correcto; la onda toma el color según el estado desde el principio.
+- Un grupo `disabled` no cambia, no recibe el puntero, se atenúa y sale de la tabulación.
+- Sin `selected`, el grupo adopta el botón que traiga `checked`; nunca quedan dos marcados, tampoco al añadir botones.
+- Al restaurar un formulario vuelve la selección inicial del grupo.
+- Inicio y Fin eligen los extremos. Las flechas nunca quitan la selección, aunque haya `allow-empty-selection`.
+- El tamaño de la onda sin `--paper-radio-button-ink-size` se calcula en CSS (3 veces el tamaño), sin el ajuste de paridad del original.
+- Los `@apply` se sustituyen por las partes `radio` y `label`.
+
+### Verificación y límites
+- Comparado en Chromium con la misma tipografía: posiciones, tamaños y colores en reposo coinciden salvo la etiqueta en RTL; la onda de foco tiene el mismo tamaño y centro; arriba, abajo, izquierda y derecha eligen igual.
+- En un formulario cada botón envía su propio `name` (valor `on`), como el original; el grupo no envía un campo único.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## paper-dialog, paper-dialog-behavior y paper-dialog-scrollable (2026-12-03)
+Origen: `@polymer/paper-dialog`, `paper-dialog-behavior` y `paper-dialog-scrollable` 3.x, leídos en el código y ejecutados en Chromium junto a la versión Lit. Se apoyan en `IronOverlayBehavior` y `neon-animation`, ya portados; `iron-flex-layout` pasa a CSS.
+
+### Hallazgos (observados en el original)
+- `closingReason.confirmed` se arrastra: tras confirmar, volver a abrir y cancelar con un clic fuera da `{canceled: true, confirmed: true}`.
+- Las animaciones no se reproducen en un navegador actual sin el polyfill `web-animations-js`: usan `document.timeline.play`, que no existe; el diálogo abre sin animar y se avisa «Couldnt play» (leído en `neon-animation-runner-behavior.js`; observado que abre sin animaciones).
+- `paper-dialog-scrollable` abre sin la línea inferior aunque haya más contenido; aparece al desplazar. Mide antes de que el diálogo sea visible.
+- `dialogElement` asignado después de insertar el elemento no tiene efecto hasta reinsertarlo (leído en el código; no ejecutado).
+
+### Diferencias con el original
+- La respuesta anterior se borra al abrir.
+- Un elemento `disabled` con `dialog-dismiss` o `dialog-confirm` no cierra.
+- Las líneas de `paper-dialog-scrollable` se revisan al hacerse visible y al cambiar el contenido (`ResizeObserver` y `MutationObserver` en lugar de `iron-resizable-behavior`); `dialogElement` vale en cualquier momento; al quitarlo, el diálogo recupera su `sizingTarget`.
+- Añadidos propios: `for="id …"` abre el diálogo al pulsar esos elementos y, con alineación, lo coloca junto al pulsado; `animation="fade|scale|slide-down|slide-up|slide-left|slide-right|none"`.
+- Los `@apply` se sustituyen por estilos de la página sobre el anfitrión y el `h2`, y la parte `scrollable`.
+
+### Verificación y límites
+- Comparado en Chromium con el original, misma tipografía: posiciones, tamaños, estilos, foco y fondo coinciden en diálogos sencillo, modal, con colores, solo título, alineado y con desplazamiento, salvo la línea inferior. En una esquina fijada por CSS el `max-width` calculado difiere (`iron-fit-behavior`), sin cambiar el tamaño.
+- Las animaciones `scale-up` y `fade-out` dan los mismos valores en los instantes muestreados, supliendo en la página del original la función del polyfill.
+- El original no pone `aria-modal` ni enlaza el título. La versión Lit sí (a petición del usuario): `aria-modal="true"` con `modal`, y `aria-labelledby` hacia el primer encabezado hijo directo (se prefiere el `h2`), sin pisar `aria-modal`, `aria-label` ni `aria-labelledby` de la página. Comprobado en el DOM; no con lector de pantalla.
+
+### Contenido dentro del diálogo (probado en Chromium)
+- Funcionan `paper-tabs` (la barra queda alineada ya en la primera apertura), `neon-animated-pages`, `paper-listbox`, `paper-item`, `paper-icon-item` con acción, `iron-icon`, `paper-icon-button`, `paper-tooltip`, `paper-menu-button` (Escape cierra solo el menú) y `paper-toolbar`. En modal, Tab da la vuelta dentro del diálogo.
+- Abierto, el diálogo se recoloca cuando cambia de tamaño, también si solo cambia por CSS (añadido a petición del usuario, con `ResizeObserver` en `PaperDialogBehavior`; los cambios durante la animación de entrada se corrigen al terminar). Antes solo lo hacía al añadir o quitar nodos o texto y podía salirse de la ventana. No afecta a menús, avisos ni etiquetas flotantes.
+- Como antes y como el original, un `max-height` puesto desde una clase con el diálogo ya abierto no tiene efecto hasta recolocarlo: manda el estilo en línea del ajuste.
+
+### Integración nativa de pestañas, páginas y barra (revisada a petición del usuario)
+Fallo visto por el usuario: al cambiar de pestaña las páginas se deslizaban por fuera del diálogo. Las comprobaciones anteriores solo miraron el estado final; la demo dependía además de alto fijo, `class="no-padding"`, estilos en cada página y `selected` repetido.
+- `neon-animated-pages`: las páginas comparten una celda de cuadrícula. Sin alto puesto por la página, el contenedor mide como la más alta (el original se queda en 0); con alto, la llenan. Las no elegidas siguen ocupando sitio con `visibility: hidden`, `opacity: 0` y sin puntero (el original usa `display: none`). Con `animation`, el contenedor recorta (`overflow: clip`) solo mientras dura el cambio; con `entry-animation`, `exit-animation` o `animationConfig` no, como el original. La página puede imponer otro `overflow` o alto.
+- Diálogo: `paper-tabs` y `paper-toolbar` hijos directos van de lado a lado, la barra primera queda pegada arriba (en el original ambos llevan 24 px de margen) y su `.title` da nombre al diálogo si no hay encabezado.
+- `paper-tabs for` basta para elegir la página: no hace falta `selected` en las páginas.
+- Contenido largo: envolver las páginas en `paper-dialog-scrollable`. Como el alto es el de la página más alta, las cortas dejan hueco desplazable.
+- Quitado `overflow: hidden` de las demos de `paper-tabs` y `paper-toolbar`.
+- Enlace accesible (a petición del usuario): con `paper-tabs for` hacia `neon-animated-pages`, cada pestaña recibe `aria-controls` y su página `role="tabpanel"` y `aria-labelledby`, según el valor de `selected` (también con `attr-for-selected`), sin pisar atributos propios; se rehace al añadir o quitar pestañas o páginas y se deshace al quitar `for` (los `id` generados se quedan). No se añade `tabindex` a las páginas. Comprobado en el DOM y los papeles en el árbol de la página; los nombres calculados no se comprobaron.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## paper-toggle-button (2026-12-04)
+
+### Hallazgos (observados en el original)
+- El anfitrión acaba en `display: flex` (`--layout-horizontal` pisa el `inline-block`): ocupa toda la fila y un clic en el espacio vacío a la derecha lo cambia (observado).
+- Al terminar un arrastre llega además un `click` nativo a los escuchas de la página, sin volver a cambiarlo (observado).
+- Durante el arrastre el botón llega a la mitad de la pista (18 px) y encendido descansa en 16 px; `change` se emite en cada cruce de la mitad (leído en el código).
+- La separación de la etiqueta usa `padding-left`, también de derecha a izquierda (leído en el código).
+
+### Diferencias con el original
+- Ocupa solo su contenido (`width: fit-content`); los interruptores siguen apilándose.
+- Cursor de mano; `padding-inline-start` en la etiqueta; sin contenido no reserva esa separación.
+- El arrastre empieza con 5 px en horizontal: un movimiento solo vertical sigue siendo un clic.
+- Los `@apply` se sustituyen por las partes `bar`, `button`, `ink` y `label`.
+- Se mantiene `role="button"` con `aria-pressed`, como el original.
+
+### Verificación y límites
+- Comparado en Chromium con el original, lado a lado: posiciones, colores, opacidades y desplazamiento coinciden en apagado, encendido, deshabilitado, no válido y con variables propias; arrastre con puntero real y Tab y Espacio, con el mismo resultado.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## paper-dropdown-menu-multi (2026-12-04)
+
+Elemento propio, pedido por el usuario con dos imágenes como guía de disposición, no de estilo. No hay original.
+
+### Diseño
+- Mismo marcado que `paper-dropdown-menu`; el menú pone `multi` en la lista y el atributo `checkbox` en cada fila, y los retira si se cambia de lista.
+- La casilla es nueva en `paper-item` / `paper-icon-item` (`checkbox`): solo dibujo, oculto al lector, que sigue a la clase `iron-selected`; usa las variables de `paper-checkbox`.
+- El menú se abre debajo del campo, mide al menos lo mismo y sigue abierto; cierra con Escape, Tab, clic fuera o en el campo.
+- `value` une los textos elegidos en el orden de la lista. Con `name`, el formulario recibe una entrada por elegido, como `<select multiple>`.
+- Emite `change` cuando marca o desmarca el usuario; `paper-dropdown-menu` no emite `change`.
+- `outlined`: campo propio con `fieldset` y `legend` (el hueco no depende del color de fondo); el texto queda a la altura de la variante subrayada.
+- En la base de la familia se abrieron ganchos (`_onChoice`, `_showChoice`, `_staysOpen`, `_opensBelow`, `_defaultOffset`, `_formEntry`, `_readSelection`, `_restoreSelection`) sin cambiar el comportamiento de los otros dos menús.
+
+### Fallo propio corregido antes de entregar
+- `outlined` sin leyenda (sin `label` o con `no-label-float`) dejaba el borde 9 px por encima del campo. Visto en navegador; prueba que fallaba antes del arreglo.
+
+### Límites
+- `selected` de la lista no se usa: la selección inicial va en `selected-values`.
+- La restauración de formulario del navegador se probó llamando al método, no navegando.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## Compatibilidad entre piezas (2026-12-04)
+
+A petición del usuario, que fijó como regla que todas las piezas calcen entre sí solo con el marcado. No está en los originales. Los fallos se encontraron en Chromium anidando las piezas entre sí.
+
+### Mecanismo
+- [`composition.ts`](elements/iron-behaviors/composition.ts): marcas estáticas (`keepsOwnFocus`, `keepsOwnChoices`, `choosesForItself`, `isPopup`) que dicen qué es de cada pieza cuando se anidan, acompañantes (`paper-tooltip`, `paper-badge`) y superposiciones que no cuentan como contenido (`paper-dialog`, `paper-toast`, `iron-dropdown`).
+- [`helper-slot.ts`](elements/iron-behaviors/helper-slot.ts): ranura sin alto para que un rótulo o una insignia puestos dentro de una pieza que no mostraba su contenido se vean.
+
+### Fallos propios corregidos
+- Un desplegable en una fila de lista: las dos listas se disputaban el `tabindex` en un bucle que congelaba la pestaña.
+- Las teclas de un menú o un diálogo abierto desde una fila movían la lista; lo elegido en una pieza anidada cerraba el menú o cambiaba el valor del desplegable.
+- Soltar el puntero fuera de un control (un interruptor arrastrado) seleccionaba la fila; seleccionar texto en un diálogo y soltar fuera lo cerraba.
+- Un rótulo o una insignia dentro de un botón de icono, un campo, un desplegable, un menú, una espera, un icono, una imagen o una barra no se veían; en el interruptor lo hacían crecer (38 a 46 px); el grupo de opciones les ponía relleno; la lista los contaba como elementos; el texto del elegido los incluía («Rojoayuda»).
+- Un clic en un diálogo declarado dentro de una fila seleccionaba la fila y le quitaba el foco.
+- Un diálogo dentro de otro heredaba el relleno del contenido del de fuera.
+- En un diálogo, las filas de lista y los botones de opción no empezaban donde el título y el menú múltiple no medía lo que el campo.
+- En una barra, casillas, opciones, interruptores, campos, desplegables, esperas y pestañas se perdían sobre el fondo índigo.
+- En una línea de texto, botones, esperas e interruptores no quedaban centrados con las casillas y las opciones.
+
+### Comportamientos del original que se cambian (leídos en su código)
+- Al cerrarse un diálogo abierto desde otro, el foco quedaba en `body`; ahora vuelve al de debajo, donde estaba.
+- Un aviso (`paper-toast`) encima impedía cerrar un diálogo pulsando fuera y se quedaba con el foco y el Tab de un diálogo modal. Ahora es pasivo (`passive`) para ambas cosas; Escape sigue cerrando primero el aviso.
+
+### Reglas que resultan
+- Los elementos ocultos (`hidden`) de un menú o una lista se saltan con el teclado.
+- Un rótulo, una insignia, un diálogo, un aviso o un `iron-dropdown` puestos entre los hijos no son elementos de la lista (salvo que `selectable` los pida), ni cambian los márgenes de un diálogo ni el alto de una pestaña o una página.
+- En una barra, los controles toman su color de texto; el progreso y el indicador de las pestañas, el de acento. Una regla de la página gana.
+
+### Verificación y límites
+- Pruebas en [`compat/test`](elements/compat/test/compat.test.ts): 42, que montan las combinaciones solo con marcado. Las dos del aviso fallan si se anula el arreglo en la compilación.
+- Con ratón y teclado reales: rótulo de un botón de icono dentro de una fila, diálogo declarado en una fila, Escape en diálogos anidados y aviso sobre un diálogo modal.
+- No se han probado todas las parejas posibles, ni Safari, Firefox, pantalla táctil o lector de pantalla.

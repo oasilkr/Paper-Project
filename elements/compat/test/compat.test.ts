@@ -1,0 +1,566 @@
+/** Las piezas de la colección, unas dentro de otras. */
+import type { LitElement } from 'lit';
+import '../../iron-icons/iron-icons.js';
+import '../../iron-image/iron-image.js';
+import '../../neon-animation/neon-animated-pages.js';
+import '../../neon-animation/neon-animatable.js';
+import '../../paper-badge/paper-badge.js';
+import '../../paper-button/paper-button.js';
+import '../../paper-card/paper-card.js';
+import '../../paper-checkbox/paper-checkbox.js';
+import '../../paper-dialog/paper-dialog.js';
+import '../../paper-dialog-scrollable/paper-dialog-scrollable.js';
+import '../../paper-dropdown-menu/paper-dropdown-menu.js';
+import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
+import '../../paper-dropdown-menu/paper-dropdown-menu-multi.js';
+import '../../paper-icon-button/paper-icon-button.js';
+import '../../paper-input/paper-input.js';
+import '../../paper-input/paper-textarea.js';
+import '../../paper-item/paper-icon-item.js';
+import '../../paper-item/paper-item.js';
+import '../../paper-listbox/paper-listbox.js';
+import '../../paper-menu-button/paper-menu-button.js';
+import '../../paper-progress/paper-progress.js';
+import '../../paper-radio-button/paper-radio-button.js';
+import '../../paper-radio-group/paper-radio-group.js';
+import '../../paper-spinner/paper-spinner.js';
+import '../../paper-spinner/paper-spinner-lite.js';
+import '../../paper-tabs/paper-tabs.js';
+import '../../paper-toast/paper-toast.js';
+import '../../paper-toggle-button/paper-toggle-button.js';
+import '../../paper-toolbar/paper-toolbar.js';
+import '../../paper-tooltip/paper-tooltip.js';
+import type { PaperDialog } from '../../paper-dialog/paper-dialog.js';
+import type { PaperDropdownMenu } from '../../paper-dropdown-menu/paper-dropdown-menu.js';
+import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
+import type { PaperMenuButton } from '../../paper-menu-button/paper-menu-button.js';
+import type { PaperToast } from '../../paper-toast/paper-toast.js';
+import type { PaperTooltip } from '../../paper-tooltip/paper-tooltip.js';
+import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+/* Dos piezas anidadas que se disputen el `tabindex` congelan la pestaña: se corta. */
+let writes = 0;
+let looped = false;
+new MutationObserver((records) => {
+  writes += records.length;
+  if (writes < 3000) return;
+  looped = true;
+  writes = 0;
+  fixture.replaceChildren();
+}).observe(fixture, { subtree: true, attributes: true, attributeFilter: ['tabindex'] });
+
+const $ = <T extends Element = HTMLElement>(selector: string) => fixture.querySelector(selector) as unknown as T;
+const all = (selector: string) => [...fixture.querySelectorAll<HTMLElement>(selector)];
+const box = (element: Element) => element.getBoundingClientRect();
+const inside = (host: Element, selector: string) => host.shadowRoot!.querySelector<HTMLElement>(selector)!;
+const near = (actual: number, expected: number, label: string, margin = 1.5) =>
+  equal(Math.abs(actual - expected) <= margin, true, `${label} (${actual.toFixed(1)} / ${expected.toFixed(1)})`);
+
+async function mount(markup: string): Promise<void> {
+  fixture.innerHTML = '';
+  writes = 0;
+  looped = false;
+  fixture.innerHTML = markup;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const element of fixture.querySelectorAll('*')) {
+      if ('updateComplete' in element) await settle(element as LitElement);
+    }
+    await wait(30);
+  }
+  equal(looped, false, 'sin bucle de tabindex');
+}
+
+const list = (attributes = '', items = ['Rojo', 'Azul']) =>
+  `<paper-listbox slot="dropdown-content" ${attributes}>${items.map((one) => `<paper-item>${one}</paper-item>`).join('')}</paper-listbox>`;
+const dropdown = (slot: string, attributes = 'selected="1"') =>
+  `<paper-dropdown-menu ${slot} label="Color" no-animations>${list(attributes)}</paper-dropdown-menu>`;
+const radios = (slot: string) =>
+  `<paper-radio-group ${slot} selected="b" aria-label="g"><paper-radio-button name="a">A</paper-radio-button><paper-radio-button name="b">B</paper-radio-button></paper-radio-group>`;
+const rows = (action: (row: number) => string) =>
+  `<paper-listbox style="width:500px"><paper-item>Uno${action(1)}</paper-item><paper-item>Dos${action(2)}</paper-item></paper-listbox>`;
+
+const tabindexes = (elements: Element[]) => elements.map((one) => one.getAttribute('tabindex')).join(' ');
+
+test('un desplegable en una fila no pone a pelear a las dos listas', async () => {
+  await mount(rows(() => dropdown('slot="item-action"')));
+  for (const inner of all('paper-listbox paper-listbox')) {
+    equal(tabindexes([...inner.children]), '-1 0', 'la lista de dentro reparte el suyo');
+  }
+  equal(tabindexes(all('#fixture > paper-listbox > paper-item')), '0 -1', 'la de fuera, el suyo');
+});
+
+test('de un menú en una fila rota el disparador; su contenido no se toca', async () => {
+  const menu = '<paper-menu-button slot="item-action"><paper-icon-button slot="dropdown-trigger" icon="menu" alt="m"></paper-icon-button><div slot="dropdown-content"><paper-button>x</paper-button></div></paper-menu-button>';
+  await mount(rows(() => menu));
+  const [first, second] = all('paper-icon-button');
+  equal(first!.getAttribute('tabindex'), '0', 'disparador de la fila tabulable');
+  equal(second!.getAttribute('tabindex'), '-1', 'disparador de la otra');
+  equal(tabindexes(all('paper-button')), '0 0', 'contenido de los menús');
+});
+
+test('un grupo de opciones en una fila conserva su recorrido', async () => {
+  await mount(rows(() => radios('slot="item-action"')));
+  equal(tabindexes(all('paper-radio-button')), '-1 0 -1 0', 'opciones');
+});
+
+test('las teclas de un menú abierto desde una fila no mueven la lista', async () => {
+  const menu = (content: string) =>
+    `<paper-menu-button slot="item-action"><paper-icon-button slot="dropdown-trigger" icon="menu" alt="m"></paper-icon-button>${content}</paper-menu-button>`;
+  await mount(rows((row) => menu(row === 1 ? '<div slot="dropdown-content"><paper-button>x</paper-button></div>' : list())));
+  for (const origin of [$('paper-button'), $('paper-listbox[slot] paper-item')]) {
+    for (const value of ['ArrowRight', 'ArrowLeft', 'Escape']) {
+      equal(key(origin, 'keydown', value).defaultPrevented, false, `${origin.localName} ${value}`);
+    }
+  }
+  equal(key($('paper-button'), 'keydown', 'ArrowDown').defaultPrevented, false, 'abajo en un botón');
+  equal(key($('paper-icon-button'), 'keydown', 'ArrowLeft').defaultPrevented, true, 'el disparador sigue en la fila');
+});
+
+test('elegir en una pieza anidada no cierra el menú', async () => {
+  await mount(
+    `<paper-menu-button no-animations close-on-activate><paper-button slot="dropdown-trigger">m</paper-button><div slot="dropdown-content">${radios('')}${list()}</div></paper-menu-button>`,
+  );
+  const menu = $<PaperMenuButton>('paper-menu-button');
+  menu.open();
+  await settle(menu);
+  all('paper-radio-button')[0]!.click();
+  await wait(30);
+  equal(menu.opened, true, 'tras elegir una opción');
+  $('paper-listbox paper-item').click();
+  await until(() => !menu.opened, 'la lista que es su contenido sí lo cierra');
+});
+
+test('elegir en una pieza anidada no cambia el valor del desplegable', async () => {
+  await mount(
+    `<paper-dropdown-menu no-animations label="Color"><div slot="dropdown-content">${list('selected="0"').replace(' slot="dropdown-content"', '')}<paper-tabs selected="0"><paper-tab>Claros</paper-tab><paper-tab>Oscuros</paper-tab></paper-tabs>${radios('')}</div></paper-dropdown-menu>`,
+  );
+  const menu = $<PaperDropdownMenu>('paper-dropdown-menu');
+  equal(menu.value, 'Rojo', 'valor inicial');
+  menu.open();
+  await settle(menu);
+  all('paper-tab')[1]!.click();
+  all('paper-radio-button')[0]!.click();
+  await wait(30);
+  equal(menu.value, 'Rojo', 'valor');
+  equal(menu.opened, true, 'abierto');
+});
+
+const controls: Array<[string, (slot: string) => string]> = [
+  ['interruptor', (slot) => `<paper-toggle-button ${slot} aria-label="t"></paper-toggle-button>`],
+  ['casilla', (slot) => `<paper-checkbox ${slot} aria-label="c"></paper-checkbox>`],
+  ['opción', (slot) => `<paper-radio-button ${slot} aria-label="r"></paper-radio-button>`],
+  ['botón de icono', (slot) => `<paper-icon-button ${slot} icon="menu" alt="m"></paper-icon-button>`],
+  ['botón', (slot) => `<paper-button ${slot} raised>Abrir</paper-button>`],
+  ['espera', (slot) => `<paper-spinner ${slot} active></paper-spinner>`],
+  ['progreso', (slot) => `<paper-progress ${slot} value="40"></paper-progress>`],
+  ['campo', (slot) => `<paper-input ${slot} label="Nombre"></paper-input>`],
+  ['desplegable', (slot) => dropdown(slot)],
+  ['desplegable múltiple', (slot) => `<paper-dropdown-menu-multi ${slot} label="C" no-animations>${list('selected-values="[0]"')}</paper-dropdown-menu-multi>`],
+  ['desplegable ligero', (slot) => `<paper-dropdown-menu-light ${slot} label="C">${list('selected="0"')}</paper-dropdown-menu-light>`],
+  ['espera simple', (slot) => `<paper-spinner-lite ${slot} active></paper-spinner-lite>`],
+  ['área de texto', (slot) => `<paper-textarea ${slot} label="Nota"></paper-textarea>`],
+];
+
+for (const [name, markup] of controls) {
+  test(`${name} al final de una fila: cabe, va centrado y no la selecciona`, async () => {
+    await mount(`<paper-listbox style="width:500px"><paper-item><span>Fila</span>${markup('slot="item-action"')}</paper-item></paper-listbox>`);
+    const row = $('paper-item');
+    const control = $('[slot="item-action"]');
+    const outer = box(row);
+    const own = box(control);
+    equal(own.width > 0 && own.height > 0, true, 'se ve');
+    equal(own.left >= outer.left && own.right <= outer.right + 0.5, true, 'cabe a lo ancho');
+    equal(own.top >= outer.top - 0.5 && own.bottom <= outer.bottom + 0.5, true, 'cabe a lo alto');
+    near(own.top + own.height / 2, outer.top + outer.height / 2, 'centrado');
+    control.click();
+    await wait(30);
+    equal($<PaperListbox>('paper-listbox').selected ?? null, null, 'la fila no se selecciona');
+  });
+}
+
+test('al inicio de una fila los controles no la seleccionan y los textos quedan alineados', async () => {
+  const starts = controls.slice(0, 4).concat([controls[5]!]);
+  await mount(
+    `<paper-listbox style="width:500px">${starts.map(([, markup]) => `<paper-icon-item>${markup('slot="item-icon"')}<span>Fila</span></paper-icon-item>`).join('')}</paper-listbox>`,
+  );
+  const lefts = all('span').map((one) => Math.round(box(one).left));
+  equal(new Set(lefts).size, 1, `textos (${lefts.join(' ')})`);
+  for (const control of all('[slot="item-icon"]').slice(0, 4)) control.click();
+  await wait(30);
+  equal($<PaperListbox>('paper-listbox').selected ?? null, null, 'ninguna fila seleccionada');
+});
+
+test('en una línea, casillas, opciones, interruptores, botones y esperas van centrados', async () => {
+  await mount(
+    `<div style="width:600px">Texto ${controls.slice(0, 6).map(([, markup]) => markup('')).join(' ')}</div>`,
+  );
+  const centers = [...$('div').children].map((one) => box(one).top + box(one).height / 2);
+  for (const [i, center] of centers.entries()) near(center, centers[0]!, controls[i]![0]);
+});
+
+test('en un formulario con listas, todo envía su valor', async () => {
+  await mount(
+    `<form>${rows((row) =>
+      row === 1
+        ? '<paper-checkbox slot="item-action" name="casilla" checked aria-label="c"></paper-checkbox>'
+        : '<paper-toggle-button slot="item-action" name="interruptor" checked aria-label="t"></paper-toggle-button>',
+    )}<paper-radio-button name="opcion" checked>o</paper-radio-button><paper-input name="campo" value="Ana"></paper-input>${dropdown('name="color"')}</form>`,
+  );
+  const data = new FormData($<HTMLFormElement>('form'));
+  equal(
+    [...data].map(([name, value]) => `${name}=${String(value)}`).sort().join(' '),
+    'campo=Ana casilla=on color=Azul interruptor=on opcion=on',
+    'datos',
+  );
+});
+
+async function dialog(content: string): Promise<PaperDialog> {
+  await mount(`<paper-dialog style="width:460px"><h2>Título</h2>${content}</paper-dialog>`);
+  const element = $<PaperDialog>('paper-dialog');
+  element.open();
+  await until(() => element.opened && box($('h2')).width > 0, 'diálogo abierto');
+  await wait(60);
+  return element;
+}
+const textLeft = (element: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect().left;
+};
+
+for (const [name, wrap] of [
+  ['un diálogo', (content: string) => content],
+  ['su zona desplazable', (content: string) => `<paper-dialog-scrollable>${content}</paper-dialog-scrollable>`],
+] as const) {
+  test(`en ${name}, las filas y las opciones empiezan donde el título`, async () => {
+    const element = await dialog(wrap(`<paper-listbox><paper-item><span>Fila</span></paper-item></paper-listbox>${radios('')}`));
+    const title = textLeft($('h2'));
+    near(box($('span')).left, title, 'fila');
+    near(box(inside($('paper-radio-button'), '#radioContainer')).left, title, 'opción');
+    element.close();
+  });
+}
+
+test('en un diálogo, el menú múltiple mide lo que el campo', async () => {
+  const element = await dialog(`<paper-dropdown-menu-multi label="C" no-animations>${list('', ['a', 'b'])}</paper-dropdown-menu-multi>`);
+  const multi = $<PaperDropdownMenu>('paper-dropdown-menu-multi');
+  multi.open();
+  await until(() => box($('paper-listbox')).width > 0, 'menú abierto');
+  await wait(60);
+  near(box($('paper-listbox')).width, box(inside(multi, '.dropdown-trigger')).width, 'ancho');
+  multi.close();
+  element.close();
+});
+
+test('en un diálogo, Escape cierra el menú abierto antes que el diálogo', async () => {
+  const element = await dialog(rows(() => dropdown('slot="item-action"')));
+  const menu = $<PaperDropdownMenu>('paper-dropdown-menu');
+  menu.open();
+  await until(() => box($('paper-listbox[slot] paper-item')).width > 0, 'menú abierto');
+  await wait(60);
+  key($('paper-listbox[slot] paper-item'), 'keydown', 'Escape');
+  await until(() => !menu.opened, 'menú cerrado');
+  equal(element.opened, true, 'el diálogo sigue');
+  element.close();
+});
+
+test('en unas páginas, los botones de opción no cambian de página', async () => {
+  await mount(`<neon-animated-pages selected="0" style="height:200px"><neon-animatable>${radios('')}</neon-animatable><neon-animatable>Dos</neon-animatable></neon-animated-pages>`);
+  const pages = $<HTMLElement & { selected: unknown }>('neon-animated-pages');
+  all('paper-radio-button')[0]!.click();
+  await wait(30);
+  equal(String(pages.selected), '0', 'página');
+});
+
+const pressOn = (target: Element) => target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+/** El clic que manda el navegador al soltar: va a lo que envuelve ambos puntos. */
+const releaseOn = (target: Element) => target.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+
+test('soltar fuera de una acción no selecciona la fila', async () => {
+  await mount(rows(() => '<paper-toggle-button slot="item-action" aria-label="t"></paper-toggle-button>'));
+  const list = $<PaperListbox>('paper-listbox');
+  const [first] = all('paper-item');
+  pressOn(all('paper-toggle-button')[0]!);
+  releaseOn(first!);
+  equal(list.selected ?? null, null, 'desde la acción');
+  pressOn(first!);
+  releaseOn(first!);
+  equal(list.selected, 0, 'desde la fila');
+});
+
+test('seleccionar texto dentro de un diálogo y soltar fuera no lo cierra', async () => {
+  const element = await dialog('<paper-input label="Nombre" value="Ana"></paper-input>');
+  pressOn($('paper-input'));
+  releaseOn(document.body);
+  await wait(30);
+  equal(element.opened, true, 'desde dentro');
+  pressOn(document.body);
+  releaseOn(document.body);
+  await until(() => !element.opened, 'un clic fuera sí lo cierra');
+});
+
+/* Rótulos e insignias: como hijos o hermanos, en cualquier pieza. */
+const tip = '<paper-tooltip animation="none">ayuda</paper-tooltip>';
+const shown = async (tooltip: PaperTooltip, target: Element, label: string) => {
+  tooltip.show();
+  await wait(30);
+  const own = box(inside(tooltip, '#tooltip'));
+  equal(own.width > 0, true, `${label}: se ve`);
+  near(own.left + own.width / 2, box(target).left + box(target).width / 2, `${label}: centrado bajo su pieza`, 2);
+  near(own.top, box(target).bottom + 14, `${label}: debajo`, 2);
+  near(own.height, 26, `${label}: de su alto`, 2);
+  tooltip.hide();
+};
+
+const hosts: Array<[string, string]> = [
+  ['paper-button', ''],
+  ['paper-icon-button', 'icon="menu" alt="m"'],
+  ['paper-checkbox', 'aria-label="c"'],
+  ['paper-toggle-button', 'aria-label="t"'],
+  ['paper-radio-button', 'aria-label="r"'],
+  ['paper-item', 'style="width:300px"'],
+  ['paper-input', 'label="n" style="width:200px"'],
+  ['paper-textarea', 'label="n" style="width:200px"'],
+  ['paper-dropdown-menu', 'label="n"'],
+  ['paper-dropdown-menu-light', 'label="n"'],
+  ['paper-dropdown-menu-multi', 'label="n"'],
+  ['paper-menu-button', ''],
+  ['paper-spinner', 'active'],
+  ['paper-spinner-lite', 'active'],
+  ['paper-progress', 'style="width:200px"'],
+  ['paper-card', 'style="width:200px" heading="h"'],
+  ['paper-badge', 'label="3"'],
+  ['paper-radio-group', ''],
+  ['paper-toolbar', 'style="width:300px"'],
+  ['iron-icon', 'icon="menu"'],
+  ['iron-image', 'width="80" height="40"'],
+];
+
+test('un rótulo puesto dentro de cualquier pieza se ve y no cambia su tamaño', async () => {
+  for (const [tag, attributes] of hosts) {
+    const place = (content: string) =>
+      `<div style="padding:60px 100px"><div style="width:max-content"><${tag} ${attributes}>${content}</${tag}></div></div>`;
+    await mount(place(''));
+    const plain = box($(tag));
+    await mount(place(`\n  ${tip}\n`));
+    const host = $(tag);
+    near(box(host).width, plain.width, `${tag}: ancho`);
+    near(box(host).height, plain.height, `${tag}: alto`);
+    await shown($<PaperTooltip>('paper-tooltip'), host, tag);
+  }
+});
+
+test('un rótulo hermano se ve también en barra, sufijo, disparador, filas, pestañas y páginas', async () => {
+  const anchor = '<paper-icon-button id="ancla" icon="menu" alt="m"></paper-icon-button>';
+  const other = '<paper-tooltip for="ancla" animation="none">ayuda</paper-tooltip>';
+  const places: Array<[string, string]> = [
+    ['barra', `<paper-toolbar style="width:300px">${anchor.replace('<paper-icon-button', '<paper-icon-button slot="top"')}${other}</paper-toolbar>`],
+    ['sufijo', `<paper-input label="n" style="width:300px">${anchor.replace('<paper-icon-button', '<paper-icon-button slot="suffix"')}${other}</paper-input>`],
+    ['disparador', `<paper-menu-button>${anchor.replace('<paper-icon-button', '<paper-icon-button slot="dropdown-trigger"')}${other}</paper-menu-button>`],
+    ['filas', `<paper-listbox style="width:300px"><paper-item id="ancla">Uno</paper-item>${other}<paper-item>Dos</paper-item></paper-listbox>`],
+    ['pestañas', `<paper-tabs style="width:300px" selected="0"><paper-tab id="ancla">Uno</paper-tab>${other}<paper-tab>Dos</paper-tab></paper-tabs>`],
+    ['páginas', `<neon-animated-pages selected="0" style="width:300px;height:120px"><neon-animatable>${anchor}</neon-animatable>${other}<neon-animatable>Dos</neon-animatable></neon-animated-pages>`],
+  ];
+  for (const [name, markup] of places) {
+    await mount(`<div style="padding:60px 100px">${markup}</div>`);
+    const items = $<HTMLElement & { items?: unknown[] }>('paper-listbox, paper-tabs, neon-animated-pages')?.items;
+    if (items) equal(items.length, 2, `${name}: no cuenta como elemento`);
+    await shown($<PaperTooltip>('paper-tooltip'), $('#ancla'), name);
+  }
+});
+
+test('una insignia se coloca en la esquina de su pieza, también donde antes no se veía', async () => {
+  const anchor = '<paper-icon-button id="ancla" icon="menu" alt="m"></paper-icon-button>';
+  const badge = '<paper-badge for="ancla" label="3"></paper-badge>';
+  const places = [
+    '<paper-icon-button id="ancla" icon="menu" alt="m"><paper-badge label="3"></paper-badge></paper-icon-button>',
+    `<paper-toolbar style="width:300px">${anchor.replace('<paper-icon-button', '<paper-icon-button slot="top"')}${badge}</paper-toolbar>`,
+    `<paper-input label="n" style="width:300px">${anchor.replace('<paper-icon-button', '<paper-icon-button slot="suffix"')}${badge}</paper-input>`,
+    `<paper-tabs style="width:300px" selected="0"><paper-tab id="ancla">Uno</paper-tab>${badge}<paper-tab>Dos</paper-tab></paper-tabs>`,
+    `<paper-listbox style="width:300px"><paper-item id="ancla">Uno</paper-item>${badge}<paper-item>Dos</paper-item></paper-listbox>`,
+  ];
+  for (const [i, markup] of places.entries()) {
+    await mount(`<div style="padding:60px 100px">${markup}</div>`);
+    await wait(60);
+    const circle = box(inside($('paper-badge'), '.badge'));
+    near(circle.left + circle.width / 2, box($('#ancla')).right, `caso ${i}: a la derecha`);
+    near(circle.top + circle.height / 2, box($('#ancla')).top, `caso ${i}: arriba`);
+  }
+});
+
+test('el texto del elegido no incluye rótulos, insignias ni acciones', async () => {
+  const options = '<paper-item>Rojo<paper-tooltip>ayuda</paper-tooltip></paper-item><paper-item><span>Azul</span><paper-button slot="item-action">borrar</paper-button></paper-item><paper-icon-item><iron-icon slot="item-icon" icon="menu"></iron-icon>Verde<paper-badge label="2"></paper-badge></paper-icon-item>';
+  await mount(
+    `<paper-dropdown-menu label="C" no-animations><paper-listbox slot="dropdown-content" selected="0">${options}</paper-listbox></paper-dropdown-menu>` +
+      `<paper-dropdown-menu-multi label="C" no-animations><paper-listbox slot="dropdown-content" multi selected-values="[0,1,2]">${options}</paper-listbox></paper-dropdown-menu-multi>`,
+  );
+  const menu = $<PaperDropdownMenu>('paper-dropdown-menu');
+  const values = [menu.value];
+  for (const index of [1, 2]) {
+    $<PaperListbox>('paper-dropdown-menu paper-listbox').selected = index;
+    await wait(30);
+    values.push(menu.value);
+  }
+  equal(values.join(' | '), 'Rojo | Azul | Verde', 'normal');
+  equal($<PaperDropdownMenu>('paper-dropdown-menu-multi').value, 'Rojo, Azul, Verde', 'múltiple');
+});
+
+test('un diálogo declarado en una fila o entre filas se usa sin tocar la lista', async () => {
+  for (const markup of [
+    '<paper-item>Uno<paper-dialog no-animations><paper-button>ok</paper-button></paper-dialog></paper-item><paper-item>Dos</paper-item>',
+    '<paper-item>Uno</paper-item><paper-dialog no-animations><paper-button>ok</paper-button></paper-dialog><paper-item>Dos</paper-item>',
+  ]) {
+    await mount(`<paper-listbox style="width:300px">${markup}</paper-listbox>`);
+    const list = $<PaperListbox>('paper-listbox');
+    const element = $<PaperDialog>('paper-dialog');
+    equal(list.items.length, 2, 'elementos');
+    element.open();
+    await until(() => box($('paper-button')).width > 0, 'abierto');
+    await wait(60);
+    const button = $('paper-button');
+    button.focus();
+    pressOn(button);
+    releaseOn(button);
+    await wait(30);
+    equal(list.selected ?? null, null, 'pulsar dentro no selecciona');
+    equal(document.activeElement, button, 'ni se lleva el foco');
+    for (const value of ['ArrowDown', 'ArrowRight', 'End', 'd']) {
+      equal(key(button, 'keydown', value).defaultPrevented, false, `${value} queda libre`);
+    }
+    element.close();
+    await until(() => box(button).width === 0, 'cerrado');
+  }
+});
+
+test('un rótulo dentro de una acción no es otra parada, ni convierte un icono en acción', async () => {
+  await mount(
+    '<paper-listbox style="width:300px"><paper-item>Uno<paper-icon-button slot="item-action" icon="menu" alt="m"><paper-tooltip>ayuda</paper-tooltip></paper-icon-button></paper-item><paper-icon-item><iron-icon slot="item-icon" icon="menu"><paper-tooltip>i</paper-tooltip></iron-icon>Dos</paper-icon-item></paper-listbox>',
+  );
+  const list = $<PaperListbox>('paper-listbox');
+  const row = $('paper-item');
+  row.focus();
+  key(row, 'keydown', 'ArrowRight');
+  equal(document.activeElement?.localName, 'paper-icon-button', 'al botón');
+  key(document.activeElement!, 'keydown', 'ArrowRight');
+  equal(document.activeElement?.localName, 'paper-icon-button', 'no al rótulo');
+  $('iron-icon').click();
+  await wait(30);
+  equal(list.selected, 1, 'pulsar el icono selecciona su fila');
+});
+
+test('el interruptor no toma un rótulo por etiqueta', async () => {
+  await mount(
+    '<div><paper-toggle-button aria-label="t"></paper-toggle-button></div><div><paper-toggle-button aria-label="t">\n <paper-tooltip>x</paper-tooltip>\n</paper-toggle-button></div><div><paper-toggle-button>Wifi</paper-toggle-button></div><div><paper-toggle-button>Wifi<paper-tooltip>x</paper-tooltip></paper-toggle-button></div>',
+  );
+  const [plain, helped, labelled, both] = all('paper-toggle-button').map((one) => box(one).width);
+  near(helped!, plain!, 'sin etiqueta');
+  near(both!, labelled!, 'con etiqueta');
+});
+
+test('el texto suelto en una pieza que no muestra su contenido sigue sin verse', async () => {
+  await mount('<div style="width:300px"><paper-input label="n">suelto</paper-input><paper-input label="n"></paper-input><paper-spinner active>suelto</paper-spinner></div>');
+  const [first, second] = all('paper-input').map((one) => box(one).height);
+  near(first!, second!, 'alto del campo');
+  near(box($('paper-spinner')).height, 28, 'alto de la espera');
+});
+
+const opened = async (element: PaperDialog) => {
+  element.open();
+  await until(() => element.opened && box(element).width > 0, 'abierto');
+  await wait(80);
+};
+
+test('un rótulo antes o después del contenido no cambia los márgenes del diálogo', async () => {
+  const measure = async (before: string, after: string) => {
+    await mount(`<paper-dialog id="d" no-animations>${before}<h2>t</h2><p style="margin-bottom:0">texto</p>${after}</paper-dialog>`);
+    const element = $<PaperDialog>('paper-dialog');
+    await opened(element);
+    const result = `${Math.round(box(element).height)} ${Math.round(box($('h2')).top - box(element).top)}`;
+    element.close();
+    await wait(60);
+    return result;
+  };
+  const aside = '<paper-tooltip for="d">x</paper-tooltip>';
+  const plain = await measure('', '');
+  equal(await measure(aside, ''), plain, 'delante');
+  equal(await measure('', aside), plain, 'detrás');
+});
+
+test('un diálogo dentro de otro mide igual, y al cerrarse devuelve el foco al de fuera', async () => {
+  const nested = '<paper-dialog id="dentro" no-animations><h2>dentro</h2><p>texto</p><div class="buttons"><paper-button dialog-dismiss>no</paper-button></div></paper-dialog>';
+  await mount(nested);
+  await opened($<PaperDialog>('#dentro'));
+  const alone = box($('#dentro'));
+  const size = `${Math.round(alone.width)} ${Math.round(alone.height)}`;
+  $<PaperDialog>('#dentro').close();
+  await wait(60);
+
+  await mount(`<paper-dialog id="fuera" no-animations style="width:420px"><h2>fuera</h2><paper-button id="abrir">abrir</paper-button>${nested}</paper-dialog>`);
+  const outer = $<PaperDialog>('#fuera');
+  const inner = $<PaperDialog>('#dentro');
+  await opened(outer);
+  $('#abrir').focus();
+  await opened(inner);
+  equal(`${Math.round(box(inner).width)} ${Math.round(box(inner).height)}`, size, 'tamaño');
+  key(document.activeElement!, 'keydown', 'Escape');
+  await until(() => !inner.opened && box(inner).width === 0, 'Escape cierra el de dentro');
+  equal(outer.opened, true, 'el de fuera sigue');
+  equal(document.activeElement, $('#abrir'), 'foco devuelto');
+  await opened(inner);
+  $('#dentro paper-button').click();
+  await until(() => !inner.opened && box(inner).width === 0, 'descartado el de dentro');
+  equal(outer.opened, true, 'descartar el de dentro no cierra el de fuera');
+  equal(document.activeElement, $('#abrir'), 'foco devuelto otra vez');
+  outer.close();
+  await wait(60);
+});
+
+test('un aviso encima no impide cerrar el diálogo pulsando fuera', async () => {
+  await mount('<paper-dialog no-animations><h2>t</h2></paper-dialog><paper-toast duration="0" text="aviso"></paper-toast>');
+  const element = $<PaperDialog>('paper-dialog');
+  const toast = $<PaperToast>('paper-toast');
+  await opened(element);
+  toast.show();
+  await wait(500);
+  pressOn(document.body);
+  releaseOn(document.body);
+  await until(() => !element.opened, 'diálogo cerrado');
+  equal(toast.opened, true, 'el aviso sigue');
+  toast.close();
+  await wait(400);
+});
+
+test('con un aviso encima, el diálogo modal retiene el foco y el aviso se puede usar', async () => {
+  await mount('<paper-button id="fuera">fuera</paper-button><paper-dialog modal no-animations><paper-button id="dentro">dentro</paper-button></paper-dialog><paper-toast duration="0" text="aviso"><paper-button id="deshacer">deshacer</paper-button></paper-toast>');
+  const element = $<PaperDialog>('paper-dialog');
+  const toast = $<PaperToast>('paper-toast');
+  await opened(element);
+  toast.show();
+  await wait(500);
+  $('#deshacer').focus();
+  equal(document.activeElement, $('#deshacer'), 'el aviso admite el foco');
+  $('#dentro').focus();
+  $('#fuera').focus();
+  equal(element.contains(document.activeElement), true, 'fuera no');
+  equal(key($('#dentro'), 'keydown', 'Tab').defaultPrevented, true, 'el Tab da la vuelta dentro');
+  element.close();
+  toast.close();
+  await wait(500);
+});
+
+test('en un área de texto dentro de una fila las teclas son suyas', async () => {
+  await mount(`<paper-listbox style="width:500px"><paper-item><span>Nota</span><paper-textarea slot="item-action" label="t"></paper-textarea></paper-item><paper-item><paper-input label="libre"></paper-input></paper-item></paper-listbox>`);
+  const area = inside($('paper-textarea'), 'iron-autogrow-textarea').shadowRoot!.querySelector('textarea')!;
+  const field = inside($('paper-input'), 'input');
+  for (const target of [area, field]) {
+    target.focus();
+    for (const value of [' ', 'Enter', 'ArrowDown', 'ArrowUp', 'Home', 'd']) {
+      equal(key(target, 'keydown', value).defaultPrevented, false, `${target.localName} ${value}`);
+    }
+  }
+  area.click();
+  await wait(30);
+  equal($<PaperListbox>('paper-listbox').selected ?? null, null, 'pulsar el área de la acción no selecciona');
+});
+
+await run();
