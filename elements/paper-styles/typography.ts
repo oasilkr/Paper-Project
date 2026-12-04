@@ -52,3 +52,13 @@ export const paperFontBody1 = css`
   font-weight: 400;
   line-height: 20px;
 `;
+
+export const paperFontTitle = css`
+  ${paperFontCommonBase}
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+`;

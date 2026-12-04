@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-toggle-button: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 550px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 16px; }
+      .list paper-toggle-button { display: flex; width: fit-content; margin: 0 0 20px 10px; }
+      output { display: block; margin-top: 8px; }
+      .green {
+        --paper-toggle-button-checked-bar-color: #4caf50;
+        --paper-toggle-button-checked-button-color: #4caf50;
+        --paper-toggle-button-checked-ink-color: #4caf50;
+        --paper-toggle-button-unchecked-bar-color: #009688;
+        --paper-toggle-button-unchecked-button-color: #009688;
+        --paper-toggle-button-unchecked-ink-color: #009688;
+      }
+      .pink {
+        --paper-toggle-button-checked-bar-color: #e91e63;
+        --paper-toggle-button-checked-button-color: #e91e63;
+        --paper-toggle-button-checked-ink-color: #e91e63;
+        --paper-toggle-button-unchecked-bar-color: #1a237e;
+        --paper-toggle-button-unchecked-button-color: #1a237e;
+        --paper-toggle-button-unchecked-ink-color: #1a237e;
+      }
+      .large::part(label) { font-size: 18px; }
+      .box { border: 1px solid #e0e0e0; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-toggle-button sobre Lit</h1>
+    <p>Se cambia con un clic, con Espacio o Enter, o arrastrando el botón.</p>
+
+    <h2>Apagado, encendido, deshabilitado y no válido</h2>
+    <div class="list">
+      <paper-toggle-button>Interruptor</paper-toggle-button>
+      <paper-toggle-button checked>Interruptor encendido</paper-toggle-button>
+      <paper-toggle-button disabled>Deshabilitado</paper-toggle-button>
+      <paper-toggle-button disabled checked>Deshabilitado y encendido</paper-toggle-button>
+      <paper-toggle-button invalid>No válido</paper-toggle-button>
+    </div>
+
+    <h2>Sin onda: noink</h2>
+    <div class="list"><paper-toggle-button noink>Interruptor</paper-toggle-button></div>
+
+    <h2>Con variables propias</h2>
+    <div class="list">
+      <paper-toggle-button class="green">Verde</paper-toggle-button>
+      <paper-toggle-button class="pink large" checked>Rosa, con la etiqueta más grande</paper-toggle-button>
+    </div>
+
+    <h2>Al final de una fila</h2>
+    <paper-listbox class="box" aria-label="Conexiones">
+      <paper-icon-item>
+        <iron-icon icon="notification:wifi" slot="item-icon"></iron-icon>
+        Wifi
+        <paper-toggle-button slot="item-action" aria-label="Wifi" checked></paper-toggle-button>
+      </paper-icon-item>
+      <paper-icon-item>
+        <iron-icon icon="icons:cloud" slot="item-icon"></iron-icon>
+        Copia en la nube
+        <paper-toggle-button slot="item-action" aria-label="Copia en la nube"></paper-toggle-button>
+      </paper-icon-item>
+    </paper-listbox>
+
+    <h2>En un formulario</h2>
+    <form id="form">
+      <div class="list">
+        <paper-toggle-button name="avisos">Recibir avisos</paper-toggle-button>
+        <paper-toggle-button name="terminos" value="aceptados" required>Acepto los términos (obligatorio)</paper-toggle-button>
+      </div>
+      <paper-button raised type="submit">Enviar</paper-button>
+      <paper-button raised type="reset">Restaurar</paper-button>
+      <output id="result"></output>
+    </form>
+
+    <script type="module">
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/notification-icons.js';
+      const form = document.getElementById('form');
+      const result = document.getElementById('result');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const valid = form.querySelector('[required]').validate();
+        result.textContent = valid ? JSON.stringify(Object.fromEntries(new FormData(form))) : 'Falta aceptar los términos';
+      });
+      form.addEventListener('reset', () => (result.textContent = ''));
+      form.noValidate = true;
+    </script>
+  </body>
+</html>

@@ -338,4 +338,32 @@ test('paper-icon-item admite acción y conserva la columna sin icono', async () 
   equal(getComputedStyle(column(element, 'action')).display, 'flex', 'acción');
 });
 
+test('checkbox: casilla al final que sigue a la selección, sin ser un control', async () => {
+  const element = await mount('<paper-item checkbox>Uno<paper-button slot="item-action">B</paper-button></paper-item>');
+  await wait(0);
+  await settle(element);
+  const mark = () => element.shadowRoot!.querySelector<HTMLElement>('[part="checkbox"]')!;
+  mark().style.transition = 'none';
+  equal(getComputedStyle(mark()).backgroundColor, 'rgba(0, 0, 0, 0)', 'vacía');
+  const action = element.querySelector('paper-button')!;
+  equal(box(mark()).left >= box(action).right, true, 'detrás de las acciones');
+  equal(Math.round(box(element).right - box(mark()).right), 16, 'al final');
+  element.classList.add('iron-selected');
+  equal(getComputedStyle(mark()).backgroundColor, 'rgb(63, 81, 181)', 'marcada');
+  equal(element.shadowRoot!.querySelector('input, [role="checkbox"], [tabindex]'), null, 'solo dibujo');
+  equal(element.textContent, 'UnoB', 'texto intacto');
+  element.checkbox = false;
+  await settle(element);
+  equal(mark(), null, 'quitada');
+});
+
+test('checkbox en una fila con toggles: sigue a active', async () => {
+  const element = await mount('<paper-item checkbox toggles>Uno</paper-item>');
+  const mark = element.shadowRoot!.querySelector<HTMLElement>('[part="checkbox"]')!;
+  mark.style.transition = 'none';
+  element.click();
+  await settle(element);
+  equal(getComputedStyle(mark).backgroundColor, 'rgb(63, 81, 181)', 'marcada');
+});
+
 await run();

@@ -8,6 +8,7 @@
 import { LitElement, html, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { paperSpinnerStyles } from './paper-spinner-styles.js';
 import { paperSpinnerVariantStyles, renderVariant } from './paper-spinner-variants.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 const DEFAULT_ALT = 'loading';
 /** El mayor retardo que admite `setTimeout`. */
@@ -34,7 +35,7 @@ const MAX_DELAY = 2147483647;
  * lleva `aria-hidden`.
  */
 export abstract class PaperSpinnerElement extends LitElement {
-  static override styles = [paperSpinnerStyles, paperSpinnerVariantStyles];
+  static override styles = [paperSpinnerStyles, paperSpinnerVariantStyles, helperSlotStyles];
 
   static override properties: PropertyDeclarations = {
     active: { type: Boolean, noAccessor: true },
@@ -122,7 +123,7 @@ export abstract class PaperSpinnerElement extends LitElement {
     const classes = [shape ? 'variant' : '', this.active || this._coolingDown ? 'active' : '', this._coolingDown ? 'cooldown' : ''];
     return html`<div id="spinnerContainer" part="container" class=${classes.filter(Boolean).join(' ')} @animationend=${this._onAnimationEnd}>
       ${shape ? html`<div class="shape ${variant} ${this._multicolor ? 'multi' : ''}">${shape}</div>` : this._renderLayers()}
-    </div>`;
+    </div>${helperSlot}`;
   }
 
   protected abstract _renderLayers(): TemplateResult | TemplateResult[];

@@ -12,6 +12,7 @@ import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
 import { opt } from '../paper-input/paper-input-base.js';
 import { PaperDropdownMenuBase } from './paper-dropdown-menu-base.js';
 import { paperDropdownMenuSharedStyles } from './paper-dropdown-menu-shared-styles.js';
+import { helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
  * El campo es un `paper-input` de solo lectura, del que valen sus variables de
@@ -22,6 +23,7 @@ import { paperDropdownMenuSharedStyles } from './paper-dropdown-menu-shared-styl
 export class PaperDropdownMenu extends PaperDropdownMenuBase {
   static override styles = [
     paperDropdownMenuSharedStyles,
+    helperSlotStyles,
     css`
       paper-input::part(input) {
         overflow: hidden;

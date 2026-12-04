@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-dialog: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 160px; max-width: 640px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      body > p { margin: 0 0 12px; }
+      .row { display: flex; flex-wrap: wrap; gap: 4px 0; }
+      paper-dialog { max-width: 480px; }
+      .colored { border: 2px solid #4caf50; --paper-dialog-background-color: #f1f8e9; --paper-dialog-color: #2e7d32; --paper-dialog-button-color: #2e7d32; }
+      .corner { position: fixed; top: 16px; right: 16px; width: 300px; height: 260px; overflow: auto; }
+      .beside { margin: 0; width: 280px; }
+      .fields { width: 360px; box-sizing: border-box; max-width: 100%; }
+      .fields > * { display: block; margin-bottom: 12px; }
+      .fields paper-radio-button { display: block; }
+      .fields paper-radio-group { margin-left: -12px; }
+      output { position: fixed; left: 16px; bottom: 16px; padding: 6px 12px; background: #eceff1; border-radius: 4px; }
+      output:empty { display: none; }
+      .tabbed { width: 420px; }
+      .tabbed > .detail { display: none; }
+      .tabbed > paper-checkbox[checked] + .detail { display: block; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-dialog sobre Lit</h1>
+    <p>Cada botón abre su diálogo con <code>for</code>, sin script.</p>
+
+    <h2>Diseños</h2>
+    <div class="row">
+      <paper-button raised id="open-plain">Sencillo</paper-button>
+      <paper-button raised id="open-actions">Con botones</paper-button>
+      <paper-button raised id="open-modal">Modal</paper-button>
+      <paper-button raised id="open-scrolling">Con desplazamiento</paper-button>
+      <paper-button raised id="open-form">Formulario</paper-button>
+      <paper-button raised id="open-nested">Anidado</paper-button>
+      <paper-button raised id="open-tabs">Con pestañas</paper-button>
+    </div>
+
+    <paper-dialog class="tabbed" for="open-tabs">
+      <h2>Ajustes</h2>
+      <paper-tabs selected="0" for="tab-pages">
+        <paper-tab>General</paper-tab>
+        <paper-tab><iron-icon icon="icons:favorite"></iron-icon>&nbsp;Favoritos</paper-tab>
+        <paper-tab>Ayuda</paper-tab>
+      </paper-tabs>
+      <neon-animated-pages id="tab-pages" animation="slide-left">
+        <neon-animatable>
+          <paper-listbox>
+            <paper-icon-item><iron-icon icon="icons:home" slot="item-icon"></iron-icon>Inicio</paper-icon-item>
+            <paper-icon-item>
+              <iron-icon icon="icons:settings" slot="item-icon"></iron-icon>Cuenta
+              <paper-icon-button icon="icons:info" slot="item-action" aria-label="Información"></paper-icon-button>
+            </paper-icon-item>
+          </paper-listbox>
+        </neon-animatable>
+        <neon-animatable>
+          <paper-listbox>
+            <paper-item dialog-confirm>Elegir el primero y cerrar</paper-item>
+            <paper-item dialog-confirm>Elegir el segundo y cerrar</paper-item>
+          </paper-listbox>
+        </neon-animatable>
+        <neon-animatable>
+          <p>Las páginas miden como la más alta, así el diálogo no salta al cambiar de pestaña.</p>
+        </neon-animatable>
+      </neon-animated-pages>
+      <paper-checkbox>Mostrar más detalles</paper-checkbox>
+      <p class="detail">El diálogo ha crecido solo por CSS y se ha vuelto a centrar sin ningún script.</p>
+      <div class="buttons">
+        <paper-icon-button icon="icons:close" aria-label="Cerrar" dialog-dismiss></paper-icon-button>
+      </div>
+    </paper-dialog>
+
+    <paper-dialog for="open-plain">
+      <h2>Título del diálogo</h2>
+      <p>Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+    </paper-dialog>
+
+    <paper-dialog for="open-actions">
+      <h2>¿Guardar los cambios?</h2>
+      <p>La respuesta aparece abajo a la izquierda.</p>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Descartar</paper-button>
+        <paper-button dialog-confirm autofocus>Guardar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <paper-dialog for="open-modal" modal>
+      <h2>Modal</h2>
+      <p>Ni Escape ni un clic fuera lo cierran.</p>
+      <div class="buttons">
+        <paper-button dialog-confirm autofocus>Entendido</paper-button>
+      </div>
+    </paper-dialog>
+
+    <paper-dialog for="open-scrolling">
+      <h2>Condiciones</h2>
+      <paper-dialog-scrollable>
+          <p>1. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>2. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>3. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>4. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>5. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>6. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>7. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>8. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>9. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>10. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+      </paper-dialog-scrollable>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm autofocus>Acepto</paper-button>
+      </div>
+    </paper-dialog>
+
+    <paper-dialog for="open-form" with-backdrop restore-focus-on-close>
+      <h2>Nuevo pedido</h2>
+      <div class="fields">
+        <paper-input label="Nombre" autofocus></paper-input>
+        <paper-dropdown-menu-light label="Talla">
+          <paper-listbox slot="dropdown-content" class="dropdown-content">
+            <paper-item>Pequeña</paper-item>
+            <paper-item>Mediana</paper-item>
+            <paper-item>Grande</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-light>
+        <paper-radio-group selected="normal" aria-label="Envío">
+          <paper-radio-button name="normal">Envío normal</paper-radio-button>
+          <paper-radio-button name="urgente">Envío urgente</paper-radio-button>
+        </paper-radio-group>
+        <paper-checkbox>Es un regalo</paper-checkbox>
+      </div>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm>Pedir</paper-button>
+      </div>
+    </paper-dialog>
+
+    <paper-dialog for="open-nested">
+      <h2>Primero</h2>
+      <p>Desde aquí se abre otro encima.</p>
+      <div class="buttons">
+        <paper-button id="open-inner">Abrir el segundo</paper-button>
+        <paper-button dialog-dismiss>Cerrar</paper-button>
+      </div>
+    </paper-dialog>
+    <paper-dialog for="open-inner" with-backdrop>
+      <h2>Segundo</h2>
+      <p>Escape cierra solo este.</p>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Volver</paper-button></div>
+    </paper-dialog>
+
+    <h2>Efectos: un solo valor</h2>
+    <div class="row">
+      <paper-button raised id="open-scale">scale</paper-button>
+      <paper-button raised id="open-fade">fade</paper-button>
+      <paper-button raised id="open-slide-down">slide-down</paper-button>
+      <paper-button raised id="open-slide-up">slide-up</paper-button>
+      <paper-button raised id="open-slide-left">slide-left</paper-button>
+    </div>
+    <paper-dialog for="open-scale" animation="scale" with-backdrop>
+      <h2>scale</h2>
+      <p><code>animation="scale"</code></p>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Cerrar</paper-button></div>
+    </paper-dialog>
+    <paper-dialog for="open-fade" animation="fade" with-backdrop>
+      <h2>fade</h2>
+      <p><code>animation="fade"</code></p>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Cerrar</paper-button></div>
+    </paper-dialog>
+    <paper-dialog for="open-slide-down" animation="slide-down" with-backdrop>
+      <h2>slide-down</h2>
+      <p><code>animation="slide-down"</code></p>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Cerrar</paper-button></div>
+    </paper-dialog>
+    <paper-dialog for="open-slide-up" animation="slide-up" with-backdrop>
+      <h2>slide-up</h2>
+      <p><code>animation="slide-up"</code></p>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Cerrar</paper-button></div>
+    </paper-dialog>
+    <paper-dialog for="open-slide-left" animation="slide-left" with-backdrop>
+      <h2>slide-left</h2>
+      <p><code>animation="slide-left"</code></p>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Cerrar</paper-button></div>
+    </paper-dialog>
+
+    <h2>Colores y posición propios</h2>
+    <div class="row">
+      <paper-button raised id="open-colored">Colores</paper-button>
+      <paper-button raised id="open-corner">En una esquina</paper-button>
+    </div>
+    <paper-dialog for="open-colored" class="colored">
+      <h2>Colores</h2>
+      <p>Fondo, texto y botones con tres variables.</p>
+      <div class="buttons"><paper-button dialog-dismiss>Cerrar</paper-button></div>
+    </paper-dialog>
+    <paper-dialog for="open-corner" class="corner" animation="slide-left">
+      <h2>En la esquina</h2>
+      <p>Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+    </paper-dialog>
+
+    <h2>Junto al botón pulsado</h2>
+    <p>Un mismo diálogo para varios botones.</p>
+    <div class="row">
+      <paper-button raised id="here-1">Aquí</paper-button>
+      <paper-button raised id="here-2">O aquí</paper-button>
+      <paper-button raised id="here-3">O aquí</paper-button>
+    </div>
+    <paper-dialog class="beside" for="here-1 here-2 here-3" no-overlap horizontal-align="left" vertical-align="top" animation="fade">
+      <h2>Alineado</h2>
+      <p>Se coloca bajo el botón que lo abrió.</p>
+    </paper-dialog>
+
+    <output></output>
+    <script type="module">
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-dialog-scrollable/paper-dialog-scrollable.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu-light.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-radio-group/paper-radio-group.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/neon-animation/neon-animation.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      // Solo para mostrar la respuesta.
+      document.addEventListener('iron-overlay-closed', (event) => {
+        if (event.target.localName !== 'paper-dialog') return;
+        const { confirmed, canceled } = event.detail ?? {};
+        document.querySelector('output').textContent = canceled ? 'Cancelado' : confirmed === undefined ? 'Cerrado' : confirmed ? 'Confirmado' : 'Descartado';
+      });
+    </script>
+  </body>
+</html>

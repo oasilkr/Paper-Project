@@ -395,4 +395,19 @@ test('Enter en un botón dismiss cierra la fila sin seleccionarla y pasa el foco
   equal(activations(), 0, 'iron-activate');
 });
 
+test('al filtrar, un elemento oculto deja el orden de tabulación y no se recorre', async () => {
+  const element = await mount(`<paper-listbox>${items()}</paper-listbox>`);
+  const [first, second, third] = element.items as PaperItem[];
+  first!.hidden = true;
+  await wait(0);
+  equal(tabs(element), '-1 0 -1', 'el primero visible es el tabulable');
+  second!.focus();
+  press(element, 'ArrowUp');
+  equal(active(element), element.items.indexOf(third!), 'salta el oculto');
+  first!.hidden = false;
+  third!.blur();
+  await wait(0);
+  equal(element.items.filter((item) => item.getAttribute('tabindex') === '0').length, 1, 'uno tabulable');
+});
+
 await run();

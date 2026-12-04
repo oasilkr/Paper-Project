@@ -11,6 +11,7 @@ import '../iron-icon/iron-icon.js';
 import '../paper-ripple/paper-ripple.js';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
 import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
  * Botón redondo con un icono. La onda sale del centro; con el foco por teclado
@@ -29,43 +30,46 @@ import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
  * El resto se estiliza desde fuera: `paper-icon-button:hover`.
  */
 export class PaperIconButton extends IronButtonStateElement {
-  static override styles = css`
-    :host {
-      display: inline-block;
-      position: relative;
-      box-sizing: border-box;
-      width: 40px;
-      height: 40px;
-      padding: 8px;
-      line-height: 1;
-      outline: none;
-      cursor: pointer;
-      z-index: 0;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: inline-block;
+        position: relative;
+        box-sizing: border-box;
+        width: 40px;
+        height: 40px;
+        padding: 8px;
+        line-height: 1;
+        outline: none;
+        cursor: pointer;
+        z-index: 0;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
 
-    :host([disabled]) {
-      color: var(--paper-icon-button-disabled-text, var(--disabled-text-color, #9b9b9b));
-      cursor: auto;
-      pointer-events: none;
-    }
+      :host([disabled]) {
+        color: var(--paper-icon-button-disabled-text, var(--disabled-text-color, #9b9b9b));
+        cursor: auto;
+        pointer-events: none;
+      }
 
-    :host([hidden]) {
-      display: none !important;
-    }
+      :host([hidden]) {
+        display: none !important;
+      }
 
-    iron-icon {
-      --iron-icon-width: 100%;
-      --iron-icon-height: 100%;
-    }
+      iron-icon {
+        --iron-icon-width: 100%;
+        --iron-icon-height: 100%;
+      }
 
-    paper-ripple {
-      color: var(--paper-icon-button-ink-color, var(--primary-text-color, #212121));
-      opacity: 0.6;
-    }
-  `;
+      paper-ripple {
+        color: var(--paper-icon-button-ink-color, var(--primary-text-color, #212121));
+        opacity: 0.6;
+      }
+    `,
+  ];
 
   static override properties: PropertyDeclarations = {
     icon: { type: String },
@@ -91,7 +95,7 @@ export class PaperIconButton extends IronButtonStateElement {
 
   override render() {
     const icon = (this.active && this.activeIcon) || this.icon;
-    return html`<iron-icon part="icon" .icon=${icon} .src=${this.src}></iron-icon>`;
+    return html`<iron-icon part="icon" .icon=${icon} .src=${this.src}></iron-icon>${helperSlot}`;
   }
 
   protected override updated(changed: PropertyValues): void {

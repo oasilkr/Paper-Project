@@ -1,7 +1,7 @@
 /**
  * Lo común de `paper-item` y `paper-icon-item`.
  */
-import { html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
 import {
   ROW_ACTION_PART,
@@ -13,6 +13,7 @@ import {
 } from '../iron-behaviors/row-action.js';
 import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
 import {
+  paperItemCheckStyles,
   paperItemElevationStyles,
   paperItemHostStyles,
   paperItemSharedStyles,
@@ -28,6 +29,7 @@ export const paperItemElementStyles = [
   paperMaterialElevation,
   paperItemElevationStyles,
   paperItemSwipeStyles,
+  paperItemCheckStyles,
 ];
 
 export abstract class PaperItemBase extends IronButtonStateElement {
@@ -39,6 +41,7 @@ export abstract class PaperItemBase extends IronButtonStateElement {
     swipe: { type: Boolean, reflect: true },
     dismissible: { type: Boolean, reflect: true },
     dismissed: { type: Boolean, reflect: true },
+    checkbox: { type: Boolean, reflect: true },
     _hasIcon: { state: true },
     _hasAction: { state: true },
     _hasStartAction: { state: true },
@@ -52,6 +55,8 @@ export abstract class PaperItemBase extends IronButtonStateElement {
   declare dismissible: boolean;
   /** `true` una vez cerrada; ponerlo a `false` la devuelve. */
   declare dismissed: boolean;
+  /** Muestra al final una casilla marcada mientras la fila está elegida. */
+  declare checkbox: boolean;
   private readonly _swipeGesture: PaperItemSwipe;
   private declare _hasIcon: boolean;
   private declare _hasAction: boolean;
@@ -64,6 +69,7 @@ export abstract class PaperItemBase extends IronButtonStateElement {
     this.swipe = false;
     this.dismissible = false;
     this.dismissed = false;
+    this.checkbox = false;
     this._hasIcon = false;
     this._hasAction = false;
     this._hasStartAction = false;
@@ -128,6 +134,9 @@ export abstract class PaperItemBase extends IronButtonStateElement {
       <div class="content-action" part=${ROW_ACTION_PART} ?hidden=${!this._hasAction}>
         <slot name=${ROW_ACTION_SLOT} @slotchange=${this._onActionSlot}></slot>
       </div>
+      ${this.checkbox
+        ? html`<span class="check" aria-hidden="true"><span class="check-box" part="checkbox"></span></span>`
+        : nothing}
     </div>`;
   }
 

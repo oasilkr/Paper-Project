@@ -10,6 +10,7 @@ import '../iron-input/iron-input.js';
 import { PaperInputBase, opt } from './paper-input-base.js';
 import { paperInputSharedInputStyle } from '../paper-styles/typography.js';
 import type { IronInput } from '../iron-input/iron-input.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 export type { PaperInputChangedEvent } from './paper-input-base.js';
 
@@ -42,43 +43,46 @@ const TYPES_WITH_TEXT = ['date', 'datetime', 'datetime-local', 'month', 'time', 
  * @slot suffix - Contenido después del campo.
  */
 export class PaperInput extends PaperInputBase {
-  static override styles = css`
-    :host {
-      display: block;
-    }
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: block;
+      }
 
-    :host([focused]) {
-      outline: none;
-    }
+      :host([focused]) {
+        outline: none;
+      }
 
-    :host([hidden]),
-    [hidden] {
-      display: none !important;
-    }
+      :host([hidden]),
+      [hidden] {
+        display: none !important;
+      }
 
-    iron-input > input {
-      ${paperInputSharedInputStyle}
-      /* Firefox pone un ancho mínimo que rompe la disposición. */
-      min-width: 0;
-      font-family: inherit;
-      font-weight: inherit;
-      font-size: inherit;
-      letter-spacing: inherit;
-      word-spacing: inherit;
-      line-height: inherit;
-      text-shadow: inherit;
-      color: inherit;
-      cursor: inherit;
-    }
+      iron-input > input {
+        ${paperInputSharedInputStyle}
+        /* Firefox pone un ancho mínimo que rompe la disposición. */
+        min-width: 0;
+        font-family: inherit;
+        font-weight: inherit;
+        font-size: inherit;
+        letter-spacing: inherit;
+        word-spacing: inherit;
+        line-height: inherit;
+        text-shadow: inherit;
+        color: inherit;
+        cursor: inherit;
+      }
 
-    input::placeholder {
-      color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
-    }
+      input::placeholder {
+        color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      }
 
-    label {
-      pointer-events: none;
-    }
-  `;
+      label {
+        pointer-events: none;
+      }
+    `,
+  ];
 
   static override properties = {
     allowedPattern: { type: String, attribute: 'allowed-pattern' },
@@ -208,6 +212,7 @@ export class PaperInput extends PaperInputBase {
 
         ${this._renderAddons()}
       </paper-input-container>
+      ${helperSlot}
     `;
   }
 

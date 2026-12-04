@@ -40,7 +40,7 @@ export class PaperItemBody extends LitElement {
       display: none !important;
     }
 
-    ::slotted(*) {
+    ::slotted(:not(paper-tooltip, paper-badge)) {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

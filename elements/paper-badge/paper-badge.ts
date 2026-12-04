@@ -8,6 +8,7 @@
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../iron-icon/iron-icon.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
  * Insignia circular en la esquina superior derecha de otro elemento: el de
@@ -31,40 +32,43 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * Partes: `badge` y `label`.
  */
 export class PaperBadge extends LitElement {
-  static override styles = css`
-    :host {
-      display: block;
-      position: absolute;
-      outline: none;
-    }
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: block;
+        position: absolute;
+        outline: none;
+      }
 
-    :host([hidden]),
-    [hidden] {
-      display: none !important;
-    }
+      :host([hidden]),
+      [hidden] {
+        display: none !important;
+      }
 
-    iron-icon {
-      --iron-icon-width: var(--paper-badge-icon-width, 12px);
-      --iron-icon-height: var(--paper-badge-icon-height, 12px);
-    }
+      iron-icon {
+        --iron-icon-width: var(--paper-badge-icon-width, 12px);
+        --iron-icon-height: var(--paper-badge-icon-height, 12px);
+      }
 
-    .badge {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      ${paperFontCommonBase}
-      font-weight: normal;
-      font-size: 11px;
-      border-radius: 50%;
-      margin-left: var(--paper-badge-margin-left, 0px);
-      margin-bottom: var(--paper-badge-margin-bottom, 0px);
-      width: var(--paper-badge-width, 20px);
-      height: var(--paper-badge-height, 20px);
-      background-color: var(--paper-badge-background, var(--accent-color, #ff4081));
-      opacity: var(--paper-badge-opacity, 1);
-      color: var(--paper-badge-text-color, white);
-    }
-  `;
+      .badge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        ${paperFontCommonBase}
+        font-weight: normal;
+        font-size: 11px;
+        border-radius: 50%;
+        margin-left: var(--paper-badge-margin-left, 0px);
+        margin-bottom: var(--paper-badge-margin-bottom, 0px);
+        width: var(--paper-badge-width, 20px);
+        height: var(--paper-badge-height, 20px);
+        background-color: var(--paper-badge-background, var(--accent-color, #ff4081));
+        opacity: var(--paper-badge-opacity, 1);
+        color: var(--paper-badge-text-color, white);
+      }
+    `,
+  ];
 
   static override properties: PropertyDeclarations = {
     for: { type: String },
@@ -145,7 +149,7 @@ export class PaperBadge extends LitElement {
       ${this.icon
         ? html`<iron-icon .icon=${this.icon}></iron-icon>`
         : html`<span id="badge-text" part="label">${this.label}</span>`}
-    </div>`;
+    </div>${helperSlot}`;
   }
 
   private readonly _onWindowResize = (): void => this.updatePosition();

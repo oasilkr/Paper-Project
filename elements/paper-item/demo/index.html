@@ -20,6 +20,7 @@
     <script type="module" src="/dist/elements/paper-item/paper-item.js"></script>
     <script type="module" src="/dist/elements/paper-item/paper-icon-item.js"></script>
     <script type="module" src="/dist/elements/paper-item/paper-item-body.js"></script>
+    <script type="module" src="/dist/elements/paper-listbox/paper-listbox.js"></script>
     <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
     <script type="module" src="/dist/elements/paper-icon-button/paper-icon-button.js"></script>
     <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
@@ -35,29 +36,29 @@
   <body>
     <h1>paper-item sobre Lit</h1>
     <h2>Simples</h2>
-    <div class="box" role="listbox" aria-label="Simples">
+    <paper-listbox class="box" aria-label="Simples" selected="1">
       <paper-item>Entrada</paper-item>
-      <paper-item class="iron-selected">Destacados (seleccionado)</paper-item>
+      <paper-item>Destacados (seleccionado)</paper-item>
       <paper-item disabled>Deshabilitado</paper-item>
-    </div>
+    </paper-listbox>
     <h2>Con icono</h2>
-    <div class="box" role="listbox" aria-label="Con icono">
+    <paper-listbox class="box" aria-label="Con icono">
       <paper-icon-item><div slot="item-icon" class="avatar">A</div>Ana</paper-icon-item>
       <paper-icon-item><div slot="item-icon" class="avatar blue">L</div>Luis</paper-icon-item>
-    </div>
+    </paper-listbox>
     <h2>Dos y tres líneas</h2>
-    <div class="box" role="listbox" aria-label="Varias líneas">
+    <paper-listbox class="box" aria-label="Varias líneas">
       <paper-item><paper-item-body two-line><div>Estado</div><div secondary>Visible para todas las personas, con un texto tan largo que se recorta</div></paper-item-body></paper-item>
       <paper-icon-item><div slot="item-icon" class="avatar">R</div><paper-item-body three-line><div>Reunión</div><div secondary>Mañana a las 10</div><div secondary>Sala 2</div></paper-item-body></paper-icon-item>
-    </div>
+    </paper-listbox>
     <h2>Con icono y acción</h2>
-    <div class="box">
+    <paper-listbox class="box" aria-label="Con acciones">
       <paper-item><iron-icon slot="item-icon" icon="folder"></iron-icon>Proyectos<paper-button slot="item-action">Abrir</paper-button></paper-item>
       <paper-item>Sin icono, solo acción<paper-icon-button slot="item-action" icon="delete" alt="quitar"></paper-icon-button></paper-item>
       <paper-item><paper-icon-button slot="item-icon" icon="star-border" active-icon="star" alt="destacar" toggles></paper-icon-button>Dos acciones<paper-button slot="item-action">Abrir</paper-button></paper-item>
-    </div>
+    </paper-listbox>
     <h2>Con elevación</h2>
-    <div class="cards" role="listbox" aria-label="Elevadas">
+    <paper-listbox aria-label="Elevadas">
       <paper-item elevation="1">elevation="1"</paper-item>
       <paper-item elevation="2">elevation="2"</paper-item>
       <paper-item elevation="3">elevation="3"</paper-item>
@@ -65,7 +66,7 @@
       <paper-item elevation="5">elevation="5"</paper-item>
       <paper-icon-item elevation="1"><div slot="item-icon" class="avatar">I</div><paper-item-body two-line><div>Informe.pdf</div><div secondary>Con icono y dos líneas</div></paper-item-body></paper-icon-item>
       <paper-item elevation="2" disabled>Elevada y deshabilitada</paper-item>
-    </div>
+    </paper-listbox>
     <p id="log" aria-live="polite">Sin clics todavía.</p>
     <script type="module">
       document.addEventListener('click', (event) => {

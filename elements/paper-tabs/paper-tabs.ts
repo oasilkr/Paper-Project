@@ -25,6 +25,14 @@ interface BarPosition {
   left: number;
 }
 
+/** Destino de `for` que sabe qué página va con cada valor: `neon-animated-pages`. */
+type Target = HTMLElement & {
+  selected?: unknown;
+  panelFor?: (value: unknown) => HTMLElement | undefined;
+};
+
+let panelIds = 0;
+
 /**
  * `<paper-tabs selected="0"><paper-tab>Uno</paper-tab>…</paper-tabs>`
  *
@@ -34,7 +42,10 @@ interface BarPosition {
  * `autoselect`, `autoselect-delay` (ms).
  *
  * `for="id"` (añadido propio) copia la selección en el `selected` de ese
- * elemento, por ejemplo un `neon-animated-pages`, sin script.
+ * elemento, por ejemplo un `neon-animated-pages`, sin script. Si es de páginas,
+ * además enlaza cada pestaña con la suya para los lectores de pantalla:
+ * `aria-controls` en la pestaña y `role="tabpanel"` y `aria-labelledby` en la
+ * página, sin pisar los atributos que ya tengan.
  *
  * Teclado: flechas laterales mueven el foco; Enter, Espacio, arriba y abajo
  * eligen; Inicio y Fin van a los extremos.
@@ -43,6 +54,8 @@ interface BarPosition {
  * amarillo). Partes `container`, `content` y `selection-bar`.
  */
 export class PaperTabs extends IronMenubarElement {
+  static readonly choosesForItself: boolean = true;
+
   static override styles = css`
     :host {
       display: flex;
@@ -98,7 +111,8 @@ export class PaperTabs extends IronMenubarElement {
       flex: 1 0 auto;
     }
 
-    #tabsContent > ::slotted(*) {
+    /* Un rótulo, una insignia o un diálogo puestos entre las pestañas conservan su tamaño. */
+    #tabsContent > ::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
       height: 100%;
     }
 
@@ -189,6 +203,10 @@ export class PaperTabs extends IronMenubarElement {
   private _pending: { item: HTMLElement; timer: number } | undefined;
   private _drag: { pointer: number; x: number; moved: boolean } | undefined;
   private readonly _resizeObserver = new ResizeObserver(() => this._onSizingChanged());
+  /** Destino de `for` cuyos cambios de páginas se escuchan. */
+  private _watched: Target | null = null;
+  /** Atributos de enlace puestos por este elemento. */
+  private _links: [element: Element, name: string, value: string][] = [];
 
   constructor() {
     super();
@@ -208,7 +226,11 @@ export class PaperTabs extends IronMenubarElement {
     this.addEventListener('click', () => this._cancelActivation());
     this.addEventListener('keyup', this._onArrowKeyUp);
     this.addEventListener('focusout', this._onItemBlur);
-    this.addEventListener('selected-changed', () => this._syncTarget());
+    this.addEventListener('selected-changed', () => {
+      this._syncTarget();
+      // Por si las páginas se añadieron después que las pestañas.
+      if (this.hasUpdated && !this._watched) this._linkPanels();
+    });
   }
 
   protected override get _defaultRole(): string {
@@ -217,7 +239,9 @@ export class PaperTabs extends IronMenubarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.hasUpdated) this._observeSizes();
+    if (!this.hasUpdated) return;
+    this._observeSizes();
+    this._linkPanels();
   }
 
   override disconnectedCallback(): void {
@@ -226,11 +250,14 @@ export class PaperTabs extends IronMenubarElement {
     this._stopScrolling();
     this._endDrag();
     this._cancelActivation();
+    this._unlinkPanels();
+    this._watch(null);
   }
 
   protected override firstUpdated(): void {
     this._observeSizes();
     this._syncTarget();
+    this._linkPanels();
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -239,7 +266,10 @@ export class PaperTabs extends IronMenubarElement {
     if (has('noink') && (this.noink || changed.get('noink' as keyof PaperTabs) === true)) {
       for (const tab of this.querySelectorAll('paper-tab')) tab.toggleAttribute('noink', this.noink);
     }
-    if (has('for')) this._syncTarget();
+    if (has('for')) {
+      this._syncTarget();
+      this._linkPanels();
+    }
     if (has('scrollable') || has('fitContainer') || has('hideScrollButtons')) {
       this._updateScrollButtons();
       this._onSizingChanged();
@@ -280,6 +310,7 @@ export class PaperTabs extends IronMenubarElement {
     }
     for (const tab of removed) this._resizeObserver.unobserve(tab);
     if (!this.hasUpdated) return;
+    this._linkPanels();
     for (const tab of added) this._resizeObserver.observe(tab);
     queueMicrotask(() => this._onSizingChanged());
   }
@@ -479,11 +510,63 @@ export class PaperTabs extends IronMenubarElement {
     this._pending = undefined;
   }
 
-  private _syncTarget(): void {
-    if (!this.for || this.selected === undefined || !this.isConnected) return;
-    const target = (this.getRootNode() as Document | ShadowRoot).getElementById?.(this.for);
-    if (target) (target as HTMLElement & { selected?: unknown }).selected = this.selected;
+  private _findTarget(): Target | null {
+    if (!this.for || !this.isConnected) return null;
+    return ((this.getRootNode() as Document | ShadowRoot).getElementById?.(this.for) as Target | null) ?? null;
   }
+
+  private _syncTarget(): void {
+    if (this.selected === undefined) return;
+    const target = this._findTarget();
+    if (target) target.selected = this.selected;
+  }
+
+  /** Rehace de una vez los enlaces entre pestañas y páginas. */
+  private _linkPanels(): void {
+    const target = this._findTarget();
+    this._watch(target);
+    this._unlinkPanels();
+    if (!target?.panelFor) return;
+    for (const tab of this.items) {
+      const panel = target.panelFor(this._valueForItem(tab));
+      if (!panel) continue;
+      tab.id ||= `paper-tab-${++panelIds}`;
+      panel.id ||= `paper-tab-panel-${++panelIds}`;
+      this._link(tab, 'aria-controls', panel.id);
+      this._link(panel, 'role', 'tabpanel');
+      if (!panel.hasAttribute('aria-label')) this._link(panel, 'aria-labelledby', tab.id);
+    }
+  }
+
+  private _link(element: Element, name: string, value: string): void {
+    if (element.hasAttribute(name)) return;
+    element.setAttribute(name, value);
+    this._links.push([element, name, value]);
+  }
+
+  private _unlinkPanels(): void {
+    for (const [element, name, value] of this._links) {
+      if (element.getAttribute(name) === value) element.removeAttribute(name);
+    }
+    this._links = [];
+  }
+
+  private _watch(target: Target | null): void {
+    if (target === this._watched) return;
+    this._watched?.removeEventListener('iron-items-changed', this._onPanelsChanged);
+    this._watched = target;
+    target?.addEventListener('iron-items-changed', this._onPanelsChanged);
+    if (!target || target.matches(':defined')) return;
+    // Registrado después que las pestañas.
+    void customElements.whenDefined(target.localName).then(() => {
+      this._syncTarget();
+      this._linkPanels();
+    });
+  }
+
+  private readonly _onPanelsChanged = (event: Event): void => {
+    if (event.target === this._watched) this._linkPanels();
+  };
 }
 
 declare global {

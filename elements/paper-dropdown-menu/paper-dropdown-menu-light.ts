@@ -9,6 +9,7 @@ import { css, html, nothing } from 'lit';
 import { paperFontCaption, paperFontSubhead } from '../paper-styles/typography.js';
 import { PaperDropdownMenuBase } from './paper-dropdown-menu-base.js';
 import { paperDropdownMenuSharedStyles } from './paper-dropdown-menu-shared-styles.js';
+import { helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
  * Más ligero que `paper-dropdown-menu`; dibuja él mismo el campo. Ancho de 200
@@ -23,6 +24,7 @@ import { paperDropdownMenuSharedStyles } from './paper-dropdown-menu-shared-styl
 export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
   static override styles = [
     paperDropdownMenuSharedStyles,
+    helperSlotStyles,
     css`
       :host {
         width: 200px;

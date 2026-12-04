@@ -6,6 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { isNestedChoice } from '../iron-behaviors/composition.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import type { DropdownAnimationConfig, IronDropdown } from '../iron-dropdown/iron-dropdown.js';
 import '../iron-dropdown/iron-dropdown.js';
@@ -13,6 +14,7 @@ import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-f
 import '../neon-animation/fade-in-animation.js';
 import '../neon-animation/fade-out-animation.js';
 import './paper-menu-button-animations.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 const EASING = 'cubic-bezier(.3,.95,.5,1)';
 
@@ -39,50 +41,58 @@ const closeAnimation = (): DropdownAnimationConfig => [
  * `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o `none`. Sin
  * él se usa el propio del menú.
  *
+ * Solo cuentan las elecciones del menú: las de una pieza anidada en él (un
+ * grupo de opciones, unas pestañas, otro desplegable) no lo cierran.
+ *
  * Eventos: `opened-changed`, `paper-dropdown-open`, `paper-dropdown-close`.
  */
 export class PaperMenuButton extends LitElement {
-  static override styles = css`
-    :host {
-      display: inline-block;
-      position: relative;
-      padding: 8px;
-      outline: none;
-    }
+  static readonly keepsOwnChoices: boolean = true;
 
-    :host([disabled]) {
-      cursor: auto;
-      color: var(--disabled-text-color, #9b9b9b);
-    }
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: inline-block;
+        position: relative;
+        padding: 8px;
+        outline: none;
+      }
 
-    .dropdown-content {
-      position: relative;
-      border-radius: 2px;
-      background-color: var(--paper-menu-button-dropdown-background, var(--primary-background-color, #fff));
-      box-shadow: var(
-        --shadow-elevation-2dp,
-        0 2px 2px 0 rgba(0, 0, 0, 0.14),
-        0 1px 5px 0 rgba(0, 0, 0, 0.12),
-        0 3px 1px -2px rgba(0, 0, 0, 0.2)
-      );
-    }
+      :host([disabled]) {
+        cursor: auto;
+        color: var(--disabled-text-color, #9b9b9b);
+      }
 
-    :host([vertical-align='top']) .dropdown-content {
-      margin-bottom: 20px;
-      margin-top: -10px;
-      top: 10px;
-    }
+      .dropdown-content {
+        position: relative;
+        border-radius: 2px;
+        background-color: var(--paper-menu-button-dropdown-background, var(--primary-background-color, #fff));
+        box-shadow: var(
+          --shadow-elevation-2dp,
+          0 2px 2px 0 rgba(0, 0, 0, 0.14),
+          0 1px 5px 0 rgba(0, 0, 0, 0.12),
+          0 3px 1px -2px rgba(0, 0, 0, 0.2)
+        );
+      }
 
-    :host([vertical-align='bottom']) .dropdown-content {
-      bottom: 10px;
-      margin-bottom: -10px;
-      margin-top: 20px;
-    }
+      :host([vertical-align='top']) .dropdown-content {
+        margin-bottom: 20px;
+        margin-top: -10px;
+        top: 10px;
+      }
 
-    #trigger {
-      cursor: pointer;
-    }
-  `;
+      :host([vertical-align='bottom']) .dropdown-content {
+        bottom: 10px;
+        margin-bottom: -10px;
+        margin-top: 20px;
+      }
+
+      #trigger {
+        cursor: pointer;
+      }
+    `,
+  ];
 
   static override properties: PropertyDeclarations = {
     opened: { type: Boolean, noAccessor: true },
@@ -236,6 +246,7 @@ export class PaperMenuButton extends LitElement {
           <slot id="content" name="dropdown-content" @slotchange=${this._onContentChange}></slot>
         </div>
       </iron-dropdown>
+      ${helperSlot}
     `;
   }
 
@@ -273,12 +284,12 @@ export class PaperMenuButton extends LitElement {
     if (event.detail?.composedPath().includes(trigger)) event.preventDefault();
   }
 
-  private readonly _onSelect = (): void => {
-    if (!this.ignoreSelect) this.close();
+  private readonly _onSelect = (event: Event): void => {
+    if (!this.ignoreSelect && !isNestedChoice(event, this.contentElement)) this.close();
   };
 
-  private readonly _onActivate = (): void => {
-    if (this.closeOnActivate) this.close();
+  private readonly _onActivate = (event: Event): void => {
+    if (this.closeOnActivate && !isNestedChoice(event, this.contentElement)) this.close();
   };
 
   private _fire(type: string): void {

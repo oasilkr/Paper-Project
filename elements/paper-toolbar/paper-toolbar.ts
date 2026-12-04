@@ -1,0 +1,344 @@
+/**
+ * `paper-toolbar`: barra de herramientas con título, navegación y acciones, en
+ * una, dos o tres alturas.
+ *
+ * El original está marcado como obsoleto en favor de `app-layout`.
+ *
+ * Comportamiento y estilos tomados de `@polymer/paper-toolbar` 3.x.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { css, html, LitElement, type PropertyDeclarations } from 'lit';
+import { paperFontCommonBase } from '../paper-styles/typography.js';
+
+export type PaperToolbarJustify = '' | 'start' | 'center' | 'end' | 'justified' | 'around';
+
+/** Marca el título que va detrás de un botón de icono: no necesita margen. */
+const AFTER_BUTTON = 'data-after-icon-button';
+
+let labels = 0;
+
+/**
+ * `<paper-toolbar><span slot="top" class="title">Título</span></paper-toolbar>`
+ *
+ * Huecos `top`, `middle` y `bottom`; el contenido sin `slot` no se muestra, como
+ * en el original. Clases: `tall` (tres alturas), `medium-tall` (dos), `animate`
+ * (anima el cambio de altura). En los hijos: `title` y `fit`.
+ *
+ * Atributos `justify`, `middle-justify` y `bottom-justify`: `start`, `center`,
+ * `end`, `justified`, `around`.
+ *
+ * `role="toolbar"`; los elementos con clase `title` le dan nombre, salvo que ya
+ * traiga `aria-label` o `aria-labelledby`.
+ *
+ * Los controles puestos en un hueco (casillas, opciones, interruptores,
+ * campos, desplegables, esperas, pestañas) toman el color de texto de la barra
+ * y se separan entre sí; el progreso y el indicador de las pestañas, el color de
+ * acento (`--accent-color`). El original los dejaba con sus colores. Vale para
+ * los hijos directos y para lo que vaya dentro de un envoltorio propio; una
+ * regla de la página gana.
+ *
+ * Variables: `--paper-toolbar-background`, `--paper-toolbar-color`,
+ * `--paper-toolbar-height` (64px), `--paper-toolbar-sm-height` (56px, hasta
+ * 600px de ancho de ventana), `--paper-toolbar-transition`. Partes `bar`,
+ * `top-bar`, `middle-bar` y `bottom-bar`.
+ */
+export class PaperToolbar extends LitElement {
+  static override styles = css`
+    :host {
+      --calculated-paper-toolbar-height: var(--paper-toolbar-height, 64px);
+      --calculated-paper-toolbar-sm-height: var(--paper-toolbar-sm-height, 56px);
+      display: block;
+      position: relative;
+      box-sizing: border-box;
+      height: var(--calculated-paper-toolbar-height);
+      background: var(--paper-toolbar-background, var(--primary-color, var(--paper-indigo-500, #3f51b5)));
+      color: var(--paper-toolbar-color, var(--dark-theme-text-color, #fff));
+    }
+
+    :host([hidden]) {
+      display: none !important;
+    }
+
+    :host(.animate) {
+      transition: var(--paper-toolbar-transition, height 0.18s ease-in);
+    }
+
+    :host(.medium-tall) {
+      height: calc(var(--calculated-paper-toolbar-height) * 2);
+    }
+
+    :host(.tall) {
+      height: calc(var(--calculated-paper-toolbar-height) * 3);
+    }
+
+    .toolbar-tools {
+      display: flex;
+      align-items: center;
+      position: relative;
+      height: var(--calculated-paper-toolbar-height);
+      padding: 0 16px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 600px) {
+      :host {
+        height: var(--calculated-paper-toolbar-sm-height);
+      }
+
+      :host(.medium-tall) {
+        height: calc(var(--calculated-paper-toolbar-sm-height) * 2);
+      }
+
+      :host(.tall) {
+        height: calc(var(--calculated-paper-toolbar-sm-height) * 3);
+      }
+
+      .toolbar-tools {
+        height: var(--calculated-paper-toolbar-sm-height);
+      }
+    }
+
+    #middleBar {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+    }
+
+    :host(.tall) #middleBar,
+    :host(.medium-tall) #middleBar {
+      transform: translateY(100%);
+    }
+
+    #bottomBar {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+
+    /* Las barras superpuestas no reciben el puntero; su contenido, sí. */
+    .toolbar-tools > ::slotted(*:not([disabled])) {
+      pointer-events: auto;
+    }
+
+    .toolbar-tools > ::slotted(.title) {
+      ${paperFontCommonBase}
+      flex: 1 1 0.000000001px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1;
+      pointer-events: none;
+      margin-left: 56px;
+    }
+
+    .toolbar-tools > ::slotted(.title[data-after-icon-button]) {
+      margin-left: 0;
+    }
+
+    .toolbar-tools > ::slotted(paper-icon-button[icon='menu']),
+    .toolbar-tools > ::slotted(paper-icon-button[icon='icons:menu']) {
+      margin-right: 24px;
+    }
+
+    .toolbar-tools > ::slotted(.fit) {
+      position: absolute;
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: auto;
+      margin: 0;
+    }
+
+    /*
+     * Lo que se pone en la barra toma su color de texto: con los colores de
+     * siempre (índigo y gris oscuro) no se vería sobre ella. currentColor se
+     * resuelve en cada pieza, así que dentro de un menú que se abra desde aquí
+     * vuelve a ser el color del menú. Una regla de la página gana a estas.
+     */
+    .toolbar-tools > ::slotted(*) {
+      --paper-input-container-color: color-mix(in srgb, currentColor 70%, transparent);
+      --paper-input-container-focus-color: currentColor;
+      --paper-input-container-input-color: currentColor;
+      --paper-dropdown-menu-color: currentColor;
+      --paper-dropdown-menu-focus-color: currentColor;
+      /* Estas dos van pegadas al borde: en el color del texto se confundirían con la página. */
+      --paper-progress-active-color: var(--accent-color, #ff4081);
+      --paper-progress-secondary-color: color-mix(in srgb, currentColor 55%, transparent);
+      --paper-progress-container-color: color-mix(in srgb, currentColor 30%, transparent);
+      --paper-spinner-color: currentColor;
+      --paper-spinner-layer-1-color: currentColor;
+      --paper-spinner-layer-2-color: currentColor;
+      --paper-spinner-layer-3-color: currentColor;
+      --paper-spinner-layer-4-color: currentColor;
+      --paper-tabs-selection-bar-color: var(--accent-color, #ff4081);
+      --paper-tab-ink: currentColor;
+    }
+
+    /* A los menús no, para que las casillas de sus opciones sigan en índigo. */
+    .toolbar-tools > ::slotted(:not(paper-menu-button, paper-dropdown-menu, paper-dropdown-menu-light, paper-dropdown-menu-multi)) {
+      --paper-checkbox-checked-color: currentColor;
+      --paper-checkbox-unchecked-color: currentColor;
+      --paper-checkbox-checkmark-color: var(--primary-color, #3f51b5);
+      --paper-checkbox-checked-ink-color: currentColor;
+      --paper-checkbox-unchecked-ink-color: currentColor;
+      --paper-checkbox-label-color: currentColor;
+      --paper-radio-button-checked-color: currentColor;
+      --paper-radio-button-unchecked-color: currentColor;
+      --paper-radio-button-checked-ink-color: currentColor;
+      --paper-radio-button-unchecked-ink-color: currentColor;
+      --paper-radio-button-label-color: currentColor;
+      --paper-toggle-button-checked-bar-color: currentColor;
+      --paper-toggle-button-checked-button-color: currentColor;
+      --paper-toggle-button-checked-ink-color: currentColor;
+      --paper-toggle-button-unchecked-bar-color: currentColor;
+      --paper-toggle-button-unchecked-button-color: var(--paper-grey-400, #bdbdbd);
+      --paper-toggle-button-unchecked-ink-color: currentColor;
+      --paper-toggle-button-label-color: currentColor;
+    }
+
+    /* Separados entre sí: sin esto la etiqueta de uno toca el siguiente. */
+    .toolbar-tools > ::slotted(paper-checkbox),
+    .toolbar-tools > ::slotted(paper-radio-button),
+    .toolbar-tools > ::slotted(paper-radio-group),
+    .toolbar-tools > ::slotted(paper-toggle-button),
+    .toolbar-tools > ::slotted(paper-spinner),
+    .toolbar-tools > ::slotted(paper-spinner-lite),
+    .toolbar-tools > ::slotted(paper-progress),
+    .toolbar-tools > ::slotted(paper-input),
+    .toolbar-tools > ::slotted(paper-dropdown-menu),
+    .toolbar-tools > ::slotted(paper-dropdown-menu-light),
+    .toolbar-tools > ::slotted(paper-dropdown-menu-multi) {
+      margin: 0 8px;
+    }
+
+    .start-justified {
+      justify-content: flex-start;
+    }
+
+    .center-justified {
+      justify-content: center;
+    }
+
+    .end-justified {
+      justify-content: flex-end;
+    }
+
+    .around-justified {
+      justify-content: space-around;
+    }
+
+    .justified {
+      justify-content: space-between;
+    }
+
+    /*
+     * Sin ranura propia no se ve nada, salvo lo que no ocupa sitio en la barra: un
+     * rótulo, una insignia, un diálogo, un aviso o un desplegable.
+     */
+    slot.helpers {
+      display: block;
+      height: 0;
+      font-size: 0;
+      line-height: 0;
+    }
+
+    slot.helpers::slotted(*) {
+      line-height: normal;
+    }
+
+    slot.helpers::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown, [role='dialog'])) {
+      display: none !important;
+    }
+
+    slot.helpers::slotted(iron-dropdown) {
+      font-size: 14px;
+    }
+  `;
+
+  static override properties: PropertyDeclarations = {
+    justify: { type: String },
+    middleJustify: { type: String, attribute: 'middle-justify' },
+    bottomJustify: { type: String, attribute: 'bottom-justify' },
+  };
+
+  declare justify: PaperToolbarJustify;
+  declare middleJustify: PaperToolbarJustify;
+  declare bottomJustify: PaperToolbarJustify;
+
+  /** El `aria-labelledby` lo puso este elemento. */
+  private _labelled = false;
+  private readonly _observer = new MutationObserver(() => this._refresh());
+
+  constructor() {
+    super();
+    this.justify = '';
+    this.middleJustify = '';
+    this.bottomJustify = '';
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'toolbar');
+    this._observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'slot', 'id'] });
+    if (this.hasUpdated) this._refresh();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._observer.disconnect();
+  }
+
+  override render() {
+    return html`${this._renderBar('top', this.justify)}${this._renderBar('middle', this.middleJustify)}${this._renderBar(
+      'bottom',
+      this.bottomJustify,
+    )}<slot class="helpers"></slot>`;
+  }
+
+  private _renderBar(name: 'top' | 'middle' | 'bottom', justify: PaperToolbarJustify) {
+    const extra = !justify ? '' : justify === 'justified' ? justify : `${justify}-justified`;
+    return html`<div id="${name}Bar" part="bar ${name}-bar" class="toolbar-tools ${extra}">
+      <slot name=${name} @slotchange=${this._refresh}></slot>
+    </div>`;
+  }
+
+  private _refresh(): void {
+    const titles: Element[] = [];
+    for (const slot of this.renderRoot.querySelectorAll('slot[name]') as NodeListOf<HTMLSlotElement>) {
+      let previous: Element | undefined;
+      for (const element of slot.assignedElements()) {
+        const title = element.classList.contains('title');
+        if (title) titles.push(element);
+        element.toggleAttribute(AFTER_BUTTON, title && previous?.localName === 'paper-icon-button');
+        previous = element;
+      }
+    }
+    this._label(titles);
+  }
+
+  private _label(titles: Element[]): void {
+    if (!this._labelled && (this.hasAttribute('aria-labelledby') || this.hasAttribute('aria-label'))) return;
+    if (!titles.length) {
+      if (this._labelled) this.removeAttribute('aria-labelledby');
+      this._labelled = false;
+      return;
+    }
+    const ids = titles.map((title) => (title.id ||= `paper-toolbar-label-${++labels}`));
+    this.setAttribute('aria-labelledby', ids.join(' '));
+    this._labelled = true;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-toolbar': PaperToolbar;
+  }
+}
+
+if (!customElements.get('paper-toolbar')) customElements.define('paper-toolbar', PaperToolbar);

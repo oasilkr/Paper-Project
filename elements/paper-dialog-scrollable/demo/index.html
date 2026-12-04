@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-dialog-scrollable: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 160px; max-width: 640px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      body > p { margin: 0 0 12px; }
+      .row { display: flex; flex-wrap: wrap; gap: 4px 0; }
+      paper-dialog { max-width: 480px; }
+      .frame { display: flex; flex-direction: column; width: 100%; height: 280px; }
+      .frame paper-dialog-scrollable { flex: 1; min-height: 0; }
+      .header, .footer { padding: 8px 24px; }
+      .footer { text-align: right; }
+      .accent { --divider-color: #3f51b5; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-dialog-scrollable sobre Lit</h1>
+    <p>Una línea arriba o abajo avisa de que queda contenido.</p>
+
+    <h2>En una caja propia</h2>
+    <paper-card class="frame">
+      <div class="header">Cabecera</div>
+      <paper-dialog-scrollable>
+          <p>1. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>2. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>3. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>4. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>5. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>6. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>7. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>8. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>9. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>10. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+      </paper-dialog-scrollable>
+      <div class="footer">Pie</div>
+    </paper-card>
+
+    <h2>Líneas de otro color</h2>
+    <paper-card class="frame accent">
+      <div class="header">Cabecera</div>
+      <paper-dialog-scrollable>
+          <p>1. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>2. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>3. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>4. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>5. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>6. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>7. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>8. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>9. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>10. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+      </paper-dialog-scrollable>
+      <div class="footer">Pie</div>
+    </paper-card>
+
+    <h2>En un diálogo</h2>
+    <paper-button raised id="open">Abrir</paper-button>
+    <paper-dialog for="open">
+      <h2>Con desplazamiento</h2>
+      <paper-dialog-scrollable>
+          <p>1. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>2. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>3. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>4. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>5. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>6. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>7. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>8. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>9. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+          <p>10. Los diálogos interrumpen lo justo para pedir una decisión o mostrar un detalle. Se cierran con sus botones, con Escape o pulsando fuera.</p>
+      </paper-dialog-scrollable>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Cerrar</paper-button></div>
+    </paper-dialog>
+
+    <script type="module">
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-dialog-scrollable/paper-dialog-scrollable.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+    </script>
+  </body>
+</html>

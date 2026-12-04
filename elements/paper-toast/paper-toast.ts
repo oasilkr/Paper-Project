@@ -24,10 +24,17 @@ let currentToast: PaperToast | null = null;
  * 0, un negativo o `Infinity` se queda hasta cerrarlo. El contenido (por
  * ejemplo un botón) va después de `text`.
  *
+ * Con un diálogo abierto debajo, el aviso no le quita el cierre al pulsar fuera
+ * ni, si es modal, la retención del foco y del Tab (en el original, sí). Escape
+ * cierra antes el aviso, que es lo que está encima.
+ *
  * Clases: `capsule` y `fit-bottom`. Propiedades CSS:
  * `--paper-toast-background-color` y `--paper-toast-color`.
  */
 export class PaperToast extends IronOverlayBehavior {
+  /* Un aviso no deja sin cerrar, ni sin su foco, al diálogo que haya debajo. */
+  override readonly passive: boolean = true;
+
   static override styles = css`
     :host {
       display: block;

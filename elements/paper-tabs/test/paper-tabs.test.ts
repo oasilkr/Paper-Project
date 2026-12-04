@@ -296,4 +296,70 @@ test('for respeta attr-for-selected', async () => {
   equal(pages.selectedItem?.getAttribute('name'), 'a', 'sigue');
 });
 
+const wired = async (markup: string) => {
+  fixture.innerHTML = markup;
+  const tabs = fixture.querySelector('paper-tabs')!;
+  await settle(tabs);
+  await wait(20);
+  return tabs;
+};
+const panel = (index: number) => fixture.querySelector('neon-animated-pages')!.children[index] as HTMLElement;
+/** Para cada pestaña, a qué página dice controlar y si esa página le toma el nombre. */
+const links = (tabs: PaperTabs) =>
+  [...tabs.querySelectorAll('paper-tab')].map((one) => {
+    const target = document.getElementById(one.getAttribute('aria-controls') ?? '');
+    if (!target) return '-';
+    const both = target.getAttribute('role') === 'tabpanel' && target.getAttribute('aria-labelledby') === one.id;
+    return `${[...target.parentElement!.children].indexOf(target)}${both ? '' : '?'}`;
+  }).join();
+
+test('for enlaza cada pestaña con su página para lectores de pantalla', async () => {
+  const tabs = await wired(`<paper-tabs for="p" selected="0">${THREE}</paper-tabs>
+    <neon-animated-pages id="p"><div>A</div><div id="propia">B</div><div>C</div></neon-animated-pages>`);
+  equal(links(tabs), '0,1,2', 'enlaces');
+  equal(panel(1).id, 'propia', 'conserva su id');
+  equal(new Set([0, 1, 2].map((index) => panel(index).id)).size, 3, 'ids distintos');
+  tab(tabs, 2).click();
+  equal(links(tabs), '0,1,2', 'tras elegir');
+});
+
+test('el enlace sigue attr-for-selected, no el orden', async () => {
+  const tabs = await wired(`<paper-tabs for="p" attr-for-selected="name" selected="a"><paper-tab name="a">A</paper-tab><paper-tab name="b">B</paper-tab><paper-tab name="z">Z</paper-tab></paper-tabs>
+    <neon-animated-pages id="p" attr-for-selected="name"><div name="b">B</div><div name="a">A</div></neon-animated-pages>`);
+  equal(links(tabs), '1,0,-', 'enlaces');
+});
+
+test('el enlace no pisa lo que ponga la página', async () => {
+  const tabs = await wired(`<paper-tabs for="p" selected="0"><paper-tab aria-controls="otra">Uno</paper-tab><paper-tab>Dos</paper-tab></paper-tabs>
+    <neon-animated-pages id="p"><div>A</div><div role="group" aria-label="Mía">B</div></neon-animated-pages>`);
+  equal(tab(tabs, 0).getAttribute('aria-controls'), 'otra', 'aria-controls');
+  equal([panel(1).getAttribute('role'), panel(1).getAttribute('aria-label'), panel(1).getAttribute('aria-labelledby')].join(), 'group,Mía,', 'página');
+});
+
+test('el enlace sigue lo que se añade o quita, y se deshace sin for', async () => {
+  const tabs = await wired(`<paper-tabs for="p" selected="0">${THREE}</paper-tabs><neon-animated-pages id="p"><div>A</div></neon-animated-pages>`);
+  equal(links(tabs), '0,-,-', 'una página');
+  panel(0).parentElement!.insertAdjacentHTML('beforeend', '<div>B</div>');
+  await until(() => links(tabs) === '0,1,-', 'página añadida');
+  tab(tabs, 0).remove();
+  await until(() => links(tabs) === '0,1', 'pestaña quitada');
+  tabs.for = null;
+  await settle(tabs);
+  equal(links(tabs), '-,-', 'sin enlaces');
+  equal([panel(0).getAttribute('role'), panel(0).getAttribute('aria-labelledby')].join(), ',', 'página limpia');
+});
+
+test('unas páginas insertadas después se enlazan al cambiar de pestaña', async () => {
+  const tabs = await wired(`<paper-tabs for="tarde" selected="0">${THREE}</paper-tabs>`);
+  tabs.insertAdjacentHTML('afterend', '<neon-animated-pages id="tarde"><div>A</div><div>B</div><div>C</div></neon-animated-pages>');
+  tab(tabs, 1).click();
+  await until(() => links(tabs) === '0,1,2', 'enlazadas');
+});
+
+test('for hacia algo que no son páginas no le cambia los papeles', async () => {
+  const tabs = await wired(`<paper-tabs for="x" selected="0">${THREE}</paper-tabs><div id="x"><p>A</p></div>`);
+  equal(links(tabs), '-,-,-', 'sin enlaces');
+  equal(fixture.querySelector('p')!.getAttribute('role'), null, 'sin papel');
+});
+
 run();

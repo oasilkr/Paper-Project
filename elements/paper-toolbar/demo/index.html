@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-toolbar: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 680px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      paper-toolbar + paper-toolbar { margin-top: 8px; }
+      paper-toolbar.red { --paper-toolbar-background: #d32f2f; }
+      paper-toolbar.red .title { font-style: italic; font-weight: 700; }
+      .spacer { flex: 1; }
+      paper-toolbar[justify] span { margin: 0 8px; }
+      neon-animated-pages { height: 100px; background: #e8eaf6; }
+      neon-animatable { display: flex; align-items: center; justify-content: center; font-size: 20px; color: #1a237e; }
+      paper-toolbar.grow:hover { --paper-toolbar-height: 96px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-toolbar sobre Lit</h1>
+
+    <h2>Sencilla: el título lleva <code>class="title"</code></h2>
+    <paper-toolbar>
+      <span slot="top" class="title">Título</span>
+    </paper-toolbar>
+
+    <h2>Con botones</h2>
+    <paper-toolbar>
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <span slot="top" class="title">Título</span>
+      <paper-icon-button slot="top" icon="refresh" alt="Actualizar"></paper-icon-button>
+      <paper-icon-button slot="top" icon="add" alt="Añadir"></paper-icon-button>
+    </paper-toolbar>
+
+    <h2>Con estilo propio</h2>
+    <paper-toolbar class="red">
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <span slot="top" class="title">Título</span>
+    </paper-toolbar>
+
+    <h2><code>tall</code>: tres alturas, con <code>slot="top"</code>, <code>middle</code> y <code>bottom</code></h2>
+    <paper-toolbar class="tall">
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <span slot="top" class="title">Título</span>
+      <paper-icon-button slot="top" icon="refresh" alt="Actualizar"></paper-icon-button>
+      <paper-icon-button slot="top" icon="add" alt="Añadir"></paper-icon-button>
+      <span slot="middle" class="title">Título del medio</span>
+      <span slot="bottom" class="title">Título de abajo</span>
+      <paper-icon-button slot="bottom" icon="content-cut" alt="Cortar"></paper-icon-button>
+      <paper-icon-button slot="bottom" icon="content-copy" alt="Copiar"></paper-icon-button>
+      <paper-icon-button slot="bottom" icon="content-paste" alt="Pegar"></paper-icon-button>
+    </paper-toolbar>
+
+    <h2><code>medium-tall</code>: dos alturas</h2>
+    <paper-toolbar class="medium-tall">
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <span slot="top" class="title">Arriba</span>
+      <paper-icon-button slot="top" icon="refresh" alt="Actualizar"></paper-icon-button>
+      <paper-icon-button slot="top" icon="add" alt="Añadir"></paper-icon-button>
+      <span slot="bottom" class="title">Abajo</span>
+    </paper-toolbar>
+
+    <h2><code>class="fit"</code>: ocupa el pie de su sección</h2>
+    <paper-toolbar class="medium-tall">
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <div slot="top" class="spacer"></div>
+      <paper-icon-button slot="top" icon="refresh" alt="Actualizar"></paper-icon-button>
+      <paper-icon-button slot="top" icon="add" alt="Añadir"></paper-icon-button>
+      <span slot="middle" class="title">Descargando</span>
+      <paper-progress slot="middle" class="fit" value="60" aria-label="Descarga"></paper-progress>
+    </paper-toolbar>
+
+    <h2>Con pestañas y rótulos</h2>
+    <paper-toolbar class="medium-tall">
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <span slot="top" class="title">Mi cuenta</span>
+      <paper-icon-button slot="top" id="buscar" icon="search" alt="Buscar"></paper-icon-button>
+      <paper-tabs slot="bottom" class="fit" selected="0" for="secciones">
+        <paper-tab>Inicio</paper-tab>
+        <paper-tab>Pagos</paper-tab>
+        <paper-tab>Ajustes</paper-tab>
+      </paper-tabs>
+    </paper-toolbar>
+    <paper-tooltip for="buscar" offset="0">Buscar</paper-tooltip>
+    <neon-animated-pages id="secciones" selected="0" animation="slide-left">
+      <neon-animatable>Página de inicio</neon-animatable>
+      <neon-animatable>Página de pagos</neon-animatable>
+      <neon-animatable>Página de ajustes</neon-animatable>
+    </neon-animated-pages>
+
+    <h2><code>justify</code>: <code>center</code>, <code>end</code>, <code>around</code> y <code>justified</code></h2>
+    <paper-toolbar justify="center">
+      <span slot="top">center</span>
+      <span slot="top">dos</span>
+      <span slot="top">tres</span>
+    </paper-toolbar>
+    <paper-toolbar justify="end">
+      <span slot="top">end</span>
+      <span slot="top">dos</span>
+      <span slot="top">tres</span>
+    </paper-toolbar>
+    <paper-toolbar justify="around">
+      <span slot="top">around</span>
+      <span slot="top">dos</span>
+      <span slot="top">tres</span>
+    </paper-toolbar>
+    <paper-toolbar justify="justified">
+      <span slot="top">justified</span>
+      <span slot="top">dos</span>
+      <span slot="top">tres</span>
+    </paper-toolbar>
+
+    <h2><code>animate</code>: anima el cambio de altura (pasa el puntero)</h2>
+    <paper-toolbar class="animate grow">
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <span slot="top" class="title">Título</span>
+    </paper-toolbar>
+
+    <script type="module">
+      import '/dist/elements/paper-toolbar/paper-toolbar.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-progress/paper-progress.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/paper-tooltip/paper-tooltip.js';
+      import '/dist/elements/neon-animation/neon-animated-pages.js';
+      import '/dist/elements/neon-animation/neon-animatable.js';
+    </script>
+  </body>
+</html>

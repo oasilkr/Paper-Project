@@ -10,6 +10,8 @@ import { css } from 'lit';
 export const paperSpinnerStyles = css`
     :host {
       display: inline-block;
+      /* En línea con texto, botones y casillas va centrado como ellos. */
+      vertical-align: middle;
       position: relative;
       width: 28px;
       height: 28px;

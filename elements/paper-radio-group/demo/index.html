@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-radio-group: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 160px; max-width: 550px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 16px; }
+      .column paper-radio-button { display: block; }
+      .compact { --paper-radio-group-item-padding: 6px 24px 6px 6px; }
+      .card { display: block; max-width: 320px; margin: 0 0 16px; }
+      .card paper-radio-button { display: block; }
+      .actions { margin-top: 8px; }
+      output { display: block; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-radio-group sobre Lit</h1>
+    <p>Solo una opción elegida. Las flechas eligen la anterior o la siguiente.</p>
+
+    <h2>Un grupo</h2>
+    <label id="label1">Dinosaurios:</label>
+    <paper-radio-group aria-labelledby="label1">
+      <paper-radio-button name="a">alosaurio</paper-radio-button>
+      <paper-radio-button name="b">brontosaurio</paper-radio-button>
+      <paper-radio-button name="d" disabled>diplodocus</paper-radio-button>
+    </paper-radio-group>
+
+    <h2>Con selección inicial</h2>
+    <label id="label2">Dinosaurios:</label>
+    <paper-radio-group selected="b" aria-labelledby="label2">
+      <paper-radio-button name="a">alosaurio</paper-radio-button>
+      <paper-radio-button name="b">brontosaurio</paper-radio-button>
+      <paper-radio-button name="d" disabled>diplodocus</paper-radio-button>
+    </paper-radio-group>
+
+    <h2>Se puede quitar la selección: allow-empty-selection</h2>
+    <label id="label3">Dinosaurios:</label>
+    <paper-radio-group selected="b" allow-empty-selection aria-labelledby="label3">
+      <paper-radio-button name="a">alosaurio</paper-radio-button>
+      <paper-radio-button name="b">brontosaurio</paper-radio-button>
+      <paper-radio-button name="d" disabled>diplodocus</paper-radio-button>
+    </paper-radio-group>
+
+    <h2>Grupo deshabilitado</h2>
+    <label id="label4">Dinosaurios:</label>
+    <paper-radio-group selected="a" disabled aria-labelledby="label4">
+      <paper-radio-button name="a">alosaurio</paper-radio-button>
+      <paper-radio-button name="b">brontosaurio</paper-radio-button>
+      <paper-radio-button name="d" disabled>diplodocus</paper-radio-button>
+    </paper-radio-group>
+
+    <h2>En columna y más junto</h2>
+    <paper-radio-group class="column compact" selected="dia" aria-label="Frecuencia">
+      <paper-radio-button name="dia">Cada día</paper-radio-button>
+      <paper-radio-button name="semana">Cada semana</paper-radio-button>
+      <paper-radio-button name="mes">Cada mes</paper-radio-button>
+    </paper-radio-group>
+
+    <h2>En un formulario</h2>
+    <form id="form">
+      <paper-card class="card" heading="Envío">
+        <div class="card-content">
+          <paper-radio-group class="column compact" selected="normal" aria-label="Envío">
+            <paper-radio-button name="normal">Normal</paper-radio-button>
+            <paper-radio-button name="urgente">Urgente</paper-radio-button>
+            <paper-radio-button name="tienda">Recoger en tienda</paper-radio-button>
+          </paper-radio-group>
+        </div>
+      </paper-card>
+      <div class="actions">
+        <paper-button raised type="submit">Enviar</paper-button>
+        <paper-button raised type="reset">Restaurar</paper-button>
+      </div>
+      <output id="result"></output>
+    </form>
+    <script type="module">
+      import '/dist/elements/paper-radio-group/paper-radio-group.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      const form = document.getElementById('form');
+      const result = document.getElementById('result');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        result.textContent = `Se envía: ${[...new FormData(form).keys()].join()}`;
+      });
+      form.addEventListener('reset', () => (result.textContent = ''));
+    </script>
+  </body>
+</html>

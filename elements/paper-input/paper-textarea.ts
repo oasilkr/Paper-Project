@@ -9,6 +9,7 @@ import { css, html } from 'lit';
 import '../iron-autogrow-textarea/iron-autogrow-textarea.js';
 import { PaperInputBase } from './paper-input-base.js';
 import type { IronAutogrowTextarea } from '../iron-autogrow-textarea/iron-autogrow-textarea.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
  * Campo de texto Material de varias líneas, que crece al escribir y está
@@ -25,28 +26,31 @@ import type { IronAutogrowTextarea } from '../iron-autogrow-textarea/iron-autogr
  * `input-wrapper`, `unfocused-line`, `focused-line`, `add-on`.
  */
 export class PaperTextarea extends PaperInputBase {
-  static override styles = css`
-    :host {
-      display: block;
-    }
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: block;
+      }
 
-    :host([focused]) {
-      outline: none;
-    }
+      :host([focused]) {
+        outline: none;
+      }
 
-    :host([hidden]),
-    [hidden] {
-      display: none !important;
-    }
+      :host([hidden]),
+      [hidden] {
+        display: none !important;
+      }
 
-    iron-autogrow-textarea::part(textarea)::placeholder {
-      color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
-    }
+      iron-autogrow-textarea::part(textarea)::placeholder {
+        color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      }
 
-    label {
-      pointer-events: none;
-    }
-  `;
+      label {
+        pointer-events: none;
+      }
+    `,
+  ];
 
   static override properties = {
     rows: { type: Number },
@@ -133,6 +137,7 @@ export class PaperTextarea extends PaperInputBase {
 
         ${this._renderAddons()}
       </paper-input-container>
+      ${helperSlot}
     `;
   }
 

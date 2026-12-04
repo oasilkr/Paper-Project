@@ -48,6 +48,8 @@ export class PaperButton extends IronButtonStateElement {
   static override styles = [paperMaterialElevation, css`
     :host {
       display: inline-flex;
+      /* En línea con texto, casillas e interruptores va centrado como ellos. */
+      vertical-align: middle;
       align-items: center;
       justify-content: center;
       position: relative;

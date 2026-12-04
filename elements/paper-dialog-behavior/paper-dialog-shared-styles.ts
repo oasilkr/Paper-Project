@@ -1,0 +1,103 @@
+/**
+ * `paper-dialog-shared-styles`: aspecto de diálogo, con título (`h2`), contenido
+ * y zona de botones (`.buttons`).
+ *
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { css } from 'lit';
+import { paperFontBody1, paperFontTitle } from '../paper-styles/typography.js';
+
+/**
+ * `paper-tabs` y `paper-toolbar` hijos directos ocupan todo el ancho, y la barra
+ * como primer hijo queda pegada arriba. En una lista o un grupo de opciones
+ * hijos directos, sus filas empiezan donde el título.
+ *
+ * Variables: `--paper-dialog-background-color`, `--paper-dialog-color` y
+ * `--paper-dialog-button-color`.
+ */
+export const paperDialogSharedStyles = css`
+  :host {
+    display: block;
+    margin: 24px 40px;
+    background: var(--paper-dialog-background-color, var(--primary-background-color, #fff));
+    color: var(--paper-dialog-color, var(--primary-text-color, #212121));
+    ${paperFontBody1}
+    box-shadow: var(
+      --shadow-elevation-16dp,
+      0 16px 24px 2px rgba(0, 0, 0, 0.14),
+      0 6px 30px 5px rgba(0, 0, 0, 0.12),
+      0 8px 10px -5px rgba(0, 0, 0, 0.4)
+    );
+  }
+
+  :host([hidden]) {
+    display: none !important;
+  }
+
+  /*
+   * Un rótulo, una insignia u otra superposición declarados dentro no son
+   * contenido del diálogo: no toman sus márgenes (añadido propio).
+   */
+  :host > ::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+    margin-top: 20px;
+    padding: 0 24px;
+  }
+
+  :host > ::slotted(.no-padding) {
+    padding: 0;
+  }
+
+  /* Primero y último del contenido: lo declarado antes o después no cuenta. */
+  :host > ::slotted(:nth-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+    margin-top: 24px;
+  }
+
+  :host > ::slotted(:nth-last-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+    margin-bottom: 24px;
+  }
+
+  /* Las filas y las opciones ya traen relleno: se descuenta (añadido propio). */
+  :host > ::slotted(paper-listbox) {
+    padding: 8px;
+  }
+
+  :host > ::slotted(paper-radio-group) {
+    padding: 0 12px;
+  }
+
+  /* Pestañas y barra de herramientas, de lado a lado (añadido propio). */
+  :host > ::slotted(paper-tabs),
+  :host > ::slotted(paper-toolbar) {
+    padding: 0;
+  }
+
+  :host > ::slotted(paper-toolbar:nth-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+    margin-top: 0;
+  }
+
+  :host > ::slotted(h2) {
+    position: relative;
+    margin: 0;
+    ${paperFontTitle}
+  }
+
+  :host > ::slotted(h2:nth-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+    margin-top: 24px;
+  }
+
+  :host > ::slotted(h2:nth-last-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+    margin-bottom: 24px;
+  }
+
+  :host > ::slotted(.paper-dialog-buttons),
+  :host > ::slotted(.buttons) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    position: relative;
+    padding: 8px 8px 8px 24px;
+    margin: 0;
+    color: var(--paper-dialog-button-color, var(--primary-color, #3f51b5));
+  }
+`;

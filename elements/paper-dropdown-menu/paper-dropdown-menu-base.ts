@@ -1,11 +1,14 @@
 /**
- * Lo común de `paper-dropdown-menu` y `paper-dropdown-menu-light`.
+ * Lo común de la familia `paper-dropdown-menu`.
  *
  * Comportamiento tomado de `@polymer/paper-dropdown-menu` 3.x.
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
 import { html, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
+import { isNestedChoice } from '../iron-behaviors/composition.js';
+import { helperSlot } from '../iron-behaviors/helper-slot.js';
+import { itemText } from '../iron-behaviors/row-action.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
 import type { PaperMenuButton } from '../paper-menu-button/paper-menu-button.js';
@@ -32,6 +35,7 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  */
 export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
   static formAssociated = true;
+  static readonly keepsOwnChoices: boolean = true;
 
   static override shadowRootOptions: ShadowRootInit = { ...PaperRippleBehavior.shadowRootOptions, delegatesFocus: true };
 
@@ -79,7 +83,7 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
   private _formDisabled = false;
   private _selectedItem: HTMLElement | null = null;
   private _selectedItemLabel = '';
-  private _default: { selected: unknown } | undefined;
+  private _default: { selection: unknown } | undefined;
   private _triggerSpace = false;
 
   constructor() {
@@ -94,8 +98,12 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
     this.verticalAlign = 'top';
     this.dynamicAlign = false;
     this.restoreFocusOnClose = true;
-    this.addEventListener('iron-select', (event) => this._setSelectedItem((event as CustomEvent).detail.item));
-    this.addEventListener('iron-deselect', () => this._setSelectedItem(null));
+    this.addEventListener('iron-select', (event) => {
+      if (!isNestedChoice(event, this.contentElement)) this._onChoice((event as CustomEvent).detail.item);
+    });
+    this.addEventListener('iron-deselect', (event) => {
+      if (!isNestedChoice(event, this.contentElement)) this._onChoice(null);
+    });
     this.addEventListener('click', this._onHostClick);
     this.addEventListener('keydown', this._onTriggerKeyDown);
     this.addEventListener('keyup', this._onTriggerKeyUp);
@@ -198,8 +206,8 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
 
   /** Vuelve a la selección que había al principio. */
   formResetCallback(): void {
-    const content = this.contentElement as Content | undefined;
-    if (content && this._default) content.selected = this._default.selected;
+    const content = this.contentElement;
+    if (content && this._default) this._restoreSelection(content, this._default.selection);
     else this.value = '';
     this.invalid = false;
   }
@@ -239,6 +247,70 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
     return this.disabled || this._formDisabled;
   }
 
+  /** `true` si elegir no cierra el menú. */
+  protected get _staysOpen(): boolean {
+    return false;
+  }
+
+  /** `true` si el menú se abre debajo del campo en vez de taparlo. */
+  protected get _opensBelow(): boolean {
+    return false;
+  }
+
+  /** Separación vertical del menú si la página no pone `vertical-offset`. */
+  protected get _defaultOffset(): number {
+    return this.noLabelFloat ? -4 : 8;
+  }
+
+  /** Lo que se envía con el formulario y, si es otra cosa, el estado a restaurar. */
+  protected get _formEntry(): [value: string | FormData | null, state?: string] {
+    return [this.value || null];
+  }
+
+  /** Cambió la selección del menú: `item` es el recién elegido, o `null`. */
+  protected _onChoice(item: HTMLElement | null): void {
+    if (item === this._selectedItem) return;
+    this._showChoice(item, item ? this._labelOf(item) : '');
+  }
+
+  /** Publica lo elegido. */
+  protected _showChoice(item: HTMLElement | null, label: string): void {
+    if (item !== this._selectedItem) {
+      this._selectedItem = item;
+      this._announce('selected-item-changed', item);
+    }
+    this.value = label;
+    if (label === this._selectedItemLabel) return;
+    this._selectedItemLabel = label;
+    this._announce('selected-item-label-changed', label);
+  }
+
+  /** Texto de un elemento del menú: su `label` o su contenido. */
+  protected _labelOf(item: HTMLElement): string {
+    const own = (item as HTMLElement & { label?: unknown }).label;
+    return (typeof own === 'string' && own) || item.getAttribute('label') || itemText(item);
+  }
+
+  /** Recoge el menú: recuerda su selección inicial y muestra la actual. */
+  protected _adoptContent(): void {
+    const content = this.contentElement as Content | undefined;
+    if (!content) return;
+    this._default ??= { selection: this._readSelection(content) };
+    if (content.selectedItem) this._onChoice(content.selectedItem);
+  }
+
+  protected _readSelection(content: HTMLElement): unknown {
+    return (content as Content).selected;
+  }
+
+  protected _restoreSelection(content: HTMLElement, selection: unknown): void {
+    (content as Content).selected = selection;
+  }
+
+  protected _announce(type: string, value: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail: { value } }));
+  }
+
   protected get _hasContent(): boolean {
     return Boolean(this.value);
   }
@@ -257,7 +329,7 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
 
   override render() {
     // El original solo respetaba un desplazamiento distinto de 0.
-    const offset = this.verticalOffset ?? (this.noLabelFloat ? -4 : 8);
+    const offset = this.verticalOffset ?? this._defaultOffset;
     return html`
       <paper-menu-button
         id="menuButton"
@@ -268,7 +340,9 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
         .disabled=${this._isDisabled}
         .noAnimations=${this.noAnimations}
         .animation=${this.animation}
-        .closeOnActivate=${true}
+        .ignoreSelect=${this._staysOpen}
+        .closeOnActivate=${!this._staysOpen}
+        .noOverlap=${this._opensBelow}
         .allowOutsideScroll=${this.allowOutsideScroll}
         .restoreFocusOnClose=${this.restoreFocusOnClose}
         @opened-changed=${this._onMenuOpened}
@@ -276,6 +350,7 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
         ${this._renderTrigger()}
         <slot id="content" name="dropdown-content" slot="dropdown-content" @slotchange=${this._adoptContent}></slot>
       </paper-menu-button>
+      ${helperSlot}
     `;
   }
 
@@ -285,25 +360,6 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
 
   private get _isValid(): boolean {
     return this._isDisabled || !this.required || this._hasContent;
-  }
-
-  private _adoptContent(): void {
-    const content = this.contentElement as Content | undefined;
-    if (!content) return;
-    this._default ??= { selected: content.selected };
-    if (content.selectedItem) this._setSelectedItem(content.selectedItem);
-  }
-
-  private _setSelectedItem(item: HTMLElement | null): void {
-    if (item === this._selectedItem) return;
-    this._selectedItem = item;
-    this._announce('selected-item-changed', item);
-    const own = (item as (HTMLElement & { label?: unknown }) | null)?.label;
-    const label = !item ? '' : (typeof own === 'string' && own) || item.getAttribute('label') || item.textContent!.trim();
-    this.value = label;
-    if (label === this._selectedItemLabel) return;
-    this._selectedItemLabel = label;
-    this._announce('selected-item-label-changed', label);
   }
 
   private _setOpened(value: boolean): void {
@@ -347,13 +403,9 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
     if (!this.opened) this.open();
   };
 
-  private _syncForm(): void {
-    this._internals.setFormValue(this.value || null);
+  protected _syncForm(): void {
+    this._internals.setFormValue(...this._formEntry);
     if (this._isValid) this._internals.setValidity({});
     else this._internals.setValidity({ valueMissing: true }, this.errorMessage || 'Invalid value', this._focusControl ?? undefined);
-  }
-
-  private _announce(type: string, value: unknown): void {
-    this.dispatchEvent(new CustomEvent(type, { detail: { value } }));
   }
 }

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-radio-button: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 160px; max-width: 550px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 16px; }
+      .row paper-radio-button { margin-right: 24px; }
+      .red {
+        --paper-radio-button-checked-color: #f44336;
+        --paper-radio-button-checked-ink-color: #f44336;
+        --paper-radio-button-unchecked-color: #b71c1c;
+        --paper-radio-button-unchecked-ink-color: #b71c1c;
+        --paper-radio-button-label-color: #f44336;
+      }
+      .green {
+        --paper-radio-button-checked-color: #4caf50;
+        --paper-radio-button-checked-ink-color: #4caf50;
+        --paper-radio-button-unchecked-color: #1b5e20;
+        --paper-radio-button-unchecked-ink-color: #1b5e20;
+        --paper-radio-button-label-color: #4caf50;
+      }
+      .big {
+        --paper-radio-button-size: 28px;
+        --paper-radio-button-label-spacing: 16px;
+      }
+      .bold::part(label) { color: #757575; }
+      .bold[checked]::part(label) { color: #3f51b5; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-radio-button sobre Lit</h1>
+
+    <h2>Sin marcar, marcado y deshabilitado</h2>
+    <div class="row">
+      <paper-radio-button>Opción</paper-radio-button>
+      <paper-radio-button checked>Opción marcada</paper-radio-button>
+      <paper-radio-button disabled>Deshabilitada</paper-radio-button>
+      <paper-radio-button disabled checked>Deshabilitada y marcada</paper-radio-button>
+    </div>
+
+    <h2>Sin onda: noink</h2>
+    <div class="row"><paper-radio-button noink>Opción</paper-radio-button></div>
+
+    <h2>Colores propios</h2>
+    <div class="row">
+      <paper-radio-button class="red">Opción</paper-radio-button>
+      <paper-radio-button class="green" checked>Opción</paper-radio-button>
+    </div>
+
+    <h2>Tamaño y separación propios</h2>
+    <div class="row">
+      <paper-radio-button class="big">Grande</paper-radio-button>
+      <paper-radio-button class="big" checked>Grande y marcada</paper-radio-button>
+    </div>
+
+    <h2>Texto distinto al marcar: ::part(label)</h2>
+    <div class="row">
+      <paper-radio-button class="bold">Opción</paper-radio-button>
+      <paper-radio-button class="bold" checked>Opción</paper-radio-button>
+    </div>
+
+    <h2>Sueltas, cada una se marca y desmarca</h2>
+    <p>Para que solo haya una elegida, van dentro de <a href="/elements/paper-radio-group/demo/index.html">paper-radio-group</a>.</p>
+
+    <script type="module">
+      import '/dist/elements/paper-radio-button/paper-radio-button.js';
+    </script>
+  </body>
+</html>

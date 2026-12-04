@@ -33,20 +33,21 @@
         margin-bottom: 24px;
       }
       .box {
-        position: relative;
-        display: grid;
-        place-items: center;
         width: 160px;
-        height: 80px;
-        border-radius: 3px;
-        box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12);
         cursor: pointer;
         user-select: none;
       }
+      .face {
+        display: grid;
+        place-items: center;
+        height: 80px;
+      }
       .round {
         width: 56px;
-        height: 56px;
         border-radius: 50%;
+      }
+      .round .face {
+        height: 56px;
       }
       .blue {
         color: #4285f4;
@@ -56,19 +57,20 @@
   <body>
     <h1>paper-ripple sobre Lit</h1>
     <section>
-      <div class="box" tabindex="0">Normal<paper-ripple></paper-ripple></div>
-      <div class="box blue" tabindex="0">Con color<paper-ripple></paper-ripple></div>
-      <div class="box" tabindex="0">recenters<paper-ripple recenters></paper-ripple></div>
-      <div class="box" tabindex="0">center<paper-ripple center></paper-ripple></div>
-      <div class="box round" tabindex="0">★<paper-ripple class="circle" center></paper-ripple></div>
+      <paper-card class="box" tabindex="0"><div class="face">Normal</div><paper-ripple></paper-ripple></paper-card>
+      <paper-card class="box blue" tabindex="0"><div class="face">Con color</div><paper-ripple></paper-ripple></paper-card>
+      <paper-card class="box" tabindex="0"><div class="face">recenters</div><paper-ripple recenters></paper-ripple></paper-card>
+      <paper-card class="box" tabindex="0"><div class="face">center</div><paper-ripple center></paper-ripple></paper-card>
+      <paper-card class="box round" tabindex="0"><div class="face">★</div><paper-ripple class="circle" center></paper-ripple></paper-card>
     </section>
     <section>
-      <div class="box">hold-down<paper-ripple id="held"></paper-ripple></div>
+      <paper-card class="box"><div class="face">hold-down</div><paper-ripple id="held"></paper-ripple></paper-card>
       <paper-button raised toggles id="toggle">Mantener pulsado</paper-button>
     </section>
     <p id="log" aria-live="polite">Sin eventos todavía.</p>
     <script type="module">
       import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
       const log = document.getElementById('log');
       let ends = 0;
       // Solo las ondas sueltas de la página, no la interna del botón.

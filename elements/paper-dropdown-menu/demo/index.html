@@ -27,6 +27,60 @@
   </head>
   <body>
     <h1>paper-dropdown-menu sobre Lit</h1>
+    <h2 id="multi">paper-dropdown-menu-multi</h2>
+    <p>Se eligen varios; el menú sigue abierto y se cierra con Escape, Tab o un clic fuera.</p>
+    <div class="row">
+        <paper-dropdown-menu-multi id="several" label="Colores">
+          <paper-listbox slot="dropdown-content" selected-values="[0,1,2]">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+        <paper-dropdown-menu-multi outlined label="Colores">
+          <paper-listbox slot="dropdown-content" selected-values="[0,1,2]">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+    </div>
+    <div class="row">
+        <paper-dropdown-menu-multi label="Sin elegir">
+          <paper-listbox slot="dropdown-content">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+        <paper-dropdown-menu-multi outlined label="Sin elegir">
+          <paper-listbox slot="dropdown-content">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+        <paper-dropdown-menu-multi outlined label="Con texto de ayuda" placeholder="Elige colores">
+          <paper-listbox slot="dropdown-content">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+        <paper-dropdown-menu-multi outlined disabled label="Deshabilitado">
+          <paper-listbox slot="dropdown-content" selected-values="[1]">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+    </div>
+    <output id="marked">Marcados: Blanco, Rojo, Azul</output>
+
+    <form id="colors">
+      <div class="row">
+        <paper-dropdown-menu-multi name="color" required error-message="Elige al menos uno" label="Obligatorio">
+          <paper-listbox slot="dropdown-content">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+        <paper-dropdown-menu-multi outlined name="tono" required error-message="Elige al menos uno" label="Obligatorio">
+          <paper-listbox slot="dropdown-content">
+            <paper-item>Blanco</paper-item><paper-item>Rojo</paper-item><paper-item>Azul</paper-item><paper-item>Verde</paper-item><paper-item>Naranja</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+      </div>
+      <p><paper-button raised type="submit">Enviar</paper-button> <paper-button type="reset" raised>Restaurar</paper-button> <output id="sent"></output></p>
+    </form>
+
     <h2>paper-dropdown-menu</h2>
     <div class="row">
       <paper-dropdown-menu id="basic" label="Dinosaurio">
@@ -95,6 +149,7 @@
     <script type="module">
       import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
       import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu-light.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu-multi.js';
       import '/dist/elements/paper-item/paper-item.js';
       import '/dist/elements/paper-listbox/paper-listbox.js';
       import '/dist/elements/paper-button/paper-button.js';
@@ -102,6 +157,17 @@
       get('basic').addEventListener('selected-item-label-changed', (event) => {
         get('chosen').textContent = `Elegido: ${event.detail.value || 'nada'}`;
       });
+      get('several').addEventListener('change', (event) => {
+        get('marked').textContent = `Marcados: ${event.target.value || 'ninguno'}`;
+      });
+      const colors = get('colors');
+      colors.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const valid = [...colors.querySelectorAll('[required]')].map((menu) => menu.validate()).every(Boolean);
+        get('sent').textContent = valid ? String(new URLSearchParams(new FormData(colors))) : 'Falta elegir';
+      });
+      colors.addEventListener('reset', () => (get('sent').textContent = ''));
+      colors.noValidate = true;
       const form = get('form');
       form.addEventListener('submit', (event) => {
         event.preventDefault();

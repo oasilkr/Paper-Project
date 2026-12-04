@@ -1,0 +1,190 @@
+/**
+ * `paper-radio-button` sobre Lit.
+ *
+ * Comportamiento y estilos tomados de `@polymer/paper-radio-button` 3.x.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { css, html } from 'lit';
+import { PaperCheckedElementBehavior } from '../paper-behaviors/paper-checked-element-behavior.js';
+import { paperFontCommonBase } from '../paper-styles/typography.js';
+
+/**
+ * Botón de opción. El contenido es su etiqueta. Suelto, un clic lo marca o lo
+ * desmarca; para elegir una entre varias, dentro de un `paper-radio-group`.
+ *
+ * Atributos: `checked`, `value` (`on`), `name`, `required`, `invalid`,
+ * `disabled`, `noink`. Participa en formularios: se envía solo si está marcado.
+ *
+ * Eventos: `change` (lo cambió el usuario; en un grupo lo emite al elegirlo,
+ * también con las flechas), `iron-change` (cambió, por cualquier vía) y
+ * `checked-changed` (`detail.value`, no burbujea).
+ *
+ * Variables: `--paper-radio-button-size` (16px), `--paper-radio-button-ink-size`
+ * (el triple), `--paper-radio-button-checked-color`,
+ * `--paper-radio-button-checked-ink-color`, `--paper-radio-button-unchecked-color`,
+ * `--paper-radio-button-unchecked-ink-color`,
+ * `--paper-radio-button-unchecked-background-color`,
+ * `--paper-radio-button-label-color`, `--paper-radio-button-label-spacing`.
+ *
+ * Partes: `radio` y `label`.
+ */
+export class PaperRadioButton extends PaperCheckedElementBehavior {
+  static override styles = css`
+    :host {
+      display: inline-block;
+      white-space: nowrap;
+      cursor: pointer;
+      ${paperFontCommonBase}
+      line-height: 0;
+      -webkit-tap-highlight-color: transparent;
+      --calculated-paper-radio-button-size: var(--paper-radio-button-size, 16px);
+      --calculated-paper-radio-button-ink-size: var(
+        --paper-radio-button-ink-size,
+        calc(var(--calculated-paper-radio-button-size) * 3)
+      );
+    }
+
+    :host([hidden]) {
+      display: none !important;
+    }
+
+    :host(:focus) {
+      outline: none;
+    }
+
+    :host([disabled]) {
+      cursor: auto;
+      pointer-events: none;
+    }
+
+    #radioContainer {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: var(--calculated-paper-radio-button-size);
+      height: var(--calculated-paper-radio-button-size);
+      vertical-align: middle;
+    }
+
+    #ink {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      width: var(--calculated-paper-radio-button-ink-size);
+      height: var(--calculated-paper-radio-button-ink-size);
+      color: var(--paper-radio-button-unchecked-ink-color, var(--primary-text-color, #212121));
+      opacity: 0.6;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    #ink[checked] {
+      color: var(--paper-radio-button-checked-ink-color, var(--primary-color, #3f51b5));
+    }
+
+    #offRadio,
+    #onRadio {
+      position: absolute;
+      box-sizing: border-box;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    #offRadio {
+      border: 2px solid var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
+      background-color: var(--paper-radio-button-unchecked-background-color, transparent);
+      transition: border-color 0.28s;
+    }
+
+    #onRadio {
+      background-color: var(--paper-radio-button-checked-color, var(--primary-color, #3f51b5));
+      transform: scale(0);
+      transition: transform ease 0.28s;
+      will-change: transform;
+    }
+
+    :host([checked]) #offRadio {
+      border-color: var(--paper-radio-button-checked-color, var(--primary-color, #3f51b5));
+    }
+
+    :host([checked]) #onRadio {
+      transform: scale(0.5);
+    }
+
+    #radioLabel {
+      line-height: normal;
+      position: relative;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: var(--paper-radio-button-label-spacing, 10px);
+      white-space: normal;
+      color: var(--paper-radio-button-label-color, var(--primary-text-color, #212121));
+    }
+
+    #radioLabel:dir(rtl) {
+      margin-left: 0;
+      margin-right: var(--paper-radio-button-label-spacing, 10px);
+    }
+
+    :host([disabled]) #offRadio {
+      border-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
+      opacity: 0.5;
+    }
+
+    :host([disabled][checked]) #onRadio {
+      background-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
+      opacity: 0.5;
+    }
+
+    :host([disabled]) #radioLabel {
+      opacity: 0.65;
+    }
+  `;
+
+  constructor() {
+    super();
+    this.ariaActiveAttribute = 'aria-checked';
+  }
+
+  protected override get _defaultRole(): string {
+    return 'radio';
+  }
+
+  protected override get _rippleContainer(): ParentNode | null {
+    return this.shadowRoot?.getElementById('radioContainer') ?? null;
+  }
+
+  /** En un grupo no cambia por sí mismo: marca, desmarca y avisa el grupo. */
+  protected override _canToggle(): boolean {
+    // Directo, o llevado hasta el grupo por un `slot`.
+    const parent = this.assignedSlot?.parentElement ?? this.parentElement;
+    return parent?.localName !== 'paper-radio-group';
+  }
+
+  override formResetCallback(): void {
+    super.formResetCallback();
+    // El grupo tiene que volver a su selección inicial.
+    this.dispatchEvent(new CustomEvent('paper-radio-button-reset', { bubbles: true }));
+  }
+
+  override render() {
+    // Sin espacios entre las cajas: contarían como separación.
+    return html`<div id="radioContainer" part="radio"><div id="offRadio"></div><div id="onRadio"></div></div
+      ><div id="radioLabel" part="label"><slot></slot></div>`;
+  }
+}
+
+if (!customElements.get('paper-radio-button')) customElements.define('paper-radio-button', PaperRadioButton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-radio-button': PaperRadioButton;
+  }
+}
