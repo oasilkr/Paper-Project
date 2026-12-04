@@ -6,6 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, html, type PropertyDeclarations } from 'lit';
+import { isAside } from '../iron-behaviors/composition.js';
 import { fromRowAction } from '../iron-behaviors/row-action.js';
 
 /** Índice del elemento, o el valor de su atributo `attrForSelected`. */
@@ -29,11 +30,16 @@ const EXCLUDED = new Set(['template', 'style', 'script']);
  * (`detail.item`) e `iron-items-changed`.
  *
  * Lo que ocurre en un control con `slot="item-action"` dentro de un elemento
- * no lo selecciona.
+ * no lo selecciona, tampoco lo que ocurre en un diálogo o un desplegable
+ * declarado dentro. Un rótulo, una insignia, un diálogo, un aviso o un
+ * desplegable puestos entre los hijos no son elementos de la lista, salvo que
+ * `selectable` los pida.
  *
  * `selectedValues` hay que reemplazarlo; modificar la lista no se detecta.
  */
 export abstract class IronSelectableElement extends LitElement {
+  static readonly keepsOwnChoices: boolean = true;
+
   static override properties: PropertyDeclarations = {
     selected: {},
     selectedValues: { type: Array, attribute: 'selected-values' },
@@ -253,7 +259,7 @@ export abstract class IronSelectableElement extends LitElement {
       child instanceof HTMLSlotElement ? child.assignedElements({ flatten: true }) : [child],
     ) as HTMLElement[];
     const items = nodes.filter(
-      (node) => !EXCLUDED.has(node.localName) && (!this.selectable || node.matches(this.selectable)),
+      (node) => !EXCLUDED.has(node.localName) && (this.selectable ? node.matches(this.selectable) : !isAside(node)),
     );
     const added = items.filter((item) => !this._items.includes(item));
     const removed = this._items.filter((item) => !items.includes(item));
@@ -307,12 +313,17 @@ export abstract class IronSelectableElement extends LitElement {
       const item = node as HTMLElement;
       const value = this._indexToValue(index);
       if (value === null || fromRowAction(event, item)) return;
-      if (this._fire('iron-activate', { selected: value, item }, true)) this.select(value);
+      this._activateItem(value, item);
       return;
     }
   };
 
   protected _canActivate(): boolean {
     return true;
+  }
+
+  /** Elige a petición del usuario; `iron-activate` puede impedirlo. */
+  protected _activateItem(value: IronSelectableValue, item: HTMLElement): void {
+    if (this._fire('iron-activate', { selected: value, item }, true)) this.select(value);
   }
 }

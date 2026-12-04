@@ -6,6 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, type PropertyDeclarations } from 'lit';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import { IronMeta } from '../iron-meta/iron-meta.js';
 
 /**
@@ -33,23 +34,26 @@ const ADDED = 'iron-iconset-added';
  * `--iron-icon-fill-color` (`currentcolor`), `--iron-icon-stroke-color`.
  */
 export class IronIcon extends LitElement {
-  static override styles = css`
-    :host {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      vertical-align: middle;
-      fill: var(--iron-icon-fill-color, currentcolor);
-      stroke: var(--iron-icon-stroke-color, none);
-      width: var(--iron-icon-width, 24px);
-      height: var(--iron-icon-height, 24px);
-    }
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        vertical-align: middle;
+        fill: var(--iron-icon-fill-color, currentcolor);
+        stroke: var(--iron-icon-stroke-color, none);
+        width: var(--iron-icon-width, 24px);
+        height: var(--iron-icon-height, 24px);
+      }
 
-    :host([hidden]) {
-      display: none !important;
-    }
-  `;
+      :host([hidden]) {
+        display: none !important;
+      }
+    `,
+  ];
 
   static override properties: PropertyDeclarations = {
     icon: { type: String },
@@ -77,6 +81,11 @@ export class IronIcon extends LitElement {
 
   protected override updated(): void {
     this._updateIcon();
+  }
+
+  /* El dibujo lo pone el conjunto de iconos; la plantilla solo deja ver un rótulo o una insignia. */
+  override render() {
+    return helperSlot;
   }
 
   private readonly _onIconsetAdded = (): void => this._updateIcon();

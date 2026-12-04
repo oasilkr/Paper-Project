@@ -6,14 +6,16 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { type PropertyDeclarations } from 'lit';
-import { ROW_ACTION_SLOT, ROW_ICON_SLOT, fromRowAction, isRowAction } from '../iron-behaviors/row-action.js';
+import { inNestedPopup, inOwnFocusScope, isHelper } from '../iron-behaviors/composition.js';
+import { ROW_ACTION_SLOT, ROW_ICON_SLOT, fromRowAction, isRowAction, itemText } from '../iron-behaviors/row-action.js';
 import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 
 const SEARCH_RESET_MS = 1000;
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
 
-/** Un elemento deshabilitado o cerrado no se recorre. */
-const isUnavailable = (item: Element) => item.hasAttribute('disabled') || item.hasAttribute('dismissed');
+/** Un elemento deshabilitado, cerrado u oculto (al filtrar la lista) no se recorre. */
+const isUnavailable = (item: Element) =>
+  item.hasAttribute('disabled') || item.hasAttribute('dismissed') || item.hasAttribute('hidden');
 
 const setTabindex = (element: Element, value: string) => {
   if (element.getAttribute('tabindex') !== value) element.setAttribute('tabindex', value);
@@ -33,10 +35,17 @@ const setTabindex = (element: Element, value: string) => {
  * (un control con `slot="item-icon"`). Solo las del elemento tabulable entran
  * en el orden de tabulación. Las flechas laterales las recorren como se ven
  * (inicio, fila, final; al revés en RTL) y Escape regresa a la fila. No está en
- * el original. Los elementos cerrados (`dismissed`) se saltan, como los
- * deshabilitados.
+ * el original. Los elementos cerrados (`dismissed`) y los ocultos (`hidden`) se
+ * saltan, como los deshabilitados.
+ *
+ * Una acción puede ser otra pieza (un desplegable, un grupo de opciones, otra
+ * lista): lo que ella maneja por dentro no se toca, y las teclas que nacen en
+ * un desplegable o un diálogo declarado dentro de la lista no la mueven. Los
+ * rótulos e insignias no cuentan como acciones.
  */
 export abstract class IronMenuElement extends IronSelectableElement {
+  static readonly keepsOwnFocus: boolean = true;
+
   static override properties: PropertyDeclarations = {
     disabled: { type: Boolean, reflect: true },
     attrForItemTitle: { type: String, attribute: 'attr-for-item-title' },
@@ -90,7 +99,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', this._defaultRole);
     this._resetTabindices();
-    this._itemObserver.observe(this, { subtree: true, childList: true, attributeFilter: ['disabled', 'dismissed', 'tabindex', 'slot'] });
+    this._itemObserver.observe(this, { subtree: true, childList: true, attributeFilter: ['disabled', 'dismissed', 'hidden', 'tabindex', 'slot'] });
   }
 
   override disconnectedCallback(): void {
@@ -157,7 +166,9 @@ export abstract class IronMenuElement extends IronSelectableElement {
     return [...item.children]
       .filter((child) => child.getAttribute('slot') === slot && isRowAction(child))
       .flatMap((child) => [child, ...child.querySelectorAll('*')] as HTMLElement[])
-      .filter((node) => node.matches(FOCUSABLE) && !node.hasAttribute('disabled'));
+      .filter(
+        (node) => node.matches(FOCUSABLE) && !node.hasAttribute('disabled') && !isHelper(node) && !inOwnFocusScope(node, item),
+      );
   }
 
   private _syncActions(item: HTMLElement, tabbable: boolean): void {
@@ -193,18 +204,13 @@ export abstract class IronMenuElement extends IronSelectableElement {
     return true;
   }
 
-  /** Texto de un elemento para buscarlo, sin el del icono ni el de las acciones. */
+  /** Texto de un elemento para buscarlo, sin el del icono, las acciones ni los rótulos. */
   private _titleOf(item: HTMLElement): string {
     if (this.attrForItemTitle) {
       const property = (item as unknown as Record<string, unknown>)[this.attrForItemTitle];
       return String(property || item.getAttribute(this.attrForItemTitle) || '').trim();
     }
-    return [...item.childNodes]
-      .filter((node) => node.nodeType !== Node.COMMENT_NODE)
-      .filter((node) => !(node instanceof Element && [ROW_ICON_SLOT, ROW_ACTION_SLOT].includes(node.slot)))
-      .map((node) => node.textContent)
-      .join('')
-      .trim();
+    return itemText(item);
   }
 
   private _hasFocus(): boolean {
@@ -259,7 +265,9 @@ export abstract class IronMenuElement extends IronSelectableElement {
     const origin = event.composedPath()[0] as HTMLElement;
     if (origin.isContentEditable || origin.matches?.('input, textarea, select')) return;
 
-    const from = this._itemIn(event) ?? this._focusedItem;
+    const item = this._itemIn(event);
+    if (inNestedPopup(origin, item ?? this)) return;
+    const from = item ?? this._focusedItem;
     if (from && this._moveInRow(event, from)) {
       event.preventDefault();
       event.stopPropagation();

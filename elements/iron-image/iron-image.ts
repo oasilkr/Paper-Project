@@ -7,6 +7,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /** Evento de `loading-changed`, `loaded-changed` y `error-changed`. */
 export type IronImageChangedEvent = CustomEvent<{ value: boolean }>;
@@ -29,50 +30,53 @@ const resolve = (url: string) => (url ? new URL(url, document.baseURI).href : ''
  * (la imagen cuando hay `sizing`) y `placeholder`.
  */
 export class IronImage extends LitElement {
-  static override styles = css`
-    :host {
-      display: inline-block;
-      overflow: hidden;
-      position: relative;
-    }
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: inline-block;
+        overflow: hidden;
+        position: relative;
+      }
 
-    :host([hidden]),
-    [hidden] {
-      display: none !important;
-    }
+      :host([hidden]),
+      [hidden] {
+        display: none !important;
+      }
 
-    #sizedImgDiv {
-      position: absolute;
-      inset: 0;
-      display: none;
-    }
+      #sizedImgDiv {
+        position: absolute;
+        inset: 0;
+        display: none;
+      }
 
-    #img {
-      display: block;
-      width: var(--iron-image-width, auto);
-      height: var(--iron-image-height, auto);
-    }
+      #img {
+        display: block;
+        width: var(--iron-image-width, auto);
+        height: var(--iron-image-height, auto);
+      }
 
-    :host([sizing]) #sizedImgDiv {
-      display: block;
-    }
+      :host([sizing]) #sizedImgDiv {
+        display: block;
+      }
 
-    :host([sizing]) #img {
-      display: none;
-    }
+      :host([sizing]) #img {
+        display: none;
+      }
 
-    #placeholder {
-      position: absolute;
-      inset: 0;
-      background-color: inherit;
-      opacity: 1;
-    }
+      #placeholder {
+        position: absolute;
+        inset: 0;
+        background-color: inherit;
+        opacity: 1;
+      }
 
-    #placeholder.faded-out {
-      transition: opacity 0.5s linear;
-      opacity: 0;
-    }
-  `;
+      #placeholder.faded-out {
+        transition: opacity 0.5s linear;
+        opacity: 0;
+      }
+    `,
+  ];
 
   static override properties = {
     src: { type: String },
@@ -188,6 +192,7 @@ export class IronImage extends LitElement {
         ?hidden=${placeholderHidden}
         style=${styleMap({ ...placement, backgroundImage: this.placeholder ? cssUrl(this.placeholder) : '' })}
       ></div>
+      ${helperSlot}
     `;
   }
 

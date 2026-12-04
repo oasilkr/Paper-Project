@@ -5,8 +5,11 @@
  * icono o un avatar siguen siendo parte de la fila.
  *
  * Lo que ocurre en una acción es suyo; ni la fila ni la lista deben tomarlo
- * como propio. No está en los originales de Polymer.
+ * como propio. Tampoco lo que ocurre en un diálogo o un desplegable declarado
+ * dentro de la fila. No está en los originales de Polymer.
  */
+import { fromNestedPopup, isAside, isHelper, pressPath } from './composition.js';
+
 export const ROW_ICON_SLOT = 'item-icon';
 export const ROW_ACTION_SLOT = 'item-action';
 
@@ -14,13 +17,17 @@ export const ROW_ACTION_SLOT = 'item-action';
 export const ROW_ICON_PART = 'content-icon';
 export const ROW_ACTION_PART = 'content-action';
 
+/* Los elementos propios van por su nombre: valen aunque aún no estén registrados. */
 const CONTROL =
-  'button, a[href], input, select, textarea, paper-button, paper-icon-button, ' +
+  'button, a[href], input, select, textarea, paper-button, paper-icon-button, paper-toggle-button, ' +
+  'paper-checkbox, paper-radio-button, paper-radio-group, paper-input, paper-textarea, paper-menu-button, ' +
+  'paper-dropdown-menu, paper-dropdown-menu-light, paper-dropdown-menu-multi, paper-listbox, paper-tabs, ' +
   '[role="button"], [role="checkbox"], [role="switch"], [role="link"], [tabindex]';
 
-/** `true` si `element` es un control o envuelve alguno. */
+/** `true` si `element` es un control o envuelve alguno. Un rótulo o una insignia no lo son. */
 export function isRowControl(element: Element): boolean {
-  return element.matches(CONTROL) || element.querySelector(CONTROL) !== null;
+  const isControl = (one: Element) => one.matches(CONTROL) && !isHelper(one);
+  return isControl(element) || [...element.querySelectorAll(CONTROL)].some(isControl);
 }
 
 /** `true` si `element`, hijo directo de una fila, es una de sus acciones. */
@@ -42,7 +49,25 @@ const isStartZone = (row: Element) =>
   );
 
 /**
- * `true` si el evento nace en una acción de la fila `row`.
+ * Texto propio de un elemento de una lista: sin el de su icono, sus acciones,
+ * sus rótulos ni lo que despliegue.
+ */
+export function itemText(item: Element): string {
+  const read = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent!;
+    if (!(node instanceof Element) || isAside(node) || node.matches('script, style, template')) return '';
+    const slot = node.getAttribute('slot');
+    if (slot === 'dropdown-content') return '';
+    if (node.parentElement === item && (slot === ROW_ICON_SLOT || slot === ROW_ACTION_SLOT)) return '';
+    return [...node.childNodes].map(read).join('');
+  };
+  return [...item.childNodes].map(read).join('').trim();
+}
+
+/**
+ * `true` si el evento nace en una acción de la fila `row`, o en una
+ * superposición declarada dentro de ella. Un clic cuya pulsación empezó ahí y
+ * se soltó fuera también cuenta.
  *
  * Una acción deshabilitada no recibe el puntero (`pointer-events: none`) y su
  * clic cae en lo que la envuelve, así que eso también cuenta: la zona del final
@@ -50,7 +75,8 @@ const isStartZone = (row: Element) =>
  * descubre al deslizarse.
  */
 export function fromRowAction(event: Event, row: EventTarget): boolean {
-  return event.composedPath().some((node) => {
+  if (fromNestedPopup(event, row)) return true;
+  return pressPath(event).some((node) => {
     if (!(node instanceof Element)) return false;
     if (node.parentElement === row) return isRowAction(node);
     const root = node.getRootNode();

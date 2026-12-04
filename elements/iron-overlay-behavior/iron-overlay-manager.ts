@@ -6,12 +6,16 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
+import { pressPath } from '../iron-behaviors/composition.js';
 import { IronOverlayBackdrop } from './iron-overlay-backdrop.js';
 
 export interface ManagedOverlay extends HTMLElement {
   withBackdrop: boolean;
   alwaysOnTop: boolean;
   allowClickThrough: boolean;
+  noAutoFocus: boolean;
+  readonly passive: boolean;
+  takeFocus(previous: HTMLElement | null): void;
   handleOutsideClick(event: Event): void;
   handleFocus(event: Event): void;
   handleEsc(event: KeyboardEvent): void;
@@ -42,6 +46,14 @@ export class IronOverlayManagerClass {
 
   currentOverlay(): ManagedOverlay | undefined {
     return this._overlays.at(-1);
+  }
+
+  /**
+   * Da el foco a la superposición abierta más alta que lo admita; mejor a
+   * `previous`, donde estaba, si le pertenece. Añadido propio.
+   */
+  returnFocus(previous: HTMLElement | null): void {
+    [...this._overlays].reverse().find((one) => !one.noAutoFocus)?.takeFocus(previous);
   }
 
   ensureMinimumZ(z: number): void {
@@ -86,20 +98,30 @@ export class IronOverlayManagerClass {
   }
 
   private readonly _onClick = (event: Event): void => {
-    const path = event.composedPath();
+    // Si la pulsación empezó dentro y se soltó fuera, no es un clic fuera.
+    const path = pressPath(event);
     for (let i = this._overlays.length - 1; i >= 0; i--) {
       const overlay = this._overlays[i]!;
       if (path.includes(overlay)) return;
       overlay.handleOutsideClick(event);
-      if (!overlay.allowClickThrough) return;
+      if (!overlay.allowClickThrough && !overlay.passive) return;
     }
   };
 
-  private readonly _onFocus = (event: Event): void => this.currentOverlay()?.handleFocus(event);
+  /**
+   * A quién le tocan el foco y el Tab: la superposición de encima, saltando las
+   * pasivas (un aviso) que no tengan que ver con el evento.
+   */
+  private _holder(event: Event): ManagedOverlay | undefined {
+    const path = event.composedPath();
+    return [...this._overlays].reverse().find((one) => !one.passive || path.includes(one));
+  }
+
+  private readonly _onFocus = (event: Event): void => this._holder(event)?.handleFocus(event);
 
   private readonly _onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') this.currentOverlay()?.handleEsc(event);
-    else if (event.key === 'Tab') this.currentOverlay()?.handleTab(event);
+    else if (event.key === 'Tab') this._holder(event)?.handleTab(event);
   };
 }
 

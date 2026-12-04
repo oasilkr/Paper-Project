@@ -33,6 +33,16 @@ const composedContains = (ancestor: Node, node: Node | null): boolean => {
  * (`detail` es `closingReason`).
  */
 export abstract class IronOverlayBehavior extends IronFitBehavior implements ManagedOverlay {
+  static readonly keepsOwnFocus: boolean = true;
+  static readonly keepsOwnChoices: boolean = true;
+  static readonly isPopup: boolean = true;
+
+  /**
+   * `true` en las que acompañan sin tomar el relevo: no quitan el foco, el Tab
+   * ni los clics fuera a la que tienen debajo.
+   */
+  readonly passive: boolean = false;
+
   static override properties: PropertyDeclarations = {
     opened: { type: Boolean, noAccessor: true },
     withBackdrop: { type: Boolean, attribute: 'with-backdrop' },
@@ -279,14 +289,25 @@ export abstract class IronOverlayBehavior extends IronFitBehavior implements Man
       return;
     }
     const active = IronOverlayManager.deepActiveElement;
+    const held = composedContains(this, active);
     // Solo se devuelve el foco si nadie lo ha llevado a otra parte.
-    if (this.restoreFocusOnClose && this._restoreTo && (active === document.body || composedContains(this, active))) {
+    if (this.restoreFocusOnClose && this._restoreTo && (active === document.body || held)) {
       this._restoreTo.focus();
-    } else if (composedContains(this, active)) {
+    } else if (held) {
       active.blur();
+    }
+    // El foco que tenía no se queda en la página si debajo hay otra superposición.
+    if (held && IronOverlayManager.deepActiveElement === document.body) {
+      IronOverlayManager.returnFocus(this._restoreTo);
     }
     this._restoreTo = null;
     this._focusedChild = null;
+  }
+
+  /** Toma el foco, si ya está abierta y se puede enfocar. Lo pide el gestor. */
+  takeFocus(previous: HTMLElement | null): void {
+    if (previous && composedContains(this, previous)) previous.focus();
+    if (!composedContains(this, IronOverlayManager.deepActiveElement)) this._focusNode.focus();
   }
 
   private _syncScrollLock(): void {

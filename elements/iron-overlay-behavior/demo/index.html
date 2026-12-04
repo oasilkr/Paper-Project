@@ -20,7 +20,8 @@
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 600px; background: #fff; color: #212121; }
       h2 { font-size: 16px; margin: 32px 0 8px; }
-      demo-overlay { background: #fff; padding: 16px 24px; max-width: 320px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+      demo-overlay { max-width: 320px; }
+      demo-overlay paper-card { display: block; }
     </style>
   </head>
   <body>
@@ -29,19 +30,24 @@
     <paper-button raised data-open="plain">Simple</paper-button>
     <paper-button raised data-open="modal">Con fondo y foco retenido</paper-button>
     <paper-button raised data-open="locked">Bloquea el desplazamiento</paper-button>
-    <demo-overlay id="plain"><p>Superposición simple.</p></demo-overlay>
+    <demo-overlay id="plain"><paper-card elevation="4"><div class="card-content">Superposición simple.</div></paper-card></demo-overlay>
     <demo-overlay id="modal" with-backdrop restore-focus-on-close>
-      <p>Tab no sale de aquí.</p>
-      <paper-button raised autofocus data-close>Aceptar</paper-button>
-      <paper-button data-close>Cancelar</paper-button>
+      <paper-card elevation="4">
+        <div class="card-content">Tab no sale de aquí.</div>
+        <div class="card-actions">
+          <paper-button raised autofocus data-close>Aceptar</paper-button>
+          <paper-button data-close>Cancelar</paper-button>
+        </div>
+      </paper-card>
     </demo-overlay>
-    <demo-overlay id="locked" scroll-action="lock"><p>La rueda no desplaza la página.</p></demo-overlay>
+    <demo-overlay id="locked" scroll-action="lock"><paper-card elevation="4"><div class="card-content">La rueda no desplaza la página.</div></paper-card></demo-overlay>
     <p id="log" aria-live="polite">Sin cambios todavía.</p>
     <div style="height: 1200px"></div>
 
     <script type="module">
       import { html } from 'lit';
       import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
       import { IronOverlayBehavior } from '/dist/elements/iron-overlay-behavior/iron-overlay-behavior.js';
       customElements.define('demo-overlay', class extends IronOverlayBehavior {
         render() { return html`<slot></slot>`; }
@@ -51,7 +57,7 @@
         button.addEventListener('click', () => get(button.dataset.open).open());
       }
       for (const button of document.querySelectorAll('[data-close]')) {
-        button.addEventListener('click', () => button.parentElement.close());
+        button.addEventListener('click', () => button.closest('demo-overlay').close());
       }
       document.addEventListener('iron-overlay-closed', (event) => {
         get('log').textContent = `${event.target.id}: ${event.detail?.canceled ? 'cancelada' : 'cerrada'}`;

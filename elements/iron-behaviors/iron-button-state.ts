@@ -6,6 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { fromNestedPopup } from './composition.js';
 
 /** Evento de `active-changed`, `disabled-changed` y `focused-changed`. */
 export type IronButtonChangedEvent = CustomEvent<{ value: boolean }>;
@@ -101,8 +102,13 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   /** `true` si el clic o la pulsación son de un control interior. */
-  protected _isForeign(_event: Event): boolean {
-    return false;
+  protected _isForeign(event: Event): boolean {
+    return fromNestedPopup(event, this);
+  }
+
+  /** `false` si un clic no debe cambiar `active` ni emitir `change` aunque haya `toggles`. */
+  protected _canToggle(): boolean {
+    return true;
   }
 
   /** Empieza una pulsación; sin evento cuando viene del teclado. */
@@ -176,6 +182,7 @@ export abstract class IronButtonStateElement extends LitElement {
       this.active = false;
       return;
     }
+    if (!this._canToggle()) return;
     this.active = !this.active;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }

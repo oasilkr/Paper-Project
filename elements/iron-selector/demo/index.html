@@ -18,28 +18,28 @@
       }
     </script>
     <script type="module" src="/dist/elements/iron-selector/iron-selector.js"></script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 420px; background: #fff; color: #212121; }
       h2 { font-size: 16px; margin: 24px 0 8px; }
       .box { border: 1px solid #e0e0e0; }
       iron-selector { display: flex; gap: 8px; }
-      iron-selector > div { padding: 8px 16px; border: 1px solid #bdbdbd; cursor: pointer; }
-      iron-selector > .iron-selected { background: #3f51b5; border-color: #3f51b5; color: #fff; }
+      iron-selector > .iron-selected { background: #3f51b5; color: #fff; }
     </style>
   </head>
   <body>
     <h1>iron-selector sobre Lit</h1>
     <p>Sin estilo propio: la página decide cómo se ve la selección.</p>
     <iron-selector selected="0">
-      <div>Uno</div>
-      <div>Dos</div>
-      <div>Tres</div>
+      <paper-button raised>Uno</paper-button>
+      <paper-button raised>Dos</paper-button>
+      <paper-button raised>Tres</paper-button>
     </iron-selector>
     <h2>Múltiple</h2>
     <iron-selector multi>
-      <div>Rojo</div>
-      <div>Verde</div>
-      <div>Azul</div>
+      <paper-button raised>Rojo</paper-button>
+      <paper-button raised>Verde</paper-button>
+      <paper-button raised>Azul</paper-button>
     </iron-selector>
   </body>
 </html>
