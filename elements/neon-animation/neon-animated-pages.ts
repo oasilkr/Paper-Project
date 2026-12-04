@@ -6,7 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css, type PropertyDeclarations } from 'lit';
-import { IronSelectableElement } from '../iron-selector/iron-selectable.js';
+import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 import { getAnimationConfig } from './neon-animatable-behavior.js';
 import type { AnimationConfig, SharedElementOwner } from './neon-animation-behavior.js';
 import { NeonAnimationRunner } from './neon-animation-runner-behavior.js';
@@ -18,25 +18,47 @@ type Page = HTMLElement & SharedElementOwner & { getAnimationConfig?: unknown };
  * Muestra la página elegida con `selected`. Lo más corto es `animation`:
  * `fade`, `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o
  * `none`, sin importar nada más. `entry-animation` y `exit-animation` tienen
- * preferencia sobre él; sin ninguno, vale la `animationConfig` de cada página. Con `animate-initial-selection` anima también la primera.
+ * preferencia sobre él; sin ninguno, vale la `animationConfig` de cada página.
+ * Con `animate-initial-selection` anima también la primera.
+ *
+ * Añadidos propios: sin un alto puesto por la página, mide como su página más
+ * alta (en el original se queda en 0); y con `animation`, lo que se desliza
+ * fuera se recorta mientras dura el cambio.
  */
 export class NeonAnimatedPages extends IronSelectableElement {
+  static readonly choosesForItself: boolean = true;
+
   static override styles = css`
+    /* Todas las páginas comparten una celda: la llenan si hay alto, y si no, la
+       más alta marca el del contenedor, que así no salta al cambiar. */
     :host {
-      display: block;
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
       position: relative;
     }
 
-    ::slotted(*) {
-      position: absolute;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      right: 0;
+    :host([hidden]) {
+      display: none !important;
     }
 
-    ::slotted(:not(.iron-selected):not(.neon-animating)) {
-      display: none !important;
+    :host([data-clipping]) {
+      overflow: clip;
+    }
+
+    /* Un rótulo, un diálogo o un aviso puestos entre las páginas no son una. */
+    ::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+      grid-area: 1 / 1;
+      position: relative;
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* Siguen ocupando sitio. La opacidad, por si algo dentro pide verse. */
+    ::slotted(:not(.iron-selected, .neon-animating, paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
 
     ::slotted(.neon-animating) {
@@ -72,9 +94,15 @@ export class NeonAnimatedPages extends IronSelectableElement {
     });
   }
 
+  /** Página que corresponde a un valor de `selected`; la usa `paper-tabs`. */
+  panelFor(value: IronSelectableValue | null | undefined): HTMLElement | undefined {
+    return this._valueToItem(value);
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._runner.cancel();
+    this.removeAttribute('data-clipping');
     for (const page of this.items) page.classList.remove('neon-animating');
   }
 
@@ -108,6 +136,7 @@ export class NeonAnimatedPages extends IronSelectableElement {
       old.classList.add('neon-animating');
     }
     page.classList.add('neon-animating');
+    this.toggleAttribute('data-clipping', effect !== undefined);
     // Un cuadro después, para que las páginas ya tengan tamaño.
     requestAnimationFrame(() => {
       if (this._previous !== page || !this.isConnected) return;
@@ -116,6 +145,7 @@ export class NeonAnimatedPages extends IronSelectableElement {
   };
 
   private _settle(from: Page | null, to: Page): void {
+    this.removeAttribute('data-clipping');
     from?.classList.remove('neon-animating');
     to.classList.remove('neon-animating');
   }

@@ -31,7 +31,10 @@ const mountPages = async (attributes = '') => {
   return pages;
 };
 const page = (pages: NeonAnimatedPages, index: number) => pages.children[index] as NeonAnimatable;
-const shown = (element: Element) => getComputedStyle(element).display !== 'none';
+const shown = (element: Element) => {
+  const style = getComputedStyle(element);
+  return style.display !== 'none' && style.visibility !== 'hidden';
+};
 
 test('las 18 animaciones están registradas y se declaran como animación', async () => {
   for (const name of NAMES) equal(make(name).isNeonAnimation, true, name);
@@ -233,6 +236,69 @@ test('animation none y un efecto desconocido cambian de página sin error', asyn
     await settle(pages);
     await until(() => shown(page(pages, 1)) && !shown(page(pages, 0)), name);
   }
+});
+
+test('con animation, nada se sale del contenedor mientras cambia de página', async () => {
+  const pages = await mountPages('animation="slide-left"');
+  const overflow = () => getComputedStyle(pages).overflow;
+  equal(overflow(), 'visible', 'en reposo');
+  let done = count(pages, 'neon-animation-finish');
+  pages.selected = 1;
+  await settle(pages);
+  equal(overflow(), 'clip', 'al cambiar');
+  await until(() => page(pages, 1).getAnimations().length === 1, 'entrando');
+  pages.selected = 2;
+  await settle(pages);
+  equal(overflow(), 'clip', 'al cambiar otra vez a medias');
+  await until(() => done() === 1, 'fin');
+  equal(overflow(), 'visible', 'al acabar');
+  pages.animation = 'none';
+  await settle(pages);
+  done = count(pages, 'neon-animation-finish');
+  pages.selected = 0;
+  await settle(pages);
+  equal(overflow(), 'visible', 'sin animación');
+});
+
+test('sin animation no se recorta, como en el original', async () => {
+  const pages = await mountPages('entry-animation="fade-in-animation" exit-animation="fade-out-animation"');
+  const done = count(pages, 'neon-animation-finish');
+  pages.selected = 1;
+  await settle(pages);
+  equal(getComputedStyle(pages).overflow, 'visible', 'al cambiar');
+  await until(() => done() === 1, 'fin');
+});
+
+test('sin alto propio mide como su página más alta, y no cambia al pasar de una a otra', async () => {
+  const pages = await mountElement<NeonAnimatedPages>(
+    'neon-animated-pages',
+    `<neon-animated-pages style="width:200px" selected="0" animation="fade">
+       <div style="height:30px">Uno</div><div style="height:90px">Dos</div><div style="height:50px">Tres</div>
+     </neon-animated-pages>`,
+  );
+  await until(() => pages.selectedItem !== undefined && pages.selectedItem !== null, 'elegida');
+  equal(pages.offsetHeight, 90, 'al principio');
+  const done = count(pages, 'neon-animation-finish');
+  pages.selected = 1;
+  await settle(pages);
+  equal(pages.offsetHeight, 90, 'a medias');
+  await until(() => done() === 1, 'fin');
+  equal(pages.offsetHeight, 90, 'al acabar');
+  equal(new Set([...pages.children].map((child) => child.getBoundingClientRect().top)).size, 1, 'superpuestas');
+});
+
+test('con alto propio, las páginas lo llenan', async () => {
+  const pages = await mountPages();
+  equal([0, 1, 2].map((index) => page(pages, index).offsetHeight).join(), '120,120,120', 'alto');
+  equal(page(pages, 0).offsetWidth, 200, 'ancho');
+});
+
+test('de una página no elegida no se ve ni se pulsa nada, aunque algo dentro pida verse', async () => {
+  const pages = await mountPages();
+  const hidden = page(pages, 1);
+  hidden.innerHTML = '<span style="visibility: visible">error</span>';
+  const style = getComputedStyle(hidden);
+  equal([style.visibility, style.opacity, style.pointerEvents].join(), 'hidden,0,none', 'oculta');
 });
 
 run();

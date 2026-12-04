@@ -25,10 +25,10 @@
       .a { background: #3f51b5; } .b { background: #00897b; } .c { background: #d81b60; }
       .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
       #tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-      #tiles div { height: 56px; background: #ffca28; border-radius: 4px; }
+      #tiles paper-card { height: 56px; --paper-card-background-color: #ffca28; border-radius: 4px; }
       #stage { height: 200px; }
       #stage neon-animatable { display: block; color: inherit; }
-      .hero { position: absolute; background: #ff7043; border-radius: 4px; }
+      .hero { position: absolute; --paper-card-background-color: #ff7043; border-radius: 4px; }
       #small { left: 16px; top: 16px; width: 60px; height: 60px; }
       #big { left: 220px; top: 40px; width: 240px; height: 140px; }
     </style>
@@ -50,16 +50,17 @@
 
     <h2>En cascada</h2>
     <div class="controls"><paper-button raised id="cascade">Repetir</paper-button></div>
-    <div id="tiles"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+    <div id="tiles"><paper-card></paper-card><paper-card></paper-card><paper-card></paper-card><paper-card></paper-card><paper-card></paper-card><paper-card></paper-card><paper-card></paper-card><paper-card></paper-card></div>
 
     <h2>Elemento compartido (hero)</h2>
     <div class="controls"><paper-button raised id="swap">Cambiar de vista</paper-button></div>
     <neon-animated-pages id="stage" selected="0">
-      <neon-animatable id="first"><div class="hero" id="small"></div></neon-animatable>
-      <neon-animatable id="second"><div class="hero" id="big"></div></neon-animatable>
+      <neon-animatable id="first"><paper-card class="hero" id="small"></paper-card></neon-animatable>
+      <neon-animatable id="second"><paper-card class="hero" id="big"></paper-card></neon-animatable>
     </neon-animated-pages>
     <script type="module">
       import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
       import { NeonAnimationRunner } from '/dist/elements/neon-animation/neon-animation-runner-behavior.js';
       import '/dist/elements/neon-animation/neon-animation.js';
       const get = (id) => document.getElementById(id);
