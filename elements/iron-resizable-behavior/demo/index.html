@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-resizable-behavior: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 200px; max-width: 720px; background: #fff; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #e0e0e0; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+      paper-slider { width: 260px; }
+      x-stage { height: 220px; max-width: 100%; border: 1px solid #bdbdbd; overflow: hidden; }
+      x-stage.corner { resize: both; width: 360px; height: 160px; }
+      neon-animated-pages { height: 80px; }
+      .pad { padding: 8px 0; }
+      paper-tabs { max-width: 420px; }
+      paper-dialog { width: 400px; max-width: calc(100% - 32px); }
+    </style>
+  </head>
+  <body>
+    <h1>iron-resizable-behavior</h1>
+    <p>Un elemento que lo usa se entera con <code>iron-resize</code> de que debe volver a medirse.</p>
+
+    <h2>A un tercio de su contenedor, como en el original</h2>
+    <div class="controls">
+      <span>Ancho</span>
+      <paper-slider id="width" min="30" max="100" value="100" pin aria-label="Ancho del contenedor"></paper-slider>
+    </div>
+    <x-stage id="thirds"><x-puck></x-puck></x-stage>
+
+    <h2>Arrastrando la esquina</h2>
+    <p>Nadie llama a <code>notifyResize()</code>: el propio cambio de tamaño avisa.</p>
+    <x-stage class="corner"><x-puck></x-puck></x-stage>
+
+    <h2>Dentro de un pliegue</h2>
+    <p>Cerrado no tiene caja que medir; al abrirse, avisa con su tamaño.</p>
+    <paper-button raised id="fold">Abrir</paper-button>
+    <iron-collapse trigger="fold"><div class="pad"><x-meter></x-meter></div></iron-collapse>
+
+    <h2>Con pestañas y páginas</h2>
+    <p><code>neon-animated-pages</code> avisa solo a la página que se ve.</p>
+    <paper-tabs id="tabs" selected="0">
+      <paper-tab>Una</paper-tab>
+      <paper-tab>Dos</paper-tab>
+    </paper-tabs>
+    <neon-animated-pages id="pages" selected="0">
+      <div class="pad"><x-meter></x-meter></div>
+      <div class="pad"><x-meter></x-meter></div>
+    </neon-animated-pages>
+
+    <h2>En un diálogo</h2>
+    <paper-button raised id="open-dialog">Abrir diálogo</paper-button>
+    <paper-dialog for="open-dialog">
+      <h2>Medida</h2>
+      <div><x-meter></x-meter></div>
+      <div class="buttons"><paper-button dialog-dismiss autofocus>Cerrar</paper-button></div>
+    </paper-dialog>
+
+    <script type="module">
+      import { css, html } from 'lit';
+      import { IronResizableElement } from '/dist/elements/iron-resizable-behavior/iron-resizable-behavior.js';
+      import '/dist/elements/iron-collapse/iron-collapse.js';
+      import '/dist/elements/neon-animation/neon-animated-pages.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-slider/paper-slider.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+
+      /* Un contenedor: no hace nada salvo repartir los avisos. */
+      class XStage extends IronResizableElement {
+        static styles = css`
+          :host {
+            display: block;
+            position: relative;
+          }
+        `;
+        render() {
+          return html`<slot></slot>`;
+        }
+      }
+
+      /* Se coloca a un tercio de quien lo contiene. */
+      class XPuck extends IronResizableElement {
+        static styles = css`
+          :host {
+            display: inline-block;
+            position: absolute;
+            padding: 4px 8px;
+            border: 3px solid #9fa8da;
+            background: #fff;
+            font-weight: 500;
+            transition: transform 0.1s;
+          }
+        `;
+        static properties = { x: { state: true }, y: { state: true } };
+        constructor() {
+          super();
+          this.x = 0;
+          this.y = 0;
+          this.addEventListener('iron-resize', () => {
+            this.x = Math.floor(this.parentElement.clientWidth / 3);
+            this.y = Math.floor(this.parentElement.clientHeight / 3);
+            this.style.transform = `translate3d(${this.x}px, ${this.y}px, 0)`;
+          });
+        }
+        render() {
+          return html`A un tercio (${this.x} × ${this.y})`;
+        }
+      }
+
+      /* Cuenta los avisos y dice cuánto mide. */
+      class XMeter extends IronResizableElement {
+        static styles = css`
+          :host {
+            display: block;
+            padding: 8px 12px;
+            background: #e8eaf6;
+            border-radius: 2px;
+          }
+        `;
+        static properties = { text: { state: true } };
+        constructor() {
+          super();
+          this.count = 0;
+          this.text = 'Sin avisos todavía';
+          this.addEventListener('iron-resize', () => {
+            this.count++;
+            const size = this.offsetWidth ? `${this.offsetWidth} × ${this.offsetHeight} px` : 'sin caja';
+            this.text = `Aviso ${this.count}: ${size}`;
+          });
+        }
+        render() {
+          return html`${this.text}`;
+        }
+      }
+
+      customElements.define('x-stage', XStage);
+      customElements.define('x-puck', XPuck);
+      customElements.define('x-meter', XMeter);
+
+      const stage = document.getElementById('thirds');
+      document.getElementById('width').addEventListener('immediate-value-changed', (event) => {
+        stage.style.width = `${event.target.immediateValue}%`;
+      });
+
+      const pages = document.getElementById('pages');
+      document.getElementById('tabs').addEventListener('selected-changed', (event) => (pages.selected = event.target.selected));
+    </script>
+  </body>
+</html>

@@ -22,6 +22,7 @@ const CONTROL =
   'button, a[href], input, select, textarea, paper-button, paper-icon-button, paper-toggle-button, ' +
   'paper-checkbox, paper-radio-button, paper-radio-group, paper-input, paper-textarea, paper-menu-button, ' +
   'paper-dropdown-menu, paper-dropdown-menu-light, paper-dropdown-menu-multi, paper-listbox, paper-tabs, ' +
+  'paper-slider, paper-slider-range, paper-swatch-picker, ' +
   '[role="button"], [role="checkbox"], [role="switch"], [role="link"], [tabindex]';
 
 /** `true` si `element` es un control o envuelve alguno. Un rótulo o una insignia no lo son. */

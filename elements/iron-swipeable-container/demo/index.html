@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-swipeable-container: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 200px; max-width: 560px; background: #fff; color: #212121; overflow-x: hidden; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #e0e0e0; }
+      body > p { margin: 4px 0 12px; color: #616161; }
+      iron-swipeable-container > * { margin-bottom: 16px; }
+      paper-card { display: block; width: 100%; }
+      /* Para arrastrar a gusto conviene que el texto no se seleccione. */
+      iron-swipeable-container > :is(div, paper-card)[dismissible] { user-select: none; -webkit-user-select: none; cursor: grab; }
+      .plain { padding: 20px; background: #c5cae9; border-radius: 2px; }
+      .fixed { padding: 20px; background: #eeeeee; border-radius: 2px; }
+      .rows { border: 1px solid #e0e0e0; background: #fafafa; }
+      .rows > paper-listbox { margin-bottom: 0; padding: 0; }
+      .rows :is(paper-item, paper-icon-item) { border-bottom: 1px solid #eeeeee; }
+      body > h3 { font-size: 14px; font-weight: 500; margin: 16px 0 8px; }
+      .line { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; }
+      output { position: fixed; right: 16px; top: 8px; max-width: calc(100% - 64px); padding: 6px 12px; background: #eceff1; border-radius: 4px; z-index: 200; }
+      output:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-swipeable-container</h1>
+    <p>Solo se desliza lo que lleva <code>dismissible</code>. Arrastra a un lado más de la mitad del ancho.</p>
+    <paper-button raised id="restore">Restaurar todo</paper-button>
+
+    <h2>Horizontal</h2>
+    <iron-swipeable-container>
+      <div class="plain" dismissible>Un bloque cualquiera también se desliza.</div>
+      <paper-card dismissible heading="¡Deslízame!">
+        <div class="card-content">Una paper-card. Los botones siguen siendo botones.</div>
+        <div class="card-actions">
+          <paper-button>Abrir</paper-button>
+          <paper-button dismiss>Descartar</paper-button>
+        </div>
+      </paper-card>
+      <paper-card dismissible>
+        <div class="card-content">
+          Con un deslizador dentro: arrastrarlo no descarta la tarjeta.
+          <paper-slider value="60" aria-label="Volumen"></paper-slider>
+          <paper-toggle-button>Silenciar</paper-toggle-button>
+        </div>
+      </paper-card>
+      <div class="fixed">Sin <code>dismissible</code>, este se queda.</div>
+    </iron-swipeable-container>
+
+    <h2>En curva: <code>swipe-style="curve"</code></h2>
+    <iron-swipeable-container swipe-style="curve">
+      <div class="plain" dismissible>Al salir, además, gira.</div>
+      <paper-card dismissible heading="Otra tarjeta"><div class="card-content">Sale describiendo un arco.</div></paper-card>
+    </iron-swipeable-container>
+
+    <h2>Una lista dentro</h2>
+    <p>La lista no se desliza. Las filas <code>dismissible</code> las desliza el contenedor; las que no lo llevan se quedan. Con <code>swipe</code>, que descubre acciones, la fila se desliza sola. La selección y las flechas siguen siendo de <code>paper-listbox</code>.</p>
+    <iron-swipeable-container class="rows">
+      <paper-listbox aria-label="Mensajes">
+        <paper-icon-item><iron-icon slot="item-icon" icon="icons:lock"></iron-icon>Fija: no lo pide</paper-icon-item>
+        <paper-icon-item swipe><iron-icon slot="item-icon" icon="icons:mail"></iron-icon>swipe: descubre acciones<paper-icon-button slot="item-action" icon="icons:archive" alt="Archivar"></paper-icon-button></paper-icon-item>
+        <paper-icon-item dismissible><iron-icon slot="item-icon" icon="icons:mail"></iron-icon>dismissible: se cierra<paper-icon-button slot="item-action" dismiss icon="icons:close" alt="Cerrar"></paper-icon-button></paper-icon-item>
+        <paper-icon-item swipe dismissible><iron-icon slot="item-icon" icon="icons:mail"></iron-icon>Las dos cosas: se desliza sola<paper-icon-button slot="item-action" dismiss icon="icons:delete" alt="Eliminar"></paper-icon-button></paper-icon-item>
+      </paper-listbox>
+    </iron-swipeable-container>
+
+    <h3>En curva, también las filas</h3>
+    <iron-swipeable-container class="rows" swipe-style="curve">
+      <paper-listbox aria-label="Avisos">
+        <paper-item dismissible>Copia terminada</paper-item>
+        <paper-item dismissible>Actualización disponible</paper-item>
+      </paper-listbox>
+    </iron-swipeable-container>
+
+    <h2>Botón <code>dismiss</code></h2>
+    <p>Sirve también con el teclado, aunque el hijo no se arrastre.</p>
+    <iron-swipeable-container>
+      <paper-card><div class="card-content">Esta solo se va con su botón.</div><div class="card-actions"><paper-button dismiss>Descartar</paper-button></div></paper-card>
+    </iron-swipeable-container>
+
+    <h2>Más rápido y sin desvanecerse pronto</h2>
+    <iron-swipeable-container width-ratio="1.5" opacity-rate="0.6" transition="150ms ease-out">
+      <div class="plain" dismissible><code>width-ratio</code>, <code>opacity-rate</code> y <code>transition</code>.</div>
+    </iron-swipeable-container>
+
+    <h2>Deshabilitado</h2>
+    <div class="line"><paper-toggle-button id="enable">Permitir deslizar</paper-toggle-button></div>
+    <iron-swipeable-container id="off" disabled>
+      <div class="plain" dismissible>Quieto hasta encender el interruptor.</div>
+      <paper-card dismissible><div class="card-content">Lo mismo que el de arriba.</div></paper-card>
+    </iron-swipeable-container>
+
+    <paper-toast id="toast"><paper-button id="undo">Deshacer</paper-button></paper-toast>
+    <output id="result" aria-live="polite"></output>
+
+    <script type="module">
+      import '/dist/elements/iron-swipeable-container/iron-swipeable-container.js';
+      import '/dist/elements/iron-icon/iron-icon.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-slider/paper-slider.js';
+      import '/dist/elements/paper-toast/paper-toast.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+
+      /* Dónde estaba cada cosa que se puede quitar, para devolverla. */
+      const removable = document.querySelectorAll('[dismissible], iron-swipeable-container > paper-card');
+      const home = new Map([...removable].map((one) => [one, [one.parentElement, [...one.parentElement.children]]]));
+
+      /* Vuelve a su sitio: antes del siguiente que siga en la página. */
+      function putBack(element) {
+        const [parent, order] = home.get(element);
+        element.dismissed &&= false;
+        if (element.parentElement === parent) return;
+        const next = order.slice(order.indexOf(element) + 1).find((one) => one.parentElement === parent);
+        parent.insertBefore(element, next ?? null);
+      }
+
+      const toast = document.getElementById('toast');
+      const result = document.getElementById('result');
+      let last = null;
+      const done = (text, element) => {
+        last = element;
+        result.textContent = text;
+        toast.show('Descartado');
+      };
+
+      /* Lo que desliza el contenedor, filas incluidas. */
+      document.addEventListener('iron-swipe', (event) => {
+        const { target, direction } = event.detail;
+        if (home.has(target)) done(`iron-swipe: ${direction}`, target);
+      });
+
+      /* Una fila con swipe se cierra sola: el contenedor no la anuncia. */
+      document.addEventListener('paper-item-dismissed', (event) => {
+        if (event.target.hasAttribute('swipe')) done('paper-item-dismissed', event.target);
+      });
+
+      document.getElementById('undo').addEventListener('click', () => {
+        if (last) putBack(last);
+        last = null;
+        toast.close();
+      });
+
+      document.getElementById('restore').addEventListener('click', () => home.forEach((_, element) => putBack(element)));
+
+      const off = document.getElementById('off');
+      document.getElementById('enable').addEventListener('change', (event) => (off.disabled = !event.target.checked));
+    </script>
+  </body>
+</html>

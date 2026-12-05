@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-collapse: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 200px; max-width: 720px; background: #fff; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #e0e0e0; }
+      h3 { font-size: 14px; font-weight: 500; margin: 24px 0 4px; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      /* El relleno va dentro: iron-collapse anima su tamaño. */
+      .content { padding: 16px; }
+      .framed { border: 1px solid #e0e0e0; border-radius: 2px; box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12); }
+      .wide { width: 360px; padding: 16px; background: #e8eaf6; }
+      .scroll { max-height: 200px; overflow: auto; }
+      .slow { --iron-collapse-transition-duration: 1s; }
+      paper-card { width: 100%; max-width: 420px; }
+      .rows { max-width: 420px; border: 1px solid #e0e0e0; }
+      .rows paper-icon-button { transition: transform 0.3s; }
+      .rows paper-icon-button[aria-expanded='true'] { transform: rotate(180deg); }
+      .detail { padding: 0 16px 12px 16px; color: #616161; }
+      .line { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+      paper-dialog { width: 400px; max-width: calc(100% - 32px); }
+      output { position: fixed; left: 16px; bottom: 16px; max-width: calc(100% - 64px); padding: 6px 12px; background: #eceff1; border-radius: 4px; z-index: 200; }
+      output:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-collapse</h1>
+
+    <h2>Básico: <code>trigger</code></h2>
+    <p>Sin JavaScript: el botón lo abre y lo cierra, y anuncia su estado.</p>
+    <paper-button raised id="basic">Mostrar u ocultar</paper-button>
+    <iron-collapse trigger="basic" class="framed">
+      <div class="content">
+        El contenido se despliega desde arriba. El relleno va en un elemento de dentro, porque lo que se anima es el
+        tamaño del pliegue.
+      </div>
+    </iron-collapse>
+
+    <h2>Abierto de entrada: <code>opened</code></h2>
+    <paper-button raised id="open-first">Plegar</paper-button>
+    <iron-collapse opened trigger="open-first" class="framed">
+      <div class="content">Este empieza abierto, sin animación al cargar.</div>
+    </iron-collapse>
+
+    <h2>Anidado y <code>horizontal</code></h2>
+    <paper-button raised id="outer">Abrir el de fuera</paper-button>
+    <iron-collapse trigger="outer" class="framed">
+      <div class="content">
+        <div>Dentro hay otro que se abre de lado.</div>
+        <paper-button id="inner">Abrir el de dentro</paper-button>
+        <iron-collapse horizontal trigger="inner">
+          <div class="wide">Este anima el ancho. Con un ancho fijo dentro, el texto no se recoloca mientras se abre.</div>
+        </iron-collapse>
+      </div>
+    </iron-collapse>
+
+    <h2>Con desplazamiento dentro</h2>
+    <paper-button raised id="long">Texto largo</paper-button>
+    <iron-collapse trigger="long" class="framed">
+      <div class="content scroll" tabindex="0">
+        <p>Uno. Lorem ipsum dolor sit amet, per in nusquam nominavi periculis, sit elit oportere ea.</p>
+        <p>Dos. Dolorum verterem ad ius, his et nullam verterem. Eu alia debet usu, an doming tritani est.</p>
+        <p>Tres. Vix ad ponderum petentium suavitate, eum eu tempor populo, graece sententiae constituam.</p>
+        <p>Cuatro. Cu torquatos reprimique neglegentur nec, voluptua periculis has ut, at eos discere.</p>
+        <p>Cinco. Id minim maiestatis incorrupte duo.</p>
+      </div>
+    </iron-collapse>
+
+    <h2>Duración y sin animación</h2>
+    <div class="line">
+      <paper-button raised id="slow">Lento (1 s)</paper-button>
+      <paper-button raised id="instant">Sin animación: <code>no-animation</code></paper-button>
+    </div>
+    <iron-collapse trigger="slow" class="framed slow">
+      <div class="content">La duración se cambia con <code>--iron-collapse-transition-duration</code>.</div>
+    </iron-collapse>
+    <iron-collapse trigger="instant" class="framed" no-animation>
+      <div class="content">Este aparece y desaparece al momento.</div>
+    </iron-collapse>
+
+    <h2>Desde otros elementos</h2>
+
+    <h3>Un interruptor</h3>
+    <paper-toggle-button id="advanced">Opciones avanzadas</paper-toggle-button>
+    <iron-collapse id="options">
+      <div class="content">
+        <paper-checkbox>Guardar copia</paper-checkbox><br />
+        <paper-checkbox checked>Avisar al terminar</paper-checkbox><br />
+        <paper-slider pin value="40" aria-label="Calidad"></paper-slider>
+      </div>
+    </iron-collapse>
+
+    <h3>El botón de una fila</h3>
+    <div class="rows" role="list">
+      <div role="listitem">
+        <paper-item>Envío<paper-icon-button slot="item-action" id="row-1" icon="icons:expand-more" alt="Detalle del envío"></paper-icon-button></paper-item>
+        <iron-collapse trigger="row-1"><div class="detail">Llega entre el martes y el jueves.</div></iron-collapse>
+      </div>
+      <div role="listitem">
+        <paper-item>Devoluciones<paper-icon-button slot="item-action" id="row-2" icon="icons:expand-more" alt="Detalle de devoluciones"></paper-icon-button></paper-item>
+        <iron-collapse trigger="row-2"><div class="detail">Tienes treinta días desde la entrega.</div></iron-collapse>
+      </div>
+    </div>
+
+    <h3>En una tarjeta</h3>
+    <paper-card heading="Resumen">
+      <div class="card-content">Tres tareas pendientes.</div>
+      <iron-collapse trigger="see">
+        <paper-listbox>
+          <paper-item>Revisar el pedido</paper-item>
+          <paper-item>Confirmar la dirección</paper-item>
+          <paper-item>Pagar</paper-item>
+        </paper-listbox>
+      </iron-collapse>
+      <div class="card-actions"><paper-button id="see">Ver la lista</paper-button></div>
+    </paper-card>
+
+    <h3>En un diálogo</h3>
+    <p>El diálogo crece y se vuelve a centrar.</p>
+    <paper-button raised id="open-dialog">Abrir diálogo</paper-button>
+    <paper-dialog for="open-dialog">
+      <h2>Exportar</h2>
+      <p>Se creará un archivo con los datos.</p>
+      <div><paper-button id="more">Más opciones</paper-button></div>
+      <iron-collapse trigger="more">
+        <paper-radio-group selected="csv" aria-label="Formato">
+          <paper-radio-button name="csv">CSV</paper-radio-button>
+          <paper-radio-button name="json">JSON</paper-radio-button>
+        </paper-radio-group>
+      </iron-collapse>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm autofocus>Exportar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <output id="result" aria-live="polite"></output>
+
+    <script type="module">
+      import '/dist/elements/iron-collapse/iron-collapse.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-radio-button/paper-radio-button.js';
+      import '/dist/elements/paper-radio-group/paper-radio-group.js';
+      import '/dist/elements/paper-slider/paper-slider.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+
+      const options = document.getElementById('options');
+      document.getElementById('advanced').addEventListener('change', (event) => (options.opened = event.target.checked));
+
+      const result = document.getElementById('result');
+      for (const collapse of document.querySelectorAll('iron-collapse')) {
+        collapse.addEventListener('opened-changed', () => {
+          result.textContent = `opened-changed: ${collapse.opened}`;
+        });
+      }
+    </script>
+  </body>
+</html>

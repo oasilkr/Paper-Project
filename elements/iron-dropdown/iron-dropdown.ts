@@ -38,6 +38,12 @@ export class IronDropdown extends IronOverlayBehavior {
 
     #contentWrapper ::slotted(*) {
       overflow: auto;
+      /*
+       * El contenido recorta lo que sobresale: un deslizador que vaya dentro
+       * se separa de los bordes y deja sitio a su globo (añadido propio).
+       */
+      --paper-slider-vertical-room: 8px;
+      --paper-slider-pin-room: 28px;
     }
 
     #contentWrapper.animating ::slotted(*) {

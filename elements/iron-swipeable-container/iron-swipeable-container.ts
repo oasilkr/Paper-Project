@@ -1,0 +1,366 @@
+/**
+ * `iron-swipeable-container` sobre Lit: lo que dentro de él lo pida se descarta
+ * arrastrándolo a un lado, con el mouse o con el dedo.
+ *
+ * Comportamiento tomado de `@polymer/iron-swipeable-container` 3.x.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { LitElement, css, html, type PropertyDeclarations } from 'lit';
+import { fromNestedPopup, fromOwnDrag, isAside, pressPath } from '../iron-behaviors/composition.js';
+import { fromRowAction } from '../iron-behaviors/row-action.js';
+
+export type IronSwipeDirection = 'left' | 'right';
+
+/** Evento `iron-swipe`. */
+export type IronSwipeEvent = CustomEvent<{ direction: IronSwipeDirection; target: HTMLElement }>;
+
+/** Movimiento mínimo para que una pulsación sea un arrastre. */
+const DRAG_START = 8;
+/** Atributo con el que algo de dentro pide deslizarse. */
+const SWIPEABLE = '[dismissible]';
+/** Clase que deja quieto a lo que lo pide. */
+const FIXED_CLASS = 'disable-swipe';
+/** Atributo que convierte un control de dentro en el botón de descartar. */
+const DISMISS_ATTRIBUTE = 'dismiss';
+const ROWS = 'paper-item, paper-icon-item';
+/** Filas que se deslizan solas, para descubrir sus acciones. */
+const SLIDING_ROWS = 'paper-item[swipe], paper-icon-item[swipe]';
+/** Filas que atienden ellas su botón `dismiss`. */
+const CLOSING_ROWS = `${SLIDING_ROWS}, paper-item[dismissible], paper-icon-item[dismissible]`;
+/** Aquí arrastrar es escribir, seleccionar o cosa de la propia fila. */
+const KEEPS_POINTER = `input, textarea, select, [contenteditable]:not([contenteditable="false"]), paper-input, paper-textarea, ${SLIDING_ROWS}`;
+/** Una página oculta no termina las transiciones: no se espera más que esto. */
+const MOTION_MARGIN_MS = 100;
+
+/** Una fila sabe anunciar que se cierra, y hay quien puede impedirlo. */
+type Row = HTMLElement & {
+  dismiss(direction: IronSwipeDirection): Promise<boolean>;
+  dismissed: boolean;
+  updateComplete: Promise<unknown>;
+};
+/** Filas que, descartadas, se ocultan sin salir de la lista. */
+const KEPT_ROWS = 'paper-item[dismissible], paper-icon-item[dismissible]';
+
+interface Gesture {
+  id: number;
+  x: number;
+  y: number;
+  child: HTMLElement;
+  width: number;
+  dragging: boolean;
+}
+
+/**
+ * Solo se desliza lo que lleva `dismissible`, sea hijo directo o esté más
+ * adentro; lo demás se queda quieto, una lista incluida. En el original se
+ * deslizaban todos los hijos, sin pedirlo. También las filas: un `paper-item
+ * dismissible` lo desliza el contenedor, y antes de irse emite su
+ * `paper-item-dismiss`, que puede cancelarse, y después `paper-item-dismissed`.
+ * Con `swipe`, que descubre acciones, la fila se desliza sola y el contenedor
+ * no interviene.
+ *
+ * Arrastrado más de la mitad de su ancho, sale, se quita de la página y se emite
+ * `iron-swipe` (`detail.direction`: `left` o `right`; `detail.target`). Una fila
+ * `dismissible` no se quita: queda oculta con `dismissed`, para que la lista no
+ * cambie de índices ni de selección, y vuelve poniéndolo a `false`.
+ *
+ * `swipe-style`: `horizontal` (de serie) o `curve`, que además lo hace girar.
+ * `width-ratio` (3): cuántos anchos recorre al salir. `opacity-rate` (0.2):
+ * fracción del ancho antes de empezar a desvanecerse. `transition`: la que se
+ * usa al soltar. `disabled`, o `disable-swipe`, lo dejan todo quieto; la clase
+ * `disable-swipe`, solo ese elemento.
+ *
+ * Añadidos propios: `swipeAway(elemento, sentido)`; un control con `dismiss`
+ * dentro de un hijo lo descarta al pulsarlo, o a lo que más cerca lo envuelva
+ * con `dismissible` (así vale con teclado; si el hijo es un `paper-item` sin
+ * `dismissible` ni `swipe`, también lo hace el contenedor); y no se arrastra
+ * desde un deslizador, un interruptor, un campo de texto, las acciones de una
+ * fila o una fila `swipe`.
+ */
+export class IronSwipeableContainer extends LitElement {
+  static readonly keepsOwnDrag: boolean = true;
+  static readonly discardsChildren: boolean = true;
+
+  static override styles = css`
+    :host {
+      display: block;
+    }
+
+    :host([hidden]) {
+      display: none !important;
+    }
+  `;
+
+  static override properties: PropertyDeclarations = {
+    swipeStyle: { type: String, attribute: 'swipe-style' },
+    disabled: { type: Boolean, reflect: true },
+    disableSwipe: { type: Boolean, attribute: 'disable-swipe', reflect: true },
+    widthRatio: { type: Number, attribute: 'width-ratio' },
+    opacityRate: { type: Number, attribute: 'opacity-rate' },
+    transition: { type: String },
+  };
+
+  declare swipeStyle: string;
+  declare disabled: boolean;
+  declare disableSwipe: boolean;
+  declare widthRatio: number;
+  declare opacityRate: number;
+  declare transition: string;
+
+  private _gesture: Gesture | null = null;
+  private _ignoreClick = false;
+  private readonly _leaving = new WeakSet<Element>();
+  private readonly _prepared = new Set<HTMLElement>();
+  private readonly _mutations = new MutationObserver(() => this._prepare());
+
+  constructor() {
+    super();
+    this.swipeStyle = 'horizontal';
+    this.disabled = false;
+    this.disableSwipe = false;
+    this.widthRatio = 3;
+    this.opacityRate = 0.2;
+    this.transition = '300ms cubic-bezier(0.4, 0.0, 1, 1)';
+    this.addEventListener('pointerdown', this._onPointerDown);
+    this.addEventListener('click', this._onClickCapture, true);
+    this.addEventListener('click', this._onDismissClick);
+    this.addEventListener('dragstart', (event) => this._gesture && event.preventDefault());
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._mutations.observe(this, { childList: true, subtree: true, attributeFilter: ['dismissible', 'swipe', 'class'] });
+    this._prepare();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._mutations.disconnect();
+    this._abandon();
+  }
+
+  protected override updated(): void {
+    this._prepare();
+  }
+
+  override render() {
+    return html`<slot @slotchange=${this._prepare}></slot>`;
+  }
+
+  /** Descarta algo de dentro como si se hubiera arrastrado. */
+  async swipeAway(child: HTMLElement, direction: IronSwipeDirection = 'right'): Promise<void> {
+    const parent = child.parentElement;
+    if (child === this || !this.contains(child) || this._leaving.has(child) || child.matches('[dismissed]')) return;
+    this._leaving.add(child);
+    const width = child.offsetWidth;
+    const distance = width * this.widthRatio * (direction === 'right' ? 1 : -1);
+    await this._settle(child, () => this._place(child, distance, width));
+    this._leaving.delete(child);
+    if (child.parentElement !== parent) return;
+    if (child.matches(KEPT_ROWS)) {
+      (child as Row).dismissed = true;
+      await (child as Row).updateComplete;
+    } else child.remove();
+    this._clear(child);
+    this.dispatchEvent(
+      new CustomEvent('iron-swipe', { bubbles: true, composed: true, detail: { direction, target: child } }),
+    );
+  }
+
+  private get _isOff(): boolean {
+    return this.disabled || this.disableSwipe;
+  }
+
+  /** Con el dedo, el desplazamiento vertical de la página sigue siendo suyo. */
+  private readonly _prepare = (): void => {
+    const wanted = new Set(
+      this._isOff
+        ? []
+        : [...this.querySelectorAll<HTMLElement>(SWIPEABLE)].filter(
+            (one) => !isAside(one) && !one.matches(SLIDING_ROWS) && !one.classList.contains(FIXED_CLASS),
+          ),
+    );
+    for (const element of this._prepared) {
+      if (wanted.has(element)) continue;
+      element.style.touchAction = '';
+      this._prepared.delete(element);
+    }
+    for (const element of wanted) {
+      element.style.touchAction = 'pan-y';
+      this._prepared.add(element);
+    }
+  };
+
+  /** El hijo directo en el que ocurre el evento. */
+  private _childOf(path: EventTarget[]): HTMLElement | undefined {
+    const child = path.find((node) => node instanceof HTMLElement && node.parentElement === this) as HTMLElement | undefined;
+    return child && !isAside(child) ? child : undefined;
+  }
+
+  /** Lo más cercano al origen, dentro del contenedor, que pide deslizarse. */
+  private _wanting(path: EventTarget[]): HTMLElement | undefined {
+    const end = path.indexOf(this);
+    return path
+      .slice(0, Math.max(end, 0))
+      .find((node): node is HTMLElement => node instanceof HTMLElement && this.contains(node) && node.matches(SWIPEABLE));
+  }
+
+  /** `true` si entre el origen del evento y `child` manda otra pieza. */
+  private _isElsewhere(event: Event, child: HTMLElement): boolean {
+    if (fromNestedPopup(event, this) || fromOwnDrag(event, this)) return true;
+    if (child.matches(ROWS) && fromRowAction(event, child)) return true;
+    const path = event.composedPath();
+    return path
+      .slice(0, path.indexOf(child) + 1)
+      .some((node) => node instanceof Element && node.matches(KEEPS_POINTER));
+  }
+
+  private readonly _onPointerDown = (event: PointerEvent): void => {
+    this._ignoreClick = false;
+    if (this._isOff || this._gesture || event.button !== 0 || event.defaultPrevented) return;
+    const child = this._wanting(event.composedPath());
+    if (!child || isAside(child) || child.matches(`.${FIXED_CLASS}, [disabled]`) || this._leaving.has(child)) return;
+    if (this._isElsewhere(event, child)) return;
+    this._gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, child, width: 0, dragging: false };
+    window.addEventListener('pointermove', this._onPointerMove);
+    window.addEventListener('pointerup', this._onPointerUp);
+    window.addEventListener('pointercancel', this._onPointerUp);
+  };
+
+  private readonly _onPointerMove = (event: PointerEvent): void => {
+    const gesture = this._gesture;
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.dragging) {
+      if (Math.abs(dx) < DRAG_START && Math.abs(dy) < DRAG_START) return;
+      // Hacia arriba o abajo es desplazar.
+      if (Math.abs(dy) > Math.abs(dx)) {
+        this._release();
+        return;
+      }
+      gesture.dragging = true;
+      gesture.width = gesture.child.offsetWidth;
+      gesture.child.style.transition = 'none';
+      gesture.child.style.userSelect = 'none';
+      window.getSelection()?.removeAllRanges();
+    }
+    event.preventDefault();
+    this._place(gesture.child, dx, gesture.width);
+  };
+
+  private readonly _onPointerUp = (event: PointerEvent): void => {
+    const gesture = this._gesture;
+    if (!gesture || event.pointerId !== gesture.id) return;
+    this._release();
+    if (!gesture.dragging) return;
+    this._ignoreClick = event.type === 'pointerup';
+    gesture.child.style.userSelect = '';
+    const dx = event.clientX - gesture.x;
+    if (event.type === 'pointerup' && Math.abs(dx) > gesture.width / 2) {
+      void this._discard(gesture, dx > 0 ? 'right' : 'left');
+    } else void this._putBack(gesture);
+  };
+
+  private async _discard(gesture: Gesture, direction: IronSwipeDirection): Promise<void> {
+    const { child } = gesture;
+    if (!child.matches(ROWS) || !('dismiss' in child)) await this.swipeAway(child, direction);
+    else if (!(await (child as Row).dismiss(direction))) await this._putBack(gesture);
+  }
+
+  private async _putBack({ child, width }: Gesture): Promise<void> {
+    await this._settle(child, () => this._place(child, 0, width));
+    this._clear(child);
+  }
+
+  private _release(): void {
+    this._gesture = null;
+    window.removeEventListener('pointermove', this._onPointerMove);
+    window.removeEventListener('pointerup', this._onPointerUp);
+    window.removeEventListener('pointercancel', this._onPointerUp);
+  }
+
+  private _abandon(): void {
+    const gesture = this._gesture;
+    this._release();
+    if (gesture?.dragging) this._clear(gesture.child);
+  }
+
+  /** Desplazamiento, giro y transparencia que tocan a `x` píxeles. */
+  private _place(child: HTMLElement, x: number, width: number): void {
+    const total = width * this.widthRatio || 1;
+    const faded = Math.max(0, Math.abs(x) - width * this.opacityRate);
+    const opacity = Math.max(0, (total - faded) / total);
+    let transform = `translate3d(${x}px, 0, 0)`;
+    if (this.swipeStyle !== 'horizontal') {
+      const y = total - Math.sqrt(Math.max(0, total * total - faded * faded));
+      const degrees = (1 - opacity) * Math.sign(x) * 90;
+      transform = `translate3d(${x}px, ${y}px, 0) rotate(${degrees}deg)`;
+    }
+    child.style.opacity = String(opacity);
+    child.style.transform = transform;
+  }
+
+  /** Aplica `change` con la transición puesta y espera a que termine. */
+  private _settle(child: HTMLElement, change: () => void): Promise<void> {
+    child.style.transition = this.transition;
+    child.style.transitionProperty = 'opacity, transform';
+    const durations = getComputedStyle(child).transitionDuration.split(',').map((one) => parseFloat(one) || 0);
+    const longest = Math.max(...durations) * 1000;
+    void child.offsetWidth;
+    change();
+    if (!longest || !child.getClientRects().length) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = (event?: TransitionEvent) => {
+        if (event && (event.target !== child || event.propertyName !== 'transform')) return;
+        clearTimeout(limit);
+        child.removeEventListener('transitionend', done);
+        resolve();
+      };
+      const limit = setTimeout(done, longest + MOTION_MARGIN_MS);
+      child.addEventListener('transitionend', done);
+    });
+  }
+
+  private _clear(child: HTMLElement): void {
+    if (this._gesture?.child === child) return;
+    for (const property of ['transition', 'transform', 'opacity', 'user-select']) child.style.removeProperty(property);
+  }
+
+  /** Soltar tras arrastrar no es pulsar. */
+  private readonly _onClickCapture = (event: MouseEvent): void => {
+    if (!this._ignoreClick || event.detail === 0) return;
+    this._ignoreClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  private readonly _onDismissClick = (event: Event): void => {
+    if (event.defaultPrevented || fromNestedPopup(event, this)) return;
+    const path = pressPath(event);
+    const child = this._childOf(path);
+    if (!child || child.matches('[disabled]')) return;
+    const inside = path.slice(0, path.indexOf(child) + 1).filter((node): node is Element => node instanceof Element);
+    const at = inside.findIndex((node) => node.hasAttribute(DISMISS_ATTRIBUTE) && !node.matches('[disabled]'));
+    if (at < 0) return;
+    // El de una fila que se cierra sola (una que se desliza, o una más adentro)
+    // o el de un contenedor interior es suyo.
+    const theirs = (node: Element) =>
+      node.matches(CLOSING_ROWS) || (node !== child && node.matches(ROWS)) || node.localName === this.localName;
+    if (inside.slice(at).some(theirs)) return;
+    event.stopPropagation();
+    const wanting = inside.slice(at).find((node): node is HTMLElement => node !== child && node.matches(SWIPEABLE));
+    void this.swipeAway(wanting ?? child, 'right');
+  };
+}
+
+if (!customElements.get('iron-swipeable-container')) {
+  customElements.define('iron-swipeable-container', IronSwipeableContainer);
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'iron-swipeable-container': IronSwipeableContainer;
+  }
+}

@@ -11,11 +11,42 @@
  *   suyos.
  * - `choosesForItself`: ni siquiera su propia selección es la de un menú que la
  *   contenga (pestañas, páginas, botones de opción).
+ * - `keepsOwnDrag`: arrastrar dentro de ella es suyo (un deslizador, un
+ *   interruptor): quien la contenga no se desliza con ese arrastre.
+ * - `discardsChildren`: desliza y descarta lo que contiene: un botón `dismiss`
+ *   de un hijo suyo es suyo, y una fila `dismissible` le deja el movimiento.
  */
-export type CompositionMark = 'keepsOwnFocus' | 'keepsOwnChoices' | 'choosesForItself' | 'isPopup';
+export type CompositionMark =
+  | 'keepsOwnFocus'
+  | 'keepsOwnChoices'
+  | 'choosesForItself'
+  | 'isPopup'
+  | 'keepsOwnDrag'
+  | 'discardsChildren';
 
 const marked = (element: Element, mark: CompositionMark) =>
   Boolean((element.constructor as unknown as Partial<Record<CompositionMark, boolean>>)[mark]);
+
+/** Lo que desliza y descarta lo que contiene. */
+export interface Discarder extends Element {
+  swipeAway(child: HTMLElement, direction?: 'left' | 'right'): Promise<void>;
+}
+
+/**
+ * Lo que envuelve a `element` y puede descartarlo. Lo declarado en una
+ * superposición de por medio no cuenta.
+ */
+export function discarderOf(element: Element): Discarder | null {
+  for (let one = element.parentElement; one; one = one.parentElement) {
+    if (marked(one, 'discardsChildren')) return one as Element as Discarder;
+    if (opensAbove(one)) return null;
+  }
+  return null;
+}
+
+/** `true` si lo que contiene directamente a `element` se encarga de descartarlo. */
+export const discardedByParent = (element: Element): boolean =>
+  element.parentElement !== null && marked(element.parentElement, 'discardsChildren');
 
 /* Van por su nombre: valen aunque aún no estén registrados. */
 const HELPERS = 'paper-tooltip, paper-badge';
@@ -86,6 +117,14 @@ export const inNestedPopup = (element: Element, container: Element): boolean =>
 export function fromNestedPopup(event: Event, container: EventTarget): boolean {
   const path = pressPath(event);
   return path.slice(0, Math.max(path.indexOf(container), 0)).some((node) => node instanceof Element && opensAbove(node));
+}
+
+/** `true` si el arrastre que empieza con `event`, dentro de `container`, es de una pieza interior. */
+export function fromOwnDrag(event: Event, container: EventTarget): boolean {
+  const path = event.composedPath();
+  return path
+    .slice(0, Math.max(path.indexOf(container), 0))
+    .some((node) => node instanceof Element && marked(node, 'keepsOwnDrag'));
 }
 
 /**

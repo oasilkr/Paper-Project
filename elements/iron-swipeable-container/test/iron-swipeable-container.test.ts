@@ -1,0 +1,297 @@
+import { count, equal, fixture, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
+import '../iron-swipeable-container.js';
+import type { IronSwipeEvent, IronSwipeableContainer } from '../iron-swipeable-container.js';
+import '../../paper-button/paper-button.js';
+import '../../paper-slider/paper-slider.js';
+import type { PaperSlider } from '../../paper-slider/paper-slider.js';
+import '../../paper-item/paper-item.js';
+import type { PaperItem } from '../../paper-item/paper-item.js';
+
+const CARD = (id: string, inside = id, extra = '', mark = 'dismissible') =>
+  `<div id="${id}" ${mark} ${extra} style="width: 300px; height: 60px; background: #eee">${inside}</div>`;
+
+const mount = (content = CARD('a') + CARD('b'), attributes = '') =>
+  mountElement<IronSwipeableContainer>(
+    'iron-swipeable-container',
+    `<iron-swipeable-container transition="40ms linear" ${attributes}>${content}</iron-swipeable-container>`,
+  );
+
+const card = (id: string) => fixture.querySelector<HTMLElement>(`#${id}`)!;
+
+function drag(target: Element, dx: number, dy = 0) {
+  const box = target.getBoundingClientRect();
+  const start = { clientX: box.left + 20, clientY: box.top + box.height / 2 };
+  const init: PointerEventInit = { button: 0, pointerId: 4, bubbles: true, composed: true, cancelable: true };
+  target.dispatchEvent(new PointerEvent('pointerdown', { ...init, ...start }));
+  const end = { clientX: start.clientX + dx, clientY: start.clientY + dy };
+  const move = () => window.dispatchEvent(new PointerEvent('pointermove', { ...init, ...end }));
+  move();
+  return { move, release: (type = 'pointerup') => window.dispatchEvent(new PointerEvent(type, { ...init, ...end })) };
+}
+
+async function swipe(target: Element, dx: number, dy = 0): Promise<void> {
+  drag(target, dx, dy).release();
+  await wait(200);
+}
+
+test('arrastrar más de la mitad lo quita y avisa con el sentido', async () => {
+  const element = await mount();
+  const seen: string[] = [];
+  element.addEventListener('iron-swipe', (event) => {
+    const { direction, target } = (event as IronSwipeEvent).detail;
+    seen.push(`${target.id} ${direction}`);
+  });
+  const a = card('a');
+  await swipe(a, 200);
+  await swipe(card('b'), -200);
+  equal(seen.join(', '), 'a right, b left', 'avisos');
+  equal(element.children.length, 0, 'fuera');
+  equal(a.getAttribute('style')!.includes('transform'), false, 'sin restos');
+});
+
+test('menos de la mitad vuelve a su sitio', async () => {
+  const element = await mount();
+  const done = count(element, 'iron-swipe');
+  const gesture = drag(card('a'), 100);
+  equal(card('a').style.transform.includes('100px'), true, 'sigue al puntero');
+  gesture.release();
+  await wait(200);
+  equal(`${done()} ${element.children.length} "${card('a').style.transform}"`, '0 2 ""', 'quieto');
+});
+
+test('se desvanece pasado el margen de opacidad', async () => {
+  await mount();
+  const gesture = drag(card('a'), 40);
+  equal(card('a').style.opacity, '1', 'al principio');
+  gesture.release('pointercancel');
+  await wait(150);
+  const further = drag(card('a'), 150);
+  equal(Number(card('a').style.opacity) < 1, true, 'después');
+  further.release('pointercancel');
+  await wait(150);
+  equal(card('a').style.opacity, '', 'cancelado');
+});
+
+test('curve además lo hace girar', async () => {
+  await mount(CARD('a'), 'swipe-style="curve"');
+  const gesture = drag(card('a'), 200);
+  equal(card('a').style.transform.includes('rotate('), true, 'gira');
+  gesture.release('pointercancel');
+});
+
+test('hacia arriba o abajo es desplazar', async () => {
+  const element = await mount();
+  await swipe(card('a'), 40, 200);
+  equal(`${element.children.length} "${card('a').style.transform}"`, '2 ""', 'quieto');
+});
+
+for (const attribute of ['disabled', 'disable-swipe']) {
+  test(`con ${attribute} no se arrastra nada`, async () => {
+    const element = await mount(undefined, attribute);
+    await swipe(card('a'), 250);
+    equal(element.children.length, 2, 'siguen');
+    equal(card('a').style.touchAction, '', 'sin tocar');
+  });
+}
+
+test('solo se desliza lo que lleva dismissible; swipe no basta', async () => {
+  const element = await mount(CARD('a', 'a', '', '') + CARD('b', 'b', '', 'swipe') + CARD('c'));
+  equal(`"${card('a').style.touchAction}${card('b').style.touchAction}"`, '""', 'sin tocar');
+  for (const id of ['a', 'b', 'c']) await swipe(card(id), 250);
+  equal([...element.children].map((one) => one.id).join(), 'a,b', 'quedan los que no lo pidieron');
+});
+
+test('se desliza lo que lo pide aunque esté más adentro, no lo que lo envuelve', async () => {
+  const element = await mount(CARD('a', CARD('b') + 'resto', '', ''));
+  await swipe(card('a'), 0);
+  await swipe(card('b'), 250);
+  equal(`${element.children.length} ${fixture.querySelector('#b')} ${card('a').style.transform === ''}`, '1 null true', 'solo lo de dentro');
+});
+
+const LIST = (rows: string) => `<div id="list" style="width: 300px">${rows}</div>`;
+const row = (id: string) => fixture.querySelector<PaperItem>(`#${id}`)!;
+
+test('una lista dentro no se desliza; una fila dismissible la desliza el contenedor', async () => {
+  const element = await mount(LIST('<paper-item id="still">quieta</paper-item><paper-item id="own" dismissible>se cierra</paper-item>'), 'swipe-style="curve"');
+  const own = row('own');
+  const seen: HTMLElement[] = [];
+  element.addEventListener('iron-swipe', (event) => seen.push((event as IronSwipeEvent).detail.target));
+  await settle(own);
+  await swipe(card('still'), 250);
+  equal(`${seen.length} ${card('list').children.length} "${card('list').style.transform}${card('still').style.transform}"`, '0 2 ""', 'quietas');
+  equal(own.style.touchAction, 'pan-y', 'preparada');
+  const gesture = drag(own, 220);
+  equal(own.style.transform.includes('rotate('), true, 'con el movimiento del contenedor');
+  gesture.release();
+  await wait(300);
+  equal(`${seen[0]?.id} ${own.parentElement?.id} ${own.dismissed} ${own.offsetHeight}`, 'own list true 0', 'cerrada, sin salir de la lista');
+  own.dismissed = false;
+  await settle(own);
+  equal(`${own.offsetHeight > 0} "${own.style.transform}${own.style.opacity}"`, 'true ""', 'vuelve entera');
+});
+
+test('una fila con swipe se desliza sola, aunque además sea dismissible', async () => {
+  const element = await mount(LIST('<paper-item id="both" swipe dismissible>las dos</paper-item>'));
+  const done = count(element, 'iron-swipe');
+  const both = row('both');
+  await settle(both);
+  equal(both.style.touchAction, '', 'sin tocar');
+  drag(both, 220).release('pointercancel');
+  await wait(100);
+  equal(`${done()} "${both.style.transform}"`, '0 ""', 'el contenedor no interviene');
+});
+
+test('la fila puede negarse y vuelve a su sitio', async () => {
+  const element = await mount(LIST('<paper-item id="own" dismissible>fila</paper-item>'));
+  const done = count(element, 'iron-swipe');
+  const own = row('own');
+  own.addEventListener('paper-item-dismiss', (event) => event.preventDefault());
+  await settle(own);
+  await swipe(own, 220);
+  await wait(200);
+  equal(`${done()} ${own.parentElement?.id} "${own.style.transform}"`, '0 list ""', 'se queda');
+});
+
+test('Supr, su botón dismiss y dismiss() pasan por el contenedor', async () => {
+  const action = '<paper-button slot="item-action" dismiss>x</paper-button>';
+  const element = await mount(
+    LIST(`<paper-item id="one" dismissible>1</paper-item><paper-item id="two" dismissible>2${action}</paper-item><paper-item id="three" dismissible>3</paper-item>`),
+  );
+  const done = count(element, 'iron-swipe');
+  const told = count(fixture, 'paper-item-dismissed');
+  const [one, two, three] = ['one', 'two', 'three'].map(row);
+  await settle(three!);
+  one!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, composed: true, cancelable: true }));
+  two!.querySelector('paper-button')!.click();
+  await three!.dismiss();
+  await until(() => done() === 3, 'tres avisos');
+  await wait(100);
+  const closed = [one, two, three].filter((each) => each!.dismissed).length;
+  equal(`${done()} ${told()} ${closed}`, '3 3 3', 'una vez cada una');
+});
+
+test('con el contenedor deshabilitado sus filas tampoco se deslizan', async () => {
+  await mount(LIST('<paper-item id="own" dismissible>fila</paper-item>'), 'disabled');
+  const own = row('own');
+  await settle(own);
+  await swipe(own, 250);
+  await wait(300);
+  equal(`${card('list').children.length} ${own.dismissed} "${own.style.transform}"`, '1 false ""', 'quieta');
+});
+
+test('pedirlo o dejar de pedirlo después también cuenta', async () => {
+  const element = await mount(CARD('a', 'a', '', ''));
+  card('a').setAttribute('dismissible', '');
+  await wait(20);
+  equal(card('a').style.touchAction, 'pan-y', 'preparado');
+  card('a').removeAttribute('dismissible');
+  await wait(20);
+  equal(card('a').style.touchAction, '', 'suelto');
+  await swipe(card('a'), 250);
+  equal(element.children.length, 1, 'sigue');
+});
+
+test('la clase disable-swipe deja quieto a ese hijo', async () => {
+  const element = await mount(CARD('a', 'a', 'class="disable-swipe"') + CARD('b'));
+  await swipe(card('a'), 250);
+  await swipe(card('b'), 250);
+  equal([...element.children].map((one) => one.id).join(), 'a', 'queda');
+});
+
+test('los hijos que llegan después también', async () => {
+  const element = await mount('');
+  element.insertAdjacentHTML('beforeend', CARD('c'));
+  await wait(20);
+  equal(card('c').style.touchAction, 'pan-y', 'preparado');
+  await swipe(card('c'), 250);
+  equal(element.children.length, 0, 'fuera');
+});
+
+test('soltar tras arrastrar no es pulsar', async () => {
+  await mount();
+  const clicks = count(fixture, 'click');
+  drag(card('a'), 60).release();
+  card('a').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  equal(clicks(), 0, 'tragado');
+  card('a').click();
+  equal(clicks(), 1, 'el siguiente vale');
+});
+
+test('un deslizador de dentro se lleva su arrastre', async () => {
+  const element = await mount(CARD('a', '<paper-slider aria-label="Volumen"></paper-slider>'));
+  const slider = fixture.querySelector<PaperSlider>('paper-slider')!;
+  await settle(slider);
+  await swipe(slider, 250);
+  equal(element.children.length, 1, 'sigue');
+});
+
+test('un campo y una fila que se desliza sola, igual', async () => {
+  const element = await mount(CARD('a', '<input id="field">') + CARD('b', '<paper-item id="row" swipe>fila</paper-item>'));
+  await settle(fixture.querySelector<PaperItem>('paper-item')!);
+  await swipe(card('field'), 250);
+  drag(card('row'), 20).release('pointercancel');
+  equal(element.children.length, 2, 'siguen');
+  equal(card('b').style.transform, '', 'la tarjeta no se mueve');
+});
+
+test('un dismiss descarta lo más cercano que se desliza, no todo el hijo', async () => {
+  const element = await mount(CARD('a', CARD('b', '<paper-button dismiss>Quitar</paper-button>'), '', ''));
+  const done = count(element, 'iron-swipe');
+  fixture.querySelector('paper-button')!.click();
+  await until(() => done() === 1, 'aviso');
+  equal(`${element.children.length} ${fixture.querySelector('#b')}`, '1 null', 'solo el de dentro');
+});
+
+test('la acción dismiss de una fila la atiende solo el contenedor, y la fila vuelve entera', async () => {
+  const element = await mount(
+    '<paper-item id="row">fila<paper-button slot="item-action" dismiss>Quitar</paper-button></paper-item>' + CARD('b'),
+  );
+  const row = fixture.querySelector<PaperItem>('#row')!;
+  const done = count(element, 'iron-swipe');
+  row.querySelector('paper-button')!.click();
+  await wait(600);
+  equal(`${done()} ${row.parentElement} ${row.dismissed}`, '1 null false', 'solo el contenedor');
+  element.prepend(row);
+  await settle(row);
+  equal(row.offsetHeight > 0, true, 'vuelve a verse');
+});
+
+test('la de una fila más adentro sin pedirlo, o con swipe, la atiende solo la fila', async () => {
+  const action = '<paper-button slot="item-action" dismiss>Quitar</paper-button>';
+  const element = await mount(
+    `<div id="a"><paper-item id="deep">fila${action}</paper-item></div><paper-item id="own" swipe>otra${action}</paper-item>`,
+  );
+  const done = count(element, 'iron-swipe');
+  for (const id of ['deep', 'own']) fixture.querySelector(`#${id} paper-button`)!.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }),
+  );
+  await wait(900);
+  const dismissed = ['deep', 'own'].map((id) => fixture.querySelector<PaperItem>(`#${id}`)!.dismissed);
+  equal(`${done()} ${element.children.length} ${dismissed}`, '0 2 true,true', 'cada una la suya');
+});
+
+test('un control con dismiss descarta su hijo sin arrastrar', async () => {
+  const element = await mount(CARD('a', '<paper-button dismiss>Quitar</paper-button>') + CARD('b'));
+  const done = count(element, 'iron-swipe');
+  fixture.querySelector('paper-button')!.click();
+  await until(() => done() === 1, 'aviso');
+  equal(element.children.length, 1, 'quitado');
+});
+
+test('en contenedores anidados responde el de dentro', async () => {
+  const element = await mount(
+    CARD('a', '<iron-swipeable-container id="inner" transition="40ms linear">' + CARD('b') + '</iron-swipeable-container>'),
+  );
+  await swipe(card('b'), 250);
+  equal(`${element.children.length} ${card('inner').children.length}`, '1 0', 'solo el de dentro');
+});
+
+test('swipeAway funciona también oculto', async () => {
+  const element = await mount();
+  fixture.style.display = 'none';
+  await element.swipeAway(card('a'), 'left');
+  fixture.style.display = '';
+  equal(element.children.length, 1, 'quitado');
+});
+
+await run();
