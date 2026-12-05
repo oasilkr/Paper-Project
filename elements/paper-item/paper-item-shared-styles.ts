@@ -292,6 +292,29 @@ export const paperItemSwipeStyles = css`
     display: none;
   }
 
+  /*
+   * En curva, quien la lleva (iron-swipeable-container) le pone lifted: no se
+   * recorta y sale entera, con fondo y sombra, por encima de las demás.
+   */
+  :host([dismissible][lifted]) {
+    overflow-x: visible;
+    z-index: 1;
+  }
+
+  :host([dismissible][lifted]) .surface {
+    border-radius: 2px;
+    background: var(--paper-listbox-background-color, var(--primary-background-color, white));
+    box-shadow: var(
+      --paper-material-elevation-2,
+      var(
+        --shadow-elevation-4dp,
+        0 4px 5px 0 rgba(0, 0, 0, 0.14),
+        0 1px 10px 0 rgba(0, 0, 0, 0.12),
+        0 2px 4px -1px rgba(0, 0, 0, 0.4)
+      )
+    );
+  }
+
   :host([dismissed]) {
     display: none !important;
   }
