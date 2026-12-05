@@ -976,3 +976,11 @@ Originales: `iron-validatable-behavior` (paquete local, leído en el código), `
 - Probado en el navegador integrado (Chrome 156): `overflow: clip` con `overflow-clip-margin` vuelve a ensanchar la página.
 - Ahora el contenedor no recorta. Mientras algo entero se mueve, se pone `overflow-x: hidden` a la caja con desplazamiento que lo contenga, o a la página, y se le devuelve su valor. Si esa caja ya tenía barra horizontal, no se toca.
 - Al salir, lo descartado termina invisible aunque `width-ratio` y `opacity-rate` no basten para desvanecerlo.
+
+## iron-swipeable-container: la curva dentro de una lista (2026-12-04)
+
+- Observado por el usuario y reproducido: con `swipe-style-curve`, una fila de `paper-listbox` se veía como texto suelto sobre el título y la fila vecina, cortado en los bordes; arrastrada a la izquierda desaparecía del todo.
+- Causa: la fila se recorta a sí misma a los lados y lo que se mueve (`swipeSurface`) no tenía fondo.
+- Mientras va en curva, el contenedor le pone `lifted`: la fila deja de recortarse y sale entera, con fondo, sombra y por encima de las demás. En horizontal no cambia.
+- La caja con desplazamiento (o la página) se sujeta a los lados igual que con una tarjeta.
+- Una lista con altura fija y desplazamiento propio sigue recortando lo que sale por sus bordes.
