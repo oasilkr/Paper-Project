@@ -926,6 +926,7 @@ Original: `@polymer/paper-swatch-picker` 3.x, leído en su código y observado e
 - Paletas propias guardadas en `localStorage` (`storage-key`), compartidas entre los selectores y las pestañas del navegador.
 - Cuadros sin redondear (`--paper-swatch-picker-color-radius`); teclado en dos direcciones.
 - Elegir una muestra cierra el desplegable, como el original; `keep-open` lo deja abierto para copiar el código al momento. La demostración «Desde un botón» lo lleva (pedido por el usuario el 2026-12-04).
+- «Valores del color», al pie, despliega con `paper-expansion-panel` el color en HEX (con botón para copiarlo), RGB, CMYK, HSV y HSL, en campos `paper-input` de solo lectura (pedido con imagen de referencia; el aspecto es el de Paper). El panel conserva su tamaño: los colores ceden el alto y se desplazan, con el elegido a la vista. Con muy pocos colores, el panel crece lo necesario para dejarles al menos 96px o lo que ocupen. `no-values` lo quita. Sus avisos no salen del selector.
 - Si la API del portapapeles falta o está denegada (observado en el navegador integrado de la aplicación), copia con la orden `copy` del documento.
 - Los eventos de sus piezas internas no salen del panel.
 - Usa `iron-resizable-behavior` para recolocar el desplegable.
