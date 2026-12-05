@@ -936,3 +936,43 @@ Original: `@polymer/paper-swatch-picker` 3.x, leído en su código y observado e
 - Con ratón y teclado reales en la demostración: desplegable, vista de lista y su asidero, rueda y deslizadores, guardar un color, gestionar paletas, barra, fila y diálogo.
 - Las paletas viven solo en el navegador donde se crearon; sin almacenamiento disponible no se conservan.
 - No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## Behaviors de validación, desplazamiento e idiomas (2026-12-04)
+
+Originales: `iron-validatable-behavior` (paquete local, leído en el código), `iron-validator-behavior`, `iron-scroll-target-behavior` y `app-localize-behavior` (código leído en la rama `master` de GitHub). No se ejecutaron.
+
+### Lo creado
+- [`iron-validatable-behavior`](elements/iron-validatable-behavior/iron-validatable-behavior.ts): `IronValidatableMixin` (`invalid`, `validator`, `validate()`, `aria-invalid`, `invalid-changed`).
+- [`iron-validator-behavior`](elements/iron-validator-behavior/iron-validator-behavior.ts): `IronValidatorMixin`, que registra un elemento en `iron-meta` con su etiqueta.
+- [`iron-scroll-target-behavior`](elements/iron-scroll-target-behavior/iron-scroll-target-behavior.ts): `IronScrollTargetMixin`.
+- [`app-localize-behavior`](elements/app-localize-behavior/app-localize-behavior.ts): `AppLocalizeMixin`; familia nueva `app-`, con su nombre original.
+
+### Componentes que ahora los usan
+- `iron-input`, `iron-autogrow-textarea`, `paper-input`, `paper-textarea`, los tres `paper-dropdown-menu`, `paper-checkbox`, `paper-radio-button` y `paper-toggle-button` usan el de validación; todos aceptan `validator` por nombre.
+- `paper-dialog-scrollable` usa el de desplazamiento; con ello `scroll()` sobre el elemento desplaza su zona.
+
+### Fallo corregido
+- La casilla, el botón de opción y el interruptor ponían `invalid` sin `aria-invalid`. El menú ligero tampoco lo ponía en su control.
+
+### Diferencias con los originales
+- Validación: `validator` admite además función u objeto. En las casillas y los menús se aplica después de `required` (el original lo ignoraba); recibe lo que iría al formulario (`null` en una casilla sin marcar; lista de textos en el menú múltiple). Un nombre sin registrar sigue dando por válido.
+- En `paper-input` y los menús, `aria-invalid` va en el control interior y no en el elemento.
+- Desplazamiento: `scroll()` deja como está lo que no se indica (el original lo ponía a 0) y admite `behavior`.
+- Idiomas: sin `iron-ajax` ni format.js. Carga con `fetch`; los mensajes ICU se resuelven con `Intl` (`message-format.ts`): `number`, `date`, `time`, `plural`, `selectordinal`, `select`, `offset`, `#` y formatos propios. No hay «skeletons» (`::`). Una variable sin valor queda a la vista y un mensaje mal escrito se muestra tal cual, en lugar de lanzar un error. Con `merge` se combinan los textos de cada idioma. Un fallo de carga no se guarda en caché.
+
+### No portados
+- `iron-a11y-keys-behavior` e `iron-form-element-behavior`: los sustituyen `keydown` y `ElementInternals`.
+
+### Verificación y límites
+- Pruebas en navegador: 895 de 895, en 52 páginas.
+- Demostraciones de los cuatro, abiertas y usadas en el panel del navegador.
+- Exportación y empaquetado probados en una carpeta temporal (50 paquetes), sin publicar.
+- No se comprobó con lector de pantalla, ni en Safari o Firefox.
+- En JavaScript sin decoradores, las propiedades de estas mezclas se inician en el constructor: un campo de clase las taparía.
+
+## iron-swipeable-container: tarjetas cortadas al deslizar (2026-12-04)
+
+- Observado por el usuario en la demostración y reproducido: el recorte del contenedor, añadido para evitar el salto, cortaba la tarjeta arrastrada en su borde y quitaba las sombras laterales a las que estaban quietas.
+- Probado en el navegador integrado (Chrome 156): `overflow: clip` con `overflow-clip-margin` vuelve a ensanchar la página.
+- Ahora el contenedor no recorta. Mientras algo entero se mueve, se pone `overflow-x: hidden` a la caja con desplazamiento que lo contenga, o a la página, y se le devuelve su valor. Si esa caja ya tenía barra horizontal, no se toca.
+- Al salir, lo descartado termina invisible aunque `width-ratio` y `opacity-rate` no basten para desvanecerlo.

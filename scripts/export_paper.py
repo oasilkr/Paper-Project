@@ -22,12 +22,13 @@ GITHUB_REPO = "peipers/Paper"
 VERSION = (ELEMENTS / "VERSION").read_text("utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", VERSION):
     sys.exit(f"elements/VERSION no es una versión válida: {VERSION!r}")
-FAMILIES = ("paper", "iron", "neon", "gold")
+FAMILIES = ("paper", "iron", "neon", "app", "gold")
 # Colecciones: descripción y color del borde de su tarjeta.
 COLLECTIONS = {
     "paper": ("Elementos de interfaz Material Design", "#80cbc4"),
     "iron": ("Elementos básicos", "#aed581"),
     "neon": ("Animaciones y efectos", "#f48fb1"),
+    "app": ("Piezas para aplicaciones", "#90caf9"),
     "gold": ("Formularios de comercio electrónico", "#ffd54f"),
 }
 DESCRIPTIONS = {
@@ -55,7 +56,11 @@ DESCRIPTIONS = {
     "paper-tooltip": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco",
     "iron-image": "Imagen con carga controlada y fundido",
     "iron-range-behavior": "Valor entre un mínimo y un máximo, compartido",
+    "app-localize-behavior": "Textos en varios idiomas, compartido",
     "iron-collapse": "Bloque que se pliega y despliega",
+    "iron-scroll-target-behavior": "Reacción al desplazamiento de otro elemento, compartida",
+    "iron-validatable-behavior": "Validación y validadores por nombre, compartida",
+    "iron-validator-behavior": "Elemento que sirve de validador, compartido",
     "iron-resizable-behavior": "Aviso de cambio de tamaño entre elementos, compartido",
     "iron-swipeable-container": "Hijos que se descartan arrastrándolos a un lado",
     "iron-icon": "Icono de un conjunto registrado o de un archivo",
@@ -263,8 +268,12 @@ def catalog(names):
 
 
 def public(folders):
-    """Carpetas que son elementos, no estilos ni comportamientos compartidos."""
-    return [name for name in folders if not name.endswith(("-styles", "-behavior", "-behaviors"))]
+    """Carpetas que son elementos, no estilos ni comportamientos compartidos.
+
+    Una familia que solo tiene comportamientos los muestra, para no parecer vacía.
+    """
+    shown = [name for name in folders if not name.endswith(("-styles", "-behavior", "-behaviors"))]
+    return shown or [name for name in folders if not name.endswith("-styles")]
 
 
 def counted(number):
@@ -392,8 +401,8 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-checkbox` | `paper-behaviors`, `paper-styles` |
 | `@__SCOPE__/paper-dialog` | `neon-animation`, `paper-dialog-behavior` |
 | `@__SCOPE__/paper-dialog-behavior` | `iron-overlay-behavior`, `paper-styles` |
-| `@__SCOPE__/paper-dialog-scrollable` | `paper-dialog-behavior` |
-| `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-behaviors`, `iron-input`, `paper-styles` |
+| `@__SCOPE__/paper-dialog-scrollable` | `iron-scroll-target-behavior`, `paper-dialog-behavior` |
+| `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-behaviors`, `iron-input`, `iron-validatable-behavior`, `paper-styles` |
 | `@__SCOPE__/paper-icon-button` | `iron-behaviors`, `iron-icon`, `paper-ripple` |
 | `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |
 | `@__SCOPE__/paper-listbox` | `iron-menu-behavior` |
@@ -418,9 +427,13 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/iron-icons` | `iron-icon`, `iron-iconset-svg` |
 | `@__SCOPE__/iron-iconset-svg` | `iron-meta` |
 | `@__SCOPE__/iron-meta` | — |
-| `@__SCOPE__/iron-input` | `iron-a11y-announcer` |
+| `@__SCOPE__/iron-input` | `iron-a11y-announcer`, `iron-validatable-behavior` |
+| `@__SCOPE__/iron-validatable-behavior` | `iron-meta` |
+| `@__SCOPE__/iron-validator-behavior` | `iron-meta`, `iron-validatable-behavior` |
+| `@__SCOPE__/iron-scroll-target-behavior` | — |
+| `@__SCOPE__/app-localize-behavior` | — |
 | `@__SCOPE__/iron-a11y-announcer` | — |
-| `@__SCOPE__/iron-autogrow-textarea` | — |
+| `@__SCOPE__/iron-autogrow-textarea` | `iron-validatable-behavior` |
 | `@__SCOPE__/iron-selector` | `iron-behaviors` |
 | `@__SCOPE__/iron-menu-behavior` | `iron-behaviors`, `iron-selector` |
 | `@__SCOPE__/iron-behaviors` | — |
@@ -430,8 +443,8 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/neon-animation` | `iron-resizable-behavior`, `iron-selector` |
 | `@__SCOPE__/iron-dropdown` | `iron-behaviors`, `iron-overlay-behavior`, `neon-animation` |
 | `@__SCOPE__/paper-menu-button` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `neon-animation` |
-| `@__SCOPE__/paper-dropdown-menu` | `iron-behaviors`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `paper-behaviors`, `paper-input`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
-| `@__SCOPE__/paper-behaviors` | `iron-behaviors`, `paper-ripple` |
+| `@__SCOPE__/paper-dropdown-menu` | `iron-behaviors`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-validatable-behavior`, `paper-behaviors`, `paper-input`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-behaviors` | `iron-behaviors`, `iron-validatable-behavior`, `paper-ripple` |
 
 Se publican en GitHub Packages, en la organización `__SCOPE__`.
 
