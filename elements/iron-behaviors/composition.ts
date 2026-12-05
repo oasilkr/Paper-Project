@@ -142,3 +142,15 @@ export function isNestedChoice(event: Event, content: Element | undefined): bool
   }
   return true;
 }
+
+/**
+ * Retiene el puntero mientras se arrastra `element`: el cursor sigue siendo el
+ * suyo aunque el puntero se salga.
+ */
+export function holdPointer(element: Element, pointerId: number): void {
+  try {
+    element.setPointerCapture(pointerId);
+  } catch {
+    // El puntero ya se soltó, o no es de verdad.
+  }
+}

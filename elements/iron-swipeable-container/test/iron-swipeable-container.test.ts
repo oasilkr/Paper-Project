@@ -49,6 +49,42 @@ test('arrastrar más de la mitad lo quita y avisa con el sentido', async () => {
   equal(a.getAttribute('style')!.includes('transform'), false, 'sin restos');
 });
 
+const cursor = (selector: string) => getComputedStyle(fixture.querySelector(selector)!).cursor;
+
+test('lo que se desliza muestra la mano, y cerrada mientras se agarra', async () => {
+  await mount(CARD('a', '<input id="field"><span id="text">a</span>') + CARD('b', 'quieta', '', '') + CARD('c', CARD('d'), '', ''));
+  equal(['#a', '#text', '#field', '#b', '#c', '#d'].map(cursor).join(' '), 'grab grab auto auto auto grab', 'en reposo');
+  const gesture = drag(card('a'), 40);
+  equal(cursor('#a'), 'grabbing', 'agarrado');
+  gesture.release('pointercancel');
+  await wait(150);
+  equal(cursor('#a'), 'grab', 'suelto');
+});
+
+test('parado no ofrece agarrar, filas incluidas', async () => {
+  const element = await mount(
+    CARD('a') +
+      CARD('off', 'off', 'disabled') +
+      '<paper-item id="row" dismissible>fila</paper-item><paper-item id="fixed" dismissible class="disable-swipe">fija</paper-item><paper-item id="own" swipe>sola</paper-item>',
+  );
+  await settle(fixture.querySelector<PaperItem>('#own')!);
+  const all = () => ['#a', '#off', '#row', '#fixed', '#own'].map(cursor).join(' ');
+  equal(all(), 'grab auto grab pointer grab', 'en marcha');
+  element.disabled = true;
+  await settle(element);
+  equal(all(), 'auto auto pointer pointer grab', 'parado');
+  element.disabled = false;
+  await settle(element);
+  equal(all(), 'grab auto grab pointer grab', 'otra vez');
+});
+
+test('el cursor se retira con la marca, y el de la página se respeta', async () => {
+  await mount(CARD('a') + '<div id="own" dismissible style="cursor: help">propio</div>');
+  card('a').removeAttribute('dismissible');
+  await wait(0);
+  equal(`${card('a').style.cursor || '-'} ${cursor('#own')}`, '- help', 'cada uno');
+});
+
 test('menos de la mitad vuelve a su sitio', async () => {
   const element = await mount();
   const done = count(element, 'iron-swipe');

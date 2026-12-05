@@ -7,7 +7,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, html, type PropertyDeclarations } from 'lit';
-import { fromNestedPopup, fromOwnDrag, isAside, pressPath } from '../iron-behaviors/composition.js';
+import { fromNestedPopup, fromOwnDrag, holdPointer, isAside, pressPath } from '../iron-behaviors/composition.js';
 import { fromRowAction } from '../iron-behaviors/row-action.js';
 
 export type IronSwipeDirection = 'left' | 'right';
@@ -28,8 +28,10 @@ const ROWS = 'paper-item, paper-icon-item';
 const SLIDING_ROWS = 'paper-item[swipe], paper-icon-item[swipe]';
 /** Filas que atienden ellas su botón `dismiss`. */
 const CLOSING_ROWS = `${SLIDING_ROWS}, paper-item[dismissible], paper-icon-item[dismissible]`;
+/** Aquí se escribe o se elige: no se arrastra, y el cursor es el suyo. */
+const FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), paper-input, paper-textarea';
 /** Aquí arrastrar es escribir, seleccionar o cosa de la propia fila. */
-const KEEPS_POINTER = `input, textarea, select, [contenteditable]:not([contenteditable="false"]), paper-input, paper-textarea, ${SLIDING_ROWS}`;
+const KEEPS_POINTER = `${FIELDS}, ${SLIDING_ROWS}`;
 /** Una página oculta no termina las transiciones: no se espera más que esto. */
 const MOTION_MARGIN_MS = 100;
 
@@ -71,7 +73,10 @@ interface Gesture {
  * usa al soltar. `disabled`, o `disable-swipe`, lo dejan todo quieto; la clase
  * `disable-swipe`, solo ese elemento.
  *
- * Añadidos propios: `swipeAway(elemento, sentido)`; un control con `dismiss`
+ * Lo que se puede arrastrar muestra la mano abierta, y cerrada mientras se
+ * agarra; los campos de dentro conservan su cursor. Las filas ponen el suyo.
+ *
+ * Añadidos propios: ese cursor; `swipeAway(elemento, sentido)`; un control con `dismiss`
  * dentro de un hijo lo descarta al pulsarlo, o a lo que más cerca lo envuelva
  * con `dismissible` (así vale con teclado; si el hijo es un `paper-item` sin
  * `dismissible` ni `swipe`, también lo hace el contenedor); y no se arrastra
@@ -85,6 +90,15 @@ export class IronSwipeableContainer extends LitElement {
   static override styles = css`
     :host {
       display: block;
+      /* Dentro de otro que se arrastra, aquí no se agarra el de fuera. */
+      cursor: auto;
+      --iron-swipeable-row-cursor: initial;
+    }
+
+    /* Parado, las filas que dependen de él no se ofrecen para agarrar. */
+    :host([disabled]),
+    :host([disable-swipe]) {
+      --iron-swipeable-row-cursor: pointer;
     }
 
     :host([hidden]) {
@@ -112,6 +126,8 @@ export class IronSwipeableContainer extends LitElement {
   private _ignoreClick = false;
   private readonly _leaving = new WeakSet<Element>();
   private readonly _prepared = new Set<HTMLElement>();
+  /** Aquellos cuyo cursor, en el atributo `style`, lo ha puesto el contenedor. */
+  private readonly _pointed = new Set<HTMLElement>();
   private readonly _mutations = new MutationObserver(() => this._prepare());
 
   constructor() {
@@ -130,7 +146,7 @@ export class IronSwipeableContainer extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._mutations.observe(this, { childList: true, subtree: true, attributeFilter: ['dismissible', 'swipe', 'class'] });
+    this._mutations.observe(this, { childList: true, subtree: true, attributeFilter: ['dismissible', 'swipe', 'class', 'disabled'] });
     this._prepare();
   }
 
@@ -172,15 +188,27 @@ export class IronSwipeableContainer extends LitElement {
     return this.disabled || this.disableSwipe;
   }
 
-  /** Con el dedo, el desplazamiento vertical de la página sigue siendo suyo. */
+  /**
+   * Prepara lo que se puede arrastrar: con el dedo, el desplazamiento vertical
+   * de la página sigue siendo suyo; con el mouse, la mano dice que se agarra.
+   */
   private readonly _prepare = (): void => {
-    const wanted = new Set(
-      this._isOff
-        ? []
-        : [...this.querySelectorAll<HTMLElement>(SWIPEABLE)].filter(
-            (one) => !isAside(one) && !one.matches(SLIDING_ROWS) && !one.classList.contains(FIXED_CLASS),
-          ),
+    // Lo de un contenedor interior lo prepara él.
+    const marked = [...this.querySelectorAll<HTMLElement>(SWIPEABLE)].filter(
+      (one) => one.parentElement?.closest(this.localName) === this && !isAside(one) && !one.matches(SLIDING_ROWS),
     );
+    const still = (one: HTMLElement) => one.matches(`.${FIXED_CLASS}, [disabled]`);
+    const wanted = new Set(this._isOff ? [] : marked.filter((one) => !still(one)));
+    const cursors = new Map<HTMLElement, string>();
+    for (const one of marked) {
+      if (one.matches(ROWS)) {
+        if (one.classList.contains(FIXED_CLASS)) cursors.set(one, 'pointer');
+      } else if (wanted.has(one)) cursors.set(one, this._gesture?.child === one ? 'grabbing' : 'grab');
+    }
+    for (const one of wanted) {
+      for (const field of one.querySelectorAll<HTMLElement>(FIELDS)) cursors.set(field, 'auto');
+    }
+    this._point(cursors);
     for (const element of this._prepared) {
       if (wanted.has(element)) continue;
       element.style.touchAction = '';
@@ -191,6 +219,20 @@ export class IronSwipeableContainer extends LitElement {
       this._prepared.add(element);
     }
   };
+
+  /** Pone esos cursores y retira los que ya no tocan. El de la página se respeta. */
+  private _point(cursors: Map<HTMLElement, string>): void {
+    for (const element of this._pointed) {
+      if (cursors.has(element)) continue;
+      element.style.cursor = '';
+      this._pointed.delete(element);
+    }
+    for (const [element, cursor] of cursors) {
+      if (!this._pointed.has(element) && element.style.cursor) continue;
+      element.style.cursor = cursor;
+      this._pointed.add(element);
+    }
+  }
 
   /** El hijo directo en el que ocurre el evento. */
   private _childOf(path: EventTarget[]): HTMLElement | undefined {
@@ -223,6 +265,7 @@ export class IronSwipeableContainer extends LitElement {
     if (!child || isAside(child) || child.matches(`.${FIXED_CLASS}, [disabled]`) || this._leaving.has(child)) return;
     if (this._isElsewhere(event, child)) return;
     this._gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, child, width: 0, dragging: false };
+    this._prepare();
     window.addEventListener('pointermove', this._onPointerMove);
     window.addEventListener('pointerup', this._onPointerUp);
     window.addEventListener('pointercancel', this._onPointerUp);
@@ -245,6 +288,7 @@ export class IronSwipeableContainer extends LitElement {
       gesture.child.style.transition = 'none';
       gesture.child.style.userSelect = 'none';
       window.getSelection()?.removeAllRanges();
+      holdPointer(gesture.child, gesture.id);
     }
     event.preventDefault();
     this._place(gesture.child, dx, gesture.width);
@@ -276,6 +320,7 @@ export class IronSwipeableContainer extends LitElement {
 
   private _release(): void {
     this._gesture = null;
+    this._prepare();
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerup', this._onPointerUp);
     window.removeEventListener('pointercancel', this._onPointerUp);

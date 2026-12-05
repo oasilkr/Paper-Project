@@ -24,9 +24,9 @@
       iron-swipeable-container > * { margin-bottom: 16px; }
       paper-card { display: block; width: 100%; }
       /* Para arrastrar a gusto conviene que el texto no se seleccione. */
-      iron-swipeable-container > :is(div, paper-card)[dismissible] { user-select: none; -webkit-user-select: none; cursor: grab; }
-      .plain { padding: 20px; background: #c5cae9; border-radius: 2px; }
-      .fixed { padding: 20px; background: #eeeeee; border-radius: 2px; }
+      iron-swipeable-container > :is(div, paper-card)[dismissible] { user-select: none; -webkit-user-select: none; }
+      iron-swipeable-container > div { padding: 20px; background: #eeeeee; border-radius: 2px; }
+      iron-swipeable-container > div[dismissible] { background: #c5cae9; }
       .rows { border: 1px solid #e0e0e0; background: #fafafa; }
       .rows > paper-listbox { margin-bottom: 0; padding: 0; }
       .rows :is(paper-item, paper-icon-item) { border-bottom: 1px solid #eeeeee; }
@@ -43,7 +43,7 @@
 
     <h2>Horizontal</h2>
     <iron-swipeable-container>
-      <div class="plain" dismissible>Un bloque cualquiera también se desliza.</div>
+      <div dismissible>Un bloque cualquiera también se desliza.</div>
       <paper-card dismissible heading="¡Deslízame!">
         <div class="card-content">Una paper-card. Los botones siguen siendo botones.</div>
         <div class="card-actions">
@@ -58,12 +58,12 @@
           <paper-toggle-button>Silenciar</paper-toggle-button>
         </div>
       </paper-card>
-      <div class="fixed">Sin <code>dismissible</code>, este se queda.</div>
+      <div>Sin <code>dismissible</code>, este se queda.</div>
     </iron-swipeable-container>
 
     <h2>En curva: <code>swipe-style="curve"</code></h2>
     <iron-swipeable-container swipe-style="curve">
-      <div class="plain" dismissible>Al salir, además, gira.</div>
+      <div dismissible>Al salir, además, gira.</div>
       <paper-card dismissible heading="Otra tarjeta"><div class="card-content">Sale describiendo un arco.</div></paper-card>
     </iron-swipeable-container>
 
@@ -94,13 +94,13 @@
 
     <h2>Más rápido y sin desvanecerse pronto</h2>
     <iron-swipeable-container width-ratio="1.5" opacity-rate="0.6" transition="150ms ease-out">
-      <div class="plain" dismissible><code>width-ratio</code>, <code>opacity-rate</code> y <code>transition</code>.</div>
+      <div dismissible><code>width-ratio</code>, <code>opacity-rate</code> y <code>transition</code>.</div>
     </iron-swipeable-container>
 
     <h2>Deshabilitado</h2>
     <div class="line"><paper-toggle-button id="enable">Permitir deslizar</paper-toggle-button></div>
     <iron-swipeable-container id="off" disabled>
-      <div class="plain" dismissible>Quieto hasta encender el interruptor.</div>
+      <div dismissible>Quieto hasta encender el interruptor.</div>
       <paper-card dismissible><div class="card-content">Lo mismo que el de arriba.</div></paper-card>
     </iron-swipeable-container>
 
