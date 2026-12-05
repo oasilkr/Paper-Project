@@ -46,13 +46,18 @@ DESCRIPTIONS = {
     "paper-radio-button": "Botón de opción con onda",
     "paper-radio-group": "Grupo de botones de opción: uno elegido como mucho",
     "paper-ripple": "Onda que nace en el punto de contacto",
+    "paper-slider": "Deslizadores de un valor o de un tramo, con marcas, globo y campo editable",
     "paper-spinner": "Indicadores de espera de varias formas, de cuatro colores o de uno",
+    "paper-swatch-picker": "Selector de color con cuadrícula, lista, rueda y paletas propias",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
     "paper-tabs": "Pestañas con barra de selección, desplazables y enlazables con páginas",
     "paper-toolbar": "Barra de herramientas con título y acciones, en una, dos o tres alturas",
     "paper-tooltip": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco",
     "iron-image": "Imagen con carga controlada y fundido",
     "iron-range-behavior": "Valor entre un mínimo y un máximo, compartido",
+    "iron-collapse": "Bloque que se pliega y despliega",
+    "iron-resizable-behavior": "Aviso de cambio de tamaño entre elementos, compartido",
+    "iron-swipeable-container": "Hijos que se descartan arrastrándolos a un lado",
     "iron-icon": "Icono de un conjunto registrado o de un archivo",
     "iron-icons": "960 iconos Material en 11 conjuntos",
     "iron-iconset-svg": "Conjunto de iconos definido en SVG",
@@ -397,7 +402,12 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-radio-button` | `paper-behaviors`, `paper-styles` |
 | `@__SCOPE__/paper-radio-group` | `iron-menu-behavior`, `iron-selector`, `paper-radio-button` |
 | `@__SCOPE__/iron-range-behavior` | — |
+| `@__SCOPE__/iron-collapse` | `iron-resizable-behavior` |
+| `@__SCOPE__/iron-resizable-behavior` | — |
+| `@__SCOPE__/iron-swipeable-container` | `iron-behaviors` |
+| `@__SCOPE__/paper-slider` | `iron-behaviors`, `iron-range-behavior`, `paper-input`, `paper-progress` |
 | `@__SCOPE__/paper-spinner` | `iron-behaviors` |
+| `@__SCOPE__/paper-swatch-picker` | `iron-behaviors`, `iron-collapse`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-resizable-behavior`, `paper-button`, `paper-dropdown-menu`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-slider`, `paper-tabs` |
 | `@__SCOPE__/paper-tabs` | `iron-icon`, `iron-icons`, `iron-menu-behavior`, `paper-behaviors`, `paper-icon-button`, `paper-styles` |
 | `@__SCOPE__/paper-toggle-button` | `iron-behaviors`, `paper-behaviors`, `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-toolbar` | `paper-styles` |
@@ -417,7 +427,7 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-toast` | `iron-a11y-announcer`, `iron-fit-behavior`, `iron-overlay-behavior` |
 | `@__SCOPE__/iron-overlay-behavior` | `iron-behaviors`, `iron-fit-behavior` |
 | `@__SCOPE__/iron-fit-behavior` | — |
-| `@__SCOPE__/neon-animation` | `iron-selector` |
+| `@__SCOPE__/neon-animation` | `iron-resizable-behavior`, `iron-selector` |
 | `@__SCOPE__/iron-dropdown` | `iron-behaviors`, `iron-overlay-behavior`, `neon-animation` |
 | `@__SCOPE__/paper-menu-button` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `neon-animation` |
 | `@__SCOPE__/paper-dropdown-menu` | `iron-behaviors`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `paper-behaviors`, `paper-input`, `paper-menu-button`, `paper-ripple`, `paper-styles` |

@@ -819,3 +819,115 @@ A petición del usuario, que fijó como regla que todas las piezas calcen entre 
 - Pruebas en [`compat/test`](elements/compat/test/compat.test.ts): 42, que montan las combinaciones solo con marcado. Las dos del aviso fallan si se anula el arreglo en la compilación.
 - Con ratón y teclado reales: rótulo de un botón de icono dentro de una fila, diálogo declarado en una fila, Escape en diálogos anidados y aviso sobre un diálogo modal.
 - No se han probado todas las parejas posibles, ni Safari, Firefox, pantalla táctil o lector de pantalla.
+
+## paper-slider y paper-slider-range (2026-12-04)
+
+Original: `@polymer/paper-slider` 3.x, leído en su código y observado en Chromium. [`paper-slider`](elements/paper-slider/paper-slider.ts) lo reconstruye; [`paper-slider-range`](elements/paper-slider/paper-slider-range.ts), el deslizador doble, no existe en Polymer y se añade a petición del usuario. Lo común está en [`paper-slider-shared.ts`](elements/paper-slider/paper-slider-shared.ts).
+
+### Observado en el original
+- Anfitrión de 200×32 (editable 200×56, con el campo encogido a unos 34px).
+- Pulsar la barra emite `change` dos veces; arrastrarla, una al pulsar y otra al soltar. Flecha derecha en el máximo emite `change` sin cambio. Enter emite `click`.
+- Con `dir="rtl"` heredado no se voltea, pero las teclas sí se invierten. Con `dir="rtl"` propio, el número del globo sale en espejo.
+- Escribir en el campo emite `change` dos veces (se escapa el del campo); escribir 400 estando ya en 255 deja el campo en 400.
+- Con `snaps` sin `max-markers` queda un punto suelto al inicio.
+
+### Diferencias deliberadas
+- Color índigo, como el resto de la colección; con las variables puestas al azul original, coincide en la comparación lado a lado.
+- `change` solo cuando el usuario cambia el valor, y una vez (como un `input` de tipo `range`).
+- De derecha a izquierda se voltea también heredado, y el número del globo se lee.
+- Halo fijo en vez de onda: mientras se pulsa o se arrastra y con el foco de teclado; `focus-halo` lo deja con cualquier foco y `noink` lo quita (pedido por el usuario). El globo (`pin`) es opcional en todas las variantes.
+- Número del globo con altura de línea fija: dentro de una fila de lista bajaba.
+- El campo editable no encoge y se ensancha según las cifras: antes de arreglarlo, «200» se leía «20». El anfitrión editable mide 216px para que la barra mida lo mismo.
+- Las teclas del deslizador no burbujean. La posición se calcula sobre todo el recorrido. Eventos de puntero. `::part()` en vez de mixins.
+
+### Compatibilidad
+- Marca `keepsOwnDrag`: arrastrar un deslizador o un interruptor no desliza una fila `swipe` o `dismissible`.
+- En una fila de lista, los dos se alcanzan con las flechas laterales y Escape vuelve a la fila.
+- En una barra toman su color de texto; el globo, el de acento, porque sobresale de la barra.
+- En un diálogo ocupan el ancho y la bola del mínimo queda bajo el título.
+- Los desplegables y la zona desplazable de un diálogo recortan: reservan sitio con `--paper-slider-pin-room` (y los desplegables, `--paper-slider-vertical-room`).
+
+### Verificación y límites
+- Pruebas en [`paper-slider/test`](elements/paper-slider/test/paper-slider.test.ts) (dos páginas) y en [`compat/test`](elements/compat/test/compat.test.ts).
+- Con ratón y teclado reales en la demo: barra, menú desplegable, diálogo (soltando fuera) y filas de lista.
+- El arrastre táctil se ha probado con eventos de puntero sintéticos, no en una pantalla táctil. No probado en Safari, Firefox ni con lector de pantalla.
+- Como en el original, el anfitrión con `role="slider"` contiene el campo editable.
+- Fuera de un desplegable o de una zona desplazable, el globo sobresale por encima y se superpone a lo que haya, como en el original.
+
+## iron-resizable-behavior (2026-12-04)
+
+Original: `@polymer/iron-resizable-behavior` 3.x. Sustituye la decisión anterior de no portarlo: el usuario lo pidió. [`iron-resizable-behavior`](elements/iron-resizable-behavior/iron-resizable-behavior.ts) ofrece la mezcla `IronResizableMixin` y la base `IronResizableElement`.
+
+### Diferencias con el original
+- Añadido propio: cada elemento observa su propia caja (`ResizeObserver`), así que se entera al cambiar de tamaño o pasar a verse sin que nadie llame a `notifyResize()`. Al ocultarse no avisa. Un elemento en línea no se mide.
+- El primer aviso llega después de dibujarse.
+- `neon-animated-pages` pasa a usarlo: avisa solo a la página elegida, también después de cambiar de página.
+- `paper-menu-button` gana `refit()`, para recolocar el desplegable cuando su contenido cambia de tamaño.
+
+### Verificación y límites
+- Pruebas en [`iron-resizable-behavior/test`](elements/iron-resizable-behavior/test/iron-resizable-behavior.test.ts). En la demostración, con ratón real: el deslizador del ancho y la esquina que se arrastra.
+- Dentro de un pliegue que se abre pueden llegar dos avisos (al aparecer y al terminar); al cerrarse, uno sin tamaño.
+- No probado en Safari, Firefox ni pantalla táctil.
+
+## iron-collapse (2026-12-04)
+
+Original: `@polymer/iron-collapse` 3.x, leído en su código y su demostración. [`iron-collapse`](elements/iron-collapse/iron-collapse.ts).
+
+### Diferencias con el original
+- Añadido propio: `trigger="id"` lo alterna sin escribir JavaScript y pone `aria-controls` y `aria-expanded`.
+- Termina al momento si no hay caja que animar, si la duración es cero o con movimiento reducido: en esos casos no llegaría `transitionend`.
+- Usa `iron-resizable-behavior`; mientras se anima no avisa en cada cuadro.
+- `--iron-collapse-transition-duration` (300ms).
+
+### Compatibilidad
+- En un diálogo, un pliegue cerrado u otro hijo `hidden` ya no cuenta como primero o último del contenido: antes, lo anterior quedaba pegado al borde de abajo ([estilos del diálogo](elements/paper-dialog-behavior/paper-dialog-shared-styles.ts)). Al abrirlo, el diálogo crece lo que mide el contenido más sus 20px de separación y se vuelve a centrar.
+
+### Verificación y límites
+- Pruebas en [`iron-collapse/test`](elements/iron-collapse/test/iron-collapse.test.ts) y en [`compat/test`](elements/compat/test/compat.test.ts) (desplegable y diálogo).
+- Dentro de un diálogo, los 20px de separación aparecen de golpe al empezar a abrirse y desaparecen al terminar de cerrarse.
+- Con `horizontal` conviene un ancho fijo dentro para que el texto no se recoloque.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## iron-swipeable-container (2026-12-04)
+
+Original: `@polymer/iron-swipeable-container` 3.x, leído en su código y su demostración. [`iron-swipeable-container`](elements/iron-swipeable-container/iron-swipeable-container.ts).
+
+### Diferencias deliberadas
+- Pedido por el usuario: solo se desliza lo que lleva `dismissible`, hijo directo o más adentro; en el original se deslizan todos los hijos. Así una lista metida dentro no se mueve, y sus filas hacen lo que cada una pida.
+- Pedido por el usuario: un `paper-item dismissible` dentro lo desliza el contenedor (con su `swipe-style`) y emite `iron-swipe`; la fila emite antes `paper-item-dismiss`, que puede cancelarse, y después `paper-item-dismissed`. La fila no se quita: queda oculta con `dismissed`, porque al quitarla la selección por índice de la lista saltaba a la siguiente (observado). Supr, su botón `dismiss` y `dismiss()` siguen el mismo camino. Con `swipe`, que descubre acciones, la fila se desliza sola. Con el contenedor deshabilitado, sus filas no se arrastran.
+- Eventos de puntero en lugar de los gestos de Polymer; con el dedo, el desplazamiento vertical sigue siendo de la página; soltar tras arrastrar no pulsa.
+- No se arrastra desde un deslizador, un interruptor, un campo de texto, una fila `swipe` o `dismissible` ni una superposición declarada dentro. Marca `keepsOwnDrag`.
+- Añadidos propios: `swipeAway(elemento, sentido)` y el atributo `dismiss` en un control de dentro, para descartar con teclado.
+
+### Fallo propio corregido antes de entregar
+- El botón `dismiss` de un `paper-item` sin `swipe` ni `dismissible` lo atendían la fila y el contenedor a la vez: al devolver la fila a la página seguía invisible. Ahora lo atiende solo el contenedor (marca `discardsChildren`); si la fila se desliza o está más adentro, solo la fila.
+
+### Verificación y límites
+- Pruebas en [`iron-swipeable-container/test`](elements/iron-swipeable-container/test/iron-swipeable-container.test.ts) y en [`compat/test`](elements/compat/test/compat.test.ts).
+- En la demostración, con ratón real: descartar arrastrando, «Deshacer», arrastrar el deslizador de una tarjeta y el botón «Descartar».
+- El arrastre táctil no se ha probado en una pantalla táctil. No probado en Safari, Firefox ni lector de pantalla.
+- Como en el original, el hijo descartado se quita de la página: la aplicación decide si lo devuelve.
+
+## paper-swatch-picker (2026-12-04)
+
+Original: `@polymer/paper-swatch-picker` 3.x, leído en su código y observado en el navegador: un botón que despliega una cuadrícula de 190 colores Material, en 18 tonos y grises. El rediseño, con tres vistas y paletas propias, lo pidió el usuario con imágenes de referencia, manteniendo el estilo Paper. [`paper-swatch-picker`](elements/paper-swatch-picker/paper-swatch-picker.ts).
+
+### Se conserva del original
+- `color`, `color-list`, `column-count`, `horizontal-align`, `vertical-align`, `icon`, `noink`, el evento `color-picker-selected` y `--paper-swatch-picker-color-size`.
+
+### Añadidos y diferencias
+- Vistas `grid`, `list` (grupos plegables con `iron-collapse`, con barra de desplazamiento a la vista y alto ajustable) y `custom` (rueda y deslizadores R, G, B, V y A).
+- Fijo en la página con `inline`; título opcional con `heading`; `palette-name` para el nombre de la paleta de serie («Colores»); `name` para formularios.
+- Paletas propias guardadas en `localStorage` (`storage-key`), compartidas entre los selectores y las pestañas del navegador.
+- Cuadros sin redondear (`--paper-swatch-picker-color-radius`); teclado en dos direcciones.
+- Los eventos de sus piezas internas no salen del panel.
+- Usa `iron-resizable-behavior` para recolocar el desplegable.
+
+### Fallo propio corregido antes de entregar
+- Llevaba la marca `keepsOwnFocus` y, en una fila de lista, las flechas laterales no llegaban al selector.
+
+### Verificación y límites
+- Pruebas en [`paper-swatch-picker/test`](elements/paper-swatch-picker/test/paper-swatch-picker.test.ts) y en [`compat/test`](elements/compat/test/compat.test.ts).
+- Con ratón y teclado reales en la demostración: desplegable, vista de lista y su asidero, rueda y deslizadores, guardar un color, gestionar paletas, barra, fila y diálogo.
+- Las paletas viven solo en el navegador donde se crearon; sin almacenamiento disponible no se conservan.
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.

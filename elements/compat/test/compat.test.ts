@@ -1,7 +1,9 @@
 /** Las piezas de la colección, unas dentro de otras. */
 import type { LitElement } from 'lit';
+import '../../iron-collapse/iron-collapse.js';
 import '../../iron-icons/iron-icons.js';
 import '../../iron-image/iron-image.js';
+import '../../iron-swipeable-container/iron-swipeable-container.js';
 import '../../neon-animation/neon-animated-pages.js';
 import '../../neon-animation/neon-animatable.js';
 import '../../paper-badge/paper-badge.js';
@@ -18,22 +20,30 @@ import '../../paper-input/paper-input.js';
 import '../../paper-input/paper-textarea.js';
 import '../../paper-item/paper-icon-item.js';
 import '../../paper-item/paper-item.js';
+import type { PaperItem } from '../../paper-item/paper-item.js';
 import '../../paper-listbox/paper-listbox.js';
 import '../../paper-menu-button/paper-menu-button.js';
 import '../../paper-progress/paper-progress.js';
 import '../../paper-radio-button/paper-radio-button.js';
 import '../../paper-radio-group/paper-radio-group.js';
+import '../../paper-slider/paper-slider.js';
+import '../../paper-slider/paper-slider-range.js';
 import '../../paper-spinner/paper-spinner.js';
 import '../../paper-spinner/paper-spinner-lite.js';
+import '../../paper-swatch-picker/paper-swatch-picker.js';
 import '../../paper-tabs/paper-tabs.js';
 import '../../paper-toast/paper-toast.js';
 import '../../paper-toggle-button/paper-toggle-button.js';
 import '../../paper-toolbar/paper-toolbar.js';
 import '../../paper-tooltip/paper-tooltip.js';
+import type { IronCollapse } from '../../iron-collapse/iron-collapse.js';
+import type { PaperSwatchPicker } from '../../paper-swatch-picker/paper-swatch-picker.js';
 import type { PaperDialog } from '../../paper-dialog/paper-dialog.js';
 import type { PaperDropdownMenu } from '../../paper-dropdown-menu/paper-dropdown-menu.js';
 import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
 import type { PaperMenuButton } from '../../paper-menu-button/paper-menu-button.js';
+import type { PaperSlider } from '../../paper-slider/paper-slider.js';
+import type { PaperSliderRange } from '../../paper-slider/paper-slider-range.js';
 import type { PaperToast } from '../../paper-toast/paper-toast.js';
 import type { PaperTooltip } from '../../paper-tooltip/paper-tooltip.js';
 import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
@@ -159,6 +169,9 @@ const controls: Array<[string, (slot: string) => string]> = [
   ['desplegable ligero', (slot) => `<paper-dropdown-menu-light ${slot} label="C">${list('selected="0"')}</paper-dropdown-menu-light>`],
   ['espera simple', (slot) => `<paper-spinner-lite ${slot} active></paper-spinner-lite>`],
   ['área de texto', (slot) => `<paper-textarea ${slot} label="Nota"></paper-textarea>`],
+  ['deslizador', (slot) => `<paper-slider ${slot} value="40" aria-label="s"></paper-slider>`],
+  ['deslizador doble', (slot) => `<paper-slider-range ${slot} value-start="20" value-end="60" aria-label="r"></paper-slider-range>`],
+  ['selector de color', (slot) => `<paper-swatch-picker ${slot} storage-key="" color="#009688"></paper-swatch-picker>`],
 ];
 
 for (const [name, markup] of controls) {
@@ -334,6 +347,11 @@ const hosts: Array<[string, string]> = [
   ['paper-toolbar', 'style="width:300px"'],
   ['iron-icon', 'icon="menu"'],
   ['iron-image', 'width="80" height="40"'],
+  ['paper-slider', 'aria-label="s"'],
+  ['paper-slider-range', 'aria-label="r"'],
+  ['paper-swatch-picker', 'storage-key=""'],
+  ['iron-collapse', 'opened style="width:200px;height:30px"'],
+  ['iron-swipeable-container', 'style="width:200px;height:30px"'],
 ];
 
 test('un rótulo puesto dentro de cualquier pieza se ve y no cambia su tamaño', async () => {
@@ -561,6 +579,287 @@ test('en un área de texto dentro de una fila las teclas son suyas', async () =>
   area.click();
   await wait(30);
   equal($<PaperListbox>('paper-listbox').selected ?? null, null, 'pulsar el área de la acción no selecciona');
+});
+
+const knobOf = (slider: Element, selector = '.slider-knob') => inside(slider, selector);
+/** Arrastre horizontal real sobre la bola, de `dx` píxeles, soltando sobre `on`. */
+function slide(target: Element, dx: number): () => void {
+  const own = box(target);
+  const init = { button: 0, pointerId: 21, bubbles: true, composed: true, cancelable: true, clientY: own.top + own.height / 2 };
+  const x = own.left + own.width / 2;
+  target.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: x }));
+  for (const step of [dx / 2, dx]) window.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: x + step }));
+  return () => window.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: x + dx }));
+}
+
+test('en filas, las teclas del deslizador son suyas y a él se llega con las flechas', async () => {
+  await mount(
+    `<paper-listbox style="width:500px"><paper-item>Uno<paper-slider slot="item-action" value="40" aria-label="s"></paper-slider></paper-item><paper-item>Dos<paper-slider-range slot="item-action" value-start="20" value-end="60" aria-label="r"></paper-slider-range></paper-item></paper-listbox>`,
+  );
+  const list = $<PaperListbox>('paper-listbox');
+  const [first, second] = all('paper-item');
+  const slider = $<PaperSlider>('paper-slider');
+  const range = $<PaperSliderRange>('paper-slider-range');
+  first!.focus();
+  key(first!, 'keydown', 'ArrowRight');
+  equal(document.activeElement, slider, 'flecha lateral: entra al deslizador');
+  key(slider, 'keydown', 'ArrowDown');
+  equal(slider.value, 39, 'sus flechas');
+  equal(document.activeElement, slider, 'la lista no se mueve');
+  key(slider, 'keydown', 'Escape');
+  equal(document.activeElement, first, 'Escape vuelve a la fila');
+  equal(range.getAttribute('tabindex'), '-1', 'el de otra fila no se tabula');
+  key(first!, 'keydown', 'ArrowDown');
+  equal(document.activeElement, second, 'segunda fila');
+  key(second!, 'keydown', 'ArrowRight');
+  equal(range.shadowRoot!.activeElement?.id, 'knob-0', 'entra al doble');
+  key(knobOf(range, '#knob-0'), 'keydown', 'ArrowRight');
+  equal(range.valueStart, 21, 'sus flechas');
+  key(knobOf(range, '#knob-0'), 'keydown', 'Escape');
+  equal(document.activeElement, second, 'vuelve');
+  equal(list.selected ?? null, null, 'nada seleccionado');
+});
+
+test('arrastrar un deslizador o un interruptor no desliza la fila que lo contiene', async () => {
+  await mount(
+    `<div style="width:500px"><paper-item dismissible><paper-slider value="10" aria-label="s"></paper-slider></paper-item><paper-item dismissible><paper-slider-range value-start="10" value-end="90" aria-label="r"></paper-slider-range></paper-item><paper-item dismissible><paper-toggle-button>t</paper-toggle-button></paper-item></div>`,
+  );
+  const targets = [knobOf($('paper-slider')), knobOf($('paper-slider-range'), '#knob-0'), inside($('paper-toggle-button'), '[part="button"]')];
+  for (const [i, target] of targets.entries()) {
+    const row = all('paper-item')[i]!;
+    const release = slide(target, 150);
+    equal(inside(row, '.surface').style.transform, '', `fila ${i} quieta`);
+    release();
+    await wait(30);
+    equal(row.hasAttribute('dismissed'), false, `fila ${i} sin descartar`);
+  }
+  equal($<PaperSlider>('paper-slider').value > 10, true, 'el deslizador sí se movió');
+});
+
+test('en una barra, los deslizadores toman su color y el globo se ve sobre la página', async () => {
+  await mount(
+    '<paper-toolbar><paper-slider slot="top" pin value="50" aria-label="s"></paper-slider><paper-slider-range slot="top" aria-label="r"></paper-slider-range></paper-toolbar>',
+  );
+  const text = getComputedStyle($('paper-toolbar')).color;
+  for (const tag of ['paper-slider', 'paper-slider-range']) {
+    const knob = inside($(tag), '.slider-knob-inner');
+    equal(getComputedStyle(knob).backgroundColor, text, `${tag}: bola`);
+  }
+  const pin = getComputedStyle(inside($('paper-slider'), '.slider-knob-inner'), '::before').backgroundColor;
+  equal(pin !== text, true, 'el globo no va en blanco');
+});
+
+test('en un desplegable, el deslizador deja sitio a su globo y cubre el botón', async () => {
+  await mount(
+    '<div style="padding:80px"><paper-menu-button no-animations ignore-select><paper-button slot="dropdown-trigger" raised>Volumen</paper-button><div slot="dropdown-content"><paper-slider pin value="55" aria-label="s"></paper-slider></div></paper-menu-button></div>',
+  );
+  const menu = $<PaperMenuButton>('paper-menu-button');
+  menu.open();
+  const slider = $('paper-slider');
+  await until(() => box(slider).height > 0, 'menú abierto');
+  await wait(60);
+  const panel = box($('div[slot="dropdown-content"]'));
+  const knob = box(knobOf(slider));
+  equal(knob.top - panel.top >= 24, true, `sitio sobre la bola (${(knob.top - panel.top).toFixed(0)})`);
+  equal(panel.height >= box($('paper-button')).height, true, 'más alto que el botón');
+  slide(knobOf(slider), 30)();
+  await wait(30);
+  equal(menu.opened, true, 'arrastrar no lo cierra');
+  menu.close();
+});
+
+test('en un diálogo, el deslizador ocupa el ancho, con la bola donde el título', async () => {
+  const element = await dialog('<paper-slider aria-label="s"></paper-slider><paper-slider-range aria-label="r"></paper-slider-range>');
+  const title = textLeft($('h2'));
+  for (const tag of ['paper-slider', 'paper-slider-range']) {
+    const knob = box(inside($(tag), '.slider-knob-inner'));
+    near(knob.left, title, `${tag}: bola del mínimo`, 2);
+    near(box($(tag)).width, box(element).width, `${tag}: ancho`);
+  }
+  slide(knobOf($('paper-slider')), 900)();
+  await wait(60);
+  equal(element.opened, true, 'soltar fuera no lo cierra');
+  equal($<PaperSlider>('paper-slider').value, 100, 'llega al tope');
+  element.close();
+});
+
+test('en la zona desplazable de un diálogo, el globo del primer deslizador no se recorta', async () => {
+  const element = await dialog(
+    '<paper-dialog-scrollable><paper-slider pin value="50" aria-label="s"></paper-slider></paper-dialog-scrollable>',
+  );
+  const area = inside($('paper-dialog-scrollable'), '.scrollable');
+  const knob = box(knobOf($('paper-slider')));
+  equal(knob.top - box(area).top >= 24, true, `sitio sobre la bola (${(knob.top - box(area).top).toFixed(0)})`);
+  element.close();
+});
+
+test('en un formulario junto a otros controles, los deslizadores envían su valor', async () => {
+  await mount(
+    `<form>${rows((row) =>
+      row === 1
+        ? '<paper-slider slot="item-action" name="volumen" value="30" aria-label="s"></paper-slider>'
+        : '<paper-slider-range slot="item-action" name="precio" value-start="5" value-end="50" aria-label="r"></paper-slider-range>',
+    )}<paper-checkbox name="casilla" checked>c</paper-checkbox></form>`,
+  );
+  const data = new FormData($<HTMLFormElement>('form'));
+  equal(
+    [...data].map(([name, value]) => `${name}=${String(value)}`).join(' '),
+    'volumen=30 precio=5 precio=50 casilla=on',
+    'datos',
+  );
+});
+
+const part = (picker: Element, selector: string) => inside(picker, selector);
+const swatchIn = (picker: Element, color: string) => part(picker, `.swatch[data-color="${color}"]`);
+
+async function openPicker(picker: PaperSwatchPicker): Promise<void> {
+  picker.open();
+  await until(() => picker.opened && (picker.shadowRoot!.querySelector('.panel')?.getBoundingClientRect().height ?? 0) > 100, 'selector abierto');
+  await wait(450);
+}
+
+test('un selector de color en una fila: se llega con las flechas y lo suyo no mueve la lista', async () => {
+  await mount(rows((row) => `<paper-swatch-picker slot="item-action" storage-key="" color="#f44336" id="s${row}"></paper-swatch-picker>`));
+  const list = $<PaperListbox>('paper-listbox');
+  const [first] = all('paper-item');
+  const picker = $<PaperSwatchPicker>('#s1');
+  first!.focus();
+  key(first!, 'keydown', 'ArrowRight');
+  equal(document.activeElement, picker, 'flecha lateral');
+  await openPicker(picker);
+  const chosen = swatchIn(picker, '#f44336');
+  equal(picker.shadowRoot!.activeElement, chosen, 'el foco, en el color');
+  key(chosen, 'keydown', 'ArrowDown');
+  await wait(20);
+  equal((picker.shadowRoot!.activeElement as HTMLElement).dataset['name'], 'Rosa 500', 'sus flechas');
+  (picker.shadowRoot!.activeElement as HTMLElement).click();
+  await until(() => !picker.opened, 'cerrado');
+  equal(picker.color, '#e91e63', 'elegido');
+  equal(list.selected ?? null, null, 'la fila no se selecciona');
+});
+
+test('un selector fijo dentro de un menú: elegir y cambiar de pestaña no lo cierran', async () => {
+  await mount(
+    '<paper-menu-button no-animations close-on-activate><paper-button slot="dropdown-trigger">m</paper-button><div slot="dropdown-content"><paper-swatch-picker inline storage-key=""></paper-swatch-picker></div></paper-menu-button>',
+  );
+  const menu = $<PaperMenuButton>('paper-menu-button');
+  const picker = $<PaperSwatchPicker>('paper-swatch-picker');
+  menu.open();
+  await until(() => box(picker).height > 100, 'menú abierto');
+  await wait(60);
+  swatchIn(picker, '#4caf50').click();
+  (picker.shadowRoot!.querySelectorAll('paper-tab')[1] as HTMLElement).click();
+  await wait(80);
+  equal(`${menu.opened} ${picker.color} ${picker.view}`, 'true #4caf50 list', 'sigue abierto');
+  menu.close();
+});
+
+test('en un diálogo, elegir un color no lo cierra y Escape cierra antes el selector', async () => {
+  const element = await dialog('<paper-swatch-picker storage-key=""></paper-swatch-picker>');
+  const picker = $<PaperSwatchPicker>('paper-swatch-picker');
+  await openPicker(picker);
+  swatchIn(picker, '#2196f3').click();
+  await until(() => !picker.opened, 'selector cerrado');
+  equal(element.opened, true, 'el diálogo sigue');
+  await openPicker(picker);
+  key(swatchIn(picker, '#2196f3'), 'keydown', 'Escape');
+  await until(() => !picker.opened, 'Escape lo cierra');
+  equal(element.opened, true, 'y solo a él');
+  element.close();
+});
+
+test('en unas páginas, las pestañas del selector no cambian de página', async () => {
+  await mount('<neon-animated-pages selected="0" style="width:400px"><neon-animatable><paper-swatch-picker inline storage-key=""></paper-swatch-picker></neon-animatable><neon-animatable>Dos</neon-animatable></neon-animated-pages>');
+  const picker = $<PaperSwatchPicker>('paper-swatch-picker');
+  (picker.shadowRoot!.querySelectorAll('paper-tab')[1] as HTMLElement).click();
+  await wait(60);
+  equal(String($<HTMLElement & { selected: unknown }>('neon-animated-pages').selected), '0', 'página');
+  equal(picker.view, 'list', 'vista');
+});
+
+test('abierto desde una barra, el panel no toma sus colores', async () => {
+  await mount('<div style="padding-bottom:20px"><paper-toolbar><paper-swatch-picker slot="top" storage-key=""></paper-swatch-picker></paper-toolbar></div>');
+  const picker = $<PaperSwatchPicker>('paper-swatch-picker');
+  await openPicker(picker);
+  const panel = getComputedStyle(part(picker, '.panel'));
+  equal(panel.color, 'rgb(33, 33, 33)', 'texto');
+  equal(panel.backgroundColor, 'rgb(255, 255, 255)', 'fondo');
+  picker.close();
+});
+
+test('arrastrar la rueda o el tirador de un selector no descarta su tarjeta ni su fila', async () => {
+  await mount(
+    '<iron-swipeable-container style="width:500px"><paper-card dismissible><paper-swatch-picker inline view="custom" storage-key=""></paper-swatch-picker></paper-card><paper-card dismissible><paper-swatch-picker inline view="list" storage-key=""></paper-swatch-picker></paper-card></iron-swipeable-container>',
+  );
+  const [wheel, list] = all('paper-swatch-picker');
+  for (const target of [part(wheel!, '.wheel'), part(list!, '.grip'), part(wheel!, 'paper-slider')]) {
+    slide(target, 400)();
+    await wait(60);
+  }
+  equal(all('paper-card').length, 2, 'las dos siguen');
+  equal(all('paper-card').map((card) => card.style.transform).join(''), '', 'quietas');
+});
+
+test('una lista dentro de un contenedor deslizable: solo se desliza la fila que lo pide', async () => {
+  await mount(
+    '<iron-swipeable-container style="width:400px"><paper-listbox selected="2"><paper-item id="still">quieta</paper-item><paper-item id="own" dismissible>se cierra</paper-item><paper-item id="last">otra</paper-item></paper-listbox></iron-swipeable-container>',
+  );
+  const list = $<PaperListbox>('paper-listbox');
+  const swiped: Event[] = [];
+  $('iron-swipeable-container').addEventListener('iron-swipe', (event) => swiped.push(event));
+  slide($('#still'), 350)();
+  await wait(100);
+  equal(`${swiped.length} ${list.style.transform}${$('#still').style.transform}`, '0 ', 'quietas');
+  slide($('#own'), 350)();
+  await until(() => swiped.length === 1, 'fila descartada');
+  await wait(60);
+  equal(`${$<PaperItem>('#own').dismissed} ${list.selectedItem?.id}`, 'true last', 'solo ella; la elegida sigue siendo la misma');
+  const first = $<PaperItem>('#still');
+  first.focus();
+  key(first, 'keydown', 'ArrowDown');
+  equal(document.activeElement?.id, 'last', 'las flechas siguen');
+});
+
+test('un botón al final de una fila pliega y despliega sin seleccionarla', async () => {
+  await mount(
+    `${rows((row) => (row === 1 ? '<paper-button slot="item-action" id="ver">ver</paper-button>' : ''))}<iron-collapse trigger="ver" no-animation><p>detalle</p></iron-collapse>`,
+  );
+  $('#ver').click();
+  await wait(30);
+  equal($<IronCollapse>('iron-collapse').opened, true, 'abierto');
+  equal($<PaperListbox>('paper-listbox').selected ?? null, null, 'fila sin seleccionar');
+});
+
+test('en un diálogo, desplegar un pliegue lo agranda y lo recoloca', async () => {
+  const element = await dialog('<iron-collapse><div style="height:150px">detalle</div></iron-collapse>');
+  const fold = $<IronCollapse>('iron-collapse');
+  const before = box(element);
+  near(before.bottom - box($('h2')).bottom, 24, 'cerrado, el título no queda pegado abajo');
+  fold.show();
+  await until(() => !fold.transitioning, 'desplegado');
+  await wait(120);
+  const after = box(element);
+  near(box(fold).height, 150, 'el pliegue entero');
+  near(after.bottom - box(fold).bottom, 24, 'su margen de abajo');
+  near(after.top + after.height / 2, before.top + before.height / 2, 'sigue centrado', 3);
+  fold.hide();
+  await until(() => !fold.transitioning, 'recogido');
+  await wait(120);
+  near(box(element).height, before.height, 'vuelve a su alto', 3);
+  element.close();
+});
+
+test('un pliegue dentro de un desplegable no lo cierra al abrirse', async () => {
+  await mount(
+    '<paper-menu-button no-animations><paper-button slot="dropdown-trigger">m</paper-button><div slot="dropdown-content"><paper-button id="mas">más</paper-button><iron-collapse trigger="mas" no-animation><paper-checkbox>extra</paper-checkbox></iron-collapse></div></paper-menu-button>',
+  );
+  const menu = $<PaperMenuButton>('paper-menu-button');
+  menu.open();
+  await until(() => box($('#mas')).height > 0, 'menú abierto');
+  $('#mas').click();
+  await wait(30);
+  equal(`${menu.opened} ${$<IronCollapse>('iron-collapse').opened}`, 'true true', 'abiertos');
+  menu.close();
 });
 
 await run();
