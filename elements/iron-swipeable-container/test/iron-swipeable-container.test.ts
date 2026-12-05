@@ -31,7 +31,8 @@ function drag(target: Element, dx: number, dy = 0) {
 
 async function swipe(target: Element, dx: number, dy = 0): Promise<void> {
   drag(target, dx, dy).release();
-  await wait(200);
+  // Salida y cierre del hueco, también en una página que no avanza las animaciones.
+  await wait(600);
 }
 
 test('arrastrar más de la mitad lo quita y avisa con el sentido', async () => {
@@ -95,21 +96,55 @@ test('menos de la mitad vuelve a su sitio', async () => {
   equal(`${done()} ${element.children.length} "${card('a').style.transform}"`, '0 2 ""', 'quieto');
 });
 
-test('se desvanece pasado el margen de opacidad', async () => {
-  await mount();
-  const gesture = drag(card('a'), 40);
-  equal(card('a').style.opacity, '1', 'al principio');
+const fadedAt = async (dx: number) => {
+  const gesture = drag(card('a'), dx);
+  const value = Number(card('a').style.opacity);
   gesture.release('pointercancel');
   await wait(150);
-  const further = drag(card('a'), 150);
-  equal(Number(card('a').style.opacity) < 1, true, 'después');
-  further.release('pointercancel');
-  await wait(150);
+  return value.toFixed(2);
+};
+
+test('se vuelve translúcido a medida que se arrastra', async () => {
+  await mount();
+  equal([await fadedAt(30), await fadedAt(150), await fadedAt(-150), await fadedAt(300)].join(' '), '0.90 0.50 0.50 0.00', 'según lo recorrido');
   equal(card('a').style.opacity, '', 'cancelado');
 });
 
+test('mientras algo se mueve no ensancha la página', async () => {
+  const element = await mount();
+  equal(getComputedStyle(element).overflowX, 'visible', 'en reposo');
+  const width = document.documentElement.scrollWidth;
+  const gesture = drag(card('a'), 2000);
+  equal(`${getComputedStyle(element).overflowX} ${document.documentElement.scrollWidth - width}`, 'clip 0', 'arrastrando');
+  gesture.release('pointercancel');
+  await wait(150);
+  equal(element.hasAttribute('swiping'), false, 'al volver');
+  await swipe(card('a'), 250);
+  equal(element.hasAttribute('swiping'), false, 'al salir');
+});
+
+test('el hueco de lo descartado se cierra poco a poco', async () => {
+  await mount();
+  const next = card('b');
+  const top = () => next.getBoundingClientRect().top;
+  const start = top();
+  const seen = new Set<number>();
+  drag(card('a'), 250).release();
+  for (let i = 0; i < 40; i++) {
+    await wait(10);
+    seen.add(Math.round(top()));
+  }
+  equal(seen.size > 2, true, `pasos intermedios: ${[...seen]}`);
+  equal(Math.round(start - top()), 60, 'sube lo que medía');
+});
+
+test('opacity-rate retrasa el desvanecido', async () => {
+  await mount(undefined, 'opacity-rate="0.5"');
+  equal(`${await fadedAt(150)} ${await fadedAt(240)}`, '1.00 0.70', 'a partir de la mitad');
+});
+
 test('curve además lo hace girar', async () => {
-  await mount(CARD('a'), 'swipe-style="curve"');
+  await mount(CARD('a'), 'swipe-style-curve');
   const gesture = drag(card('a'), 200);
   equal(card('a').style.transform.includes('rotate('), true, 'gira');
   gesture.release('pointercancel');
@@ -148,7 +183,7 @@ const LIST = (rows: string) => `<div id="list" style="width: 300px">${rows}</div
 const row = (id: string) => fixture.querySelector<PaperItem>(`#${id}`)!;
 
 test('una lista dentro no se desliza; una fila dismissible la desliza el contenedor', async () => {
-  const element = await mount(LIST('<paper-item id="still">quieta</paper-item><paper-item id="own" dismissible>se cierra</paper-item>'), 'swipe-style="curve"');
+  const element = await mount(LIST('<paper-item id="still">quieta</paper-item><paper-item id="own" dismissible>se cierra</paper-item>'), 'swipe-style-curve');
   const own = row('own');
   const seen: HTMLElement[] = [];
   element.addEventListener('iron-swipe', (event) => seen.push((event as IronSwipeEvent).detail.target));
@@ -157,13 +192,35 @@ test('una lista dentro no se desliza; una fila dismissible la desliza el contene
   equal(`${seen.length} ${card('list').children.length} "${card('list').style.transform}${card('still').style.transform}"`, '0 2 ""', 'quietas');
   equal(own.style.touchAction, 'pan-y', 'preparada');
   const gesture = drag(own, 220);
-  equal(own.style.transform.includes('rotate('), true, 'con el movimiento del contenedor');
+  const surface = own.swipeSurface!;
+  equal(surface.style.transform.includes('rotate('), true, 'con el movimiento del contenedor');
   gesture.release();
-  await wait(300);
+  await wait(600);
   equal(`${seen[0]?.id} ${own.parentElement?.id} ${own.dismissed} ${own.offsetHeight}`, 'own list true 0', 'cerrada, sin salir de la lista');
   own.dismissed = false;
   await settle(own);
-  equal(`${own.offsetHeight > 0} "${own.style.transform}${own.style.opacity}"`, 'true ""', 'vuelve entera');
+  equal(`${own.offsetHeight > 0} "${surface.style.transform}${surface.style.opacity}"`, 'true ""', 'vuelve entera');
+});
+
+test('una fila se mueve y se recorta ella, por estrecho que sea el contenedor', async () => {
+  const element = await mount(
+    '<div style="width: 400px"><paper-item id="own" dismissible>fila</paper-item></div>',
+    'style="width:200px"',
+  );
+  const own = row('own');
+  await settle(own);
+  const surface = own.swipeSurface!;
+  const before = own.getBoundingClientRect();
+  const page = document.documentElement.scrollWidth;
+  const gesture = drag(own, 150);
+  const after = own.getBoundingClientRect();
+  equal(`${after.left === before.left} ${after.width} "${own.style.transform}${own.style.opacity}"`, 'true 400 ""', 'la fila, quieta y entera');
+  equal(surface.style.transform.includes('150px'), true, 'se mueve su contenido');
+  equal(`${getComputedStyle(element).overflowX} ${getComputedStyle(own).overflowX}`, 'visible clip', 'recorta ella');
+  equal(document.documentElement.scrollWidth, page, 'sin ensanchar la página');
+  gesture.release('pointercancel');
+  await wait(200);
+  equal(surface.style.transform, '', 'vuelve');
 });
 
 test('una fila con swipe se desliza sola, aunque además sea dismissible', async () => {
@@ -301,7 +358,7 @@ test('la de una fila más adentro sin pedirlo, o con swipe, la atiende solo la f
   for (const id of ['deep', 'own']) fixture.querySelector(`#${id} paper-button`)!.dispatchEvent(
     new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }),
   );
-  await wait(900);
+  await wait(1500);
   const dismissed = ['deep', 'own'].map((id) => fixture.querySelector<PaperItem>(`#${id}`)!.dismissed);
   equal(`${done()} ${element.children.length} ${dismissed}`, '0 2 true,true', 'cada una la suya');
 });

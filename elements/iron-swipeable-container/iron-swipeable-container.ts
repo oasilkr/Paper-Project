@@ -34,6 +34,8 @@ const FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable=
 const KEEPS_POINTER = `${FIELDS}, ${SLIDING_ROWS}`;
 /** Una página oculta no termina las transiciones: no se espera más que esto. */
 const MOTION_MARGIN_MS = 100;
+/** Cierre del hueco que deja lo descartado: como el de una fila de `paper-item`. */
+const COLLAPSE: KeyframeAnimationOptions = { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' };
 
 /** Una fila sabe anunciar que se cierra, y hay quien puede impedirlo. */
 type Row = HTMLElement & {
@@ -41,6 +43,11 @@ type Row = HTMLElement & {
   dismissed: boolean;
   updateComplete: Promise<unknown>;
 };
+/**
+ * Lo que se mueve al deslizar `child`. Una pieza que se recorta a sí misma,
+ * como una fila de `paper-item`, ofrece su `swipeSurface`; lo demás va entero.
+ */
+const moved = (child: HTMLElement): HTMLElement => (child as { swipeSurface?: HTMLElement | null }).swipeSurface ?? child;
 /** Filas que, descartadas, se ocultan sin salir de la lista. */
 const KEPT_ROWS = 'paper-item[dismissible], paper-icon-item[dismissible]';
 
@@ -62,16 +69,26 @@ interface Gesture {
  * Con `swipe`, que descubre acciones, la fila se desliza sola y el contenedor
  * no interviene.
  *
- * Arrastrado más de la mitad de su ancho, sale, se quita de la página y se emite
+ * Arrastrado más de la mitad de su ancho, sale, se cierra su hueco, se quita de
+ * la página y se emite
  * `iron-swipe` (`detail.direction`: `left` o `right`; `detail.target`). Una fila
  * `dismissible` no se quita: queda oculta con `dismissed`, para que la lista no
  * cambie de índices ni de selección, y vuelve poniéndolo a `false`.
  *
- * `swipe-style`: `horizontal` (de serie) o `curve`, que además lo hace girar.
- * `width-ratio` (3): cuántos anchos recorre al salir. `opacity-rate` (0.2):
+ * De serie sale en horizontal; con `swipe-style-curve`, describiendo una curva y
+ * girando (en el original, `swipe-style="curve"`).
+ * Se vuelve translúcido a medida que se arrastra: a la mitad de su ancho va a
+ * medias y al recorrerlo entero desaparece (en el original empezaba pasada una
+ * quinta parte y a la mitad seguía casi opaco).
+ * `width-ratio` (3): cuántos anchos recorre al salir. `opacity-rate` (0):
  * fracción del ancho antes de empezar a desvanecerse. `transition`: la que se
  * usa al soltar. `disabled`, o `disable-swipe`, lo dejan todo quieto; la clase
  * `disable-swipe`, solo ese elemento.
+ *
+ * Una fila no depende de dónde esté: se mueve por dentro y se recorta ella, por
+ * estrecho que sea el contenedor. Lo demás se mueve entero, y mientras tanto el
+ * contenedor lleva `swiping` y recorta a los lados. En ambos casos lo que sale
+ * no ensancha la página ni le pone una barra horizontal (en el original sí).
  *
  * Lo que se puede arrastrar muestra la mano abierta, y cerrada mientras se
  * agarra; los campos de dentro conservan su cursor. Las filas ponen el suyo.
@@ -104,10 +121,15 @@ export class IronSwipeableContainer extends LitElement {
     :host([hidden]) {
       display: none !important;
     }
+
+    /* Hacia arriba y abajo no recorta: la salida en curva cae por debajo. */
+    :host([swiping]) {
+      overflow-x: clip;
+    }
   `;
 
   static override properties: PropertyDeclarations = {
-    swipeStyle: { type: String, attribute: 'swipe-style' },
+    swipeStyleCurve: { type: Boolean, attribute: 'swipe-style-curve', reflect: true },
     disabled: { type: Boolean, reflect: true },
     disableSwipe: { type: Boolean, attribute: 'disable-swipe', reflect: true },
     widthRatio: { type: Number, attribute: 'width-ratio' },
@@ -115,7 +137,7 @@ export class IronSwipeableContainer extends LitElement {
     transition: { type: String },
   };
 
-  declare swipeStyle: string;
+  declare swipeStyleCurve: boolean;
   declare disabled: boolean;
   declare disableSwipe: boolean;
   declare widthRatio: number;
@@ -125,6 +147,7 @@ export class IronSwipeableContainer extends LitElement {
   private _gesture: Gesture | null = null;
   private _ignoreClick = false;
   private readonly _leaving = new WeakSet<Element>();
+  private readonly _moving = new Set<Element>();
   private readonly _prepared = new Set<HTMLElement>();
   /** Aquellos cuyo cursor, en el atributo `style`, lo ha puesto el contenedor. */
   private readonly _pointed = new Set<HTMLElement>();
@@ -132,11 +155,11 @@ export class IronSwipeableContainer extends LitElement {
 
   constructor() {
     super();
-    this.swipeStyle = 'horizontal';
+    this.swipeStyleCurve = false;
     this.disabled = false;
     this.disableSwipe = false;
     this.widthRatio = 3;
-    this.opacityRate = 0.2;
+    this.opacityRate = 0;
     this.transition = '300ms cubic-bezier(0.4, 0.0, 1, 1)';
     this.addEventListener('pointerdown', this._onPointerDown);
     this.addEventListener('click', this._onClickCapture, true);
@@ -169,15 +192,22 @@ export class IronSwipeableContainer extends LitElement {
     const parent = child.parentElement;
     if (child === this || !this.contains(child) || this._leaving.has(child) || child.matches('[dismissed]')) return;
     this._leaving.add(child);
+    this._motion(child, true);
     const width = child.offsetWidth;
     const distance = width * this.widthRatio * (direction === 'right' ? 1 : -1);
     await this._settle(child, () => this._place(child, distance, width));
+    const collapse = child.parentElement === parent ? await this._collapse(child) : undefined;
+    const stayed = child.parentElement === parent;
+    if (stayed) {
+      if (child.matches(KEPT_ROWS)) {
+        (child as Row).dismissed = true;
+        await (child as Row).updateComplete;
+      } else child.remove();
+    }
+    collapse?.cancel();
     this._leaving.delete(child);
-    if (child.parentElement !== parent) return;
-    if (child.matches(KEPT_ROWS)) {
-      (child as Row).dismissed = true;
-      await (child as Row).updateComplete;
-    } else child.remove();
+    this._motion(child, false);
+    if (!stayed) return;
     this._clear(child);
     this.dispatchEvent(
       new CustomEvent('iron-swipe', { bubbles: true, composed: true, detail: { direction, target: child } }),
@@ -285,10 +315,11 @@ export class IronSwipeableContainer extends LitElement {
       }
       gesture.dragging = true;
       gesture.width = gesture.child.offsetWidth;
-      gesture.child.style.transition = 'none';
+      moved(gesture.child).style.transition = 'none';
       gesture.child.style.userSelect = 'none';
       window.getSelection()?.removeAllRanges();
       holdPointer(gesture.child, gesture.id);
+      this._motion(gesture.child, true);
     }
     event.preventDefault();
     this._place(gesture.child, dx, gesture.width);
@@ -315,6 +346,7 @@ export class IronSwipeableContainer extends LitElement {
 
   private async _putBack({ child, width }: Gesture): Promise<void> {
     await this._settle(child, () => this._place(child, 0, width));
+    if (this._gesture?.child !== child) this._motion(child, false);
     this._clear(child);
   }
 
@@ -329,48 +361,104 @@ export class IronSwipeableContainer extends LitElement {
   private _abandon(): void {
     const gesture = this._gesture;
     this._release();
-    if (gesture?.dragging) this._clear(gesture.child);
+    if (gesture?.dragging) {
+      this._clear(gesture.child);
+      this._motion(gesture.child, false);
+    }
+  }
+
+  /** Mientras algo se mueve entero, recorta el contenedor. */
+  private _motion(child: HTMLElement, on: boolean): void {
+    if (on && moved(child) === child) this._moving.add(child);
+    else if (on) return;
+    else this._moving.delete(child);
+    this.toggleAttribute('swiping', this._moving.size > 0);
+  }
+
+  /**
+   * Cierra poco a poco el hueco de lo que ya ha salido, para que lo de debajo no
+   * suba de golpe (en el original sí). Hay que cancelar la animación al terminar.
+   */
+  private async _collapse(child: HTMLElement): Promise<Animation | undefined> {
+    if (!child.getClientRects().length || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const height = `${child.offsetHeight}px`;
+    child.style.transition = 'none';
+    // Lo que va entero ya no se ve: vuelve a su sitio para no sobresalir.
+    const whole = moved(child) === child;
+    if (whole) {
+      child.style.transform = '';
+      child.style.opacity = '0';
+    }
+    const { marginTop, marginBottom, paddingTop, paddingBottom, borderTopWidth, borderBottomWidth } = getComputedStyle(child);
+    const common = { boxSizing: 'border-box', minHeight: '0px', overflow: 'hidden' };
+    const animation = child.animate(
+      [
+        { ...common, opacity: whole ? '0' : '1', height, marginTop, marginBottom, paddingTop, paddingBottom, borderTopWidth, borderBottomWidth },
+        {
+          ...common,
+          opacity: '0',
+          height: '0px',
+          marginTop: '0px',
+          marginBottom: '0px',
+          paddingTop: '0px',
+          paddingBottom: '0px',
+          borderTopWidth: '0px',
+          borderBottomWidth: '0px',
+        },
+      ],
+      COLLAPSE,
+    );
+    // Una página oculta no avanza las animaciones: no se espera más que esto.
+    await Promise.race([
+      animation.finished.catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, Number(COLLAPSE.duration) + MOTION_MARGIN_MS)),
+    ]);
+    return animation;
   }
 
   /** Desplazamiento, giro y transparencia que tocan a `x` píxeles. */
   private _place(child: HTMLElement, x: number, width: number): void {
     const total = width * this.widthRatio || 1;
     const faded = Math.max(0, Math.abs(x) - width * this.opacityRate);
-    const opacity = Math.max(0, (total - faded) / total);
+    const bend = Math.min(1, faded / total);
     let transform = `translate3d(${x}px, 0, 0)`;
-    if (this.swipeStyle !== 'horizontal') {
+    if (this.swipeStyleCurve) {
       const y = total - Math.sqrt(Math.max(0, total * total - faded * faded));
-      const degrees = (1 - opacity) * Math.sign(x) * 90;
+      const degrees = bend * Math.sign(x) * 90;
       transform = `translate3d(${x}px, ${y}px, 0) rotate(${degrees}deg)`;
     }
-    child.style.opacity = String(opacity);
-    child.style.transform = transform;
+    const target = moved(child);
+    target.style.opacity = String(Math.max(0, 1 - faded / (width || 1)));
+    target.style.transform = transform;
   }
 
   /** Aplica `change` con la transición puesta y espera a que termine. */
   private _settle(child: HTMLElement, change: () => void): Promise<void> {
-    child.style.transition = this.transition;
-    child.style.transitionProperty = 'opacity, transform';
-    const durations = getComputedStyle(child).transitionDuration.split(',').map((one) => parseFloat(one) || 0);
+    const target = moved(child);
+    target.style.transition = this.transition;
+    target.style.transitionProperty = 'opacity, transform';
+    const durations = getComputedStyle(target).transitionDuration.split(',').map((one) => parseFloat(one) || 0);
     const longest = Math.max(...durations) * 1000;
-    void child.offsetWidth;
+    void target.offsetWidth;
     change();
-    if (!longest || !child.getClientRects().length) return Promise.resolve();
+    if (!longest || !target.getClientRects().length) return Promise.resolve();
     return new Promise((resolve) => {
       const done = (event?: TransitionEvent) => {
-        if (event && (event.target !== child || event.propertyName !== 'transform')) return;
+        if (event && (event.target !== target || event.propertyName !== 'transform')) return;
         clearTimeout(limit);
-        child.removeEventListener('transitionend', done);
+        target.removeEventListener('transitionend', done);
         resolve();
       };
       const limit = setTimeout(done, longest + MOTION_MARGIN_MS);
-      child.addEventListener('transitionend', done);
+      target.addEventListener('transitionend', done);
     });
   }
 
   private _clear(child: HTMLElement): void {
     if (this._gesture?.child === child) return;
-    for (const property of ['transition', 'transform', 'opacity', 'user-select']) child.style.removeProperty(property);
+    for (const target of new Set([child, moved(child)])) {
+      for (const property of ['transition', 'transform', 'opacity', 'user-select']) target.style.removeProperty(property);
+    }
   }
 
   /** Soltar tras arrastrar no es pulsar. */
