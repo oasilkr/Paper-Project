@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-date-picker: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 420px; max-width: 720px; background: #fff; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #e0e0e0; }
+      h3 { font-size: 14px; font-weight: 500; margin: 24px 0 4px; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      .fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; }
+      .fields > * { width: 280px; max-width: 100%; }
+      .panels { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 24px; margin-top: 8px; }
+      paper-card { width: 100%; max-width: 420px; margin-top: 8px; }
+      paper-listbox.box { border: 1px solid #e0e0e0; max-width: 480px; }
+      paper-listbox.box paper-date-picker { width: 180px; }
+      paper-toolbar { max-width: 640px; }
+      paper-toolbar paper-date-picker { width: 190px; color: #fff; --paper-input-container-color: rgba(255, 255, 255, 0.7); --paper-input-container-input-color: #fff; --paper-input-container-focus-color: #fff; --paper-date-picker-icon-color: #fff; }
+      paper-dialog { width: 420px; max-width: calc(100% - 32px); }
+      .accordion { max-width: 480px; }
+      .festivo::part(festivo) { color: #e91e63; font-weight: 700; }
+      output { position: fixed; left: 16px; bottom: 16px; max-width: calc(100% - 64px); padding: 6px 12px; background: #eceff1; border-radius: 4px; z-index: 200; }
+      output:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-date-picker</h1>
+
+    <h2>Una fecha</h2>
+    <p>Se escribe o se elige. Abajo del calendario, «Borrar» y «Hoy». Alt+Abajo lo abre desde el campo.</p>
+    <div class="fields">
+      <paper-date-picker label="Elige una fecha" value="2020-05-12"></paper-date-picker>
+      <paper-date-picker label="Vacío"></paper-date-picker>
+      <paper-date-picker label="Con el mes en letra" format="long" value="2026-12-04"></paper-date-picker>
+      <paper-date-picker label="Choose a date" locale="en-US" value="2026-12-04"></paper-date-picker>
+    </div>
+
+    <h2>Límites y validación</h2>
+    <div class="fields">
+      <paper-date-picker label="Entre hoy y fin de año" id="limits" auto-validate></paper-date-picker>
+      <paper-date-picker label="Sin fines de semana" disabled-weekdays="0 6" auto-validate></paper-date-picker>
+      <paper-date-picker label="Con fechas señaladas" id="marked" start-at="2026-12-01" marked="2026-12-06 2026-12-08 2026-12-25" class="festivo"></paper-date-picker>
+      <paper-date-picker label="Año de nacimiento" start-view="multi-year" max="2026-12-31" auto-validate></paper-date-picker>
+    </div>
+
+    <h2>Modos</h2>
+    <div class="fields">
+      <paper-date-picker label="En un diálogo (modal)" modal></paper-date-picker>
+      <paper-date-picker label="Con Aceptar (confirm)" confirm></paper-date-picker>
+      <paper-date-picker label="Sigue abierto (keep-open)" keep-open></paper-date-picker>
+      <paper-date-picker label="Solo calendario (no-typing)" no-typing></paper-date-picker>
+      <paper-date-picker label="Solo escribir (no-calendar)" no-calendar></paper-date-picker>
+      <paper-date-picker label="Botón delante, otro icono" toggle-position="before" icon="date-range"></paper-date-picker>
+      <paper-date-picker label="Solo lectura" readonly value="2026-12-04"></paper-date-picker>
+      <paper-date-picker label="Deshabilitado" disabled value="2026-12-04"></paper-date-picker>
+    </div>
+
+    <h2>paper-date-picker-range</h2>
+    <p>Un intervalo. En el panel, las dos fechas se pueden escribir y «•••» ofrece intervalos preparados. Se elige con dos pulsaciones o arrastrando; arrastrar un extremo lo mueve. El tirador de abajo deja solo la semana.</p>
+    <div class="fields">
+      <paper-date-picker-range label="Estancia" keep-open value="2026-04-05/2026-04-10"></paper-date-picker-range>
+      <paper-date-picker-range label="Estancia" value="2026-04-05/2026-04-10"></paper-date-picker-range>
+      <paper-date-picker-range label="Con Aceptar, en diálogo" modal confirm></paper-date-picker-range>
+    </div>
+
+    <h3>Fijo en la página (inline)</h3>
+    <div class="panels">
+      <paper-date-picker-range id="inline" inline value="2026-04-05/2026-04-10"></paper-date-picker-range>
+      <paper-date-picker-range inline compact value="2026-12-07/2026-12-11"></paper-date-picker-range>
+    </div>
+
+    <h2>paper-calendar</h2>
+    <p>El calendario suelto, que usan los dos.</p>
+    <div class="panels">
+      <paper-calendar elevation="1" value="2020-05-12"></paper-calendar>
+      <paper-calendar elevation="1" range value="2026-12-09/2026-12-18" disabled-weekdays="0"></paper-calendar>
+      <paper-calendar elevation="1" start-view="year" no-clear></paper-calendar>
+    </div>
+
+    <h2>Formulario</h2>
+    <form id="form">
+      <div class="fields">
+        <paper-date-picker name="llegada" label="Llegada" required auto-validate></paper-date-picker>
+        <paper-date-picker-range name="vacaciones" label="Vacaciones" required auto-validate></paper-date-picker-range>
+      </div>
+      <paper-button raised type="submit">Enviar</paper-button>
+      <paper-button type="reset">Restablecer</paper-button>
+    </form>
+
+    <h2>Combinados con otros elementos</h2>
+
+    <h3>En las filas de una lista</h3>
+    <paper-listbox class="box">
+      <paper-item>
+        <paper-item-body two-line>
+          <div>Revisión</div>
+          <div secondary>La fila se pulsa aparte del campo</div>
+        </paper-item-body>
+        <paper-date-picker slot="item-action" no-label-float label="Fecha" aria-label="Fecha de revisión"></paper-date-picker>
+        <paper-tooltip position="left">Fecha de la revisión</paper-tooltip>
+      </paper-item>
+      <paper-item>
+        <paper-item-body>Entrega</paper-item-body>
+        <paper-date-picker slot="item-action" no-label-float label="Fecha" aria-label="Fecha de entrega" modal></paper-date-picker>
+      </paper-item>
+    </paper-listbox>
+
+    <h3>En una tarjeta</h3>
+    <paper-card heading="Reserva">
+      <div class="card-content">
+        <paper-date-picker-range label="Entrada y salida"></paper-date-picker-range>
+        <paper-input label="A nombre de"></paper-input>
+      </div>
+      <div class="card-actions"><paper-button>Reservar</paper-button></div>
+    </paper-card>
+
+    <h3>En una barra</h3>
+    <paper-toolbar>
+      <paper-icon-button slot="top" icon="menu" alt="Menú"></paper-icon-button>
+      <span slot="top" class="title">Agenda</span>
+      <paper-date-picker slot="top" no-label-float label="Ir a la fecha"></paper-date-picker>
+    </paper-toolbar>
+
+    <h3>En un pliegue y en un menú</h3>
+    <paper-accordion class="accordion">
+      <paper-expansion-panel heading="Fechas del viaje">
+        <paper-date-picker label="Salida"></paper-date-picker>
+      </paper-expansion-panel>
+      <paper-expansion-panel heading="Calendario">
+        <paper-calendar></paper-calendar>
+      </paper-expansion-panel>
+    </paper-accordion>
+    <paper-menu-button ignore-select>
+      <paper-button slot="dropdown-trigger">Calendario en un menú</paper-button>
+      <paper-calendar slot="dropdown-content"></paper-calendar>
+    </paper-menu-button>
+
+    <h3>En un diálogo</h3>
+    <paper-button raised id="openDialog">Abrir diálogo</paper-button>
+    <paper-dialog id="dialog" with-backdrop>
+      <h2>Nueva tarea</h2>
+      <paper-dialog-scrollable>
+        <paper-input label="Título"></paper-input>
+        <paper-date-picker label="Vence"></paper-date-picker>
+        <paper-date-picker-range label="Periodo"></paper-date-picker-range>
+        <paper-date-picker label="Aviso (en otro diálogo)" modal></paper-date-picker>
+      </paper-dialog-scrollable>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm>Guardar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <output></output>
+
+    <script type="module">
+      import '/dist/elements/paper-date-picker/paper-date-picker.js';
+      import '/dist/elements/paper-date-picker/paper-date-picker-range.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-dialog-scrollable/paper-dialog-scrollable.js';
+      import '/dist/elements/paper-expansion-panel/paper-accordion.js';
+      import '/dist/elements/paper-expansion-panel/paper-expansion-panel.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-menu-button/paper-menu-button.js';
+      import '/dist/elements/paper-toolbar/paper-toolbar.js';
+      import '/dist/elements/paper-tooltip/paper-tooltip.js';
+
+      const $ = (id) => document.getElementById(id);
+      const output = document.querySelector('output');
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      $('limits').min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      $('limits').max = `${now.getFullYear()}-12-31`;
+      $('marked').dayParts = (iso) => (['2026-12-06', '2026-12-08', '2026-12-25'].includes(iso) ? 'festivo' : '');
+
+      document.body.addEventListener('change', (event) => {
+        const picker = event.target.closest('paper-date-picker, paper-date-picker-range, paper-calendar');
+        if (picker) output.textContent = `${picker.localName}: ${picker.value || '(vacío)'}`;
+      });
+
+      $('openDialog').addEventListener('click', () => $('dialog').open());
+      $('form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        output.textContent = new URLSearchParams(new FormData(event.target)).toString();
+      });
+    </script>
+  </body>
+</html>

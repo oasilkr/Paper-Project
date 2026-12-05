@@ -11,24 +11,8 @@ import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import type { DropdownAnimationConfig, IronDropdown } from '../iron-dropdown/iron-dropdown.js';
 import '../iron-dropdown/iron-dropdown.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
-import '../neon-animation/fade-in-animation.js';
-import '../neon-animation/fade-out-animation.js';
-import './paper-menu-button-animations.js';
+import { paperMenuCloseAnimation, paperMenuOpenAnimation } from './paper-menu-button-animations.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
-
-const EASING = 'cubic-bezier(.3,.95,.5,1)';
-
-const openAnimation = (): DropdownAnimationConfig => [
-  { name: 'fade-in-animation', timing: { delay: 100, duration: 200 } },
-  { name: 'paper-menu-grow-width-animation', timing: { delay: 100, duration: 150, easing: EASING } },
-  { name: 'paper-menu-grow-height-animation', timing: { delay: 100, duration: 275, easing: EASING } },
-];
-
-const closeAnimation = (): DropdownAnimationConfig => [
-  { name: 'fade-out-animation', timing: { duration: 150 } },
-  { name: 'paper-menu-shrink-width-animation', timing: { delay: 100, duration: 50, easing: EASING } },
-  { name: 'paper-menu-shrink-height-animation', timing: { duration: 200, easing: 'ease-in' } },
-];
 
 /**
  * El disparador va en `slot="dropdown-trigger"` y el menú en
@@ -146,8 +130,8 @@ export class PaperMenuButton extends LitElement {
     this.noAnimations = false;
     this.ignoreSelect = false;
     this.closeOnActivate = false;
-    this.openAnimationConfig = openAnimation();
-    this.closeAnimationConfig = closeAnimation();
+    this.openAnimationConfig = paperMenuOpenAnimation();
+    this.closeAnimationConfig = paperMenuCloseAnimation();
     this.allowOutsideScroll = false;
     this.restoreFocusOnClose = true;
     this.expandSizingTargetForScrollbars = false;

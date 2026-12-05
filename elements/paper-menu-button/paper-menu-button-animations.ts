@@ -5,7 +5,25 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
+import '../neon-animation/fade-in-animation.js';
+import '../neon-animation/fade-out-animation.js';
 import { NeonAnimationElement, defineNeonAnimation, type AnimationConfig } from '../neon-animation/neon-animation-behavior.js';
+
+const EASING = 'cubic-bezier(.3,.95,.5,1)';
+
+/** Cómo se abre un menú: aparece mientras crece desde la mitad. */
+export const paperMenuOpenAnimation = (): AnimationConfig[] => [
+  { name: 'fade-in-animation', timing: { delay: 100, duration: 200 } },
+  { name: 'paper-menu-grow-width-animation', timing: { delay: 100, duration: 150, easing: EASING } },
+  { name: 'paper-menu-grow-height-animation', timing: { delay: 100, duration: 275, easing: EASING } },
+];
+
+/** Cómo se cierra: se desvanece mientras se encoge. */
+export const paperMenuCloseAnimation = (): AnimationConfig[] => [
+  { name: 'fade-out-animation', timing: { duration: 150 } },
+  { name: 'paper-menu-shrink-width-animation', timing: { delay: 100, duration: 50, easing: EASING } },
+  { name: 'paper-menu-shrink-height-animation', timing: { duration: 200, easing: 'ease-in' } },
+];
 
 const sizeOf = (node: HTMLElement) => node.getBoundingClientRect();
 
