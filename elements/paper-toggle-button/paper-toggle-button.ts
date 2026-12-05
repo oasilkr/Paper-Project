@@ -49,6 +49,9 @@ interface Track {
  * de derecha a izquierda.
  */
 export class PaperToggleButton extends PaperCheckedElementBehavior {
+  /** El arrastre que empieza aquí es suyo: no desliza la fila que lo contenga. */
+  static readonly keepsOwnDrag: boolean = true;
+
   static override styles = css`
     :host {
       display: inline-flex;

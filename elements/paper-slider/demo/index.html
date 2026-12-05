@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-slider: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 200px; max-width: 640px; background: #fff; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #e0e0e0; }
+      h3 { font-size: 14px; font-weight: 500; margin: 24px 0 4px; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      .set { display: grid; grid-template-columns: 220px 1fr; align-items: center; row-gap: 4px; }
+      .set > span { color: #616161; }
+      .wide { width: 100%; max-width: 420px; }
+      .line { display: flex; align-items: center; gap: 4px; max-width: 420px; color: #616161; }
+      .line > paper-slider, .line > paper-slider-range { flex: 1; }
+      .states { display: grid; grid-template-columns: 90px repeat(3, 1fr); align-items: center; justify-items: center; }
+      .states > paper-slider { width: 150px; }
+      .states > b { font-weight: 500; }
+      .states > span { justify-self: start; color: #616161; }
+      #red { --paper-slider-knob-color: var(--paper-red-500, #f44336); --paper-slider-active-color: var(--paper-red-500, #f44336); }
+      #green { --paper-slider-knob-color: var(--paper-green-500, #4caf50); --paper-slider-active-color: var(--paper-green-500, #4caf50); }
+      #blue { --paper-slider-knob-color: var(--paper-light-blue-500, #03a9f4); --paper-slider-active-color: var(--paper-light-blue-500, #03a9f4); }
+      .thick { --paper-slider-height: 6px; }
+      .warm {
+        --paper-slider-knob-color: #e65100;
+        --paper-slider-active-color: #e65100;
+        --paper-slider-pin-color: #e65100;
+        --paper-slider-container-color: #ffe0b2;
+        --paper-slider-markers-color: #bf360c;
+      }
+      paper-card { width: 100%; max-width: 420px; margin-top: 8px; }
+      paper-listbox.box { border: 1px solid #e0e0e0; max-width: 420px; }
+      paper-toolbar { max-width: 640px; }
+      paper-dialog { width: 360px; max-width: calc(100% - 32px); }
+      output { position: fixed; left: 16px; bottom: 16px; max-width: calc(100% - 64px); padding: 6px 12px; background: #eceff1; border-radius: 4px; }
+      output:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-slider sobre Lit</h1>
+    <p>
+      Se pulsa o se arrastra, y mientras tanto sale el halo. Con el foco: flechas, Re Pág, Av Pág, Inicio y Fin.
+      El globo (<code>pin</code>), dejar el halo al soltar (<code>focus-halo</code>) y quitarlo (<code>noink</code>)
+      son opcionales en cualquier variante.
+    </p>
+
+    <h2>Un valor: <code>paper-slider</code></h2>
+
+    <h3>Básicos</h3>
+    <div class="set">
+      <span>Normal</span><paper-slider value="21" aria-label="Normal"></paper-slider>
+      <span>En el mínimo: aro</span><paper-slider aria-label="En el mínimo"></paper-slider>
+      <span>En el máximo</span><paper-slider value="100" aria-label="En el máximo"></paper-slider>
+      <span>Con avance secundario</span><paper-slider value="35" secondary-progress="85" aria-label="Con avance secundario"></paper-slider>
+      <span>Continuo: step="0"</span><paper-slider value="47.5" step="0" aria-label="Continuo"></paper-slider>
+      <span>De -5 a 5, de 0,5 en 0,5</span><paper-slider min="-5" max="5" step="0.5" value="1.5" aria-label="Con decimales"></paper-slider>
+    </div>
+
+    <h3>Deshabilitado</h3>
+    <div class="set">
+      <span>En el mínimo</span><paper-slider disabled aria-label="Deshabilitado en el mínimo"></paper-slider>
+      <span>A media barra</span><paper-slider disabled value="33" aria-label="Deshabilitado a media barra"></paper-slider>
+      <span>Con avance secundario</span><paper-slider disabled value="33" secondary-progress="70" aria-label="Deshabilitado con avance secundario"></paper-slider>
+    </div>
+
+    <h3>Con marcas: <code>snaps</code></h3>
+    <div class="set">
+      <span>De 10 en 10</span><paper-slider snaps max-markers="10" step="10" value="30" aria-label="De diez en diez"></paper-slider>
+      <span>Cinco pasos</span><paper-slider snaps max-markers="5" max="5" value="2" aria-label="Cinco pasos"></paper-slider>
+      <span>Deshabilitado</span><paper-slider snaps max-markers="4" step="25" value="50" disabled aria-label="Con marcas, deshabilitado"></paper-slider>
+    </div>
+
+    <h3>Con globo al pulsar: <code>pin</code></h3>
+    <div class="set">
+      <span>Brillo</span><paper-slider pin value="20" aria-label="Brillo"></paper-slider>
+      <span>Valoración, con marcas</span><paper-slider pin snaps max="10" max-markers="10" value="4" aria-label="Valoración"></paper-slider>
+      <span>Con avance secundario</span><paper-slider pin value="30" secondary-progress="70" aria-label="Nota"></paper-slider>
+      <span>En el mínimo</span><paper-slider pin aria-label="Globo en el mínimo"></paper-slider>
+    </div>
+
+    <h3>Con campo editable: <code>editable</code></h3>
+    <div class="set">
+      <span>Volumen</span><paper-slider editable value="60" aria-label="Volumen editable"></paper-slider>
+      <span>Rojo</span><paper-slider id="red" editable max="255" value="200" aria-label="Rojo"></paper-slider>
+      <span>Verde</span><paper-slider id="green" editable max="255" value="120" aria-label="Verde"></paper-slider>
+      <span>Azul, con globo</span><paper-slider id="blue" editable pin max="255" value="50" aria-label="Azul"></paper-slider>
+      <span>Deshabilitado</span><paper-slider editable disabled value="40" aria-label="Editable deshabilitado"></paper-slider>
+    </div>
+
+    <h3>Foco: de serie, <code>focus-halo</code> y <code>noink</code></h3>
+    <p>De serie el halo sale mientras se arrastra y al llegar con el teclado. Pruebe a arrastrar, soltar y tabular en cada uno.</p>
+    <div class="set">
+      <span>De serie</span><paper-slider value="50" aria-label="Foco de serie"></paper-slider>
+      <span>De serie y pin</span><paper-slider  pin value="50" aria-label="Con halo y globo"></paper-slider>
+      <span>focus-halo: se queda al soltar</span><paper-slider focus-halo value="50" aria-label="Con halo de foco"></paper-slider>
+      <span>noink: nunca</span><paper-slider noink value="50" aria-label="Sin halo"></paper-slider>
+      <span>focus-halo y pin</span><paper-slider focus-halo pin value="50" aria-label="Con halo y globo"></paper-slider>
+      <span>focus-halo en el mínimo</span><paper-slider focus-halo aria-label="Halo en el mínimo"></paper-slider>
+      <span>focus-halo con marcas</span><paper-slider focus-halo snaps max-markers="10" step="10" value="70" aria-label="Halo con marcas"></paper-slider>
+      <span>focus-halo editable</span><paper-slider focus-halo editable value="25" aria-label="Halo editable"></paper-slider>
+    </div>
+
+    <h3>Estados en el mínimo, en medio y en el máximo</h3>
+    <div class="states">
+      <span></span><b>Mínimo</b><b>En medio</b><b>Máximo</b>
+      <span>Normal</span>
+      <paper-slider focus-halo aria-label="Mínimo normal"></paper-slider>
+      <paper-slider focus-halo value="50" aria-label="Medio normal"></paper-slider>
+      <paper-slider focus-halo value="100" aria-label="Máximo normal"></paper-slider>
+      <span>Deshabilitado</span>
+      <paper-slider disabled aria-label="Mínimo deshabilitado"></paper-slider>
+      <paper-slider disabled value="50" aria-label="Medio deshabilitado"></paper-slider>
+      <paper-slider disabled value="100" aria-label="Máximo deshabilitado"></paper-slider>
+    </div>
+
+    <h3>El dedo desplaza la página: <code>ignore-bar-touch</code></h3>
+    <div class="set">
+      <span>En una pantalla táctil</span><paper-slider ignore-bar-touch value="40" aria-label="Ignora el arrastre en la barra"></paper-slider>
+    </div>
+
+    <h3>Con colores y grosor propios</h3>
+    <div class="set">
+      <span>Variables de color</span><paper-slider class="warm" pin value="45" aria-label="Naranja"></paper-slider>
+      <span>Barra de 6px</span><paper-slider class="thick" value="65" aria-label="Barra gruesa"></paper-slider>
+      <span>Gruesa, con marcas</span><paper-slider class="thick warm" snaps max-markers="10" step="10" value="40" aria-label="Gruesa con marcas"></paper-slider>
+    </div>
+
+    <h3>De derecha a izquierda: <code>dir="rtl"</code></h3>
+    <div class="set">
+      <span>Normal</span><paper-slider dir="rtl" value="30" aria-label="De derecha a izquierda"></paper-slider>
+      <span>Con globo</span><paper-slider dir="rtl" pin value="30" secondary-progress="60" aria-label="De derecha a izquierda con globo"></paper-slider>
+      <span>Editable, con marcas</span><paper-slider dir="rtl" editable snaps max-markers="10" step="10" value="30" aria-label="De derecha a izquierda editable"></paper-slider>
+    </div>
+
+    <h2>Dos valores: <code>paper-slider-range</code></h2>
+
+    <h3>Doble simple</h3>
+    <div class="set">
+      <span>De 20 a 60</span><paper-slider-range value-start="20" value-end="60" aria-label="Tramo simple"></paper-slider-range>
+      <span>Todo el intervalo</span><paper-slider-range aria-label="Todo el intervalo"></paper-slider-range>
+      <span>Ancho</span><paper-slider-range class="wide" value-start="20" value-end="70" aria-label="Tramo ancho"></paper-slider-range>
+    </div>
+
+    <h3>Doble con marcas: <code>snaps</code></h3>
+    <div class="set">
+      <span>De 10 en 10</span><paper-slider-range class="wide" snaps max-markers="10" step="10" value-start="20" value-end="70" aria-label="Tramo con marcas"></paper-slider-range>
+      <span>Cinco pasos</span><paper-slider-range snaps max-markers="5" max="5" value-start="1" value-end="4" aria-label="Tramo de cinco pasos"></paper-slider-range>
+    </div>
+
+    <h3>Doble con globo: <code>pin</code></h3>
+    <div class="set">
+      <span>Simple</span><paper-slider-range pin value-start="25" value-end="75" aria-label="Tramo con globo"></paper-slider-range>
+      <span>Con marcas</span><paper-slider-range pin snaps max-markers="10" step="10" value-start="30" value-end="80" aria-label="Tramo con globo y marcas"></paper-slider-range>
+    </div>
+
+    <h3>Doble editable: <code>editable</code></h3>
+    <div class="set">
+      <span>Simple</span><paper-slider-range class="wide" editable value-start="20" value-end="60" aria-label="Tramo editable"></paper-slider-range>
+      <span>Con marcas y globo</span><paper-slider-range class="wide" editable pin snaps max-markers="10" step="10" value-start="20" value-end="60" aria-label="Tramo editable con marcas"></paper-slider-range>
+    </div>
+
+    <h3>Foco: <code>focus-halo</code> y <code>noink</code></h3>
+    <div class="set">
+      <span>De serie</span><paper-slider-range value-start="30" value-end="70" aria-label="Tramo, foco de serie"></paper-slider-range>
+      <span>De serie y pin</span><paper-slider-range pin value-start="30" value-end="70" aria-label="Tramo con halo y globo"></paper-slider-range>
+      <span>focus-halo</span><paper-slider-range focus-halo value-start="30" value-end="70" aria-label="Tramo con halo"></paper-slider-range>
+      <span>noink</span><paper-slider-range noink value-start="30" value-end="70" aria-label="Tramo sin halo"></paper-slider-range>
+      <span>focus-halo y pin</span><paper-slider-range focus-halo pin value-start="30" value-end="70" aria-label="Tramo con halo y globo"></paper-slider-range>
+    </div>
+
+    <h3>Deshabilitado, táctil, colores y derecha a izquierda</h3>
+    <div class="set">
+      <span>Deshabilitado</span><paper-slider-range disabled value-start="20" value-end="60" aria-label="Tramo deshabilitado"></paper-slider-range>
+      <span>Deshabilitado editable</span><paper-slider-range disabled editable value-start="20" value-end="60" aria-label="Tramo editable deshabilitado"></paper-slider-range>
+      <span>ignore-bar-touch</span><paper-slider-range ignore-bar-touch value-start="20" value-end="60" aria-label="Tramo táctil"></paper-slider-range>
+      <span>Colores propios</span><paper-slider-range class="warm" pin value-start="20" value-end="60" aria-label="Tramo naranja"></paper-slider-range>
+      <span>Barra de 6px, con marcas</span><paper-slider-range class="thick" snaps max-markers="10" step="10" value-start="20" value-end="60" aria-label="Tramo grueso"></paper-slider-range>
+      <span>dir="rtl"</span><paper-slider-range dir="rtl" pin value-start="20" value-end="60" aria-label="Tramo de derecha a izquierda"></paper-slider-range>
+    </div>
+
+    <h2>Con otras piezas</h2>
+
+    <h3>Con iconos a los lados</h3>
+    <div class="line">
+      <iron-icon icon="av:volume-mute"></iron-icon>
+      <paper-slider value="40" aria-label="Volumen"></paper-slider>
+      <iron-icon icon="av:volume-up"></iron-icon>
+    </div>
+    <div class="line">
+      <iron-icon icon="av:volume-mute"></iron-icon>
+      <paper-slider-range value-start="20" value-end="60" aria-label="Tramo de volumen"></paper-slider-range>
+      <iron-icon icon="av:volume-up"></iron-icon>
+    </div>
+
+    <h3>Al final de las filas de una lista</h3>
+    <paper-listbox class="box" aria-label="Sonido">
+      <paper-icon-item>
+        <iron-icon icon="av:volume-up" slot="item-icon"></iron-icon>
+        Música
+        <paper-slider slot="item-action" value="70" aria-label="Volumen de la música"></paper-slider>
+      </paper-icon-item>
+      <paper-icon-item>
+        <iron-icon icon="icons:alarm" slot="item-icon"></iron-icon>
+        Alarma
+        <paper-slider slot="item-action" pin value="40" aria-label="Volumen de la alarma"></paper-slider>
+      </paper-icon-item>
+      <paper-icon-item>
+        <iron-icon icon="icons:schedule" slot="item-icon"></iron-icon>
+        Horas
+        <paper-slider-range slot="item-action" max="24" value-start="8" value-end="22" pin aria-label="Horas con sonido"></paper-slider-range>
+      </paper-icon-item>
+    </paper-listbox>
+
+    <h3>En una tarjeta</h3>
+    <paper-card heading="Presupuesto">
+      <div class="card-content">
+        Precio
+        <paper-slider-range class="wide" editable pin max="500" step="5" value-start="50" value-end="300" aria-label="Precio"></paper-slider-range>
+        Distancia (km)
+        <paper-slider class="wide" editable pin max="50" value="10" aria-label="Distancia en kilómetros"></paper-slider>
+      </div>
+      <div class="card-actions"><paper-button>Buscar</paper-button></div>
+    </paper-card>
+
+    <h3>En una barra: toma sus colores</h3>
+    <paper-toolbar>
+      <paper-icon-button slot="top" icon="av:volume-down" alt="Volumen"></paper-icon-button>
+      <paper-slider slot="top" pin value="55" aria-label="Volumen en la barra"></paper-slider>
+      <paper-slider-range slot="top" value-start="25" value-end="75" aria-label="Tramo en la barra"></paper-slider-range>
+    </paper-toolbar>
+
+    <h3>En un menú desplegable</h3>
+    <paper-menu-button ignore-select>
+      <paper-button raised slot="dropdown-trigger">Ajustar volumen</paper-button>
+      <div slot="dropdown-content">
+        <paper-slider value="55" pin aria-label="Volumen del menú"></paper-slider>
+      </div>
+    </paper-menu-button>
+
+    <h3>En un diálogo</h3>
+    <paper-button raised id="open-dialog">Abrir diálogo</paper-button>
+    <paper-dialog for="open-dialog">
+      <h2>Filtros</h2>
+      <paper-slider pin value="30" aria-label="Antigüedad"></paper-slider>
+      <paper-slider-range pin value-start="20" value-end="80" aria-label="Edad"></paper-slider-range>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm autofocus>Aplicar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <h3>En un formulario, con <code>name</code></h3>
+    <form id="form">
+      <div class="set">
+        <span>Volumen</span><paper-slider name="volumen" value="35" editable aria-label="Volumen del formulario"></paper-slider>
+        <span>Precio</span><paper-slider-range name="precio" class="wide" editable value-start="10" value-end="90" aria-label="Precio del formulario"></paper-slider-range>
+      </div>
+      <paper-button raised type="submit">Enviar</paper-button>
+      <paper-button raised type="reset">Restaurar</paper-button>
+    </form>
+
+    <output id="result"></output>
+
+    <script type="module">
+      import '/dist/elements/paper-slider/paper-slider.js';
+      import '/dist/elements/paper-slider/paper-slider-range.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-menu-button/paper-menu-button.js';
+      import '/dist/elements/paper-toolbar/paper-toolbar.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/av-icons.js';
+
+      const result = document.getElementById('result');
+      const form = document.getElementById('form');
+      const describe = (slider) =>
+        slider.localName === 'paper-slider' ? String(slider.value) : `${slider.valueStart} a ${slider.valueEnd}`;
+      for (const type of ['change', 'immediate-value-change']) {
+        document.addEventListener(type, (event) => {
+          const slider = event.target;
+          if (!slider.localName?.startsWith('paper-slider')) return;
+          const now = type === 'change'
+            ? describe(slider)
+            : slider.localName === 'paper-slider'
+              ? String(slider.immediateValue)
+              : `${slider.immediateValueStart} a ${slider.immediateValueEnd}`;
+          result.textContent = `${type} · ${slider.getAttribute('aria-label')}: ${now}`;
+        });
+      }
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        result.textContent = `Enviado: volumen=${data.get('volumen')} · precio=${data.getAll('precio').join(' a ')}`;
+      });
+    </script>
+  </body>
+</html>

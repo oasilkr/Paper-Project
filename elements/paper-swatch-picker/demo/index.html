@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-swatch-picker: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 200px; max-width: 720px; background: #fff; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #e0e0e0; }
+      h3 { font-size: 14px; font-weight: 500; margin: 24px 0 4px; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      .line { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+      .panels { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 24px; }
+      .panels h3 { margin-top: 0; }
+      .big { --paper-swatch-picker-color-size: 24px; }
+      .round { --paper-swatch-picker-color-radius: 50%; }
+      .tall { --paper-swatch-picker-list-height: 180px; }
+      .marked::part(trigger) { border: 1px solid #bdbdbd; border-radius: 2px; }
+      paper-card { width: 100%; max-width: 420px; margin-top: 8px; }
+      paper-listbox.box { border: 1px solid #e0e0e0; max-width: 420px; }
+      paper-toolbar { max-width: 640px; }
+      paper-input { max-width: 320px; }
+      paper-dialog { width: 400px; max-width: calc(100% - 32px); }
+      output { position: fixed; left: 16px; bottom: 16px; max-width: calc(100% - 64px); padding: 6px 12px; background: #eceff1; border-radius: 4px; z-index: 200; }
+      output:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-swatch-picker</h1>
+
+    <h2>Desde un botón</h2>
+    <p>El icono toma el color elegido.</p>
+    <div class="line">
+      <paper-swatch-picker id="plain" label="Color"></paper-swatch-picker>
+      <paper-swatch-picker color="#009688" label="Con color inicial"></paper-swatch-picker>
+      <paper-swatch-picker color="#03a9f4" heading="Color de fondo" label="Con título"></paper-swatch-picker>
+      <paper-swatch-picker color="#e91e63" keep-open label="No se cierra al elegir"></paper-swatch-picker>
+      <paper-swatch-picker color="#ff9800" icon="icons:favorite" noink label="Otro icono, sin onda"></paper-swatch-picker>
+      <paper-swatch-picker color="#3f51b5" class="marked" label="Botón con borde (parte trigger)"></paper-swatch-picker>
+      <paper-swatch-picker color="#795548" horizontal-align="right" vertical-align="bottom" label="Se abre hacia arriba"></paper-swatch-picker>
+      <paper-swatch-picker color="#607d8b" disabled label="Deshabilitado"></paper-swatch-picker>
+    </div>
+
+    <h3>Lista propia de colores, como en el original</h3>
+    <div class="line">
+      <paper-swatch-picker label="Cinco colores" column-count="5" views="grid"
+        color-list='["#65a5f2", "#83be54", "#f0d551", "#e5943c", "#a96ddb"]'></paper-swatch-picker>
+      <paper-swatch-picker label="Tres colores con sus tonos" column-count="3" no-palettes
+        color-list='["#ffcdd2", "#e57373", "#f44336", "#b71c1c", "#c8e6c9", "#81c784", "#4caf50", "#1b5e20", "#bbdefb", "#64b5f6", "#2196f3", "#0d47a1"]'></paper-swatch-picker>
+    </div>
+
+    <h2>Fijo en la página: <code>inline</code></h2>
+    <p>Las paletas propias se guardan en este navegador y las comparten todos los selectores.</p>
+    <div class="panels">
+      <div><h3>Completo</h3><paper-swatch-picker inline color="#f44336" label="Color del panel"></paper-swatch-picker></div>
+      <div><h3>Con título: <code>heading</code></h3><paper-swatch-picker inline views="grid" heading="Color del pincel" color="#673ab7"></paper-swatch-picker></div>
+      <div><h3>Otro nombre para la paleta: <code>palette-name</code></h3><paper-swatch-picker inline views="grid" palette-name="Colores de la marca" color="#3f51b5"></paper-swatch-picker></div>
+      <div><h3>Lista: se pliega, se desplaza y cambia de alto</h3><paper-swatch-picker inline view="list" color="#2196f3" label="Color de la lista"></paper-swatch-picker></div>
+      <div><h3>Personalizado</h3><paper-swatch-picker inline view="custom" color="#7c4dff" label="Color propio"></paper-swatch-picker></div>
+      <div><h3>Solo la cuadrícula, sin paletas</h3><paper-swatch-picker inline views="grid" no-palettes color="#4caf50" label="Cuadrícula"></paper-swatch-picker></div>
+      <div><h3>Lista y personalizado, sin transparencia</h3><paper-swatch-picker inline views="list custom" no-alpha class="tall" color="#ffc107" label="Sin transparencia"></paper-swatch-picker></div>
+      <div><h3>Elegir paleta, sin gestionarlas</h3><paper-swatch-picker inline views="grid list" no-palette-editing label="Sin gestión"></paper-swatch-picker></div>
+      <div><h3>Cuadros grandes</h3><paper-swatch-picker inline views="grid" no-palettes class="big" color="#00bcd4" label="Grandes"></paper-swatch-picker></div>
+      <div><h3>Redondos, con una variable</h3><paper-swatch-picker inline views="list" no-palettes class="round tall" color="#8bc34a" label="Redondos"></paper-swatch-picker></div>
+      <div><h3>Deshabilitado</h3><paper-swatch-picker inline views="custom" no-palettes disabled color="#9e9e9e" label="Apagado"></paper-swatch-picker></div>
+    </div>
+
+    <h2>Con otros elementos</h2>
+
+    <h3>En una barra</h3>
+    <paper-toolbar>
+      <span slot="top" class="title">Dibujo</span>
+      <paper-swatch-picker slot="top" horizontal-align="right" label="Color del pincel"></paper-swatch-picker>
+    </paper-toolbar>
+
+    <h3>En filas de una lista</h3>
+    <paper-listbox class="box">
+      <paper-item>Etiqueta «Trabajo»<paper-swatch-picker slot="item-action" horizontal-align="right" color="#3f51b5" label="Color de Trabajo"></paper-swatch-picker></paper-item>
+      <paper-item>Etiqueta «Casa»<paper-swatch-picker slot="item-action" horizontal-align="right" color="#4caf50" label="Color de Casa"></paper-swatch-picker></paper-item>
+    </paper-listbox>
+
+    <h3>Junto a un campo, que muestra el código</h3>
+    <paper-input id="hex" label="Color de fondo" value="#009688">
+      <paper-swatch-picker slot="suffix" id="for-hex" horizontal-align="right" color="#009688" label="Elegir fondo"></paper-swatch-picker>
+    </paper-input>
+
+    <h3>En una tarjeta, bajo un pliegue</h3>
+    <paper-card heading="Apariencia">
+      <div class="card-content">
+        <paper-button id="more">Mostrar colores</paper-button>
+        <iron-collapse trigger="more">
+          <paper-swatch-picker inline views="list custom" class="tall" label="Color de la tarjeta"></paper-swatch-picker>
+        </iron-collapse>
+      </div>
+    </paper-card>
+
+    <h3>En un diálogo</h3>
+    <paper-button raised id="open-dialog">Abrir diálogo</paper-button>
+    <paper-dialog for="open-dialog">
+      <h2>Color del equipo</h2>
+      <paper-dialog-scrollable>
+        <paper-swatch-picker inline color="#ff5722" label="Color del equipo"></paper-swatch-picker>
+      </paper-dialog-scrollable>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm autofocus>Aceptar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <h3>En un formulario, con <code>name</code></h3>
+    <form id="form">
+      <div class="line">
+        <span>Texto</span><paper-swatch-picker name="texto" color="#212121" label="Color del texto"></paper-swatch-picker>
+        <span>Fondo</span><paper-swatch-picker name="fondo" label="Color del fondo"></paper-swatch-picker>
+        <paper-button raised id="send">Enviar</paper-button>
+        <paper-button id="clear">Restaurar</paper-button>
+      </div>
+    </form>
+
+    <output id="result" aria-live="polite"></output>
+
+    <script type="module">
+      import '/dist/elements/paper-swatch-picker/paper-swatch-picker.js';
+      import '/dist/elements/iron-collapse/iron-collapse.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-dialog-scrollable/paper-dialog-scrollable.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-toolbar/paper-toolbar.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+
+      const result = document.getElementById('result');
+      document.addEventListener('color-picker-selected', (event) => {
+        const picker = event.target;
+        result.textContent = `color-picker-selected · ${picker.label ?? ''}: ${event.detail.color}`;
+      });
+
+      const hex = document.getElementById('hex');
+      const forHex = document.getElementById('for-hex');
+      forHex.addEventListener('color-picker-selected', (event) => (hex.value = event.detail.color));
+      hex.addEventListener('change', (event) => {
+        if (event.target === hex) forHex.color = hex.value;
+      });
+
+      const form = document.getElementById('form');
+      document.getElementById('send').addEventListener('click', () => {
+        const sent = [...new FormData(form)].map(([name, value]) => `${name}=${value}`).join(' · ');
+        result.textContent = `formulario: ${sent || '(nada)'}`;
+      });
+      document.getElementById('clear').addEventListener('click', () => form.reset());
+    </script>
+  </body>
+</html>

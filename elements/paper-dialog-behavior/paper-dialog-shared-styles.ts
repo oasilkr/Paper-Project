@@ -8,6 +8,9 @@
 import { css } from 'lit';
 import { paperFontBody1, paperFontTitle } from '../paper-styles/typography.js';
 
+/* No ocupan sitio, así que no son el primero ni el último del contenido. */
+const unplaced = css`paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown, [hidden], .iron-collapse-closed`;
+
 /**
  * `paper-tabs` y `paper-toolbar` hijos directos ocupan todo el ancho, y la barra
  * como primer hijo queda pegada arriba. En una lista o un grupo de opciones
@@ -48,12 +51,15 @@ export const paperDialogSharedStyles = css`
     padding: 0;
   }
 
-  /* Primero y último del contenido: lo declarado antes o después no cuenta. */
-  :host > ::slotted(:nth-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+  /*
+   * Primero y último del contenido: lo declarado antes o después no cuenta, ni
+   * tampoco lo oculto o un pliegue cerrado.
+   */
+  :host > ::slotted(:nth-child(1 of :where(:not(${unplaced})))) {
     margin-top: 24px;
   }
 
-  :host > ::slotted(:nth-last-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+  :host > ::slotted(:nth-last-child(1 of :where(:not(${unplaced})))) {
     margin-bottom: 24px;
   }
 
@@ -66,13 +72,23 @@ export const paperDialogSharedStyles = css`
     padding: 0 12px;
   }
 
+  /*
+   * Los deslizadores ocupan el ancho, con la bola del mínimo donde empieza el
+   * título: ellos ya dejan hueco a los lados (añadido propio).
+   */
+  :host > ::slotted(paper-slider),
+  :host > ::slotted(paper-slider-range) {
+    width: auto;
+    padding: 0 14px;
+  }
+
   /* Pestañas y barra de herramientas, de lado a lado (añadido propio). */
   :host > ::slotted(paper-tabs),
   :host > ::slotted(paper-toolbar) {
     padding: 0;
   }
 
-  :host > ::slotted(paper-toolbar:nth-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+  :host > ::slotted(paper-toolbar:nth-child(1 of :where(:not(${unplaced})))) {
     margin-top: 0;
   }
 
@@ -82,11 +98,11 @@ export const paperDialogSharedStyles = css`
     ${paperFontTitle}
   }
 
-  :host > ::slotted(h2:nth-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+  :host > ::slotted(h2:nth-child(1 of :where(:not(${unplaced})))) {
     margin-top: 24px;
   }
 
-  :host > ::slotted(h2:nth-last-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))) {
+  :host > ::slotted(h2:nth-last-child(1 of :where(:not(${unplaced})))) {
     margin-bottom: 24px;
   }
 

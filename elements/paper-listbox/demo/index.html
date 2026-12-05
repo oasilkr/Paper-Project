@@ -26,6 +26,7 @@
     <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
     <script type="module" src="/dist/elements/iron-icons/av-icons.js"></script>
     <script type="module" src="/dist/elements/paper-toast/paper-toast.js"></script>
+    <script type="module" src="/dist/elements/iron-swipeable-container/iron-swipeable-container.js"></script>
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 460px; background: #fff; color: #212121; }
       h2 { font-size: 18px; margin: 32px 0 8px; border-bottom: 1px solid #e0e0e0; }
@@ -174,9 +175,11 @@
 
     <h2>Deslizar y cerrar</h2>
     <p>Arrastra una fila con el mouse o con el dedo. Con teclado, las flechas laterales descubren las acciones y Supr o Retroceso cierran.</p>
+    <p>Todo va dentro de un <code>iron-swipeable-container</code>: él desliza las filas <code>dismissible</code>; las que llevan <code>swipe</code> se deslizan solas.</p>
+    <iron-swipeable-container>
     <h3>swipe: a la derecha o izquierda, parcialmente</h3>
     <paper-listbox class="box cards" aria-label="Solicitudes">
-      <paper-item swipe elevation="1">
+        <paper-item swipe elevation="1">
         <paper-button slot="item-icon">Aceptar</paper-button>
         Reunión del lunes
         <paper-button slot="item-action">Rechazar</paper-button>
@@ -214,6 +217,7 @@
         <paper-icon-button slot="item-action" icon="close" alt="cerrar el aviso de la actualización" dismiss></paper-icon-button>
       </paper-item>
     </paper-listbox>
+    </iron-swipeable-container>
     <paper-toast id="undo" duration="6000" vertical-offset="40"><paper-button>Deshacer</paper-button></paper-toast>
 
     <p id="log" aria-live="polite">Sin cambios todavía.</p>

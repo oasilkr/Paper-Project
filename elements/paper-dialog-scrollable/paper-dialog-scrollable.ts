@@ -67,6 +67,11 @@ export class PaperDialogScrollable extends LitElement {
       margin-inline: -12px;
     }
 
+    /* La zona recorta lo que sobresale: sitio para el globo de un deslizador. */
+    ::slotted(*) {
+      --paper-slider-pin-room: 28px;
+    }
+
     .fit {
       position: absolute;
       top: 0;

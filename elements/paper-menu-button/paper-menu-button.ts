@@ -206,6 +206,11 @@ export class PaperMenuButton extends LitElement {
     else this.open();
   }
 
+  /** Recoloca el desplegable abierto cuando su contenido cambia de tamaño. */
+  refit(): void {
+    if (this.opened) this._dropdown?.requestRefit();
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group');

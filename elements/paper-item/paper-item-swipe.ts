@@ -2,7 +2,11 @@
  * Deslizar una fila para descubrir sus acciones (`swipe`) o para cerrarla
  * (`dismissible`), con el mouse o con el dedo, y cerrarla desde una acción con
  * `dismiss`. No está en los originales de Polymer.
+ *
+ * Una fila `dismissible` sin `swipe` dentro de un `iron-swipeable-container` le
+ * deja el movimiento: el contenedor la desliza, la cierra y emite `iron-swipe`.
  */
+import { discardedByParent, discarderOf, fromOwnDrag, type Discarder } from '../iron-behaviors/composition.js';
 import { ROW_ACTION_SLOT, ROW_ICON_SLOT, fromRowAction, isRowAction } from '../iron-behaviors/row-action.js';
 import type { PaperItemBase } from './paper-item-base.js';
 
@@ -102,6 +106,15 @@ export class PaperItemSwipe {
       return false;
     }
     this._leaving = true;
+    const discarder = this._discarder;
+    if (discarder) {
+      this._forget();
+      this._passFocus();
+      await discarder.swipeAway(host, direction ?? 'right');
+      this._leaving = false;
+      host.dispatchEvent(new CustomEvent('paper-item-dismissed', { detail: { direction }, bubbles: true, composed: true }));
+      return true;
+    }
     // Si no se arrastró, la tarjeta sale hacia donde ya estaba desplazada.
     const sign = direction ? (direction === 'right' ? 1 : -1) : (this._side === 'end' ? -1 : 1) * this._direction;
     this._forget();
@@ -135,7 +148,13 @@ export class PaperItemSwipe {
 
   private get _enabled(): boolean {
     const host = this._host;
-    return (host.swipe || host.dismissible) && !host.disabled && !host.dismissed && !this._leaving;
+    return (host.swipe || host.dismissible) && !host.disabled && !host.dismissed && !this._leaving && !this._discarder;
+  }
+
+  /** El contenedor que desliza esta fila. Con `swipe` se desliza ella sola. */
+  private get _discarder(): Discarder | null {
+    const host = this._host;
+    return host.dismissible && !host.swipe ? discarderOf(host) : null;
   }
 
   /** 1 de izquierda a derecha, -1 en RTL. */
@@ -179,8 +198,9 @@ export class PaperItemSwipe {
     window.addEventListener('pointerup', this._onPointerEnd);
     window.addEventListener('pointercancel', this._onPointerEnd);
     const origin = event.composedPath()[0] as HTMLElement;
-    // Los botones y los campos de texto conservan su propio gesto.
-    if (fromRowAction(event, this._host) || origin.isContentEditable || origin.matches?.('input, textarea, select')) return;
+    // Los botones, los campos de texto y las piezas que se arrastran conservan su gesto.
+    if (fromRowAction(event, this._host) || fromOwnDrag(event, this._host)) return;
+    if (origin.isContentEditable || origin.matches?.('input, textarea, select')) return;
     const width = this._side ? this._widths()[this._side] : 0;
     const base = this._side === 'end' ? -width : width;
     this._gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, base, offset: base, dragging: false };
@@ -253,9 +273,13 @@ export class PaperItemSwipe {
     event.stopImmediatePropagation();
   };
 
-  /** Pulsar una acción con `dismiss` cierra la fila; `preventDefault()` lo evita. */
+  /**
+   * Pulsar una acción con `dismiss` cierra la fila; `preventDefault()` lo evita.
+   * Si la fila no se desliza y está en algo que descarta a sus hijos, es de eso.
+   */
   private readonly _onDismissClick = (event: Event): void => {
     if (event.defaultPrevented || this._host.disabled || !fromRowAction(event, this._host)) return;
+    if (!this._host.swipe && !this._host.dismissible && discardedByParent(this._host)) return;
     const path = event.composedPath();
     const closes = path
       .slice(0, path.indexOf(this._host))
