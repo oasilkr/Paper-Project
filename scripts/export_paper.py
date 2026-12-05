@@ -35,9 +35,11 @@ DESCRIPTIONS = {
     "paper-badge": "Insignia circular sobre otro elemento",
     "paper-button": "Botón plano o elevado, con efecto de onda",
     "paper-card": "Tarjeta con sombra, título e imagen",
+    "paper-date-picker": "Calendario y selectores de fecha y de intervalo",
     "paper-dialog": "Cuadro de diálogo con animaciones",
     "paper-dialog-behavior": "Base y estilos de los diálogos, compartidos",
     "paper-dialog-scrollable": "Zona con desplazamiento dentro de un diálogo",
+    "paper-expansion-panel": "Panel que se abre y se cierra, y acordeón",
     "paper-checkbox": "Casilla de verificación con onda",
     "paper-icon-button": "Botón redondo con icono, y su versión ligera",
     "paper-item": "Filas de lista, con icono, casilla y varias líneas",
@@ -399,9 +401,11 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-badge` | `iron-behaviors`, `iron-icon`, `paper-styles` |
 | `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
 | `@__SCOPE__/paper-checkbox` | `paper-behaviors`, `paper-styles` |
+| `@__SCOPE__/paper-date-picker` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-overlay-behavior`, `iron-validatable-behavior`, `paper-button`, `paper-dialog`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-dialog` | `neon-animation`, `paper-dialog-behavior` |
 | `@__SCOPE__/paper-dialog-behavior` | `iron-overlay-behavior`, `paper-styles` |
 | `@__SCOPE__/paper-dialog-scrollable` | `iron-scroll-target-behavior`, `paper-dialog-behavior` |
+| `@__SCOPE__/paper-expansion-panel` | `iron-behaviors`, `iron-collapse`, `iron-icon`, `iron-icons`, `paper-item`, `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-behaviors`, `iron-input`, `iron-validatable-behavior`, `paper-styles` |
 | `@__SCOPE__/paper-icon-button` | `iron-behaviors`, `iron-icon`, `paper-ripple` |
 | `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |

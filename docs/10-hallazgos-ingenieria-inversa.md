@@ -925,6 +925,8 @@ Original: `@polymer/paper-swatch-picker` 3.x, leído en su código y observado e
 - Fijo en la página con `inline`; título opcional con `heading`; `palette-name` para el nombre de la paleta de serie («Colores»); `name` para formularios.
 - Paletas propias guardadas en `localStorage` (`storage-key`), compartidas entre los selectores y las pestañas del navegador.
 - Cuadros sin redondear (`--paper-swatch-picker-color-radius`); teclado en dos direcciones.
+- Elegir una muestra cierra el desplegable, como el original; `keep-open` lo deja abierto para copiar el código al momento. La demostración «Desde un botón» lo lleva (pedido por el usuario el 2026-12-04).
+- Si la API del portapapeles falta o está denegada (observado en el navegador integrado de la aplicación), copia con la orden `copy` del documento.
 - Los eventos de sus piezas internas no salen del panel.
 - Usa `iron-resizable-behavior` para recolocar el desplegable.
 
@@ -984,3 +986,52 @@ Originales: `iron-validatable-behavior` (paquete local, leído en el código), `
 - Mientras va en curva, el contenedor le pone `lifted`: la fila deja de recortarse y sale entera, con fondo, sombra y por encima de las demás. En horizontal no cambia.
 - La caja con desplazamiento (o la página) se sujeta a los lados igual que con una tarjeta.
 - Una lista con altura fija y desplazamiento propio sigue recortando lo que sale por sus bordes.
+
+## paper-expansion-panel y paper-accordion (2026-12-04)
+
+PolymerElements no tiene panel de expansión (revisados los 109 repositorios de la organización). A petición del usuario se crea tomando de `mat-expansion-panel` de Angular Material **solo el funcionamiento**; el aspecto sale de los elementos propios (superficie como `paper-card`, texto con `paper-item-body`, `paper-ripple`, `iron-icons`, `iron-collapse`). [`paper-expansion-panel`](elements/paper-expansion-panel/paper-expansion-panel.ts), [`paper-accordion`](elements/paper-expansion-panel/paper-accordion.ts).
+
+### Funcionamiento tomado
+- Abrir y cerrar desde la cabecera, `disabled`, quitar la flecha o ponerla al inicio, acciones al pie, contenido diferido, acordeón de uno o varios, abrir y cerrar todos, teclado entre cabeceras, devolución del foco al cerrar.
+
+### Diferencias
+- `opened` en lugar de `expanded`; `<template lazy>` en lugar de `ng-template`.
+- `slot="item-icon"` e `item-action` en la cabecera, como en las filas: sus controles no abren el panel.
+- `panel-close`, `panel-next` y `panel-previous`: lo que en el original se escribe en el componente.
+- No se copian los modos de presentación (`displayMode`) ni las alturas de cabecera.
+
+### Fallos propios corregidos antes de entregar
+- Un `panel-close` de un panel interior cerraba también el exterior.
+- En un diálogo con zona desplazable se recortaba la sombra de arriba y de abajo (visto por el usuario): los paneles con sombra reservan 8px.
+
+### Límites
+- Pensado para ir suelto o en `paper-accordion`, no como elemento de una `paper-listbox`.
+- Pruebas en [`paper-expansion-panel/test`](elements/paper-expansion-panel/test/paper-expansion-panel.test.ts) y en [`compat/test`](elements/compat/test/compat.test.ts).
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.
+
+## paper-calendar, paper-date-picker y paper-date-picker-range (2026-12-04)
+
+PolymerElements no tiene selector de fecha. A petición del usuario se crean tomando de `mat-datepicker` y `mat-date-range-picker` de Angular Material **solo el funcionamiento**; «Borrar» y «Hoy», del calendario del navegador. La disposición sigue las dos referencias del usuario; el aspecto sale de los elementos propios (`paper-input`, `paper-icon-button`, `paper-button`, `paper-ripple`, `paper-listbox`, `paper-menu-button`, `iron-dropdown`, `paper-dialog`). [`paper-calendar`](elements/paper-date-picker/paper-calendar.ts), [`paper-date-picker`](elements/paper-date-picker/paper-date-picker.ts), [`paper-date-picker-range`](elements/paper-date-picker/paper-date-picker-range.ts).
+
+### Funcionamiento tomado
+- Vistas de días, meses y años; teclado de cada una; `min`, `max` y filtro de días; escribir la fecha en el orden del idioma; selector desplegable, en diálogo (`modal`) o con «Aceptar» (`confirm`); intervalos con vista previa y arrastre de extremos; validación en formularios.
+
+### Apertura y onda, como los menús
+- A petición del usuario, el panel y el diálogo (`modal`) se abren y se cierran con la animación de `paper-menu-button`, ahora exportada de [`paper-menu-button-animations.ts`](elements/paper-menu-button/paper-menu-button-animations.ts) y compartida. El calendario conserva su ancho y se va descubriendo; el diálogo recorta solo mientras se anima. `animation` pone otro efecto.
+- El icono del calendario hace sobre todo el campo la onda de `paper-dropdown-menu`, con las mismas medidas (`noink` la quita), y no tiene onda propia al pulsarlo (conserva la del foco por teclado). A petición del usuario, pulsar el texto para escribir no hace onda; con `no-typing` sí, porque entonces abre el calendario. Los botones que se añadan al campo tienen la suya.
+
+### Diferencias
+- Valores en `AAAA-MM-DD`, como `<input type="date">`; sin adaptadores de fecha: solo calendario gregoriano e `Intl`.
+- «Borrar» y «Hoy» en el pie.
+- El intervalo es un elemento aparte con un solo campo; el panel lleva las dos fechas, el menú «•••» de intervalos preparados, el mes y el año centrados, franja continua y un tirador que deja solo la semana.
+- Los límites se pueden poner con atributos (`disabled-weekdays`, `disabled-dates`, `marked`).
+- No se incluyen los intervalos de comparación ni las estrategias de selección propias.
+
+### Fallos corregidos antes de entregar
+- **Anterior, de `iron-overlay-behavior`:** un diálogo con fondo declarado dentro de otra superposición quedaba debajo del fondo y no se podía pulsar. El fondo se pone ahora en el plano de la superposición que lo envuelve. [`iron-overlay-manager.ts`](elements/iron-overlay-behavior/iron-overlay-manager.ts).
+- Dentro de un diálogo, el panel del intervalo no cabía ni encima ni debajo del campo y salía cortado: en ese caso lo tapa y se ve entero.
+
+### Límites
+- Dentro de una superposición que se mueva con `transform` mientras está abierta, el fondo de un diálogo anidado se movería con ella.
+- Pruebas en [`paper-date-picker/test`](elements/paper-date-picker/test/paper-date-picker.test.ts) y en [`compat/test`](elements/compat/test/compat.test.ts).
+- No probado en Safari, Firefox, pantalla táctil ni lector de pantalla.

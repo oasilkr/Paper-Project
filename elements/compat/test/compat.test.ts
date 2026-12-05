@@ -10,11 +10,14 @@ import '../../paper-badge/paper-badge.js';
 import '../../paper-button/paper-button.js';
 import '../../paper-card/paper-card.js';
 import '../../paper-checkbox/paper-checkbox.js';
+import '../../paper-date-picker/paper-date-picker.js';
+import '../../paper-date-picker/paper-date-picker-range.js';
 import '../../paper-dialog/paper-dialog.js';
 import '../../paper-dialog-scrollable/paper-dialog-scrollable.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-multi.js';
+import '../../paper-expansion-panel/paper-accordion.js';
 import '../../paper-icon-button/paper-icon-button.js';
 import '../../paper-input/paper-input.js';
 import '../../paper-input/paper-textarea.js';
@@ -37,6 +40,9 @@ import '../../paper-toggle-button/paper-toggle-button.js';
 import '../../paper-toolbar/paper-toolbar.js';
 import '../../paper-tooltip/paper-tooltip.js';
 import type { IronCollapse } from '../../iron-collapse/iron-collapse.js';
+import type { PaperCalendar } from '../../paper-date-picker/paper-calendar.js';
+import type { PaperDatePicker } from '../../paper-date-picker/paper-date-picker.js';
+import type { PaperExpansionPanel } from '../../paper-expansion-panel/paper-expansion-panel.js';
 import type { PaperSwatchPicker } from '../../paper-swatch-picker/paper-swatch-picker.js';
 import type { PaperDialog } from '../../paper-dialog/paper-dialog.js';
 import type { PaperDropdownMenu } from '../../paper-dropdown-menu/paper-dropdown-menu.js';
@@ -172,6 +178,9 @@ const controls: Array<[string, (slot: string) => string]> = [
   ['deslizador', (slot) => `<paper-slider ${slot} value="40" aria-label="s"></paper-slider>`],
   ['deslizador doble', (slot) => `<paper-slider-range ${slot} value-start="20" value-end="60" aria-label="r"></paper-slider-range>`],
   ['selector de color', (slot) => `<paper-swatch-picker ${slot} storage-key="" color="#009688"></paper-swatch-picker>`],
+  ['fecha', (slot) => `<paper-date-picker ${slot} label="Fecha"></paper-date-picker>`],
+  ['intervalo de fechas', (slot) => `<paper-date-picker-range ${slot} label="Fechas"></paper-date-picker-range>`],
+  ['calendario', (slot) => `<paper-calendar ${slot}></paper-calendar>`],
 ];
 
 for (const [name, markup] of controls) {
@@ -352,6 +361,11 @@ const hosts: Array<[string, string]> = [
   ['paper-swatch-picker', 'storage-key=""'],
   ['iron-collapse', 'opened style="width:200px;height:30px"'],
   ['iron-swipeable-container', 'style="width:200px;height:30px"'],
+  ['paper-expansion-panel', 'style="width:200px" heading="h" opened'],
+  ['paper-accordion', 'style="width:200px"'],
+  ['paper-date-picker', 'label="n" style="width:200px"'],
+  ['paper-date-picker-range', 'label="n" style="width:200px"'],
+  ['paper-calendar', ''],
 ];
 
 test('un rótulo puesto dentro de cualquier pieza se ve y no cambia su tamaño', async () => {
@@ -860,6 +874,267 @@ test('un pliegue dentro de un desplegable no lo cierra al abrirse', async () => 
   await wait(30);
   equal(`${menu.opened} ${$<IronCollapse>('iron-collapse').opened}`, 'true true', 'abiertos');
   menu.close();
+});
+
+const panelButton = (panel: Element) => inside(panel, 'button');
+const openPanel = async (panel: PaperExpansionPanel) => {
+  const done = new Promise((resolve) => panel.addEventListener('paper-expansion-panel-opened', resolve, { once: true }));
+  panelButton(panel).click();
+  await done;
+  await wait(60);
+};
+
+test('al abrir un panel, el diálogo que lo contiene se vuelve a ajustar', async () => {
+  const element = await dialog('<paper-expansion-panel heading="Más"><div style="height:160px">alto</div></paper-expansion-panel>');
+  const before = box(element);
+  await openPanel($<PaperExpansionPanel>('paper-expansion-panel'));
+  await wait(100);
+  const after = box(element);
+  equal(after.height > before.height + 120, true, `crece (${before.height} / ${after.height})`);
+  near(after.top + after.height / 2, innerHeight / 2, 'sigue centrado', 3);
+  element.close();
+});
+
+test('en la zona desplazable de un diálogo, las sombras de los paneles tienen sitio', async () => {
+  const element = await dialog(
+    '<paper-dialog-scrollable><paper-accordion><paper-expansion-panel heading="a">uno</paper-expansion-panel><paper-expansion-panel heading="b">dos</paper-expansion-panel></paper-accordion></paper-dialog-scrollable>',
+  );
+  const scroller = box(inside($('paper-dialog-scrollable'), '#scrollable'));
+  const [a, b] = all('paper-expansion-panel').map(box);
+  equal(a!.top - scroller.top >= 7.5, true, `arriba (${a!.top - scroller.top})`);
+  equal(scroller.bottom - b!.bottom >= 7.5, true, `abajo (${scroller.bottom - b!.bottom})`);
+  near(b!.top, a!.bottom, 'unidos entre sí');
+  await openPanel($<PaperExpansionPanel>('paper-expansion-panel'));
+  await wait(150);
+  const grown = box(inside($('paper-dialog-scrollable'), '#scrollable'));
+  equal(grown.bottom - box(all('paper-expansion-panel')[1]!).bottom >= 7.5, true, 'abajo, abierto');
+  element.close();
+});
+
+test('lo que se mide, puesto en un panel cerrado, se mide al abrirlo', async () => {
+  await mount(
+    '<div style="width:400px"><paper-expansion-panel heading="h"><paper-tabs selected="1"><paper-tab>Uno</paper-tab><paper-tab>Dos</paper-tab></paper-tabs><paper-slider value="50" aria-label="s"></paper-slider><paper-textarea label="n"></paper-textarea></paper-expansion-panel></div>',
+  );
+  await openPanel($<PaperExpansionPanel>('paper-expansion-panel'));
+  await wait(400);
+  const tabs = $('paper-tabs');
+  const bar = box(inside(tabs, '#selectionBar'));
+  const tab = box(all('paper-tab')[1]!);
+  near(bar.left, tab.left, 'barra bajo la pestaña', 2);
+  near(bar.width, tab.width, 'con su ancho', 2);
+  equal(box($('paper-slider')).width > 150 && box($('paper-textarea')).height > 40, true, 'deslizador y área');
+});
+
+test('dentro de un menú desplegable, abrir un panel no cierra el menú', async () => {
+  await mount('<paper-menu-button no-animations><paper-button slot="dropdown-trigger">m</paper-button><div slot="dropdown-content" style="width:240px"><paper-expansion-panel heading="h">dentro</paper-expansion-panel></div></paper-menu-button>');
+  const menu = $<PaperMenuButton>('paper-menu-button');
+  menu.open();
+  const panel = $<PaperExpansionPanel>('paper-expansion-panel');
+  await until(() => box(panel).height > 20, 'menú abierto');
+  await openPanel(panel);
+  equal(`${menu.opened} ${panel.opened}`, 'true true', 'abiertos');
+  menu.close();
+});
+
+test('un desplegable en la cabecera o en el contenido no abre ni cierra el panel', async () => {
+  await mount(
+    `<div style="width:500px;padding-bottom:200px"><paper-expansion-panel heading="h">${dropdown('slot="item-action" id="head"')}${dropdown('id="body"')}</paper-expansion-panel></div>`,
+  );
+  const panel = $<PaperExpansionPanel>('paper-expansion-panel');
+  for (const id of ['#head', '#body']) {
+    if (id === '#body') await openPanel(panel);
+    const before = panel.opened;
+    const menu = $<PaperDropdownMenu>(id);
+    menu.open();
+    await until(() => menu.opened && box(menu.querySelectorAll('paper-item')[1]!).height > 20, `${id} abierto`);
+    await wait(60);
+    (menu.querySelectorAll('paper-item')[0] as HTMLElement).click();
+    await wait(80);
+    equal(`${panel.opened} ${menu.value}`, `${before} Rojo`, id);
+  }
+});
+
+test('un panel en un contenedor deslizable: pulsar lo abre y arrastrarlo lo descarta sin abrirlo', async () => {
+  await mount('<iron-swipeable-container style="width:400px"><paper-expansion-panel dismissible heading="a" id="a">uno</paper-expansion-panel><paper-expansion-panel dismissible heading="b" id="b">dos</paper-expansion-panel></iron-swipeable-container>');
+  const a = $<PaperExpansionPanel>('#a');
+  const b = $<PaperExpansionPanel>('#b');
+  await openPanel(a);
+  equal(all('paper-expansion-panel').length, 2, 'pulsar no descarta');
+  let opened = 0;
+  b.addEventListener('opened-changed', () => opened++);
+  slide(panelButton(b), 350)();
+  await until(() => all('paper-expansion-panel').length === 1, 'descartado');
+  equal(opened, 0, 'sin abrirse');
+});
+
+test('los campos de un panel envían su valor, y su cabecera no envía el formulario', async () => {
+  await mount('<form><paper-expansion-panel heading="h" opened><paper-input name="n" value="v" label="n"></paper-input></paper-expansion-panel></form>');
+  const form = $<HTMLFormElement>('form');
+  let sent = 0;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    sent++;
+  });
+  panelButton($('paper-expansion-panel')).click();
+  await wait(30);
+  equal(`${sent} ${new FormData(form).get('n')}`, '0 v', 'solo el valor');
+});
+
+const dayOf = (calendar: Element, iso: string) => inside(calendar, `[data-date="${iso}"]`);
+const popupOf = (picker: Element) => inside(picker, '.popup');
+
+async function openDate(picker: PaperDatePicker): Promise<PaperCalendar> {
+  picker.noAnimations = true;
+  picker.open();
+  await until(() => Boolean(picker.calendar?.shadowRoot?.activeElement) && box(popupOf(picker)).height > 0, 'calendario abierto');
+  await wait(60);
+  return picker.calendar!;
+}
+
+/** Lo que hay delante en el centro de `element`, entrando en los shadowRoot. */
+function front(element: Element): Element | null {
+  const own = box(element);
+  const [x, y] = [own.left + own.width / 2, own.top + own.height / 2];
+  let found = document.elementFromPoint(x, y);
+  while (found?.shadowRoot) {
+    const deeper = found.shadowRoot.elementFromPoint(x, y);
+    if (!deeper || deeper === found || deeper.getRootNode() !== found.shadowRoot) break;
+    found = deeper;
+  }
+  return found;
+}
+
+const wholeInView = (element: Element, label: string) => {
+  const own = box(element);
+  const fits = own.top >= -0.5 && own.left >= -0.5 && own.bottom <= window.innerHeight + 0.5 && own.right <= window.innerWidth + 0.5;
+  equal(fits, true, `${label} (${own.top.toFixed(0)}–${own.bottom.toFixed(0)} de ${window.innerHeight})`);
+};
+
+test('un calendario desplegado dentro de un diálogo se ve entero, y elegir no cierra el diálogo', async () => {
+  const element = await dialog(
+    '<paper-dialog-scrollable><p>uno</p><paper-date-picker label="Vence" value="2026-04-05"></paper-date-picker><paper-date-picker-range label="Periodo" value="2026-04-05/2026-04-10"></paper-date-picker-range></paper-dialog-scrollable>',
+  );
+  for (const picker of all('paper-date-picker, paper-date-picker-range') as PaperDatePicker[]) {
+    const calendar = await openDate(picker);
+    wholeInView(popupOf(picker), picker.localName);
+    const target = dayOf(calendar, '2026-04-14');
+    equal(front(target)?.closest('button'), target, `${picker.localName}: el día está delante`);
+    target.click();
+    if (picker.localName === 'paper-date-picker-range') dayOf(calendar, '2026-04-17').click();
+    await until(() => !picker.opened && box(popupOf(picker)).height === 0, 'cerrado');
+    equal(element.opened, true, `${picker.localName}: el diálogo sigue`);
+  }
+  element.close();
+  await wait(60);
+});
+
+test('un diálogo con fondo dentro de otro queda delante del fondo, que vuelve al cerrarlo', async () => {
+  await mount(
+    '<paper-dialog id="fuera" with-backdrop no-animations><h2>fuera</h2><div style="width:360px;height:380px">alto</div><paper-dialog id="dentro" with-backdrop no-animations><h2>dentro</h2><div class="buttons"><paper-button>ok</paper-button></div></paper-dialog></paper-dialog>',
+  );
+  const outer = $<PaperDialog>('#fuera');
+  const inner = $<PaperDialog>('#dentro');
+  await opened(outer);
+  const backdrop = outer.backdropElement;
+  equal(backdrop.parentNode, document.body, 'con uno, en body');
+  await opened(inner);
+  equal(front($('#dentro paper-button'))?.closest('paper-button') ?? null, $('#dentro paper-button'), 'el de dentro está delante');
+  equal(front($('#fuera > h2')), backdrop, 'el de fuera, detrás del fondo');
+  backdrop.click();
+  await until(() => !inner.opened, 'pulsar el fondo cierra el de dentro');
+  await wait(300);
+  equal(outer.opened, true, 'el de fuera sigue');
+  equal(backdrop.parentNode, document.body, 'el fondo vuelve a body');
+  equal(front($('#fuera > h2'))?.localName, 'h2', 'el de fuera, delante');
+  outer.close();
+  await wait(300);
+});
+
+test('un selector modal dentro de un diálogo se puede usar', async () => {
+  const element = await dialog('<paper-date-picker modal label="Aviso" value="2026-04-05"></paper-date-picker>');
+  element.withBackdrop = true;
+  await wait(60);
+  const picker = $<PaperDatePicker>('paper-date-picker');
+  const calendar = await openDate(picker);
+  await wait(200);
+  const target = dayOf(calendar, '2026-04-14');
+  equal(front(target)?.closest('button'), target, 'el día está delante del fondo');
+  target.click();
+  await until(() => !picker.opened, 'cerrado');
+  await wait(300);
+  equal(`${picker.value} ${element.opened}`, '2026-04-14 true', 'elegido y el diálogo sigue');
+  element.close();
+  await wait(300);
+});
+
+test('en una fila: abrir el calendario, moverse y elegir no tocan la lista', async () => {
+  await mount(
+    '<paper-listbox style="width:500px"><paper-item>Uno<paper-date-picker slot="item-action" label="Fecha" value="2026-04-05"></paper-date-picker></paper-item><paper-item>Dos</paper-item></paper-listbox>',
+  );
+  const picker = $<PaperDatePicker>('paper-date-picker');
+  inside(picker, '.toggle').click();
+  await wait(30);
+  const calendar = await openDate(picker);
+  const listbox = $<PaperListbox>('paper-listbox');
+  key(calendar.shadowRoot!.activeElement!, 'keydown', 'ArrowDown');
+  await settle(calendar);
+  await wait(30);
+  equal((calendar.shadowRoot!.activeElement as HTMLElement).dataset['date'], '2026-04-12', 'la flecha es del calendario');
+  dayOf(calendar, '2026-04-14').click();
+  await until(() => !picker.opened, 'cerrado');
+  equal(`${picker.value} ${listbox.selected ?? 'nada'}`, '2026-04-14 nada', 'la lista no se entera');
+});
+
+test('en el contenido de un menú, elegir una fecha no cierra el menú', async () => {
+  await mount(
+    '<paper-menu-button no-animations ignore-select><paper-button slot="dropdown-trigger">m</paper-button><div slot="dropdown-content" style="padding:8px;width:260px"><paper-date-picker label="Fecha" value="2026-04-05"></paper-date-picker><paper-calendar value="2026-04-05"></paper-calendar></div></paper-menu-button>',
+  );
+  const menu = $<PaperMenuButton>('paper-menu-button');
+  menu.open();
+  await wait(100);
+  dayOf($('paper-calendar'), '2026-04-07').click();
+  const picker = $<PaperDatePicker>('paper-date-picker');
+  const calendar = await openDate(picker);
+  dayOf(calendar, '2026-04-14').click();
+  await until(() => !picker.opened, 'cerrado el calendario');
+  await wait(60);
+  equal(`${picker.value} ${menu.opened}`, '2026-04-14 true', 'el menú sigue');
+  menu.close();
+  await wait(100);
+});
+
+test('arrastrar un intervalo en un calendario no desliza lo que lo contiene', async () => {
+  await mount(
+    '<iron-swipeable-container style="width:320px"><paper-calendar range value="2026-04-05/2026-04-10"></paper-calendar></iron-swipeable-container>',
+  );
+  const calendar = $<PaperCalendar>('paper-calendar');
+  const before = box(calendar).left;
+  const release = slide(dayOf(calendar, '2026-04-14'), 120);
+  await wait(30);
+  near(box(calendar).left, before, 'quieto');
+  release();
+  await wait(60);
+  equal(calendar.isConnected, true, 'sigue');
+});
+
+test('en un panel plegable, usar el selector no pliega el panel', async () => {
+  await mount('<paper-expansion-panel heading="h" style="width:360px"><paper-date-picker label="Salida" value="2026-04-05"></paper-date-picker><paper-calendar></paper-calendar></paper-expansion-panel>');
+  const element = $<PaperExpansionPanel>('paper-expansion-panel');
+  await openPanel(element);
+  const picker = $<PaperDatePicker>('paper-date-picker');
+  const calendar = await openDate(picker);
+  dayOf(calendar, '2026-04-14').click();
+  await until(() => !picker.opened, 'cerrado');
+  equal(`${picker.value} ${element.opened}`, '2026-04-14 true', 'sigue abierto');
+  equal(box($('paper-calendar')).width, 304, 'el calendario suelto mide lo suyo');
+});
+
+test('en una barra, el campo de fecha cabe en una altura', async () => {
+  await mount('<paper-toolbar style="width:500px"><span slot="top" class="title">t</span><paper-date-picker slot="top" no-label-float label="Fecha" style="width:180px"></paper-date-picker></paper-toolbar>');
+  const bar = box($('paper-toolbar'));
+  const own = box($('paper-date-picker'));
+  equal(own.top >= bar.top && own.bottom <= bar.bottom, true, 'cabe');
+  near(own.top + own.height / 2, bar.top + bar.height / 2, 'centrado');
 });
 
 await run();

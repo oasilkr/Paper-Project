@@ -4,7 +4,18 @@ Los componentes de `elements/` toman comportamiento y valores visuales de los
 elementos originales del proyecto Polymer. Los módulos `*-icons.ts` de la
 carpeta `iron-icons` contienen además los dibujos de los iconos, copiados sin
 cambios de `@polymer/iron-icons`, que se declara BSD-3-Clause. Cada archivo
-indica su origen. Esta es la licencia de Polymer, tal como la distribuye el
+indica su origen.
+
+`paper-expansion-panel` y `paper-accordion` no vienen de Polymer: toman el
+funcionamiento, no el código ni los estilos, de `mat-expansion-panel` y
+`mat-accordion` de Angular Material (MIT, Google LLC).
+
+`paper-calendar`, `paper-date-picker` y `paper-date-picker-range` tampoco
+vienen de Polymer: toman el funcionamiento, no el código ni los estilos, de
+`mat-datepicker` y `mat-date-range-picker` de Angular Material (MIT, Google
+LLC).
+
+Esta es la licencia de Polymer, tal como la distribuye el
 paquete `@polymer/polymer`:
 
 ```
