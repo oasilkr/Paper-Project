@@ -210,6 +210,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         tabindex=${this._isDisabled ? '-1' : '0'}
         aria-haspopup="listbox"
         aria-disabled=${this._isDisabled ? 'true' : nothing}
+        aria-invalid=${this.invalid ? 'true' : nothing}
       >
         <label part="label" class=${labelClass}>${this.label}</label>
         <!-- El espacio duro mantiene el alto sin valor. -->

@@ -7,6 +7,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, html, type PropertyDeclarations } from 'lit';
+import { IronScrollTargetMixin, type IronScrollTarget } from '../iron-scroll-target-behavior/iron-scroll-target-behavior.js';
 import { PaperDialogBehavior } from '../paper-dialog-behavior/paper-dialog-behavior.js';
 
 /**
@@ -16,11 +17,12 @@ import { PaperDialogBehavior } from '../paper-dialog-behavior/paper-dialog-behav
  *
  * La línea superior aparece al desplazar y la inferior mientras quede
  * contenido, salvo si es el primer o el último hijo. Clases que se pone:
- * `can-scroll`, `is-scrolled`, `scrolled-to-bottom`.
+ * `can-scroll`, `is-scrolled`, `scrolled-to-bottom`. `scroll()` desplaza su
+ * zona.
  *
  * Variable `--divider-color`; parte `scrollable`.
  */
-export class PaperDialogScrollable extends LitElement {
+export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) implements IronScrollTarget {
   static override styles = css`
     :host {
       display: block;
@@ -104,10 +106,15 @@ export class PaperDialogScrollable extends LitElement {
     if (this.hasUpdated && this.isConnected) this._ensureTarget();
   }
 
-  /** El elemento que se desplaza; existe tras el primer pintado. */
-  get scrollTarget(): HTMLElement {
-    return this.renderRoot.querySelector<HTMLElement>('#scrollable')!;
+  /**
+   * El elemento que se desplaza, siempre su propia zona; existe tras el primer
+   * pintado.
+   */
+  override get scrollTarget(): HTMLElement {
+    return this.renderRoot?.querySelector<HTMLElement>('#scrollable') as HTMLElement;
   }
+
+  override set scrollTarget(_value: HTMLElement | string | null | undefined) {}
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -124,11 +131,17 @@ export class PaperDialogScrollable extends LitElement {
   }
 
   override firstUpdated(): void {
-    if (this.isConnected) this._attach();
+    if (!this.isConnected) return;
+    this.refreshScrollTarget();
+    this._attach();
+  }
+
+  override _scrollHandler(): void {
+    this.updateScrollState();
   }
 
   override render() {
-    return html`<div id="scrollable" class="scrollable" part="scrollable" @scroll=${this.updateScrollState}>
+    return html`<div id="scrollable" class="scrollable" part="scrollable">
       <slot @slotchange=${this._observeContent}></slot>
     </div>`;
   }

@@ -241,6 +241,11 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
     return [...this._labels];
   }
 
+  /** `validator` recibe la lista de textos elegidos. */
+  override get _validationValue(): unknown {
+    return this.selectedItemLabels;
+  }
+
   override formStateRestoreCallback(state: unknown): void {
     const content = this._content;
     if (!content || typeof state !== 'string') return;

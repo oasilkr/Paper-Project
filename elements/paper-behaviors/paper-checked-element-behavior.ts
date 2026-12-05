@@ -7,18 +7,24 @@
  */
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
+import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import { PaperInkyFocusBehavior } from './paper-inky-focus-behavior.js';
 
 /**
  * Base de los elementos que se marcan (casilla, opción, interruptor).
  *
- * Atributos: `checked`, `value` (`on`), `name`, `required`, `invalid`; `toggles`
- * viene puesto. `checked` y `active` van a la par. Participa en formularios: se
- * envía solo si está marcado. La onda lleva `checked` cuando lo está.
+ * Atributos: `checked`, `value` (`on`), `name`, `required`, `invalid`,
+ * `validator`; `toggles` viene puesto. `checked` y `active` van a la par.
+ * Participa en formularios: se envía solo si está marcado. La onda lleva
+ * `checked` cuando lo está. Con `invalid` pone `aria-invalid`. Un `validator`
+ * recibe lo que iría al formulario: `value` si está marcado, y si no `null`.
  *
  * Eventos: `checked-changed` (`detail.value`, no burbujea) e `iron-change`.
  */
-export abstract class PaperCheckedElementBehavior extends PaperInkyFocusBehavior {
+export abstract class PaperCheckedElementBehavior
+  extends IronValidatableMixin(PaperInkyFocusBehavior)
+  implements IronValidatable
+{
   static formAssociated = true;
 
   static override properties: PropertyDeclarations = {
@@ -26,7 +32,6 @@ export abstract class PaperCheckedElementBehavior extends PaperInkyFocusBehavior
     value: { type: String, noAccessor: true },
     name: { type: String, reflect: true },
     required: { type: Boolean, noAccessor: true },
-    invalid: { type: Boolean, noAccessor: true },
   };
 
   declare name: string | undefined;
@@ -35,7 +40,6 @@ export abstract class PaperCheckedElementBehavior extends PaperInkyFocusBehavior
   private _checked = false;
   private _value = 'on';
   private _required = false;
-  private _invalid = false;
   private _defaultChecked: boolean | undefined;
 
   constructor() {
@@ -88,30 +92,12 @@ export abstract class PaperCheckedElementBehavior extends PaperInkyFocusBehavior
     this.requestUpdate('required', !value);
   }
 
-  get invalid(): boolean {
-    return this._invalid;
-  }
-
-  set invalid(value: boolean) {
-    if (value === this._invalid) return;
-    this._invalid = value;
-    this.toggleAttribute('invalid', value);
-    this.requestUpdate('invalid', !value);
-    this.dispatchEvent(new CustomEvent('invalid-changed', { detail: { value } }));
-  }
-
   get form(): HTMLFormElement | null {
     return this._internals.form;
   }
 
   get validity(): ValidityState {
     return this._internals.validity;
-  }
-
-  validate(): boolean {
-    const valid = this._isValid;
-    this.invalid = !valid;
-    return valid;
   }
 
   checkValidity(): boolean {
@@ -151,16 +137,25 @@ export abstract class PaperCheckedElementBehavior extends PaperInkyFocusBehavior
       if (this.required) this.setAttribute('aria-required', 'true');
       else this.removeAttribute('aria-required');
     }
-    if (changed.has('disabled')) this._syncForm();
+    if (changed.has('disabled') || changed.has('validator')) this._syncForm();
   }
 
-  private get _isValid(): boolean {
-    return this.disabled || !this.required || this.checked;
+  override get _validationValue(): unknown {
+    return this.checked ? this.value : null;
+  }
+
+  /** Deshabilitado vale siempre; si no, `required` y después `validator`. */
+  override _getValidity(value: unknown): boolean {
+    return this.disabled || (this._hasRequired && this._passesValidator(value));
+  }
+
+  private get _hasRequired(): boolean {
+    return !this.required || this.checked;
   }
 
   private _syncForm(): void {
     this._internals.setFormValue(this.checked ? this.value : null);
-    if (this._isValid) this._internals.setValidity({});
-    else this._internals.setValidity({ valueMissing: true }, 'Invalid value');
+    if (this._getValidity(this._validationValue)) this._internals.setValidity({});
+    else this._internals.setValidity(this._hasRequired ? { customError: true } : { valueMissing: true }, 'Invalid value');
   }
 }

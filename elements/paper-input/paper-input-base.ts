@@ -11,11 +11,13 @@ import './paper-input-container.js';
 import './paper-input-error.js';
 import './paper-input-char-counter.js';
 import type { PaperInputContainer } from './paper-input-container.js';
+import { IronValidatableMixin, type IronValidatable, type IronValidator } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 
 /** Evento de los avisos `*-changed`. */
 export type PaperInputChangedEvent<T> = CustomEvent<{ value: T }>;
 
-export type PaperInputValidator = ((value: string) => boolean) | { validate(value: string): boolean };
+/** Nombre registrado, función u objeto con `validate`. */
+export type PaperInputValidator = IronValidator;
 
 /** El elemento que va en el slot `input` del contenedor. */
 export type PaperInputControl = HTMLElement & {
@@ -33,7 +35,7 @@ const VALIDITY_FLAGS = [
 export const opt = <T>(value: T | null | undefined | '') =>
   value === null || value === undefined || value === '' ? nothing : value;
 
-export abstract class PaperInputBase extends LitElement {
+export abstract class PaperInputBase extends IronValidatableMixin(LitElement) implements IronValidatable {
   static formAssociated = true;
 
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -42,13 +44,11 @@ export abstract class PaperInputBase extends LitElement {
     label: { type: String },
     value: { type: String },
     disabled: { type: Boolean },
-    invalid: { type: Boolean, reflect: true },
     errorMessage: { type: String, attribute: 'error-message' },
     charCounter: { type: Boolean, attribute: 'char-counter' },
     autoValidate: { type: Boolean, attribute: 'auto-validate' },
     noLabelFloat: { type: Boolean, attribute: 'no-label-float' },
     alwaysFloatLabel: { type: Boolean, attribute: 'always-float-label' },
-    validator: { attribute: false },
     required: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     placeholder: { type: String },
@@ -69,7 +69,6 @@ export abstract class PaperInputBase extends LitElement {
   declare autoValidate: boolean;
   declare noLabelFloat: boolean;
   declare alwaysFloatLabel: boolean;
-  declare validator: PaperInputValidator | undefined;
   declare required: boolean;
   declare readonly: boolean;
   declare placeholder: string;
@@ -85,7 +84,6 @@ export abstract class PaperInputBase extends LitElement {
   private readonly _internals: ElementInternals;
   private _value = '';
   private _disabled = false;
-  private _invalid = false;
   private _defaultValue: string | undefined;
 
   constructor() {
@@ -141,16 +139,15 @@ export abstract class PaperInputBase extends LitElement {
     this._notify('disabled-changed', value);
   }
 
-  get invalid(): boolean {
-    return this._invalid;
+  /** El error lo anuncia el control interior. */
+  override get _announcesInvalid(): boolean {
+    return false;
   }
 
-  set invalid(value: boolean) {
-    if (value === this._invalid) return;
-    this._invalid = value;
+  override _invalidChanged(value: boolean): void {
     if (this.inputElement) this.inputElement.invalid = value;
     if (this._container) this._container.invalid = value;
-    this._notify('invalid-changed', value);
+    super._invalidChanged(value);
   }
 
   /** `true` si el campo o su contenido tienen el foco. */
@@ -170,8 +167,8 @@ export abstract class PaperInputBase extends LitElement {
     return this._internals.validationMessage;
   }
 
-  /** Valida y marca el campo. */
-  validate(): boolean {
+  /** Valida y marca el campo: manda el control interior. */
+  override validate(): boolean {
     this._flush();
     const valid = this.inputElement?.validate() ?? true;
     this._syncForm();
@@ -296,15 +293,11 @@ export abstract class PaperInputBase extends LitElement {
     }
     if (!input) return;
 
-    const validator = this.validator;
     if (!input.validity.valid) {
       const flags: ValidityStateFlags = {};
       for (const flag of VALIDITY_FLAGS) if (input.validity[flag]) flags[flag] = true;
       this._internals.setValidity(flags, this.errorMessage || input.validationMessage || 'Invalid value', input);
-    } else if (
-      validator &&
-      !(typeof validator === 'function' ? validator(this.value) : validator.validate(this.value))
-    ) {
+    } else if (!this._passesValidator(this.value)) {
       this._internals.setValidity({ customError: true }, this.errorMessage || 'Invalid value', input);
     } else {
       this._internals.setValidity({});

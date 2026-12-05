@@ -10,6 +10,7 @@ import { isNestedChoice } from '../iron-behaviors/composition.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
 import { itemText } from '../iron-behaviors/row-action.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
+import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
 import type { PaperMenuButton } from '../paper-menu-button/paper-menu-button.js';
 import '../paper-menu-button/paper-menu-button.js';
@@ -24,7 +25,7 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  * `selectedItem` es el elemento elegido y `selectedItemLabel` su texto: el
  * `label` del elemento o su contenido. `value` copia ese texto; asignarlo a mano
  * no cambia la selección. Participa en formularios; con `required` y sin valor
- * no es válido.
+ * no es válido, y tampoco si `validator` lo rechaza.
  *
  * `animation` elige el efecto del menú, como en `paper-menu-button`.
  *
@@ -33,7 +34,7 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  * Eventos con `detail.value`, sin burbujeo: `value-changed`, `opened-changed`,
  * `invalid-changed`, `selected-item-changed`, `selected-item-label-changed`.
  */
-export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
+export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRippleBehavior) implements IronValidatable {
   static formAssociated = true;
   static readonly keepsOwnChoices: boolean = true;
 
@@ -45,7 +46,6 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
     placeholder: { type: String },
     errorMessage: { type: String, attribute: 'error-message' },
     opened: { type: Boolean, noAccessor: true },
-    invalid: { type: Boolean, noAccessor: true },
     required: { type: Boolean, reflect: true },
     name: { type: String, reflect: true },
     allowOutsideScroll: { type: Boolean, attribute: 'allow-outside-scroll' },
@@ -79,7 +79,6 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
   private readonly _internals: ElementInternals;
   private _value = '';
   private _opened = false;
-  private _invalid = false;
   private _formDisabled = false;
   private _selectedItem: HTMLElement | null = null;
   private _selectedItemLabel = '';
@@ -138,18 +137,6 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
     } else this._setOpened(next);
   }
 
-  get invalid(): boolean {
-    return this._invalid;
-  }
-
-  set invalid(value: boolean) {
-    if (value === this._invalid) return;
-    this._invalid = value;
-    this.toggleAttribute('invalid', value);
-    this.requestUpdate('invalid', !value);
-    this._announce('invalid-changed', value);
-  }
-
   get selectedItem(): HTMLElement | null {
     return this._selectedItem;
   }
@@ -187,11 +174,19 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
   }
 
   /** Valida y marca el campo. */
-  validate(): boolean {
+  override validate(value?: unknown): boolean {
     this._syncForm();
-    const valid = this._isValid;
-    this.invalid = !valid;
-    return valid;
+    return super.validate(value);
+  }
+
+  /** El error lo anuncia el control interior. */
+  override get _announcesInvalid(): boolean {
+    return false;
+  }
+
+  /** Deshabilitado vale siempre; si no, `required` y después `validator`. */
+  override _getValidity(value: unknown): boolean {
+    return this._isDisabled || (this._hasRequired && this._passesValidator(value));
   }
 
   checkValidity(): boolean {
@@ -358,8 +353,8 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
     return this.renderRoot?.querySelector<PaperMenuButton>('#menuButton') ?? null;
   }
 
-  private get _isValid(): boolean {
-    return this._isDisabled || !this.required || this._hasContent;
+  private get _hasRequired(): boolean {
+    return !this.required || this._hasContent;
   }
 
   private _setOpened(value: boolean): void {
@@ -405,7 +400,11 @@ export abstract class PaperDropdownMenuBase extends PaperRippleBehavior {
 
   protected _syncForm(): void {
     this._internals.setFormValue(...this._formEntry);
-    if (this._isValid) this._internals.setValidity({});
-    else this._internals.setValidity({ valueMissing: true }, this.errorMessage || 'Invalid value', this._focusControl ?? undefined);
+    if (this._getValidity(this._validationValue)) {
+      this._internals.setValidity({});
+      return;
+    }
+    const flags: ValidityStateFlags = this._hasRequired ? { customError: true } : { valueMissing: true };
+    this._internals.setValidity(flags, this.errorMessage || 'Invalid value', this._focusControl ?? undefined);
   }
 }
