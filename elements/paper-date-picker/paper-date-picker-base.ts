@@ -14,7 +14,7 @@ import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
 import '../iron-icons/iron-icons.js';
 import type { IronOverlayBehavior } from '../iron-overlay-behavior/iron-overlay-behavior.js';
-import { IronValidatableMixin } from '../iron-validatable-behavior/iron-validatable-behavior.js';
+import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import '../paper-button/paper-button.js';
 import '../paper-dialog/paper-dialog.js';
 import '../paper-icon-button/paper-icon-button.js';
@@ -58,7 +58,7 @@ const PRIVATE_EVENTS = [
   'paper-dropdown-close',
 ] as const;
 
-export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElement) {
+export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElement) implements IronValidatable {
   static formAssociated = true;
   static readonly keepsOwnChoices: boolean = true;
 
