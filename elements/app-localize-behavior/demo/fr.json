@@ -1,0 +1,6 @@
+{
+  "title": "Salut, {name}",
+  "cats": "{n, plural, =0 {Vous n’avez pas de chat} one {Vous avez # chat} other {Vous avez # chats}}",
+  "date": "Nous sommes le {d, date, full}",
+  "count": "Nombre de chats"
+}

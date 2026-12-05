@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>app-localize-behavior: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/paper-radio-button/paper-radio-button.js"></script>
+    <script type="module" src="/dist/elements/paper-radio-group/paper-radio-group.js"></script>
+    <script type="module" src="/dist/elements/paper-slider/paper-slider.js"></script>
+    <script type="module" src="/dist/elements/paper-card/paper-card.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 480px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      body > p { margin: 0 0 12px; }
+      localized-card { display: block; }
+    </style>
+  </head>
+  <body>
+    <h1>app-localize-behavior sobre Lit</h1>
+    <p>Los textos de un elemento cambian con <code>language</code>. El francés se carga de un archivo.</p>
+    <localized-card language="es"></localized-card>
+    <script type="module">
+      import { LitElement, css, html } from 'lit';
+      import { AppLocalizeMixin } from '/dist/elements/app-localize-behavior/app-localize-behavior.js';
+
+      const here = new URL('.', location.href).pathname;
+
+      class LocalizedCard extends AppLocalizeMixin(LitElement) {
+        static properties = { count: { state: true } };
+        static styles = css`
+          paper-card { width: 100%; }
+          .card-content p { margin: 8px 0; }
+        `;
+        constructor() {
+          super();
+          // En el constructor: un campo de clase taparía las propiedades reactivas.
+          this.count = 2;
+          this.today = new Date();
+          this.resources = {
+            es: {
+              title: 'Hola, {name}',
+              cats: '{n, plural, =0 {No tienes gatos} one {Tienes # gato} other {Tienes # gatos}}',
+              date: 'Hoy es {d, date, full}',
+              count: 'Número de gatos',
+            },
+            en: {
+              title: 'Hello, {name}',
+              cats: "{n, plural, =0 {You have no cats} one {You have # cat} other {You have # cats}}",
+              date: 'Today is {d, date, full}',
+              count: 'Number of cats',
+            },
+          };
+        }
+        connectedCallback() {
+          super.connectedCallback();
+          void this.loadResources(`${here}fr.json`, 'fr', true);
+        }
+        render() {
+          return html`<paper-card heading=${this.localize('title', 'name', 'Ana')}>
+            <div class="card-content">
+              <paper-radio-group selected=${this.language} aria-label="Idioma" @change=${(event) => (this.language = event.currentTarget.selected)}>
+                <paper-radio-button name="es">Español</paper-radio-button>
+                <paper-radio-button name="en">English</paper-radio-button>
+                <paper-radio-button name="fr">Français</paper-radio-button>
+              </paper-radio-group>
+              <p>${this.localize('cats', 'n', this.count)}</p>
+              <paper-slider min="0" max="10" pin value="2" aria-label=${this.localize('count')}
+                @immediate-value-changed=${(event) => (this.count = event.detail.value)}></paper-slider>
+              <p>${this.localize('date', 'd', this.today)}</p>
+            </div>
+          </paper-card>`;
+        }
+      }
+      customElements.define('localized-card', LocalizedCard);
+    </script>
+  </body>
+</html>

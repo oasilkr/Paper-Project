@@ -1,0 +1,4 @@
+{
+  "es": { "hola": "Hola, {nombre}", "adios": "Adiós" },
+  "en": { "hola": "Hello, {nombre}" }
+}
