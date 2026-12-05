@@ -20,6 +20,7 @@ import '../iron-icons/iron-icons.js';
 import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
 import '../paper-button/paper-button.js';
 import '../paper-dropdown-menu/paper-dropdown-menu.js';
+import '../paper-expansion-panel/paper-expansion-panel.js';
 import '../paper-icon-button/paper-icon-button.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
@@ -32,7 +33,7 @@ import type { PaperSlider } from '../paper-slider/paper-slider.js';
 import '../paper-tabs/paper-tab.js';
 import '../paper-tabs/paper-tabs.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
-import { hsvToRgb, normalizeColor, parseColor, rgbToHsv, toHex, type Hsv, type Rgba } from './swatch-colors.js';
+import { colorCodes, hsvToRgb, normalizeColor, parseColor, rgbToHsv, toHex, type Hsv, type Rgba } from './swatch-colors.js';
 import {
   DEFAULT_PALETTE,
   PaletteStore,
@@ -60,6 +61,9 @@ const LIST_MIN = 96;
 const LIST_STEP = 24;
 const STATUS_MS = 2000;
 const OWN_PALETTE = 'Mi paleta';
+/** Alto que los colores conservan al menos, con los valores desplegados. */
+const COLORS_MIN = 96;
+const CODES = ['rgb', 'cmyk', 'hsv', 'hsl'] as const;
 /** Cómo se llama un color sin nombre. */
 const CUSTOM_NAME = 'Personalizado';
 
@@ -78,6 +82,9 @@ const PRIVATE_EVENTS = [
   'iron-overlay-canceled',
   'paper-dropdown-open',
   'paper-dropdown-close',
+  'paper-expansion-panel-opening',
+  'paper-expansion-panel-opened',
+  'paper-expansion-panel-closed',
 ] as const;
 
 type Cell = SwatchColor | null;
@@ -138,6 +145,10 @@ const chunks = <T>(items: readonly T[], size: number): T[][] =>
  * (`default`, la de serie). `no-palette-editing` quita la gestión y
  * `no-palettes`, además, la elección. `no-alpha` quita la transparencia.
  *
+ * Al pie, «Valores del color» despliega el color en HEX (con su botón para
+ * copiarlo), RGB, CMYK, HSV y HSL. El panel no cambia de tamaño: los colores
+ * ceden el sitio y se desplazan. `no-values` lo quita.
+ *
  * Desplegado, elegir una muestra lo cierra (`keep-open` lo evita). En un
  * `<form>` envía el color con `name`. También `disabled`, `label` y
  * `open()`/`close()`.
@@ -151,7 +162,7 @@ const chunks = <T>(items: readonly T[], size: number): T[][] =>
  *
  * Variables: `--paper-swatch-picker-color-size` (20px),
  * `--paper-swatch-picker-color-radius` (0), `--paper-swatch-picker-list-height`
- * (280px). Partes: `trigger`, `panel`, `swatch`, `list`.
+ * (280px). Partes: `trigger`, `panel`, `swatch`, `list`, `values`.
  */
 export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements IronResizable {
   static formAssociated = true;
@@ -177,6 +188,7 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
     noAlpha: { type: Boolean, attribute: 'no-alpha' },
     noPalettes: { type: Boolean, attribute: 'no-palettes' },
     noPaletteEditing: { type: Boolean, attribute: 'no-palette-editing' },
+    noValues: { type: Boolean, attribute: 'no-values' },
     palette: { type: String, noAccessor: true },
     storageKey: { type: String, attribute: 'storage-key' },
     heading: { type: String },
@@ -202,6 +214,7 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
   declare noAlpha: boolean;
   declare noPalettes: boolean;
   declare noPaletteEditing: boolean;
+  declare noValues: boolean;
   declare storageKey: string;
   /** Título del panel; sin él no hay. */
   declare heading: string | undefined;
@@ -253,6 +266,7 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
     this.noAlpha = false;
     this.noPalettes = false;
     this.noPaletteEditing = false;
+    this.noValues = false;
     this.storageKey = 'paper-swatch-picker';
     this.disabled = false;
     this._editor = null;
@@ -504,6 +518,7 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
           : nothing}
         ${view === 'custom' ? this._renderCustom() : view === 'list' ? this._renderList() : this._renderGrid()}
         ${this._renderFooter()}
+        ${this.noValues ? nothing : this._renderValues()}
       </div>
     `;
   }
@@ -714,6 +729,59 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
       ${this._canEdit && !this._hasHeader ? this._renderManage('bottom') : nothing}
     </div>`;
   }
+
+  /* ------------------------------------------------------------ valores */
+
+  private _renderValues() {
+    const parsed = this._color ? parseColor(this._color) : null;
+    const codes = parsed ? colorCodes(parsed) : undefined;
+    return html`<paper-expansion-panel
+      class="values"
+      part="values"
+      elevation="0"
+      heading="Valores del color"
+      ?disabled=${this._isDisabled}
+      @opened-changed=${this._onValues}
+      @paper-expansion-panel-opened=${this._onValuesSettled}
+      @paper-expansion-panel-closed=${this._onValuesSettled}
+    >
+      <div class="codes">
+        <paper-input class="hex" label="HEX" readonly always-float-label .value=${codes?.hex ?? ''}>
+          <paper-icon-button slot="suffix" icon="content-copy" alt="Copiar HEX" title="Copiar HEX" .disabled=${!codes} @click=${this.copy}></paper-icon-button>
+        </paper-input>
+        ${CODES.map((id) => html`<paper-input class=${id} label=${id.toUpperCase()} readonly always-float-label .value=${codes?.[id] ?? ''}></paper-input>`)}
+      </div>
+    </paper-expansion-panel>`;
+  }
+
+  /*
+   * El panel guarda su tamaño mientras los valores están a la vista: antes de
+   * que se desplieguen se fija el que tiene, y los colores ceden el alto.
+   */
+  private readonly _onValues = (event: Event): void => {
+    if (!(event as CustomEvent<{ value: boolean }>).detail.value) return;
+    const panel = (event.currentTarget as Element).parentElement!;
+    const body = panel.querySelector<HTMLElement>(':scope > .body');
+    if (panel.classList.contains('valued') || !body || !panel.offsetHeight) return;
+    panel.style.width = `${panel.offsetWidth}px`;
+    panel.style.minHeight = `${panel.offsetHeight}px`;
+    panel.style.setProperty('--swatch-body-basis', `${Math.min(body.offsetHeight, COLORS_MIN)}px`);
+    panel.classList.add('valued');
+  };
+
+  private readonly _onValuesSettled = (event: Event): void => {
+    const values = event.currentTarget as HTMLElement & { opened: boolean };
+    const panel = values.parentElement!;
+    if (!values.opened) {
+      panel.classList.remove('valued');
+      panel.style.width = panel.style.minHeight = '';
+      panel.style.removeProperty('--swatch-body-basis');
+    }
+    this._menu?.refit();
+    if (values.opened) this._revealIn(this._scroller ?? panel.querySelector<HTMLElement>(':scope > .body'));
+    this._describeGrip();
+    this.notifyResize();
+  };
 
   /* ------------------------------------------------------------- colores */
 
@@ -944,12 +1012,16 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
 
   /** Desplaza la lista, y solo ella, hasta el color elegido. */
   private _reveal(): void {
-    const scroller = this._scroller;
-    const chosen = scroller?.querySelector<HTMLElement>('.swatch[aria-selected="true"]');
-    if (!scroller || !chosen) return;
-    const top = chosen.offsetTop;
-    if (top >= scroller.scrollTop && top + chosen.offsetHeight <= scroller.scrollTop + scroller.clientHeight) return;
-    scroller.scrollTop = top - (scroller.clientHeight - chosen.offsetHeight) / 2;
+    this._revealIn(this._scroller);
+  }
+
+  private _revealIn(box: HTMLElement | null): void {
+    const chosen = box?.querySelector<HTMLElement>('.swatch[aria-selected="true"]');
+    if (!box || !chosen) return;
+    const frame = box.getBoundingClientRect();
+    const spot = chosen.getBoundingClientRect();
+    if (spot.top >= frame.top && spot.bottom <= frame.bottom) return;
+    box.scrollTop += spot.top - frame.top - (frame.height - spot.height) / 2;
   }
 
   private get _scroller(): HTMLElement | null {

@@ -545,6 +545,84 @@ test('copiar pone el código en el portapapeles', async () => {
   }
 });
 
+const values = (element: PaperSwatchPicker) => one<HTMLElement & { opened: boolean }>(element, '.values');
+const codes = (element: PaperSwatchPicker) => all(element, '.codes paper-input').map((input) => (input as PaperInput).value).join(' | ');
+const size = (element: PaperSwatchPicker) => `${one(element, '.panel').offsetWidth}×${one(element, '.panel').offsetHeight}`;
+
+async function unfold(element: PaperSwatchPicker): Promise<void> {
+  const open = !values(element).opened;
+  values(element).shadowRoot!.querySelector('button')!.click();
+  const panelOf = () => one(element, '.panel');
+  await until(() => panelOf().classList.contains('valued') === open && values(element).opened === open, open ? 'despliega' : 'pliega');
+  await wait(450);
+}
+
+test('los valores del color: HEX, RGB, CMYK, HSV y HSL, al día', async () => {
+  const element = await panel('color="#f44336"');
+  equal(values(element).opened, false, 'plegados de entrada');
+  equal(codes(element), '#F44336 | 244, 67, 54 | 0%, 73%, 78%, 4% | 4°, 78%, 96% | 4°, 90%, 58%', 'rojo');
+  element.color = '#000000';
+  await ready(element);
+  equal(codes(element), '#000000 | 0, 0, 0 | 0%, 0%, 0%, 100% | 0°, 0%, 0% | 0°, 0%, 0%', 'negro');
+  element.color = '#ffffff80';
+  await ready(element);
+  equal(codes(element), '#FFFFFF80 | 255, 255, 255 | 0%, 0%, 0%, 0% | 0°, 0%, 100% | 0°, 0%, 100%', 'blanco a medias');
+  element.color = null as unknown as string;
+  await ready(element);
+  equal(codes(element), ' |  |  |  | ', 'sin color');
+});
+
+test('desplegar los valores no cambia el tamaño: ceden los colores', async () => {
+  for (const view of ['grid', 'list', 'custom']) {
+    const element = await panel(`view="${view}" color="#455a64"`);
+    const before = size(element);
+    const colors = one(element, '.panel > .body').offsetHeight;
+    await unfold(element);
+    equal(size(element), before, `${view}: desplegados`);
+    equal(one(element, '.panel > .body').offsetHeight < colors, true, `${view}: los colores ceden`);
+    for (const input of all(element, '.codes paper-input')) {
+      const native = (input as PaperInput).nativeInput as HTMLInputElement;
+      equal(native.scrollWidth <= native.clientWidth, true, `${view}: ${input.className} entero`);
+    }
+    if (view !== 'custom') {
+      const box = one(element, view === 'list' ? '.scroller' : '.panel > .body').getBoundingClientRect();
+      const chosen = one(element, '.swatch[aria-selected="true"]').getBoundingClientRect();
+      equal(chosen.top >= box.top - 1 && chosen.bottom <= box.bottom + 1, true, `${view}: el elegido a la vista`);
+    }
+    await unfold(element);
+    equal(`${size(element)} ${one(element, '.panel').getAttribute('style') || ''}`, `${before} `, `${view}: plegados`);
+  }
+});
+
+test('los valores se copian en HEX, y no-values los quita', async () => {
+  const element = await panel('color="#abcdef"');
+  const original = navigator.clipboard.writeText;
+  let copied = '';
+  navigator.clipboard.writeText = async (text: string) => void (copied = text);
+  try {
+    one(element, '.codes .hex paper-icon-button').click();
+    await until(() => copied !== '', 'copiado');
+    equal(copied, '#ABCDEF', 'el HEX');
+  } finally {
+    navigator.clipboard.writeText = original;
+  }
+  const without = await panel('no-values');
+  equal(one(without, '.values'), null, 'sin acordeón');
+});
+
+test('sus valores no avisan fuera ni pliegan un acordeón que lo envuelva', async () => {
+  await import('../../paper-expansion-panel/paper-accordion.js');
+  await mountElement('paper-accordion', `<paper-accordion><paper-expansion-panel heading="Color" opened><paper-swatch-picker inline storage-key="" color="#009688"></paper-swatch-picker></paper-expansion-panel></paper-accordion>`);
+  const outer = fixture.querySelector('paper-expansion-panel')!;
+  const element = fixture.querySelector('paper-swatch-picker')!;
+  await ready(element);
+  await wait(300);
+  const heard = ['paper-expansion-panel-opened', 'paper-expansion-panel-closed', 'change'].map((type) => count(fixture, type));
+  await unfold(element);
+  await unfold(element);
+  equal(`${outer.opened} ${heard.map((times) => times()).join()}`, 'true 0,0,0', 'todo queda dentro');
+});
+
 test('en un formulario envía el color, se restaura y obedece al fieldset', async () => {
   const element = await mountElement<PaperSwatchPicker>(
     'paper-swatch-picker',

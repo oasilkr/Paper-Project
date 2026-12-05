@@ -425,4 +425,93 @@ export const paperSwatchPickerStyles = css`
   .footer paper-icon-button[disabled] {
     color: var(--disabled-text-color, #9b9b9b);
   }
+
+  /* ------------------------------------------------------------- valores */
+
+  .values {
+    width: 0;
+    min-width: 100%;
+    border-top: 1px solid var(--swatch-line);
+    background: transparent;
+    font-size: 13px;
+    --paper-item-min-height: 40px;
+    --paper-item-body-min-height: 0;
+  }
+
+  .values::part(header) {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .values::part(content) {
+    font-size: 13px;
+  }
+
+  .codes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    column-gap: 12px;
+    margin-block: -12px -8px;
+  }
+
+  .codes .hex {
+    grid-column: 1 / -1;
+  }
+
+  .codes paper-input {
+    min-width: 0;
+  }
+
+  /* Dos por fila: el CMYK más largo tiene que verse entero. */
+  .codes paper-input::part(input) {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .codes paper-icon-button {
+    margin-block: -8px;
+    margin-inline-end: -8px;
+    color: var(--swatch-accent);
+  }
+
+  .codes paper-icon-button[disabled] {
+    color: var(--disabled-text-color, #9b9b9b);
+  }
+
+  /*
+   * Con los valores a la vista, el panel guarda su tamaño: lo que ocupan sale
+   * de los colores, que se desplazan.
+   */
+  .panel.valued {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel.valued > * {
+    flex: none;
+  }
+
+  .panel.valued > .body {
+    flex: 1 1 var(--swatch-body-basis, 96px);
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .panel.valued > .body:has(> .scroller) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel.valued .scroller {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  .panel.valued .grip {
+    display: none;
+  }
 `;

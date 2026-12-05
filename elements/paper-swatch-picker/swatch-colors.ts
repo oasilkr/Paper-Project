@@ -86,6 +86,40 @@ export function hsvToRgb({ h, s, v }: Hsv, a = 1): Rgba {
   return { r: channel(5), g: channel(3), b: channel(1), a };
 }
 
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+/** Un color escrito de las maneras habituales. */
+export interface ColorCodes {
+  /** `#RRGGBB`, o `#RRGGBBAA` si no es opaco. */
+  readonly hex: string;
+  /** Rojo, verde y azul, de 0 a 255. */
+  readonly rgb: string;
+  /** Cian, magenta, amarillo y negro. */
+  readonly cmyk: string;
+  /** Tono, saturación y brillo. */
+  readonly hsv: string;
+  /** Tono, saturación y luminosidad. */
+  readonly hsl: string;
+}
+
+export function colorCodes(color: Rgba): ColorCodes {
+  const [r, g, b] = [color.r, color.g, color.b].map((value) => Math.round(clamp(value, 0, 255))) as [number, number, number];
+  const hsv = rgbToHsv({ r, g, b, a: 1 });
+  const hue = `${Math.round(hsv.h) % 360}°`;
+  const max = Math.max(r, g, b) / 255;
+  const min = Math.min(r, g, b) / 255;
+  const light = (max + min) / 2;
+  const saturation = max === min ? 0 : (max - min) / (1 - Math.abs(2 * light - 1));
+  const ink = (value: number) => (max ? (max - value / 255) / max : 0);
+  return {
+    hex: toHex(color).toUpperCase(),
+    rgb: `${r}, ${g}, ${b}`,
+    cmyk: [ink(r), ink(g), ink(b), 1 - max].map(percent).join(', '),
+    hsv: [hue, percent(hsv.s), percent(hsv.v)].join(', '),
+    hsl: [hue, percent(saturation), percent(light)].join(', '),
+  };
+}
+
 export const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', 'A100', 'A200', 'A400', 'A700'];
 
 /*
