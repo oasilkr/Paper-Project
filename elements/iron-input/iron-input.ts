@@ -8,9 +8,10 @@
  */
 import { LitElement, css, html } from 'lit';
 import { IronA11yAnnouncer } from '../iron-a11y-announcer/iron-a11y-announcer.js';
+import { IronValidatableMixin, type IronValidatable, type IronValidator } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 
-/** Validador propio: una función o un objeto con `validate`. */
-export type IronInputValidator = ((value: string) => boolean) | { validate(value: string): boolean };
+/** Nombre registrado, función u objeto con `validate`. */
+export type IronInputValidator = IronValidator;
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
@@ -19,13 +20,14 @@ type TextControl = HTMLInputElement | HTMLTextAreaElement;
  * impide caracteres no permitidos y valida.
  *
  * Atributos: `bind-value`, `allowed-pattern` (expresión que debe cumplir cada
- * carácter), `auto-validate`; reflejado, `invalid`. Propiedad `validator`.
+ * carácter), `auto-validate`, `validator` (nombre; la propiedad admite también
+ * función u objeto); reflejado, `invalid`, con `aria-invalid`.
  *
  * Eventos: `bind-value-changed` (burbujea), `invalid-changed`,
  * `iron-input-ready`, `iron-input-validate` e `iron-announce` al rechazar
  * caracteres.
  */
-export class IronInput extends LitElement {
+export class IronInput extends IronValidatableMixin(LitElement) implements IronValidatable {
   static override styles = css`
     :host {
       display: inline-block;
@@ -40,16 +42,12 @@ export class IronInput extends LitElement {
     bindValue: { type: String, attribute: 'bind-value' },
     allowedPattern: { type: String, attribute: 'allowed-pattern' },
     autoValidate: { type: Boolean, attribute: 'auto-validate' },
-    validator: { attribute: false },
-    invalid: { type: Boolean, reflect: true },
   };
 
   declare allowedPattern: string | undefined;
   declare autoValidate: boolean;
-  declare validator: IronInputValidator | undefined;
 
   private _bindValue = '';
-  private _invalid = false;
   private _previousValidInput = '';
   private _ready: TextControl | null = null;
 
@@ -84,38 +82,24 @@ export class IronInput extends LitElement {
     return this._bindValue;
   }
 
-  get invalid(): boolean {
-    return this._invalid;
-  }
-
-  set invalid(value: boolean) {
-    if (value === this._invalid) return;
-    this._invalid = value;
-    if (value) this.setAttribute('aria-invalid', 'true');
-    else this.removeAttribute('aria-invalid');
-    this.dispatchEvent(new CustomEvent('invalid-changed', { detail: { value } }));
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
     IronA11yAnnouncer.requestAvailability();
   }
 
   /** Validación nativa del control y, si la pasa, la de `validator`. */
-  validate(): boolean {
-    const input = this.inputElement;
-    if (!input) {
+  override validate(): boolean {
+    if (!this.inputElement) {
       this.invalid = false;
       return true;
     }
-    let valid = input.validity.valid;
-    if (valid && this.validator) {
-      const validator = this.validator;
-      valid = typeof validator === 'function' ? validator(this._bindValue) : validator.validate(this._bindValue);
-    }
-    this.invalid = !valid;
+    const valid = super.validate();
     this.dispatchEvent(new CustomEvent('iron-input-validate', { bubbles: true, composed: true }));
     return valid;
+  }
+
+  override _getValidity(value: unknown): boolean {
+    return (this.inputElement?.validity.valid ?? true) && this._passesValidator(value);
   }
 
   override render() {

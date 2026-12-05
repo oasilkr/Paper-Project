@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-validator-behavior: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/paper-input/paper-input.js"></script>
+    <script type="module" src="/dist/elements/paper-input/paper-textarea.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 480px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      body > p { margin: 0 0 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-validator-behavior sobre Lit</h1>
+    <p>Un elemento que es una regla: se pone una vez en la página y los campos la eligen por su etiqueta.</p>
+    <cats-only></cats-only>
+    <short-text></short-text>
+
+    <paper-input label="Solo gatos" validator="cats-only" error-message="Escribe gato, gata o gatos" auto-validate></paper-input>
+
+    <h2>Otra regla, en un área de texto</h2>
+    <paper-textarea label="Máximo cinco palabras" validator="short-text" error-message="Son demasiadas palabras" auto-validate></paper-textarea>
+    <script type="module">
+      import { LitElement } from 'lit';
+      import { IronValidatorMixin } from '/dist/elements/iron-validator-behavior/iron-validator-behavior.js';
+
+      customElements.define('cats-only', class extends IronValidatorMixin(LitElement) {
+        validate(value) {
+          return !value || /^gat(o|a|os|as)$/i.test(value);
+        }
+      });
+      customElements.define('short-text', class extends IronValidatorMixin(LitElement) {
+        validate(value) {
+          return (value ?? '').trim().split(/\s+/).length <= 5;
+        }
+      });
+    </script>
+  </body>
+</html>

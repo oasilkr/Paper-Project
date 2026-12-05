@@ -7,9 +7,10 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { IronValidatableMixin, type IronValidatable, type IronValidator } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 
-/** Validador propio: una función o un objeto con `validate`. */
-export type IronAutogrowValidator = ((value: string) => boolean) | { validate(value: string): boolean };
+/** Nombre registrado, función u objeto con `validate`. */
+export type IronAutogrowValidator = IronValidator;
 
 /**
  * `<textarea>` que crece con su contenido.
@@ -18,7 +19,8 @@ export type IronAutogrowValidator = ((value: string) => boolean) | { validate(va
  * (alto máximo antes de desplazar; 0 sin límite), `label` (nombre accesible),
  * `description`, `placeholder`, `name`, `required`, `readonly`, `disabled`,
  * `minlength`, `maxlength`, `autocomplete`, `autocapitalize`, `inputmode`;
- * reflejados, `invalid` y `focused`. Propiedad `validator`.
+ * `validator` (nombre; la propiedad admite también función u objeto);
+ * reflejados, `invalid` (con `aria-invalid`) y `focused`.
  *
  * Eventos: `bind-value-changed` (burbujea), `value-changed`,
  * `invalid-changed`, `disabled-changed`, `focused-changed`, `change`
@@ -26,7 +28,7 @@ export type IronAutogrowValidator = ((value: string) => boolean) | { validate(va
  *
  * Partes: `textarea`, `mirror`.
  */
-export class IronAutogrowTextarea extends LitElement {
+export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) implements IronValidatable {
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static override styles = css`
@@ -98,13 +100,11 @@ export class IronAutogrowTextarea extends LitElement {
     required: { type: Boolean },
     readonly: { type: Boolean },
     disabled: { type: Boolean, reflect: true },
-    invalid: { type: Boolean },
     minlength: { type: Number },
     maxlength: { type: Number },
     autocomplete: { type: String },
     inputmode: { type: String },
     inputAutocapitalize: { type: String, attribute: 'autocapitalize' },
-    validator: { attribute: false },
   };
 
   declare rows: number;
@@ -120,11 +120,9 @@ export class IronAutogrowTextarea extends LitElement {
   declare autocomplete: string;
   declare inputmode: string | undefined;
   declare inputAutocapitalize: string;
-  declare validator: IronAutogrowValidator | undefined;
 
   private _value = '';
   private _disabled = false;
-  private _invalid = false;
   private _focused = false;
 
   constructor() {
@@ -173,19 +171,6 @@ export class IronAutogrowTextarea extends LitElement {
     this._notify('disabled-changed', value);
   }
 
-  get invalid(): boolean {
-    return this._invalid;
-  }
-
-  set invalid(value: boolean) {
-    if (value === this._invalid) return;
-    this._invalid = value;
-    this.toggleAttribute('invalid', value);
-    if (value) this.setAttribute('aria-invalid', 'true');
-    else this.removeAttribute('aria-invalid');
-    this._notify('invalid-changed', value);
-  }
-
   get focused(): boolean {
     return this._focused;
   }
@@ -221,19 +206,18 @@ export class IronAutogrowTextarea extends LitElement {
   }
 
   /** Validación nativa, `required` y, si pasan, la de `validator`. */
-  validate(): boolean {
+  override validate(): boolean {
     this.flush();
-    const textarea = this.textarea;
     // Sin renderizar todavía no hay nada que juzgar; avisará `iron-input-ready`.
-    if (!textarea) return true;
-    let valid = textarea.validity.valid && !(this.required && this._value === '');
-    const validator = this.validator;
-    if (valid && validator) {
-      valid = typeof validator === 'function' ? validator(this._value) : validator.validate(this._value);
-    }
-    this.invalid = !valid;
+    if (!this.textarea) return true;
+    const valid = super.validate();
     this.dispatchEvent(new CustomEvent('iron-input-validate', { bubbles: true, composed: true }));
     return valid;
+  }
+
+  override _getValidity(value: unknown): boolean {
+    const native = (this.textarea?.validity.valid ?? true) && !(this.required && this._value === '');
+    return native && this._passesValidator(value);
   }
 
   protected override willUpdate(): void {
