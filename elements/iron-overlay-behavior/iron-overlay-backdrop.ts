@@ -36,6 +36,8 @@ export class IronOverlayBackdrop extends LitElement {
   };
 
   declare opened: boolean;
+  /** Dónde se pone mientras está abierto. */
+  home: ParentNode = document.body;
   private _frame = 0;
 
   constructor() {
@@ -48,14 +50,14 @@ export class IronOverlayBackdrop extends LitElement {
     return html`<slot></slot>`;
   }
 
-  /** Se añade al final de `body` mientras está abierto. */
+  /** Se añade al final de `home` (de serie, `body`) mientras está abierto. */
   prepare(): void {
-    if (this.opened && !this.parentNode) document.body.append(this);
+    if (this.opened && this.parentNode !== this.home) this.home.append(this);
   }
 
   /** Se quita del documento cuando ya está cerrado. */
   complete(): void {
-    if (!this.opened && this.parentNode === document.body) this.remove();
+    if (!this.opened && this.parentNode === this.home) this.remove();
   }
 
   /** Aplica el estado actual: entra o sale con fundido. */

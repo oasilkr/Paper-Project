@@ -22,12 +22,15 @@ const CONTROL =
   'button, a[href], input, select, textarea, paper-button, paper-icon-button, paper-toggle-button, ' +
   'paper-checkbox, paper-radio-button, paper-radio-group, paper-input, paper-textarea, paper-menu-button, ' +
   'paper-dropdown-menu, paper-dropdown-menu-light, paper-dropdown-menu-multi, paper-listbox, paper-tabs, ' +
-  'paper-slider, paper-slider-range, paper-swatch-picker, ' +
+  'paper-slider, paper-slider-range, paper-swatch-picker, paper-expansion-panel, paper-accordion, ' +
+  'paper-calendar, paper-date-picker, paper-date-picker-range, ' +
   '[role="button"], [role="checkbox"], [role="switch"], [role="link"], [tabindex]';
 
-/** `true` si `element` es un control o envuelve alguno. Un rótulo o una insignia no lo son. */
+/** `true` si `element` es un control. Un rótulo o una insignia no lo son. */
+export const isControl = (element: Element): boolean => element.matches(CONTROL) && !isHelper(element);
+
+/** `true` si `element` es un control o envuelve alguno. */
 export function isRowControl(element: Element): boolean {
-  const isControl = (one: Element) => one.matches(CONTROL) && !isHelper(one);
   return isControl(element) || [...element.querySelectorAll(CONTROL)].some(isControl);
 }
 

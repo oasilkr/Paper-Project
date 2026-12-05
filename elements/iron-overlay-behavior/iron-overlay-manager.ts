@@ -87,8 +87,24 @@ export class IronOverlayManagerClass {
     const overlay = [...this._overlays].reverse().find((one) => one.withBackdrop);
     if (!overlay && !this._backdrop) return;
     const backdrop = this.backdropElement;
-    if (overlay) backdrop.style.zIndex = String(this._z(overlay) - 1);
+    if (overlay) {
+      backdrop.style.zIndex = String(this._z(overlay) - 1);
+      backdrop.home = this._plane(overlay);
+    }
     backdrop.sync(Boolean(overlay));
+  }
+
+  /**
+   * Dónde va el fondo de `overlay`. Una superposición declarada dentro de otra
+   * se apila en el plano de esa otra: el fondo tiene que estar en él, o la
+   * taparía. Añadido propio.
+   */
+  private _plane(overlay: ManagedOverlay): ParentNode {
+    const above = (node: Node): Node | null => node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null;
+    for (let node = above(overlay); node; node = above(node)) {
+      if (this._overlays.includes(node as ManagedOverlay)) return (node as Element).shadowRoot ?? document.body;
+    }
+    return document.body;
   }
 
   private _z(overlay: ManagedOverlay | undefined): number {
