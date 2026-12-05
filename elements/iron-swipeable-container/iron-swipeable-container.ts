@@ -51,6 +51,49 @@ const moved = (child: HTMLElement): HTMLElement => (child as { swipeSurface?: HT
 /** Filas que, descartadas, se ocultan sin salir de la lista. */
 const KEPT_ROWS = 'paper-item[dismissible], paper-icon-item[dismissible]';
 
+/** Cajas a las que se ha quitado un momento el desplazamiento lateral. */
+const held = new Map<HTMLElement, { count: number; value: string; priority: string }>();
+
+/** El padre en el árbol que se ve: la ranura, el padre o quien aloja la sombra. */
+const above = (node: Element): Element | null =>
+  node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as Partial<ShadowRoot>).host ?? null;
+
+/** La caja que decide qué pasa con lo que sobresale a los lados; si no, la página. */
+function sidewaysBox(from: Element): HTMLElement {
+  for (let node: Element | null = from; node; node = above(node)) {
+    if (getComputedStyle(node).overflowX !== 'visible') return node as HTMLElement;
+  }
+  return from.ownerDocument.documentElement;
+}
+
+/**
+ * Evita que lo que se mueve añada una barra horizontal a `box`, sin recortarlo
+ * antes de su borde. Devuelve cómo deshacerlo; nada que hacer si ya recorta o
+ * si ya tenía barra.
+ */
+function holdSideways(box: HTMLElement): (() => void) | undefined {
+  let entry = held.get(box);
+  if (!entry) {
+    const overflow = getComputedStyle(box).overflowX;
+    if (overflow === 'hidden' || overflow === 'clip' || box.scrollWidth > box.clientWidth) return undefined;
+    entry = {
+      count: 0,
+      value: box.style.getPropertyValue('overflow-x'),
+      priority: box.style.getPropertyPriority('overflow-x'),
+    };
+    held.set(box, entry);
+    box.style.setProperty('overflow-x', 'hidden', 'important');
+  }
+  entry.count++;
+  const taken = entry;
+  return () => {
+    if (--taken.count > 0) return;
+    held.delete(box);
+    if (taken.value) box.style.setProperty('overflow-x', taken.value, taken.priority);
+    else box.style.removeProperty('overflow-x');
+  };
+}
+
 interface Gesture {
   id: number;
   x: number;
@@ -86,9 +129,11 @@ interface Gesture {
  * `disable-swipe`, solo ese elemento.
  *
  * Una fila no depende de dónde esté: se mueve por dentro y se recorta ella, por
- * estrecho que sea el contenedor. Lo demás se mueve entero, y mientras tanto el
- * contenedor lleva `swiping` y recorta a los lados. En ambos casos lo que sale
- * no ensancha la página ni le pone una barra horizontal (en el original sí).
+ * estrecho que sea el contenedor. Lo demás se mueve entero y sin que el
+ * contenedor lo recorte: mientras tanto lleva `swiping`, y la página (o la caja
+ * con desplazamiento que lo contenga) deja un momento de desplazarse a los
+ * lados, para que lo que sale no le ponga una barra horizontal (en el original
+ * sí).
  *
  * Lo que se puede arrastrar muestra la mano abierta, y cerrada mientras se
  * agarra; los campos de dentro conservan su cursor. Las filas ponen el suyo.
@@ -121,11 +166,6 @@ export class IronSwipeableContainer extends LitElement {
     :host([hidden]) {
       display: none !important;
     }
-
-    /* Hacia arriba y abajo no recorta: la salida en curva cae por debajo. */
-    :host([swiping]) {
-      overflow-x: clip;
-    }
   `;
 
   static override properties: PropertyDeclarations = {
@@ -148,6 +188,7 @@ export class IronSwipeableContainer extends LitElement {
   private _ignoreClick = false;
   private readonly _leaving = new WeakSet<Element>();
   private readonly _moving = new Set<Element>();
+  private _letGo: (() => void) | undefined;
   private readonly _prepared = new Set<HTMLElement>();
   /** Aquellos cuyo cursor, en el atributo `style`, lo ha puesto el contenedor. */
   private readonly _pointed = new Set<HTMLElement>();
@@ -195,7 +236,11 @@ export class IronSwipeableContainer extends LitElement {
     this._motion(child, true);
     const width = child.offsetWidth;
     const distance = width * this.widthRatio * (direction === 'right' ? 1 : -1);
-    await this._settle(child, () => this._place(child, distance, width));
+    await this._settle(child, () => {
+      this._place(child, distance, width);
+      // Se va desvanecido del todo, recorra lo que recorra.
+      moved(child).style.opacity = '0';
+    });
     const collapse = child.parentElement === parent ? await this._collapse(child) : undefined;
     const stayed = child.parentElement === parent;
     if (stayed) {
@@ -367,12 +412,18 @@ export class IronSwipeableContainer extends LitElement {
     }
   }
 
-  /** Mientras algo se mueve entero, recorta el contenedor. */
+  /** Mientras algo se mueve entero, nadie gana una barra horizontal por ello. */
   private _motion(child: HTMLElement, on: boolean): void {
     if (on && moved(child) === child) this._moving.add(child);
     else if (on) return;
     else this._moving.delete(child);
-    this.toggleAttribute('swiping', this._moving.size > 0);
+    const moving = this._moving.size > 0;
+    this.toggleAttribute('swiping', moving);
+    if (moving) this._letGo ??= holdSideways(sidewaysBox(this));
+    else {
+      this._letGo?.();
+      this._letGo = undefined;
+    }
   }
 
   /**

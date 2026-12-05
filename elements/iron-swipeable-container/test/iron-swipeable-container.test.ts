@@ -110,17 +110,51 @@ test('se vuelve translúcido a medida que se arrastra', async () => {
   equal(card('a').style.opacity, '', 'cancelado');
 });
 
-test('mientras algo se mueve no ensancha la página', async () => {
+const sideways = (box: Element) => getComputedStyle(box).overflowX;
+
+test('lo que se mueve no lo recorta el contenedor, y la página no gana barra horizontal', async () => {
   const element = await mount();
-  equal(getComputedStyle(element).overflowX, 'visible', 'en reposo');
-  const width = document.documentElement.scrollWidth;
+  const page = document.documentElement;
+  equal(`${sideways(element)} ${sideways(page)}`, 'visible visible', 'en reposo');
+  const height = page.clientHeight;
   const gesture = drag(card('a'), 2000);
-  equal(`${getComputedStyle(element).overflowX} ${document.documentElement.scrollWidth - width}`, 'clip 0', 'arrastrando');
+  equal(`${sideways(element)} ${sideways(page)} ${page.clientHeight}`, `visible hidden ${height}`, 'arrastrando');
   gesture.release('pointercancel');
   await wait(150);
-  equal(element.hasAttribute('swiping'), false, 'al volver');
+  equal(`${element.hasAttribute('swiping')} "${page.getAttribute('style') ?? ''}"`, 'false ""', 'al volver');
   await swipe(card('a'), 250);
-  equal(element.hasAttribute('swiping'), false, 'al salir');
+  equal(`${element.hasAttribute('swiping')} ${sideways(page)}`, 'false visible', 'al salir');
+});
+
+test('dentro de una caja con desplazamiento, es ella la que no gana barra', async () => {
+  fixture.innerHTML = `<div id="box" style="width: 320px; height: 200px; overflow: auto">
+    <iron-swipeable-container transition="40ms linear">${CARD('a')}</iron-swipeable-container></div>`;
+  const box = card('box');
+  await settle(box.querySelector<IronSwipeableContainer>('iron-swipeable-container')!);
+  const height = box.clientHeight;
+  const gesture = drag(card('a'), 250);
+  equal(`${sideways(box)} ${box.clientHeight} ${sideways(document.documentElement)}`, `hidden ${height} visible`, 'arrastrando');
+  gesture.release('pointercancel');
+  await wait(150);
+  equal(`${sideways(box)} ${box.style.overflow}`, 'auto auto', 'como estaba');
+});
+
+test('una caja que ya tenía barra horizontal se deja como está', async () => {
+  fixture.innerHTML = `<div id="box" style="width: 200px; overflow: auto">
+    <iron-swipeable-container transition="40ms linear">${CARD('a')}</iron-swipeable-container></div>`;
+  await settle(card('box').querySelector<IronSwipeableContainer>('iron-swipeable-container')!);
+  const gesture = drag(card('a'), 100);
+  equal(sideways(card('box')), 'auto', 'arrastrando');
+  gesture.release('pointercancel');
+  await wait(150);
+});
+
+test('al salir se desvanece del todo aunque recorra poco', async () => {
+  await mount(CARD('a'), 'width-ratio="0.6" opacity-rate="1"');
+  const a = card('a');
+  drag(a, 200).release();
+  equal(a.style.opacity, '0', 'invisible al terminar');
+  await wait(600);
 });
 
 test('el hueco de lo descartado se cierra poco a poco', async () => {
