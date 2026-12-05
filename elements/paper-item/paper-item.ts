@@ -12,8 +12,9 @@ import { PaperItemBase } from './paper-item-base.js';
  *
  * Atributos: `elevation` (0-5; no está en el original), `disabled`, `toggles`,
  * `active`, `aria-active-attribute`; de solo lectura, `pressed` y `focused`. La clase `iron-selected`, que pone la lista,
- * la muestra en negrita. El cursor es una mano (no está en el original); se
- * cambia con `paper-item { cursor: default }`.
+ * la muestra en negrita. El cursor es una mano (no está en el original); en las
+ * filas `swipe` y `dismissible`, la mano abierta, y cerrada mientras se agarran.
+ * Se cambia con `paper-item { cursor: default }`.
  *
  * Variables: `--paper-item-min-height`, `--paper-item-selected-weight`,
  * `--paper-item-disabled-color`, `--dark-divider-opacity` (velo del foco),

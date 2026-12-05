@@ -6,7 +6,7 @@
  * Una fila `dismissible` sin `swipe` dentro de un `iron-swipeable-container` le
  * deja el movimiento: el contenedor la desliza, la cierra y emite `iron-swipe`.
  */
-import { discardedByParent, discarderOf, fromOwnDrag, type Discarder } from '../iron-behaviors/composition.js';
+import { discardedByParent, discarderOf, fromOwnDrag, holdPointer, type Discarder } from '../iron-behaviors/composition.js';
 import { ROW_ACTION_SLOT, ROW_ICON_SLOT, fromRowAction, isRowAction } from '../iron-behaviors/row-action.js';
 import type { PaperItemBase } from './paper-item-base.js';
 
@@ -222,6 +222,7 @@ export class PaperItemSwipe {
       gesture.dragging = true;
       if (PaperItemSwipe._current !== this) PaperItemSwipe._current?.close();
       this._surface?.classList.add('dragging');
+      holdPointer(this._host, gesture.id);
     }
     const row = this._host.offsetWidth;
     const widths = this._widths();

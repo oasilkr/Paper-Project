@@ -49,6 +49,14 @@ test('sin swipe ni dismissible la fila no cambia ni se mueve', async () => {
   equal(element.dismissed, false, 'sin cerrar');
 });
 
+test('las filas que se deslizan muestran la mano abierta; sus acciones se pulsan', async () => {
+  await mount(ROW('') + ROW('swipe') + ROW('dismissible'));
+  const rows = [...fixture.querySelectorAll('paper-item')];
+  equal(rows.map((row) => getComputedStyle(row).cursor).join(' '), 'pointer grab grab', 'filas');
+  equal(rows.map((row) => getComputedStyle(find(row, '.text')).cursor).join(' '), 'pointer grab grab', 'su texto');
+  equal(getComputedStyle(find(rows[2]!, '#fin')).cursor, 'pointer', 'su botón');
+});
+
 test('swipe: las acciones quedan escondidas y el texto usa el ancho', async () => {
   const element = await mount(ROW());
   equal(outside(element, find(element, '#ini')), true, 'inicio');

@@ -214,6 +214,29 @@ export const paperItemSwipeStyles = css`
     touch-action: pan-y;
     -webkit-user-select: none;
     user-select: none;
+    cursor: grab;
+  }
+
+  :host([swipe]:active),
+  :host([dismissible]:active) {
+    cursor: grabbing;
+  }
+
+  /* La que desliza un iron-swipeable-container: parado, él lo dice aquí. */
+  :host([dismissible]:not([swipe])) {
+    cursor: var(--iron-swipeable-row-cursor, grab);
+  }
+
+  :host([dismissible]:not([swipe]):active) {
+    cursor: var(--iron-swipeable-row-cursor, grabbing);
+  }
+
+  /* Desde las acciones no se arrastra: se pulsan. */
+  :host([swipe]) .content-action ::slotted(*),
+  :host([swipe]) .content-icon.has-action ::slotted(*),
+  :host([dismissible]) .content-action ::slotted(*),
+  :host([dismissible]) .content-icon.has-action ::slotted(*) {
+    cursor: pointer;
   }
 
   :host([swipe]) .surface,
