@@ -257,6 +257,50 @@ test('una fila se mueve y se recorta ella, por estrecho que sea el contenedor', 
   equal(surface.style.transform, '', 'vuelve');
 });
 
+test('en curva, la fila sale entera: sin recortarse, con fondo y sobre las demás', async () => {
+  const element = await mount(LIST('<paper-item id="own" dismissible>sale</paper-item><paper-item>queda</paper-item>'), 'swipe-style-curve');
+  const own = row('own');
+  await settle(own);
+  const surface = own.swipeSurface!;
+  const page = document.documentElement;
+  const look = () => {
+    const host = getComputedStyle(own);
+    const piece = getComputedStyle(surface);
+    return `${host.overflowX} ${host.zIndex} ${piece.backgroundColor} ${piece.boxShadow !== 'none'}`;
+  };
+  equal(look(), 'clip auto rgba(0, 0, 0, 0) false', 'en reposo');
+  const height = page.clientHeight;
+  const gesture = drag(own, 220);
+  equal(look(), 'visible 1 rgb(255, 255, 255) true', 'agarrada');
+  equal(`${getComputedStyle(page).overflowX} ${page.clientHeight} ${element.hasAttribute('swiping')}`, `hidden ${height} true`, 'sin barra horizontal');
+  gesture.release('pointercancel');
+  await wait(200);
+  equal(`${look()} ${own.hasAttribute('lifted')} "${page.getAttribute('style') ?? ''}"`, 'clip auto rgba(0, 0, 0, 0) false false ""', 'de vuelta');
+  await swipe(own, 220);
+  equal(`${own.dismissed} ${own.hasAttribute('lifted')} "${surface.style.transform}" "${page.getAttribute('style') ?? ''}"`, 'true false "" ""', 'cerrada, sin restos');
+});
+
+test('en horizontal la fila sigue recortándose ella', async () => {
+  const element = await mount(LIST('<paper-item id="own" dismissible>sale</paper-item>'));
+  const own = row('own');
+  await settle(own);
+  const gesture = drag(own, 150);
+  equal(`${own.hasAttribute('lifted')} ${getComputedStyle(own).overflowX} ${element.hasAttribute('swiping')}`, 'false clip false', 'arrastrando');
+  gesture.release('pointercancel');
+  await wait(200);
+});
+
+test('una fila en curva dentro de una lista con desplazamiento no le pone barra', async () => {
+  await mount(`<div id="box" style="width: 300px; height: 120px; overflow: auto">${LIST('<paper-item id="own" dismissible>sale</paper-item>')}</div>`, 'swipe-style-curve');
+  const own = row('own');
+  await settle(own);
+  const gesture = drag(own, 220);
+  equal(sideways(card('box')), 'hidden', 'arrastrando');
+  gesture.release('pointercancel');
+  await wait(200);
+  equal(sideways(card('box')), 'auto', 'como estaba');
+});
+
 test('una fila con swipe se desliza sola, aunque además sea dismissible', async () => {
   const element = await mount(LIST('<paper-item id="both" swipe dismissible>las dos</paper-item>'));
   const done = count(element, 'iron-swipe');

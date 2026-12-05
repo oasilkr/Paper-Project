@@ -48,6 +48,11 @@ type Row = HTMLElement & {
  * como una fila de `paper-item`, ofrece su `swipeSurface`; lo demás va entero.
  */
 const moved = (child: HTMLElement): HTMLElement => (child as { swipeSurface?: HTMLElement | null }).swipeSurface ?? child;
+/**
+ * Marca que se pone a una pieza que se recorta a sí misma mientras se la lleva
+ * en curva: debe soltarse y verse entera.
+ */
+const LIFTED = 'lifted';
 /** Filas que, descartadas, se ocultan sin salir de la lista. */
 const KEPT_ROWS = 'paper-item[dismissible], paper-icon-item[dismissible]';
 
@@ -130,10 +135,11 @@ interface Gesture {
  *
  * Una fila no depende de dónde esté: se mueve por dentro y se recorta ella, por
  * estrecho que sea el contenedor. Lo demás se mueve entero y sin que el
- * contenedor lo recorte: mientras tanto lleva `swiping`, y la página (o la caja
+ * contenedor lo recorte. En curva también la fila sale entera: se le pone
+ * `lifted` para que se suelte y se vea como una pieza sobre las vecinas.
+ * Mientras algo sale así el contenedor lleva `swiping`, y la página (o la caja
  * con desplazamiento que lo contenga) deja un momento de desplazarse a los
- * lados, para que lo que sale no le ponga una barra horizontal (en el original
- * sí).
+ * lados, para que no le ponga una barra horizontal (en el original sí).
  *
  * Lo que se puede arrastrar muestra la mano abierta, y cerrada mientras se
  * agarra; los campos de dentro conservan su cursor. Las filas ponen el suyo.
@@ -187,8 +193,8 @@ export class IronSwipeableContainer extends LitElement {
   private _gesture: Gesture | null = null;
   private _ignoreClick = false;
   private readonly _leaving = new WeakSet<Element>();
-  private readonly _moving = new Set<Element>();
-  private _letGo: (() => void) | undefined;
+  /** Lo que sobresale ahora, con la forma de soltar la caja que lo contiene. */
+  private readonly _moving = new Map<Element, (() => void) | undefined>();
   private readonly _prepared = new Set<HTMLElement>();
   /** Aquellos cuyo cursor, en el atributo `style`, lo ha puesto el contenedor. */
   private readonly _pointed = new Set<HTMLElement>();
@@ -412,18 +418,23 @@ export class IronSwipeableContainer extends LitElement {
     }
   }
 
-  /** Mientras algo se mueve entero, nadie gana una barra horizontal por ello. */
+  /**
+   * Mientras algo sobresale, nadie gana una barra horizontal por ello. En
+   * horizontal, una pieza que se recorta a sí misma no sobresale.
+   */
   private _motion(child: HTMLElement, on: boolean): void {
-    if (on && moved(child) === child) this._moving.add(child);
-    else if (on) return;
-    else this._moving.delete(child);
-    const moving = this._moving.size > 0;
-    this.toggleAttribute('swiping', moving);
-    if (moving) this._letGo ??= holdSideways(sidewaysBox(this));
-    else {
-      this._letGo?.();
-      this._letGo = undefined;
+    if (on) {
+      const clipsItself = moved(child) !== child;
+      if (this._moving.has(child) || (clipsItself && !this.swipeStyleCurve)) return;
+      if (clipsItself) child.setAttribute(LIFTED, '');
+      this._moving.set(child, holdSideways(sidewaysBox(above(child) ?? this)));
+    } else {
+      if (!this._moving.has(child)) return;
+      this._moving.get(child)?.();
+      this._moving.delete(child);
+      child.removeAttribute(LIFTED);
     }
+    this.toggleAttribute('swiping', this._moving.size > 0);
   }
 
   /**
