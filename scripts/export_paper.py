@@ -401,7 +401,7 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/paper-badge` | `iron-behaviors`, `iron-icon`, `paper-styles` |
 | `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
 | `@__SCOPE__/paper-checkbox` | `paper-behaviors`, `paper-styles` |
-| `@__SCOPE__/paper-date-picker` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-overlay-behavior`, `iron-validatable-behavior`, `paper-button`, `paper-dialog`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
+| `@__SCOPE__/paper-date-picker` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-validatable-behavior`, `paper-button`, `paper-dialog`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-dialog` | `neon-animation`, `paper-dialog-behavior` |
 | `@__SCOPE__/paper-dialog-behavior` | `iron-overlay-behavior`, `paper-styles` |
 | `@__SCOPE__/paper-dialog-scrollable` | `iron-scroll-target-behavior`, `paper-dialog-behavior` |
@@ -420,7 +420,7 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 | `@__SCOPE__/iron-swipeable-container` | `iron-behaviors` |
 | `@__SCOPE__/paper-slider` | `iron-behaviors`, `iron-range-behavior`, `paper-input`, `paper-progress` |
 | `@__SCOPE__/paper-spinner` | `iron-behaviors` |
-| `@__SCOPE__/paper-swatch-picker` | `iron-behaviors`, `iron-collapse`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-resizable-behavior`, `paper-button`, `paper-dropdown-menu`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-slider`, `paper-tabs` |
+| `@__SCOPE__/paper-swatch-picker` | `iron-behaviors`, `iron-collapse`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-resizable-behavior`, `paper-button`, `paper-dropdown-menu`, `paper-expansion-panel`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-slider`, `paper-tabs` |
 | `@__SCOPE__/paper-tabs` | `iron-icon`, `iron-icons`, `iron-menu-behavior`, `paper-behaviors`, `paper-icon-button`, `paper-styles` |
 | `@__SCOPE__/paper-toggle-button` | `iron-behaviors`, `paper-behaviors`, `paper-ripple`, `paper-styles` |
 | `@__SCOPE__/paper-toolbar` | `paper-styles` |
