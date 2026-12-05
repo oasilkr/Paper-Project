@@ -894,6 +894,7 @@ Original: `@polymer/iron-swipeable-container` 3.x, leído en su código y su dem
 
 ### Diferencias deliberadas
 - Pedido por el usuario: solo se desliza lo que lleva `dismissible`, hijo directo o más adentro; en el original se deslizan todos los hijos. Así una lista metida dentro no se mueve, y sus filas hacen lo que cada una pida.
+- Pedido por el usuario: lo que se desliza (`swipe` o `dismissible`) muestra la mano abierta (`grab`) y cerrada mientras se agarra. Las filas lo ponen en sus estilos; el contenedor, en el `style` de lo demás, respetando el que ya traiga. Los campos de dentro conservan su cursor y el puntero queda retenido durante el arrastre.
 - Pedido por el usuario: un `paper-item dismissible` dentro lo desliza el contenedor (con su `swipe-style`) y emite `iron-swipe`; la fila emite antes `paper-item-dismiss`, que puede cancelarse, y después `paper-item-dismissed`. La fila no se quita: queda oculta con `dismissed`, porque al quitarla la selección por índice de la lista saltaba a la siguiente (observado). Supr, su botón `dismiss` y `dismiss()` siguen el mismo camino. Con `swipe`, que descubre acciones, la fila se desliza sola. Con el contenedor deshabilitado, sus filas no se arrastran.
 - Eventos de puntero en lugar de los gestos de Polymer; con el dedo, el desplazamiento vertical sigue siendo de la página; soltar tras arrastrar no pulsa.
 - No se arrastra desde un deslizador, un interruptor, un campo de texto, una fila `swipe` o `dismissible` ni una superposición declarada dentro. Marca `keepsOwnDrag`.
