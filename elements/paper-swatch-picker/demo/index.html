@@ -42,23 +42,22 @@
     <h1>paper-swatch-picker</h1>
 
     <h2>Desde un botón</h2>
-    <p>El icono toma el color elegido.</p>
+    <p>El icono toma el color elegido. Aquí llevan <code>keep-open</code>: el panel sigue abierto para copiar el código y se cierra al pulsar fuera o con Escape. Sin él, se cierra al elegir.</p>
     <div class="line">
-      <paper-swatch-picker id="plain" label="Color"></paper-swatch-picker>
-      <paper-swatch-picker color="#009688" label="Con color inicial"></paper-swatch-picker>
-      <paper-swatch-picker color="#03a9f4" heading="Color de fondo" label="Con título"></paper-swatch-picker>
-      <paper-swatch-picker color="#e91e63" keep-open label="No se cierra al elegir"></paper-swatch-picker>
-      <paper-swatch-picker color="#ff9800" icon="icons:favorite" noink label="Otro icono, sin onda"></paper-swatch-picker>
-      <paper-swatch-picker color="#3f51b5" class="marked" label="Botón con borde (parte trigger)"></paper-swatch-picker>
-      <paper-swatch-picker color="#795548" horizontal-align="right" vertical-align="bottom" label="Se abre hacia arriba"></paper-swatch-picker>
+      <paper-swatch-picker id="plain" keep-open label="Color"></paper-swatch-picker>
+      <paper-swatch-picker keep-open color="#009688" label="Con color inicial"></paper-swatch-picker>
+      <paper-swatch-picker keep-open color="#03a9f4" heading="Color de fondo" label="Con título"></paper-swatch-picker>
+      <paper-swatch-picker keep-open color="#ff9800" icon="icons:favorite" noink label="Otro icono, sin onda"></paper-swatch-picker>
+      <paper-swatch-picker keep-open color="#3f51b5" class="marked" label="Botón con borde (parte trigger)"></paper-swatch-picker>
+      <paper-swatch-picker keep-open color="#795548" horizontal-align="right" vertical-align="bottom" label="Se abre hacia arriba"></paper-swatch-picker>
       <paper-swatch-picker color="#607d8b" disabled label="Deshabilitado"></paper-swatch-picker>
     </div>
 
     <h3>Lista propia de colores, como en el original</h3>
     <div class="line">
-      <paper-swatch-picker label="Cinco colores" column-count="5" views="grid"
+      <paper-swatch-picker keep-open label="Cinco colores" column-count="5" views="grid"
         color-list='["#65a5f2", "#83be54", "#f0d551", "#e5943c", "#a96ddb"]'></paper-swatch-picker>
-      <paper-swatch-picker label="Tres colores con sus tonos" column-count="3" no-palettes
+      <paper-swatch-picker keep-open label="Tres colores con sus tonos" column-count="3" no-palettes
         color-list='["#ffcdd2", "#e57373", "#f44336", "#b71c1c", "#c8e6c9", "#81c784", "#4caf50", "#1b5e20", "#bbdefb", "#64b5f6", "#2196f3", "#0d47a1"]'></paper-swatch-picker>
     </div>
 

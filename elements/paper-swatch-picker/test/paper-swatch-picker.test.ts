@@ -128,13 +128,25 @@ test('elegir desde el botón: cambia, avisa una vez y se cierra', async () => {
   await until(() => !element.opened, 'cerrado');
 });
 
-test('con keep-open, o fijo en la página, no se cierra', async () => {
-  const element = await mount('keep-open');
+test('con keep-open sigue abierto: se ve el código, se copia y se vuelve a elegir', async () => {
+  const element = await mount('keep-open no-palettes');
+  const changes = count(element, 'change');
   await opened(element);
   swatch(element, '#2196f3').click();
   await wait(60);
-  equal(element.opened, true, 'abierto');
+  equal(`${element.opened} ${footer(element)}`, 'true Azul 500 #2196F3', 'abierto, con el código a la vista');
+  equal((one(element, '#copy') as HTMLElement & { disabled: boolean }).disabled, false, 'se puede copiar');
+  swatch(element, '#4caf50').click();
+  await wait(60);
+  equal(`${element.opened} ${element.color} ${changes()}`, 'true #4caf50 2', 'otra elección');
   element.close();
+});
+
+test('fijo en la página no se cierra', async () => {
+  const element = await panel('');
+  swatch(element, '#2196f3').click();
+  await ready(element);
+  equal(`${element.color} ${one(element, '.panel') !== null}`, '#2196f3 true', 'sigue ahí');
 });
 
 test('al abrir, el foco va al color elegido', async () => {
@@ -507,15 +519,29 @@ test('no-palette-editing quita la gestión y no-palettes también la elección',
 test('copiar pone el código en el portapapeles', async () => {
   const element = await panel('color="#abcdef"');
   const original = navigator.clipboard.writeText;
+  const command = document.execCommand;
   let copied = '';
   navigator.clipboard.writeText = async (text: string) => void (copied = text);
   try {
     equal(await element.copy(), true, 'hecho');
     equal(copied, '#ABCDEF', 'texto');
     navigator.clipboard.writeText = async () => Promise.reject(new Error('no'));
-    equal(await element.copy(), false, 'sin permiso');
+    // La orden `copy` de reserva: se imita el aviso que lanza el navegador.
+    let kept = '';
+    document.execCommand = () => {
+      const clipboardData = new DataTransfer();
+      document.body.dispatchEvent(new ClipboardEvent('copy', { clipboardData, bubbles: true, composed: true }));
+      kept = clipboardData.getData('text/plain');
+      return true;
+    };
+    equal(`${await element.copy()} ${kept}`, 'true #ABCDEF', 'sin permiso, de reserva');
+    document.execCommand = () => false;
+    equal(await element.copy(), false, 'sin ninguna de las dos');
+    await ready(element);
+    equal(footer(element).endsWith('No se copió'), true, 'lo dice');
   } finally {
     navigator.clipboard.writeText = original;
+    document.execCommand = command;
   }
 });
 

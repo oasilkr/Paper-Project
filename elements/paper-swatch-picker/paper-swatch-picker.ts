@@ -82,6 +82,25 @@ const PRIVATE_EVENTS = [
 
 type Cell = SwatchColor | null;
 
+/**
+ * Copia sin la API del portapapeles, donde falta (`http` fuera de este equipo)
+ * o está denegada (marcos y navegadores integrados). No mueve el foco.
+ */
+function copyByCommand(doc: Document, text: string): boolean {
+  let written = false;
+  const write = (event: ClipboardEvent) => {
+    event.clipboardData?.setData('text/plain', text);
+    event.preventDefault();
+    written = true;
+  };
+  doc.addEventListener('copy', write, true);
+  try {
+    return doc.execCommand('copy') && written;
+  } finally {
+    doc.removeEventListener('copy', write, true);
+  }
+}
+
 const colorListConverter = {
   fromAttribute(value: string | null): string[] | undefined {
     if (value === null) return undefined;
@@ -319,14 +338,15 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
   /** Copia el color elegido. `false` si no hay o el navegador no deja. */
   async copy(): Promise<boolean> {
     if (!this._color) return false;
+    const code = this._color.toUpperCase();
+    let copied = true;
     try {
-      await navigator.clipboard.writeText(this._color.toUpperCase());
-      this._say('Copiado');
-      return true;
+      await navigator.clipboard.writeText(code);
     } catch {
-      this._say('No se pudo copiar');
-      return false;
+      copied = copyByCommand(this.ownerDocument, code);
     }
+    this._say(copied ? 'Copiado' : 'No se copió');
+    return copied;
   }
 
   /**
