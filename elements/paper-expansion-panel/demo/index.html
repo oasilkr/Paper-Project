@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-expansion-panel: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 200px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      body > paper-expansion-panel { margin-bottom: 12px; }
+      paper-expansion-panel p { margin: 0 0 8px; }
+      paper-expansion-panel paper-listbox { margin: 0 -16px; }
+      paper-card { width: 100%; }
+      paper-dialog { width: 420px; max-width: calc(100% - 32px); }
+      iron-swipeable-container > paper-expansion-panel { margin-bottom: 12px; }
+      output { position: fixed; left: 16px; bottom: 16px; max-width: calc(100% - 64px); padding: 6px 12px; background: #eceff1; border-radius: 4px; z-index: 200; }
+      output:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-expansion-panel</h1>
+
+    <h2>Solo</h2>
+    <paper-expansion-panel heading="Detalles del envío" description="Dirección y horario">
+      Entrega de lunes a viernes, de 9 a 18 h.
+    </paper-expansion-panel>
+    <paper-expansion-panel heading="Sin resumen, abierto de entrada" opened>
+      Con <code>opened</code> se ve desde el principio.
+    </paper-expansion-panel>
+
+    <h2>Variantes</h2>
+    <paper-expansion-panel heading="La flecha, al inicio" description='toggle-position="before"' toggle-position="before">Contenido.</paper-expansion-panel>
+    <paper-expansion-panel heading="Sin flecha" description="hide-toggle" hide-toggle>Contenido.</paper-expansion-panel>
+    <paper-expansion-panel heading="Deshabilitado" description="disabled" disabled>No se ve.</paper-expansion-panel>
+    <paper-expansion-panel heading="Sin onda ni movimiento" description="noink no-animation" noink no-animation>Contenido.</paper-expansion-panel>
+    <paper-expansion-panel heading="Más sombra" description='elevation="3"' elevation="3">Contenido.</paper-expansion-panel>
+    <paper-expansion-panel>
+      <span slot="heading">Título y resumen con elementos</span>
+      <span slot="description">Ranuras <code>heading</code> y <code>description</code></span>
+      Contenido.
+    </paper-expansion-panel>
+
+    <h2>Cabecera como una fila</h2>
+    <p><code>item-icon</code> al inicio y <code>item-action</code> al final: sus controles no abren el panel.</p>
+    <paper-expansion-panel heading="Copias de seguridad" description="Cada noche">
+      <iron-icon slot="item-icon" icon="icons:backup"></iron-icon>
+      <paper-toggle-button slot="item-action" checked aria-label="Copias activas"></paper-toggle-button>
+      La última terminó a las 3:00.
+    </paper-expansion-panel>
+    <paper-expansion-panel heading="Informe" description="Pendiente de revisar">
+      <paper-checkbox slot="item-icon" aria-label="Marcar"></paper-checkbox>
+      <paper-icon-button slot="item-action" icon="icons:delete" alt="Eliminar"></paper-icon-button>
+      <paper-tooltip>El rótulo se ve aunque esté cerrado</paper-tooltip>
+      Resumen del trimestre.
+    </paper-expansion-panel>
+
+    <h2>Acciones al pie</h2>
+    <p><code>panel-close</code> cierra sin escribir JavaScript.</p>
+    <paper-expansion-panel heading="Nombre público" description="Cómo te ven los demás">
+      <paper-input label="Nombre"></paper-input>
+      <paper-button slot="actions" panel-close>Cancelar</paper-button>
+      <paper-button slot="actions" panel-close>Guardar</paper-button>
+    </paper-expansion-panel>
+
+    <h2>Acordeón: <code>paper-accordion</code></h2>
+    <p>Uno abierto cada vez. <code>panel-next</code> y <code>panel-previous</code> pasan de paso. Flechas, Inicio y Fin recorren las cabeceras.</p>
+    <paper-accordion>
+      <paper-expansion-panel heading="Datos personales" description="Nombre y edad" opened>
+        <iron-icon slot="item-icon" icon="icons:account-circle"></iron-icon>
+        <paper-input label="Nombre"></paper-input>
+        <paper-input label="Edad" type="number"></paper-input>
+        <paper-button slot="actions" panel-next>Siguiente</paper-button>
+      </paper-expansion-panel>
+      <paper-expansion-panel heading="Destino" description="El país">
+        <iron-icon slot="item-icon" icon="icons:room"></iron-icon>
+        <paper-dropdown-menu label="País">
+          <paper-listbox slot="dropdown-content">
+            <paper-item>Chile</paper-item>
+            <paper-item>México</paper-item>
+            <paper-item>Perú</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu>
+        <paper-button slot="actions" panel-previous>Anterior</paper-button>
+        <paper-button slot="actions" panel-next>Siguiente</paper-button>
+      </paper-expansion-panel>
+      <paper-expansion-panel heading="Fecha del viaje" description="Cuándo sales">
+        <iron-icon slot="item-icon" icon="icons:date-range"></iron-icon>
+        <paper-date-picker label="Fecha"></paper-date-picker>
+        <paper-button slot="actions" panel-previous>Anterior</paper-button>
+        <paper-button slot="actions" panel-next>Terminar</paper-button>
+      </paper-expansion-panel>
+    </paper-accordion>
+
+    <h2>Varios a la vez: <code>multi</code></h2>
+    <p><paper-button raised id="open-all">Abrir todos</paper-button> <paper-button id="close-all">Cerrar todos</paper-button></p>
+    <paper-accordion multi id="several">
+      <paper-expansion-panel heading="Lista dentro" description="Una paper-listbox">
+        <paper-listbox aria-label="Frutas">
+          <paper-item>Manzana</paper-item>
+          <paper-item>Pera</paper-item>
+        </paper-listbox>
+      </paper-expansion-panel>
+      <paper-expansion-panel heading="Pestañas y deslizador" description="Se miden al abrir">
+        <paper-tabs selected="1"><paper-tab>Día</paper-tab><paper-tab>Semana</paper-tab><paper-tab>Mes</paper-tab></paper-tabs>
+        <paper-slider value="60" pin aria-label="Volumen"></paper-slider>
+      </paper-expansion-panel>
+      <paper-expansion-panel heading="Contenido diferido" description="template lazy: se crea al abrir">
+        <template lazy><paper-textarea label="Notas"></paper-textarea></template>
+      </paper-expansion-panel>
+      <paper-expansion-panel heading="No se toca" description="disabled" disabled>Cerrado.</paper-expansion-panel>
+    </paper-accordion>
+
+    <h2>Dentro de otros</h2>
+    <paper-card heading="En una tarjeta">
+      <div class="card-content">
+        <paper-expansion-panel heading="Un panel plano" elevation="0">
+          <paper-accordion>
+            <paper-expansion-panel heading="Acordeón dentro de un panel" elevation="0">Uno.</paper-expansion-panel>
+            <paper-expansion-panel heading="El segundo" elevation="0">Dos.</paper-expansion-panel>
+          </paper-accordion>
+        </paper-expansion-panel>
+      </div>
+    </paper-card>
+    <p><paper-button raised id="show-dialog">Abrir diálogo</paper-button></p>
+    <paper-dialog for="show-dialog">
+      <h2>Ajustes</h2>
+      <paper-dialog-scrollable>
+        <paper-accordion>
+          <paper-expansion-panel heading="Sonido">
+            <paper-slider value="30" aria-label="Sonido"></paper-slider>
+          </paper-expansion-panel>
+          <paper-expansion-panel heading="Avisos">
+            <paper-checkbox>Por correo</paper-checkbox>
+          </paper-expansion-panel>
+        </paper-accordion>
+      </paper-dialog-scrollable>
+      <div class="buttons"><paper-button dialog-confirm autofocus>Listo</paper-button></div>
+    </paper-dialog>
+
+    <h3>Que se descartan arrastrando</h3>
+    <iron-swipeable-container>
+      <paper-expansion-panel dismissible heading="Aviso" description="Arrástralo a un lado">Contenido del aviso.</paper-expansion-panel>
+      <paper-expansion-panel dismissible heading="Otro aviso">Más contenido.</paper-expansion-panel>
+    </iron-swipeable-container>
+
+    <output id="result" aria-live="polite"></output>
+
+    <script type="module">
+      import '/dist/elements/paper-expansion-panel/paper-accordion.js';
+      import '/dist/elements/iron-swipeable-container/iron-swipeable-container.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-date-picker/paper-date-picker.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-dialog-scrollable/paper-dialog-scrollable.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-input/paper-textarea.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-slider/paper-slider.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/paper-tooltip/paper-tooltip.js';
+
+      const several = document.getElementById('several');
+      document.getElementById('open-all').addEventListener('click', () => several.openAll());
+      document.getElementById('close-all').addEventListener('click', () => several.closeAll());
+
+      const result = document.getElementById('result');
+      for (const type of ['paper-expansion-panel-opened', 'paper-expansion-panel-closed']) {
+        document.addEventListener(type, (event) => (result.textContent = `${type} · ${event.target.heading ?? ''}`));
+      }
+    </script>
+  </body>
+</html>
