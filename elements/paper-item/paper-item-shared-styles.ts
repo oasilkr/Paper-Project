@@ -209,7 +209,8 @@ export const paperItemSwipeStyles = css`
 
   :host([swipe]),
   :host([dismissible]) {
-    overflow: clip;
+    /* Recorta a los lados, ella misma; hacia abajo no: la salida en curva cae. */
+    overflow-x: clip;
     padding: 0;
     touch-action: pan-y;
     -webkit-user-select: none;
@@ -259,11 +260,6 @@ export const paperItemSwipeStyles = css`
   :host([dismissible]) .surface.dragging {
     cursor: grabbing;
     transition: opacity 0.16s;
-  }
-
-  /* Pasada la distancia de cierre: al soltar, se va. */
-  :host([dismissible]) .surface.armed {
-    opacity: 0.45;
   }
 
   :host([swipe]) .content-icon.has-action,

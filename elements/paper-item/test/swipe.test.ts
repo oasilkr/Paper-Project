@@ -241,13 +241,29 @@ test('dismissible solo: acciones a la vista; menos de la mitad vuelve', async ()
   equal(shift(element), 0, 'en su sitio');
 });
 
+test('al cerrarse se vuelve translúcida poco a poco; descubriendo acciones, no', async () => {
+  const plain = await mount(ROW('dismissible') + ROW('swipe dismissible'));
+  const [alone, both] = [...fixture.querySelectorAll('paper-item')] as [PaperItem, PaperItem];
+  const faded = (row: Element, dx: number) => {
+    drag(row, dx, { end: '' });
+    const value = Number(surface(row).style.opacity || 1);
+    pointer('pointercancel', window, 500, 100);
+    return value;
+  };
+  const steps = [-40, -120, -200, -300].map((dx) => faded(alone, dx));
+  equal(steps.every((value, i) => value < (steps[i - 1] ?? 1)), true, `cada vez más: ${steps}`);
+  equal(steps[0]! > 0.8, true, 'sin saltos');
+  equal(faded(both, -40), 1, 'con las acciones a la vista, entera');
+  equal(faded(both, -250) < 1, true, 'pasadas, empieza');
+  equal(surface(plain).style.opacity, '', 'al soltar, entera');
+});
+
 test('dismissible: más de la mitad la cierra, con aviso y sentido', async () => {
   const element = await mount(ROW('dismissible'));
   const seen: string[] = [];
   element.addEventListener('paper-item-dismiss', (event) => seen.push(`antes ${(event as PaperItemDismissEvent).detail.direction}`));
   element.addEventListener('paper-item-dismissed', () => seen.push('después'));
   drag(element, -250, { end: '' });
-  equal(surface(element).classList.contains('armed'), true, 'avisa antes de soltar');
   pointer('pointerup', window, 0, 100);
   await until(() => seen.length === 2, 'eventos');
   equal(seen.join(), 'antes left,después', 'orden');

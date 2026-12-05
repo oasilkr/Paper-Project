@@ -124,7 +124,6 @@ export class PaperItemSwipe {
     await host.updateComplete;
     for (const animation of animations) animation.cancel();
     this._move(0);
-    this._surface?.classList.remove('armed');
     this._leaving = false;
     host.dispatchEvent(new CustomEvent('paper-item-dismissed', { detail: { direction }, bubbles: true, composed: true }));
     return true;
@@ -171,7 +170,21 @@ export class PaperItemSwipe {
   /** `offset` es positivo hacia el final de la línea. */
   private _move(offset: number): void {
     const surface = this._surface;
-    if (surface) surface.style.transform = offset ? `translateX(${offset * this._direction}px)` : '';
+    if (!surface) return;
+    surface.style.transform = offset ? `translateX(${offset * this._direction}px)` : '';
+    surface.style.opacity = this._opacity(offset);
+  }
+
+  /**
+   * Una fila que se cierra se vuelve translúcida a medida que se va. Mientras
+   * descubre sus acciones sigue entera: hay que poder leerlas.
+   */
+  private _opacity(offset: number): string {
+    if (!this._host.dismissible || !offset) return '';
+    const row = this._host.offsetWidth;
+    const actions = this._widths()[offset > 0 ? 'start' : 'end'];
+    const past = Math.abs(offset) - actions;
+    return past > 0 && row > actions ? String(Math.max(0, 1 - past / (row - actions))) : '';
   }
 
   private _forget(): void {
@@ -229,7 +242,6 @@ export class PaperItemSwipe {
     const [min, max] = this._host.dismissible ? [-row, row] : [-widths.end, widths.start];
     gesture.offset = Math.max(min, Math.min(max, gesture.base + dx * this._direction));
     this._move(gesture.offset);
-    this._surface?.classList.toggle('armed', this._arms(gesture.offset));
   };
 
   private readonly _onPointerEnd = (event: PointerEvent): void => {
@@ -241,7 +253,6 @@ export class PaperItemSwipe {
     this._ignoreClick = true;
     setTimeout(() => (this._ignoreClick = false));
     if (event.type === 'pointercancel') {
-      this._surface?.classList.remove('armed');
       if (this._side) this.open(this._side);
       else this.close();
       return;

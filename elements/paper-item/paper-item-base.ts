@@ -90,6 +90,14 @@ export abstract class PaperItemBase extends IronButtonStateElement {
   }
 
   /**
+   * Lo que se mueve al deslizar: la fila se queda en su sitio y lo recorta, esté
+   * donde esté. `null` si no se desliza. Quien la deslice desde fuera mueve esto.
+   */
+  get swipeSurface(): HTMLElement | null {
+    return this.swipe || this.dismissible ? this.renderRoot.querySelector<HTMLElement>('.surface') : null;
+  }
+
+  /**
    * Cierra la fila: emite `paper-item-dismiss` (cancelable), la anima y la
    * oculta, y emite `paper-item-dismissed`. No la quita del documento.
    */
