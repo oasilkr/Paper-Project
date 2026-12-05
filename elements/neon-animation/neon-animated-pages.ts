@@ -6,6 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css, type PropertyDeclarations } from 'lit';
+import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
 import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 import { getAnimationConfig } from './neon-animatable-behavior.js';
 import type { AnimationConfig, SharedElementOwner } from './neon-animation-behavior.js';
@@ -24,8 +25,11 @@ type Page = HTMLElement & SharedElementOwner & { getAnimationConfig?: unknown };
  * Añadidos propios: sin un alto puesto por la página, mide como su página más
  * alta (en el original se queda en 0); y con `animation`, lo que se desliza
  * fuera se recorta mientras dura el cambio.
+ *
+ * Usa `iron-resizable-behavior`: al terminar un relevo avisa con `iron-resize`
+ * a quien lo use dentro de la página elegida, no al de las ocultas.
  */
-export class NeonAnimatedPages extends IronSelectableElement {
+export class NeonAnimatedPages extends IronResizableMixin(IronSelectableElement) implements IronResizable {
   static readonly choosesForItself: boolean = true;
 
   static override styles = css`
@@ -99,6 +103,17 @@ export class NeonAnimatedPages extends IronSelectableElement {
     return this._valueToItem(value);
   }
 
+  /** Las páginas ocultas conservan su tamaño: de ellas no se ocupa. */
+  override resizerShouldNotify(element: HTMLElement): boolean {
+    const selected = this._previous;
+    for (let one: Element | null = element; one && one !== this; ) {
+      const parent: Element | null = one.parentElement ?? (one.getRootNode() as Partial<ShadowRoot>).host ?? null;
+      if (parent === this) return !selected || one === selected;
+      one = parent;
+    }
+    return true;
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._runner.cancel();
@@ -148,6 +163,8 @@ export class NeonAnimatedPages extends IronSelectableElement {
     this.removeAttribute('data-clipping');
     from?.classList.remove('neon-animating');
     to.classList.remove('neon-animating');
+    // Un cuadro después, cuando la página ya se ve.
+    if (from && from !== to) requestAnimationFrame(() => this._previous === to && this.notifyResize());
   }
 }
 
