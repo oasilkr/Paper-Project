@@ -27,7 +27,7 @@
       iron-swipeable-container > :is(div, paper-card)[dismissible] { user-select: none; -webkit-user-select: none; }
       iron-swipeable-container > div { padding: 20px; background: #eeeeee; border-radius: 2px; }
       iron-swipeable-container > div[dismissible] { background: #c5cae9; }
-      .rows { border: 1px solid #e0e0e0; background: #fafafa; }
+      .rows { border: 1px solid #e0e0e0;  }
       .rows > paper-listbox { margin-bottom: 0; padding: 0; }
       .rows :is(paper-item, paper-icon-item) { border-bottom: 1px solid #eeeeee; }
       body > h3 { font-size: 14px; font-weight: 500; margin: 16px 0 8px; }
@@ -62,16 +62,16 @@
     </iron-swipeable-container>
 
     <h2>En curva: <code>swipe-style-curve</code></h2>
-    <iron-swipeable-container swipe-style-curve>
+      <iron-swipeable-container swipe-style-curve>
       <div dismissible>Al salir, además, gira.</div>
       <paper-card dismissible heading="Otra tarjeta"><div class="card-content">Sale describiendo un arco.</div></paper-card>
     </iron-swipeable-container>
 
     <h2>Una lista dentro</h2>
     <p>La lista no se desliza. Las filas <code>dismissible</code> las desliza el contenedor; las que no lo llevan se quedan. Con <code>swipe</code>, que descubre acciones, la fila se desliza sola. La selección y las flechas siguen siendo de <code>paper-listbox</code>.</p>
-    <iron-swipeable-container class="rows">
-      <paper-listbox aria-label="Mensajes">
-        <paper-icon-item><iron-icon slot="item-icon" icon="icons:lock"></iron-icon>Fija: no lo pide</paper-icon-item>
+    <iron-swipeable-container>
+      <paper-listbox class="rows" aria-label="Mensajes">
+        <paper-icon-item ><iron-icon slot="item-icon" icon="icons:lock"></iron-icon>Fija: no lo pide</paper-icon-item>
         <paper-icon-item swipe><iron-icon slot="item-icon" icon="icons:mail"></iron-icon>swipe: descubre acciones<paper-icon-button slot="item-action" icon="icons:archive" alt="Archivar"></paper-icon-button></paper-icon-item>
         <paper-icon-item dismissible><iron-icon slot="item-icon" icon="icons:mail"></iron-icon>dismissible: se cierra<paper-icon-button slot="item-action" dismiss icon="icons:close" alt="Cerrar"></paper-icon-button></paper-icon-item>
         <paper-icon-item swipe dismissible><iron-icon slot="item-icon" icon="icons:mail"></iron-icon>Las dos cosas: se desliza sola<paper-icon-button slot="item-action" dismiss icon="icons:delete" alt="Eliminar"></paper-icon-button></paper-icon-item>
@@ -93,7 +93,7 @@
     </iron-swipeable-container>
 
     <h2>Más rápido y sin desvanecerse pronto</h2>
-    <iron-swipeable-container width-ratio="1.5" opacity-rate="0.6" transition="150ms ease-out">
+    <iron-swipeable-container width-ratio="0.6" opacity-rate="1" transition="150ms ease-out">
       <div dismissible><code>width-ratio</code>, <code>opacity-rate</code> y <code>transition</code>.</div>
     </iron-swipeable-container>
 
