@@ -278,6 +278,18 @@ def public(folders):
     return shown or [name for name in folders if not name.endswith("-styles")]
 
 
+def browsable(folders):
+    """Lo que se puede abrir en el índice: elementos y comportamientos con demo o pruebas."""
+    return [name for name in folders if any((ELEMENTS / name / kind / "index.html").is_file() for kind in ("demo", "test"))]
+
+
+def links(family, name):
+    """Enlaces a la demo y a las pruebas, solo los que existen."""
+    pages = (("demo", "demostración"), ("test", "pruebas"))
+    return " · ".join(f'<a href="/{family}-elements/{name}/{kind}/index.html">{label}</a>'
+                      for kind, label in pages if (ELEMENTS / name / kind / "index.html").is_file())
+
+
 def counted(number):
     return f"{number} elemento" + ("" if number == 1 else "s")
 
@@ -545,21 +557,20 @@ def index_html(names):
     cards = []
     for family, folders in groups:
         description, color = COLLECTIONS[family]
-        items = "\n".join(
-            f'            <li><span>{name}</span> <a href="/{family}-elements/{name}/demo/index.html">demostración</a> · '
-            f'<a href="/{family}-elements/{name}/test/index.html">pruebas</a></li>' for name in public(folders))
+        shown = browsable(folders)
+        items = "\n".join(f"            <li><span>{name}</span> {links(family, name)}</li>" for name in shown)
         items = items or "            <li>Sin elementos todavía</li>"
         cards.append(f"""        <paper-card style="--accent: {color}">
           <div class="card-content">
             <h3>{family}-elements</h3>
-            <p class="count">{counted(len(public(folders)))}</p>
+            <p class="count">{counted(len(shown))}</p>
             <p>{description}</p>
           </div>
           <ul class="card-actions">
 {items}
           </ul>
         </paper-card>""")
-    total = sum(len(public(folders)) for _, folders in groups)
+    total = sum(len(browsable(folders)) for _, folders in groups)
     return f"""<!doctype html>
 <html lang="es">
   <head>
