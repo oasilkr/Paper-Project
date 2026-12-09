@@ -57,7 +57,8 @@ export function accordionOf(panel: Element): ExpansionGroup | null {
  * la sombra, como en `paper-card`; con sombra deja 8px arriba y abajo.
  *
  * Lo puesto en un `<template lazy>` hijo no se crea hasta la primera vez que se
- * abre.
+ * abre. Una `paper-listbox` puesta directamente en el contenido llega de borde a
+ * borde, sin CSS de la página.
  *
  * Dentro del contenido o de las acciones, sin escribir JavaScript: pulsar algo
  * con `panel-close` cierra el panel; con `panel-next` o `panel-previous`, en un
@@ -190,6 +191,12 @@ export class PaperExpansionPanel extends LitElement {
 
       .body {
         padding: 8px 16px 16px;
+      }
+
+      /* Una lista puesta directamente llega de borde a borde, como en un menú.
+         Solo la hija directa: la lista de un paper-dropdown-menu no se toca. */
+      .body ::slotted(paper-listbox) {
+        margin-inline: -16px;
       }
 
       .actions {

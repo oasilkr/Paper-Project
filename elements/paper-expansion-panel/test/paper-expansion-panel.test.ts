@@ -2,6 +2,9 @@
 import '../paper-accordion.js';
 import '../../paper-button/paper-button.js';
 import '../../paper-checkbox/paper-checkbox.js';
+import '../../paper-dropdown-menu/paper-dropdown-menu.js';
+import '../../paper-item/paper-item.js';
+import '../../paper-listbox/paper-listbox.js';
 import '../../paper-tooltip/paper-tooltip.js';
 import type { IronCollapse } from '../../iron-collapse/iron-collapse.js';
 import type { PaperRipple } from '../../paper-ripple/paper-ripple.js';
@@ -280,6 +283,29 @@ test('un acordeón dentro de un panel va por su cuenta', async () => {
   equal(`${out.opened} ${$<PaperExpansionPanel>('#x').opened} ${loose.opened}`, 'true true true', 'no cierran el de fuera');
   $('#up').click();
   equal(`${out.opened} ${loose.opened}`, 'true false', 'panel-close es del suyo');
+});
+
+test('una lista dentro llega a los bordes; la de un menú desplegable, no', async () => {
+  const element = await panel(
+    'opened no-animation',
+    `<paper-listbox id="list"><paper-item>Uno</paper-item></paper-listbox>
+     <paper-dropdown-menu label="País" no-animations>
+       <paper-listbox id="menu" slot="dropdown-content"><paper-item>México</paper-item></paper-listbox>
+     </paper-dropdown-menu>`,
+  );
+  const panelBox = element.getBoundingClientRect();
+  const list = $('#list').getBoundingClientRect();
+  equal(`${list.left - panelBox.left} ${panelBox.right - list.right}`, '0 0', 'de borde a borde');
+  const menu = $('paper-dropdown-menu') as HTMLElement & { open(): void; close(): void };
+  menu.open();
+  const items = $('#menu');
+  await until(() => items.getBoundingClientRect().width > 0, 'el menú se abre');
+  await wait(50);
+  const dropdown = menu.shadowRoot!.querySelector('paper-menu-button')!.shadowRoot!.querySelector('iron-dropdown') as Element & { sizingTarget: HTMLElement };
+  const box = dropdown.sizingTarget;
+  equal(getComputedStyle(items).marginLeft, '0px', 'la lista del menú no lleva el margen');
+  equal(`${box.scrollWidth <= box.clientWidth} ${Math.round(items.getBoundingClientRect().width) <= Math.round(box.getBoundingClientRect().width)}`, 'true true', 'sus opciones caben a lo ancho');
+  menu.close();
 });
 
 await run();
