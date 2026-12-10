@@ -109,12 +109,23 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
           .noLabelFloat=${this.noLabelFloat}
           .outlined=${this.outlined}
           .label=${this.label}
+          @focusin=${this._onFieldFocus}
         >
           <iron-icon icon="paper-dropdown-menu:arrow-drop-down" slot="suffix"></iron-icon>
         </paper-input>
       </div>
     `;
   }
+
+  /**
+   * Al llegar con Tab, o desde una zona del campo sin foco propio como el
+   * rótulo, el navegador marca todo el texto antes del `focus`. Aquí el campo
+   * solo muestra el valor: se quita la selección y se ve desde el principio.
+   */
+  private readonly _onFieldFocus = (event: FocusEvent): void => {
+    const native = event.composedPath()[0];
+    if (native instanceof HTMLInputElement && native.selectionStart !== native.selectionEnd) native.setSelectionRange(0, 0);
+  };
 
   private get _input(): PaperInput | null {
     return this.renderRoot?.querySelector<PaperInput>('paper-input') ?? null;

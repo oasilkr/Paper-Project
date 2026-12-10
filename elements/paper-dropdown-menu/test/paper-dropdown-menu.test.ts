@@ -191,6 +191,17 @@ test('lleva la flecha y la onda sobre el campo', async () => {
   equal(menu.shadowRoot!.querySelectorAll('paper-ripple').length, 1, 'una sola');
 });
 
+test('al recibir el foco no deja el valor seleccionado', async () => {
+  const menu = await mount('', 'selected="1"');
+  const native = input(menu);
+  // Así llega el foco con Tab o al tocar el rótulo: con todo el texto marcado.
+  native.setSelectionRange(0, native.value.length);
+  native.focus();
+  await settle(menu);
+  equal(`${native.value} ${native.selectionStart}-${native.selectionEnd}`, 'Dos 0-0', 'sin selección');
+  native.blur();
+});
+
 test('outlined: el campo es el paper-input con borde y la onda lo cubre', async () => {
   const menu = await mount('outlined', 'selected="1"');
   equal(field(menu).outlined, true, 'paper-input con borde');
