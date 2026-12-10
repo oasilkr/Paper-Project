@@ -1,0 +1,344 @@
+[
+ {
+  "id": 1,
+  "nombre": "Vela de lino",
+  "precio": 154.66,
+  "stock": 29
+ },
+ {
+  "id": 2,
+  "nombre": "Vela de lino",
+  "precio": 154.34,
+  "stock": 12
+ },
+ {
+  "id": 3,
+  "nombre": "Mochila de lino",
+  "precio": 87.21,
+  "stock": 39
+ },
+ {
+  "id": 4,
+  "nombre": "Mochila de roble",
+  "precio": 82.05,
+  "stock": 9
+ },
+ {
+  "id": 5,
+  "nombre": "Mesa de lino",
+  "precio": 146.31,
+  "stock": 40
+ },
+ {
+  "id": 6,
+  "nombre": "Silla vintage",
+  "precio": 176.85,
+  "stock": 28
+ },
+ {
+  "id": 7,
+  "nombre": "Libreta plegable",
+  "precio": 113.29,
+  "stock": 33
+ },
+ {
+  "id": 8,
+  "nombre": "Mesa azul",
+  "precio": 9.31,
+  "stock": 15
+ },
+ {
+  "id": 9,
+  "nombre": "Libreta azul",
+  "precio": 140.73,
+  "stock": 20
+ },
+ {
+  "id": 10,
+  "nombre": "Vela vintage",
+  "precio": 152.11,
+  "stock": 33
+ },
+ {
+  "id": 11,
+  "nombre": "Cojín mini",
+  "precio": 91.46,
+  "stock": 5
+ },
+ {
+  "id": 12,
+  "nombre": "Vela mini",
+  "precio": 75.0,
+  "stock": 35
+ },
+ {
+  "id": 13,
+  "nombre": "Mesa mini",
+  "precio": 58.8,
+  "stock": 14
+ },
+ {
+  "id": 14,
+  "nombre": "Toalla mini",
+  "precio": 8.27,
+  "stock": 36
+ },
+ {
+  "id": 15,
+  "nombre": "Taza verde",
+  "precio": 22.08,
+  "stock": 18
+ },
+ {
+  "id": 16,
+  "nombre": "Maceta de roble",
+  "precio": 172.57,
+  "stock": 0
+ },
+ {
+  "id": 17,
+  "nombre": "Reloj clásica",
+  "precio": 167.09,
+  "stock": 3
+ },
+ {
+  "id": 18,
+  "nombre": "Cesta verde",
+  "precio": 176.52,
+  "stock": 25
+ },
+ {
+  "id": 19,
+  "nombre": "Estante de roble",
+  "precio": 103.22,
+  "stock": 12
+ },
+ {
+  "id": 20,
+  "nombre": "Espejo grande",
+  "precio": 18.42,
+  "stock": 21
+ },
+ {
+  "id": 21,
+  "nombre": "Lámpara verde",
+  "precio": 137.17,
+  "stock": 7
+ },
+ {
+  "id": 22,
+  "nombre": "Cuaderno clásica",
+  "precio": 128.14,
+  "stock": 0
+ },
+ {
+  "id": 23,
+  "nombre": "Silla de cerámica",
+  "precio": 144.07,
+  "stock": 11
+ },
+ {
+  "id": 24,
+  "nombre": "Paraguas clásica",
+  "precio": 82.19,
+  "stock": 12
+ },
+ {
+  "id": 25,
+  "nombre": "Cuaderno verde",
+  "precio": 116.94,
+  "stock": 7
+ },
+ {
+  "id": 26,
+  "nombre": "Maceta verde",
+  "precio": 178.24,
+  "stock": 0
+ },
+ {
+  "id": 27,
+  "nombre": "Espejo vintage",
+  "precio": 56.83,
+  "stock": 1
+ },
+ {
+  "id": 28,
+  "nombre": "Reloj plegable",
+  "precio": 72.79,
+  "stock": 38
+ },
+ {
+  "id": 29,
+  "nombre": "Termo de roble",
+  "precio": 10.45,
+  "stock": 9
+ },
+ {
+  "id": 30,
+  "nombre": "Reloj de cerámica",
+  "precio": 48.72,
+  "stock": 39
+ },
+ {
+  "id": 31,
+  "nombre": "Bolígrafo mini",
+  "precio": 71.35,
+  "stock": 4
+ },
+ {
+  "id": 32,
+  "nombre": "Mesa clásica",
+  "precio": 106.14,
+  "stock": 15
+ },
+ {
+  "id": 33,
+  "nombre": "Lámpara vintage",
+  "precio": 68.26,
+  "stock": 39
+ },
+ {
+  "id": 34,
+  "nombre": "Vela plegable",
+  "precio": 172.77,
+  "stock": 30
+ },
+ {
+  "id": 35,
+  "nombre": "Termo plegable",
+  "precio": 156.38,
+  "stock": 11
+ },
+ {
+  "id": 36,
+  "nombre": "Cuaderno mini",
+  "precio": 163.79,
+  "stock": 39
+ },
+ {
+  "id": 37,
+  "nombre": "Cojín clásica",
+  "precio": 31.05,
+  "stock": 40
+ },
+ {
+  "id": 38,
+  "nombre": "Paraguas clásica",
+  "precio": 124.59,
+  "stock": 24
+ },
+ {
+  "id": 39,
+  "nombre": "Cesta vintage",
+  "precio": 16.89,
+  "stock": 3
+ },
+ {
+  "id": 40,
+  "nombre": "Taza de roble",
+  "precio": 9.85,
+  "stock": 16
+ },
+ {
+  "id": 41,
+  "nombre": "Cojín verde",
+  "precio": 48.49,
+  "stock": 38
+ },
+ {
+  "id": 42,
+  "nombre": "Cesta mini",
+  "precio": 95.05,
+  "stock": 4
+ },
+ {
+  "id": 43,
+  "nombre": "Cuaderno clásica",
+  "precio": 87.84,
+  "stock": 39
+ },
+ {
+  "id": 44,
+  "nombre": "Libreta de roble",
+  "precio": 52.6,
+  "stock": 13
+ },
+ {
+  "id": 45,
+  "nombre": "Lámpara de roble",
+  "precio": 50.65,
+  "stock": 28
+ },
+ {
+  "id": 46,
+  "nombre": "Cojín azul",
+  "precio": 11.25,
+  "stock": 18
+ },
+ {
+  "id": 47,
+  "nombre": "Manta de lino",
+  "precio": 104.27,
+  "stock": 8
+ },
+ {
+  "id": 48,
+  "nombre": "Mesa grande",
+  "precio": 27.5,
+  "stock": 28
+ },
+ {
+  "id": 49,
+  "nombre": "Bolígrafo de lino",
+  "precio": 106.45,
+  "stock": 8
+ },
+ {
+  "id": 50,
+  "nombre": "Termo azul",
+  "precio": 166.47,
+  "stock": 30
+ },
+ {
+  "id": 51,
+  "nombre": "Manta mini",
+  "precio": 173.41,
+  "stock": 1
+ },
+ {
+  "id": 52,
+  "nombre": "Libreta de roble",
+  "precio": 88.36,
+  "stock": 19
+ },
+ {
+  "id": 53,
+  "nombre": "Bolígrafo plegable",
+  "precio": 179.89,
+  "stock": 4
+ },
+ {
+  "id": 54,
+  "nombre": "Vela de lino",
+  "precio": 68.1,
+  "stock": 2
+ },
+ {
+  "id": 55,
+  "nombre": "Cuaderno grande",
+  "precio": 65.27,
+  "stock": 30
+ },
+ {
+  "id": 56,
+  "nombre": "Mesa verde",
+  "precio": 170.13,
+  "stock": 1
+ },
+ {
+  "id": 57,
+  "nombre": "Cesta vintage",
+  "precio": 5.57,
+  "stock": 24
+ }
+]

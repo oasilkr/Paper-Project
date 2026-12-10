@@ -51,7 +51,7 @@ export const discardedByParent = (element: Element): boolean =>
 /* Van por su nombre: valen aunque aún no estén registrados. */
 /* Piezas sin dibujo propio: datos, teclas, consultas. No son filas, páginas ni texto. */
 const INVISIBLES =
-  'iron-a11y-keys, iron-media-query, iron-ajax, iron-filter, iron-sort, iron-group, iron-localstorage, iron-location, iron-query-params, iron-meta, ' +
+  'iron-a11y-keys, iron-media-query, iron-ajax, iron-filter, iron-sort, iron-group, iron-paginate, iron-localstorage, iron-location, iron-query-params, iron-meta, ' +
   'iron-iconset, iron-iconset-svg, app-location, app-route, app-route-converter, app-localstorage-document, app-indexeddb-mirror, ' +
   'app-media-devices, app-media-stream, app-media-audio, app-media-recorder, app-media-image-capture';
 const HELPERS = `paper-tooltip, paper-badge, ${INVISIBLES}`;

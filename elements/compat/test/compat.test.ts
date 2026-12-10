@@ -6,6 +6,7 @@ import '../../iron-icons/iron-icons.js';
 import '../../iron-filter/iron-filter.js';
 import '../../iron-sort/iron-sort.js';
 import '../../iron-group/iron-group.js';
+import '../../iron-paginate/iron-paginate.js';
 import '../../iron-image/iron-image.js';
 import '../../iron-swipeable-container/iron-swipeable-container.js';
 import '../../neon-animation/neon-animated-pages.js';
@@ -1210,6 +1211,18 @@ test('iron-group dentro de una lista no es una fila; sus grupos llegan a iron-li
   const target = fixture.querySelector('#lg') as HTMLElement & { items?: Array<{ label: string; n: number }> };
   await until(() => target.items?.map((g) => `${g.label} ${g.n}`).join() === 'a 2,b 1', 'grupos en la lista');
   equal(list.items.length, 1, 'filas de la lista');
+});
+
+test('iron-paginate dentro de una lista no es una fila; los botones de Paper se desactivan', async () => {
+  fixture.innerHTML = `<paper-listbox id="lp"><iron-paginate id="pp" page-size="2" for="lgp" next-from="sig"></iron-paginate><paper-item>Uno</paper-item></paper-listbox><paper-button id="sig">Siguiente</paper-button><iron-list id="lgp"><template><paper-item>[[item]]</paper-item></template></iron-list>`;
+  const list = fixture.querySelector('paper-listbox') as HTMLElement & { items: Element[] };
+  const pager = fixture.querySelector('iron-paginate')!;
+  pager.items = ['a', 'b', 'c'];
+  const target = fixture.querySelector('#lgp') as HTMLElement & { items?: string[] };
+  await until(() => target.items?.join() === 'a,b', 'primera página');
+  (fixture.querySelector('#sig') as HTMLElement).click();
+  await until(() => target.items?.join() === 'c', 'siguiente');
+  equal(`${list.items.length} ${(fixture.querySelector('#sig') as HTMLElement & { disabled: boolean }).disabled}`, '1 true', 'fila y botón');
 });
 
 await run();

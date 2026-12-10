@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-paginate: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-paginate/iron-paginate.js';
+      import '/dist/elements/iron-filter/iron-filter.js';
+      import '/dist/elements/iron-sort/iron-sort.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-list/iron-list.js';
+      import '/dist/elements/iron-scroll-threshold/iron-scroll-threshold.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-progress/paper-progress.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      paper-card { width: 100%; }
+      code { font-size: 13px; color: #3f51b5; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+      .controls .info { flex: 1; text-align: center; color: #616161; }
+      #pagina { display: inline-block; width: 72px; }
+      paper-progress { width: 100%; visibility: hidden; }
+      paper-card:has(iron-paginate[loading]) paper-progress { visibility: visible; }
+      .empty { display: none; padding: 16px; color: #757575; }
+      paper-card:has(iron-paginate[empty]) .empty { display: block; }
+      #lista-local { height: 400px; }
+      #lista-remota { height: 384px; }
+      #lista-feed { height: 300px; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-paginate sobre Lit</h1>
+    <p>
+      Pagina datos locales o remotos sin dibujar nada: la página va a la lista de <code>for</code>, los botones se
+      enlazan por su <code>id</code> y se desactivan solos. Ninguna de estas demos lleva script.
+    </p>
+
+    <h2>Datos locales: buscar, ordenar y paginar</h2>
+    <iron-ajax id="productos" auto url="productos.json" handle-as="json"></iron-ajax>
+    <paper-card>
+      <div class="card-content controls">
+        <paper-input id="buscar" label="Buscar" outlined></paper-input>
+        <paper-dropdown-menu label="Por página" no-animations>
+          <paper-listbox id="tamano" slot="dropdown-content" attr-for-selected="value" selected="8">
+            <paper-item value="5">5</paper-item>
+            <paper-item value="8">8</paper-item>
+            <paper-item value="15">15</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu>
+      </div>
+      <iron-filter id="filtrados" from="productos" query-from="buscar" debounce="150"></iron-filter>
+      <iron-sort id="ordenados" from="filtrados" by="nombre" locale="es"></iron-sort>
+      <iron-paginate
+        from="ordenados"
+        for="lista-local"
+        page-size-from="tamano"
+        first-from="primera"
+        previous-from="anterior"
+        next-from="siguiente"
+        last-from="ultima"
+        info-to="estado-local"
+      ></iron-paginate>
+      <iron-list id="lista-local">
+        <template>
+          <paper-item>
+            <paper-item-body two-line>
+              <div>[[item.nombre]]</div>
+              <div secondary>[[item.precio]] € · [[item.stock]] en stock</div>
+            </paper-item-body>
+          </paper-item>
+        </template>
+      </iron-list>
+      <div class="empty">Sin resultados.</div>
+      <div class="card-actions controls">
+        <paper-button id="primera">«</paper-button>
+        <paper-button id="anterior">Anterior</paper-button>
+        <span class="info" id="estado-local"></span>
+        <paper-button id="siguiente">Siguiente</paper-button>
+        <paper-button id="ultima">»</paper-button>
+      </div>
+    </paper-card>
+    <p>Buscar vuelve a la primera página; cambiar el tamaño sigue mostrando el mismo producto.</p>
+
+    <h2>Remoto, por páginas</h2>
+    <paper-card>
+      <paper-progress indeterminate></paper-progress>
+      <iron-paginate
+        src="remoto/{page}.json"
+        page-size="8"
+        items-path="data"
+        total-path="meta.total"
+        prefetch
+        for="lista-remota"
+        page-from="pagina"
+        previous-from="anterior-remoto"
+        next-from="siguiente-remoto"
+        info-to="estado-remoto"
+        info-format="de {pageCount} · {from}–{to} de {total}"
+      ></iron-paginate>
+      <iron-list id="lista-remota">
+        <template>
+          <paper-item>[[item.id]] · [[item.nombre]]</paper-item>
+        </template>
+      </iron-list>
+      <div class="card-actions controls">
+        <paper-button id="anterior-remoto">Anterior</paper-button>
+        <span class="info"><paper-input id="pagina" type="number" min="1" label="Página" no-label-float></paper-input> <span id="estado-remoto"></span></span>
+        <paper-button id="siguiente-remoto">Siguiente</paper-button>
+      </div>
+    </paper-card>
+    <p>
+      Cada página es un archivo: <code>src="remoto/{page}.json"</code>, con <code>items-path</code> y
+      <code>total-path</code>. <code>prefetch</code> trae la siguiente por adelantado; la página se puede escribir.
+    </p>
+
+    <h2>Remoto, por cursores: cargar más y desplazamiento infinito</h2>
+    <paper-card>
+      <paper-progress indeterminate></paper-progress>
+      <iron-paginate
+        cursor
+        append
+        src="feed/{cursor|inicio}.json"
+        next-cursor-path="next"
+        for="lista-feed"
+        more-from="mas fin-feed"
+        info-to="estado-feed"
+        info-format="{count} cargados"
+      ></iron-paginate>
+      <iron-scroll-threshold id="fin-feed" scroll-target="lista-feed" lower-threshold="80"></iron-scroll-threshold>
+      <iron-list id="lista-feed">
+        <template>
+          <paper-item>[[item.id]] · [[item.nombre]]</paper-item>
+        </template>
+      </iron-list>
+      <div class="card-actions controls">
+        <span class="info" id="estado-feed"></span>
+        <paper-button id="mas">Cargar más</paper-button>
+      </div>
+    </paper-card>
+    <p>
+      Cada respuesta trae el cursor de la siguiente (<code>next-cursor-path</code>). Al bajar hasta el final, el
+      <code>iron-scroll-threshold</code> pide más; el botón hace lo mismo y se desactiva al llegar al final.
+    </p>
+
+    <h2>Plantilla de dirección</h2>
+    <pre><code>{page} {pageSize} {offset} {limit} {cursor}   valores de la petición
+{q}                                         de la propiedad params
+{cursor|inicio}                             «inicio» si está vacío
+Si el cursor es una dirección (/… o http…), se pide esa.</code></pre>
+  </body>
+</html>

@@ -22,12 +22,14 @@ export function guessProperty(element: HTMLElement): string {
 
 /**
  * Qué propiedad de otra pieza son sus datos: `filtered` de `iron-filter`,
- * `sorted` de `iron-sort`, `groups` de `iron-group`, la respuesta de `iron-ajax`; si no, `guessProperty`.
+ * `sorted` de `iron-sort`, `groups` de `iron-group`, `paged` de
+ * `iron-paginate`, la respuesta de `iron-ajax`; si no, `guessProperty`.
  */
 export function dataProperty(element: HTMLElement): string {
   if (element.localName === 'iron-filter') return 'filtered';
   if (element.localName === 'iron-sort') return 'sorted';
   if (element.localName === 'iron-group') return 'groups';
+  if (element.localName === 'iron-paginate') return 'paged';
   return 'lastResponse' in element ? 'lastResponse' : guessProperty(element);
 }
 

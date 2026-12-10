@@ -100,6 +100,8 @@ DESCRIPTIONS = {
     "iron-filter": "Filtra datos o filas con búsqueda de texto y condiciones combinables",
     "iron-filter-query": "Motor de filtros de iron-filter, sin dependencias: sirve en cualquier proyecto",
     "iron-sort": "Ordena datos o filas por varios criterios, con prioridades y orden natural",
+    "iron-paginate": "Pagina datos locales o remotos: páginas, cursores y cargar más, con botones sin script",
+    "iron-paginator": "Motor de paginación sin dependencias: páginas, cursores, carga progresiva y fuentes remotas",
     "iron-group": "Agrupa datos por claves, rangos o fechas y calcula estadísticas de cada grupo",
     "iron-group-by": "Motor de iron-group: agrupa colecciones por claves, rangos y fechas, en cualquier proyecto",
     "iron-aggregate": "Cálculos estadísticos sobre colecciones, sin dependencias: sirve en cualquier proyecto",
