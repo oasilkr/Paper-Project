@@ -1,0 +1,358 @@
+/**
+ * `iron-filter` sobre Lit. Elemento propio de Paper: no hay original en
+ * Polymer.
+ */
+import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { isAside } from '../iron-behaviors/composition.js';
+import { ElementLink, guessProperty, notify } from '../iron-behaviors/element-link.js';
+import {
+  compileFilter,
+  defineOperator,
+  defaultFilterGet,
+  filterComparator,
+  type FilterOperator,
+  type FilterOptions,
+  type FilterQuery,
+} from '../iron-filter-query/iron-filter-query.js';
+
+export { compileFilter, defineOperator, filterItems, readPath, readPathValues, matchesFilter, parseSearch, filterComparator } from '../iron-filter-query/iron-filter-query.js';
+export type { FilterOperator, FilterOptions, FilterQuery, OperatorContext } from '../iron-filter-query/iron-filter-query.js';
+
+type Linked = HTMLElement & Record<string, unknown>;
+
+/** De otro `iron-filter` toma `filtered`; de `iron-ajax`, la respuesta; de lo demás, lo que diga `guessProperty`. */
+const sourceProperty = (element: HTMLElement): string =>
+  element.localName === 'iron-filter' ? 'filtered' : 'lastResponse' in element ? 'lastResponse' : guessProperty(element);
+
+/** Lista de rutas separadas por comas. */
+const splitList = (value: string | null | undefined): string[] =>
+  (value ?? '')
+    .split(',')
+    .map((one) => one.trim())
+    .filter(Boolean);
+
+/**
+ * Filtra datos o filas sin dibujar nada. Lo sencillo va con un texto:
+ *
+ *     <paper-input id="buscar" label="Buscar"></paper-input>
+ *     <iron-filter for="lista" query-from="buscar"></iron-filter>
+ *     <paper-listbox id="lista">…</paper-listbox>
+ *
+ * Sin datos propios, filtra los hijos de `for` y oculta con `hidden` los que
+ * no cumplen (la lista ya los salta con las flechas). Con datos (`items`, o
+ * `from` con el `id` de un `iron-ajax` u otra pieza), pone el resultado en
+ * la propiedad `items` de `for` (un `iron-list`, por ejemplo) y en
+ * `filtered`. Con `from` hacia otro `iron-filter` se encadenan.
+ *
+ * Atributos:
+ * - `query`: búsqueda escrita (`ana -pérez edad>=18 ciudad:lima OR rol=admin`;
+ *   ver `parseSearch`). `query-from="id"` la toma del valor de un control.
+ * - `fields`: rutas donde busca el texto libre (`nombre, dirección.ciudad`);
+ *   sin ellas, en todo el dato, o en el texto de la fila.
+ * - `where`: condición en JSON, al estilo de MongoDB:
+ *   `{"edad": {"$gte": 18}, "$or": [{"rol": "admin"}, {"etiquetas": "vip"}]}`.
+ *   Como propiedad también admite expresiones regulares, fechas y funciones.
+ *   Se cumple junto con `query`.
+ * - `case-sensitive`, `diacritic-sensitive`: el texto distingue mayúsculas o
+ *   acentos.
+ * - `sort` (`-edad, nombre`) y `limit`: solo con datos.
+ * - `debounce`: milisegundos de espera tras cambiar `query` (al escribir).
+ * - `for`, `from`, `from-property`, `to-property` (por defecto `items`),
+ *   `query-from`.
+ * - Escape en el control de `query-from` borra la búsqueda; si ya está vacía,
+ *   Escape sigue su camino (cierra un diálogo, por ejemplo). `no-escape` lo
+ *   desactiva.
+ * - Se refleja `empty` cuando nada cumple; con `:has()` la página puede
+ *   enseñar «sin resultados» sin script.
+ *
+ * Propiedades: `items`, `filter` (una función más, que también debe
+ * cumplirse), `operators` (operadores solo para este filtro).
+ * Solo lectura: `filtered` y `count`. Método `refilter()`.
+ * Eventos (`detail.value`, sin burbujeo): `filtered-changed`, `count-changed`.
+ *
+ * `IronFilter.defineOperator('$par', (valor) => valor % 2 === 0)` añade un
+ * operador a todos. El motor (`filterItems`, `compileFilter`, `parseSearch`)
+ * está en `iron-filter-query`, sin dependencias, y se puede usar sin el elemento.
+ */
+export class IronFilter extends LitElement {
+  static override styles = css`
+    :host {
+      display: none !important;
+    }
+  `;
+
+  static override properties: PropertyDeclarations = {
+    items: { attribute: false },
+    query: { type: String },
+    fields: { type: String },
+    where: { converter: { fromAttribute: (value: string | null) => value } },
+    filter: { attribute: false },
+    operators: { attribute: false },
+    caseSensitive: { type: Boolean, attribute: 'case-sensitive' },
+    diacriticSensitive: { type: Boolean, attribute: 'diacritic-sensitive' },
+    sort: { type: String },
+    limit: { type: Number },
+    debounce: { type: Number },
+    for: { type: String },
+    from: { type: String },
+    fromProperty: { type: String, attribute: 'from-property' },
+    toProperty: { type: String, attribute: 'to-property' },
+    queryFrom: { type: String, attribute: 'query-from' },
+    noEscape: { type: Boolean, attribute: 'no-escape' },
+  };
+
+  /** Añade un operador a todos los filtros. */
+  static defineOperator(name: string, operator: FilterOperator): void {
+    defineOperator(name, operator);
+  }
+
+  declare items: readonly unknown[] | null | undefined;
+  declare query: string | null | undefined;
+  declare fields: string | null | undefined;
+  declare where: FilterQuery | null | undefined;
+  declare filter: ((item: unknown) => boolean) | null | undefined;
+  declare operators: Readonly<Record<string, FilterOperator>> | null | undefined;
+  declare caseSensitive: boolean;
+  declare diacriticSensitive: boolean;
+  declare sort: string | null | undefined;
+  declare limit: number | null | undefined;
+  declare debounce: number;
+  declare for: string | null | undefined;
+  declare from: string | null | undefined;
+  declare fromProperty: string | null | undefined;
+  declare toProperty: string | null | undefined;
+  declare queryFrom: string | null | undefined;
+  declare noEscape: boolean;
+
+  private _filtered: unknown[] = [];
+  private _error: unknown = null;
+  private _timer: ReturnType<typeof setTimeout> | undefined;
+  private _pending = false;
+  private _target: Linked | null = null;
+  /** Filas que ocultó este filtro: solo esas vuelve a enseñar. */
+  private readonly _hidden = new Set<Element>();
+  private readonly _rows = new MutationObserver(() => this._schedule(0));
+  private readonly _source = new ElementLink(this, () => this._schedule(0));
+  private readonly _queryLink = new ElementLink(this, (value) => {
+    this._watchEscape(this._queryLink.element);
+    this.query = value === null || value === undefined ? '' : String(value);
+  });
+  private _escapeOn: HTMLElement | null = null;
+
+  constructor() {
+    super();
+    this.caseSensitive = false;
+    this.diacriticSensitive = false;
+    this.debounce = 0;
+    this.noEscape = false;
+  }
+
+  /** Lo que cumple el filtro (en filas, las que quedan visibles). */
+  get filtered(): unknown[] {
+    return this._filtered;
+  }
+
+  get count(): number {
+    return this._filtered.length;
+  }
+
+  /** El error de la última consulta (un operador desconocido, un JSON roto), o `null`. */
+  get error(): unknown {
+    return this._error;
+  }
+
+  /** Vuelve a filtrar ahora (por ejemplo, tras cambiar los datos por dentro). */
+  refilter(): void {
+    clearTimeout(this._timer);
+    this._timer = undefined;
+    this._apply();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._connectLinks();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this._timer);
+    this._source.disconnect();
+    this._queryLink.disconnect();
+    this._watchEscape(null);
+    this._rows.disconnect();
+    this._showAll();
+    this._target = null;
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if ((['for', 'from', 'fromProperty', 'queryFrom'] as const).some((key) => changed.has(key))) this._connectLinks();
+    const onlyQuery = [...changed.keys()].every((key) => key === 'query');
+    this._schedule(onlyQuery && this.hasUpdated ? this.debounce : 0);
+  }
+
+  private _connectLinks(): void {
+    if (!this.isConnected) return;
+    this._source.connect(this.from, this.fromProperty, sourceProperty);
+    if (this._queryLink.connect(this.queryFrom, 'value')) {
+      const value = this._queryLink.value;
+      if (value !== undefined && value !== null && value !== '') this.query = String(value);
+    }
+    this._watchEscape(this._queryLink.element);
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const target = this.for ? ((root.getElementById?.(this.for) ?? null) as Linked | null) : null;
+    if (target !== this._target) {
+      this._showAll();
+      this._rows.disconnect();
+      this._target = target;
+    }
+    if (target && !target.matches(':defined')) {
+      void customElements.whenDefined(target.localName).then(() => this._schedule(0));
+    }
+  }
+
+  private _watchEscape(element: HTMLElement | null): void {
+    if (element === this._escapeOn) return;
+    this._escapeOn?.removeEventListener('keydown', this._onEscape);
+    this._escapeOn = element;
+    element?.addEventListener('keydown', this._onEscape);
+  }
+
+  /** Escape borra la búsqueda del control; con ella vacía no hace nada. */
+  private readonly _onEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || this.noEscape || event.defaultPrevented) return;
+    const value = this._queryLink.value;
+    if (value === undefined || value === null || value === '') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this._queryLink.value = '';
+    this.query = '';
+    this._escapeOn?.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  };
+
+  private _schedule(delay: number): void {
+    if (delay > 0) {
+      clearTimeout(this._timer);
+      this._timer = setTimeout(() => this.refilter(), delay);
+      return;
+    }
+    // Varios cambios seguidos se filtran una sola vez.
+    if (this._pending) return;
+    this._pending = true;
+    queueMicrotask(() => {
+      this._pending = false;
+      this.refilter();
+    });
+  }
+
+  /** Los datos: `items`, lo que da `from` o, si no hay, las filas de `for`. */
+  private _data(): { rows: boolean; list: unknown[] } {
+    if (this.items) return { rows: false, list: Array.from(this.items) };
+    if (this.from) {
+      const value = this._source.value;
+      return { rows: false, list: Array.isArray(value) ? value : value === null || value === undefined ? [] : [value] };
+    }
+    return { rows: true, list: this._target ? Array.from(this._target.children) : [] };
+  }
+
+  private _options(rows: boolean): FilterOptions {
+    const fields = splitList(this.fields);
+    return {
+      fields: fields.length ? fields : rows ? ['text'] : undefined,
+      caseSensitive: this.caseSensitive,
+      diacriticSensitive: this.diacriticSensitive,
+      operators: this.operators ?? undefined,
+      get: defaultFilterGet,
+    };
+  }
+
+  private _apply(): void {
+    if (!this.isConnected) return;
+    if (!this._target && this.for) this._connectLinks();
+    const { rows, list } = this._data();
+    const options = this._options(rows);
+    let result: unknown[];
+    try {
+      const byQuery = compileFilter(this.query?.trim() || null, options);
+      const byWhere = compileFilter(this._where(), options);
+      const extra = this.filter;
+      result = list.filter((item) => (!rows || this._isRow(item as Element)) && byQuery(item) && byWhere(item) && (!extra || extra(item)));
+      this._error = null;
+    } catch (error) {
+      // Una consulta a medio escribir no vacía la lista: se queda como estaba.
+      this._error = error;
+      this.dispatchEvent(new CustomEvent('iron-filter-error', { detail: { error }, bubbles: true, composed: true }));
+      return;
+    }
+    if (rows) this._applyRows(list as Element[], new Set(result as Element[]));
+    else {
+      if (this.sort) result.sort(filterComparator(this.sort));
+      if (typeof this.limit === 'number' && this.limit >= 0) result = result.slice(0, this.limit);
+      if (this._target) this._target[this.toProperty || 'items'] = result;
+    }
+    this._set(result);
+  }
+
+  private _where(): FilterQuery | null {
+    const where = this.where;
+    if (typeof where !== 'string') return where ?? null;
+    // En el atributo va JSON; un texto que no lo es se toma como búsqueda escrita.
+    const text = where.trim();
+    return text.startsWith('{') || text.startsWith('[') ? (JSON.parse(text) as FilterQuery) : text;
+  }
+
+  /** Lo que no es una fila: plantillas, estilos, piezas sin dibujo (este filtro incluido) y ventanas. */
+  private _ignored(element: Element): boolean {
+    return (
+      element instanceof HTMLTemplateElement ||
+      element instanceof HTMLStyleElement ||
+      element instanceof HTMLScriptElement ||
+      element.hasAttribute('slot') ||
+      isAside(element)
+    );
+  }
+
+  /** Una fila que este filtro decide: ni ignorada ni oculta por otro. */
+  private _isRow(element: Element): boolean {
+    return !this._ignored(element) && (!element.hasAttribute('hidden') || this._hidden.has(element));
+  }
+
+  private _applyRows(list: Element[], keep: Set<Element>): void {
+    this._rows.disconnect();
+    for (const row of list) {
+      if (this._ignored(row)) continue;
+      if (keep.has(row)) {
+        if (this._hidden.delete(row)) row.removeAttribute('hidden');
+      } else if (!row.hasAttribute('hidden')) {
+        row.setAttribute('hidden', '');
+        this._hidden.add(row);
+      }
+    }
+    for (const row of [...this._hidden]) if (!row.isConnected || row.parentElement !== this._target) this._hidden.delete(row);
+    // Filas nuevas o con otro texto: se vuelve a filtrar.
+    if (this._target) this._rows.observe(this._target, { childList: true, subtree: true, characterData: true });
+  }
+
+  private _showAll(): void {
+    this._rows.disconnect();
+    for (const row of this._hidden) row.removeAttribute('hidden');
+    this._hidden.clear();
+  }
+
+  private _set(result: unknown[]): void {
+    const previous = this._filtered;
+    const same = previous.length === result.length && previous.every((one, i) => one === result[i]);
+    this._filtered = result;
+    this.toggleAttribute('empty', result.length === 0);
+    if (same) return;
+    notify(this, 'filtered-changed', result);
+    if (previous.length !== result.length) notify(this, 'count-changed', result.length);
+  }
+}
+
+customElements.define('iron-filter', IronFilter);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'iron-filter': IronFilter;
+  }
+}

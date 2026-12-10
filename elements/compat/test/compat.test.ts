@@ -3,6 +3,7 @@ import type { LitElement } from 'lit';
 import '../../app-layout/app-layout.js';
 import '../../iron-collapse/iron-collapse.js';
 import '../../iron-icons/iron-icons.js';
+import '../../iron-filter/iron-filter.js';
 import '../../iron-image/iron-image.js';
 import '../../iron-swipeable-container/iron-swipeable-container.js';
 import '../../neon-animation/neon-animated-pages.js';
@@ -1176,6 +1177,17 @@ test('app-layout: barra, cabecera y cajón encajan con las demás piezas', async
   equal(`${drawer.opened} ${$<HTMLElement & { checked: boolean }>('#t').checked}`, 'true true', 'un interruptor dentro no lo cierra');
   $('#dos').click();
   await until(() => !drawer.opened, 'elegir en la lista lo cierra');
+});
+
+test('iron-filter dentro de la lista que filtra no es una fila ni se oculta', async () => {
+  fixture.innerHTML = `<paper-listbox id="filtrada"><iron-filter for="filtrada" query="dos"></iron-filter><paper-item>Uno</paper-item><paper-item>Dos</paper-item><paper-tooltip>Ayuda</paper-tooltip></paper-listbox>`;
+  const list = fixture.querySelector('paper-listbox') as HTMLElement & { items: Element[] };
+  const filter = fixture.querySelector('iron-filter')!;
+  await settle(filter);
+  await until(() => (fixture.querySelector('paper-item') as HTMLElement).hidden, 'filtrado');
+  equal(list.items.length, 2, 'filas de la lista');
+  equal(`${filter.hasAttribute('hidden')} ${fixture.querySelector('paper-tooltip')!.hasAttribute('hidden')}`, 'false false', 'piezas aparte');
+  equal(filter.count, 1, 'una fila cumple');
 });
 
 await run();

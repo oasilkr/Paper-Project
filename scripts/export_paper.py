@@ -97,6 +97,8 @@ DESCRIPTIONS = {
     "iron-iconset": "Conjunto de iconos sacado de una sola imagen",
     "iron-flex-layout": "Clases y estilos de flexbox para colocar elementos",
     "iron-ajax": "Peticiones HTTP declaradas con atributos",
+    "iron-filter": "Filtra datos o filas con búsqueda de texto y condiciones combinables",
+    "iron-filter-query": "Motor de filtros de iron-filter, sin dependencias: sirve en cualquier proyecto",
     "iron-localstorage": "Un valor guardado en el almacenamiento del navegador",
     "iron-location": "La dirección de la página y sus parámetros, en las dos direcciones",
     "app-layout": "Cajón, cabecera que se encoge, barras, cajas con fondo y rejilla",
@@ -254,7 +256,7 @@ for (const [name, element] of elements) {
   writeFileSync(join(target, 'package.json'), `${JSON.stringify({
     name: `${scope}/${name}`,
     version: manifest.version,
-    description: `${name} sobre Lit (Paper).`,
+    description: usesLit ? `${name} sobre Lit (Paper).` : `${name}, sin dependencias (Paper).`,
     type: 'module',
     main: `./${main}`,
     types: `./${types}`,

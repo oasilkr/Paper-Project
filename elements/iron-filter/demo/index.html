@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-filter: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-filter/iron-filter.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-list/iron-list.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      paper-card { width: 100%; }
+      code { font-size: 13px; color: #3f51b5; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+      ul.help { margin: 8px 0 0; padding-left: 20px; color: #737373; }
+      .none { display: none; padding: 8px 16px 16px; color: #737373; }
+      paper-card:has(iron-filter[empty]) .none { display: block; }
+      iron-list { height: 320px; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-filter sobre Lit</h1>
+    <p>
+      Filtra datos o filas sin dibujar nada. Sin datos propios, oculta las filas de <code>for</code> que no cumplen; con
+      datos (<code>items</code> o <code>from</code>), pone el resultado en <code>for</code>. Ninguna de estas demos lleva
+      script.
+    </p>
+
+    <h2>Buscar en una lista</h2>
+    <paper-card>
+      <div class="card-content">
+        <paper-input id="buscar-fruta" label="Buscar fruta" outlined></paper-input>
+      </div>
+      <iron-filter for="frutas" query-from="buscar-fruta"></iron-filter>
+      <paper-listbox id="frutas">
+        <paper-item>Manzana</paper-item>
+        <paper-item>Mandarina</paper-item>
+        <paper-item>Plátano</paper-item>
+        <paper-item>Piña</paper-item>
+        <paper-item>Pera</paper-item>
+        <paper-item>Melón</paper-item>
+        <paper-item>Sandía</paper-item>
+        <paper-item>Uva</paper-item>
+      </paper-listbox>
+      <div class="none">Sin resultados</div>
+    </paper-card>
+    <p>Sin mayúsculas ni acentos: <code>platano</code> encuentra «Plátano». Las flechas saltan las filas ocultas. Escape borra la búsqueda.</p>
+
+    <h2>Datos con búsqueda escrita</h2>
+    <iron-ajax id="personas" auto url="personas.json" handle-as="json"></iron-ajax>
+    <paper-card>
+      <div class="card-content">
+        <paper-input id="buscar-persona" label="Buscar personas" outlined></paper-input>
+        <ul class="help">
+          <li><code>lima</code>, <code>"ana pérez"</code>: palabras en cualquier campo</li>
+          <li><code>ciudad:lima</code> contiene, <code>rol=admin</code> igual, <code>edad>=40</code></li>
+          <li><code>edad:20..30</code> entre, <code>alta>2023-01-01</code> fechas</li>
+          <li><code>-cusco</code> sin, <code>rol=admin OR etiquetas=vip</code> o, <code>nombre:/^[a-d]/</code></li>
+        </ul>
+      </div>
+      <iron-filter id="filtro-personas" from="personas" for="lista-personas" query-from="buscar-persona" sort="nombre" debounce="150"></iron-filter>
+      <iron-list id="lista-personas">
+        <template>
+          <paper-item>
+            <paper-item-body two-line>
+              <div>[[item.nombre]]</div>
+              <div secondary>[[item.ciudad]] · [[item.rol]] · [[item.edad]] años</div>
+            </paper-item-body>
+          </paper-item>
+        </template>
+      </iron-list>
+      <div class="none">Nadie cumple la búsqueda</div>
+    </paper-card>
+
+    <h2>Condiciones encadenadas</h2>
+    <p>
+      Un segundo filtro toma lo que deja el de arriba (<code>from="filtro-personas"</code>) y se queda con los activos que
+      son de Lima o llevan la etiqueta <code>vip</code>, de mayor a menor edad:
+    </p>
+    <pre><code>where='{"activo": true, "$or": [{"ciudad": "Lima"}, {"etiquetas": "vip"}]}' sort="-edad"</code></pre>
+    <paper-card>
+      <iron-filter
+        from="filtro-personas"
+        for="lista-activos"
+        where='{"activo": true, "$or": [{"ciudad": "Lima"}, {"etiquetas": "vip"}]}'
+        sort="-edad"
+      ></iron-filter>
+      <iron-list id="lista-activos">
+        <template>
+          <paper-item>
+            <paper-item-body two-line>
+              <div>[[item.nombre]]</div>
+              <div secondary>[[item.ciudad]] · [[item.edad]] años</div>
+            </paper-item-body>
+          </paper-item>
+        </template>
+      </iron-list>
+      <div class="none">Nadie cumple las condiciones</div>
+    </paper-card>
+  </body>
+</html>
