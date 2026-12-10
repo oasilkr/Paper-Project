@@ -22,7 +22,7 @@ GITHUB_REPO = "peipers/Paper"
 VERSION = (ELEMENTS / "VERSION").read_text("utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", VERSION):
     sys.exit(f"elements/VERSION no es una versión válida: {VERSION!r}")
-FAMILIES = ("paper", "iron", "neon", "app", "gold")
+FAMILIES = ("paper", "iron", "neon", "app", "gold", "font")
 # Colecciones: descripción y color del borde de su tarjeta.
 COLLECTIONS = {
     "paper": ("Elementos de interfaz Material Design", "#80cbc4"),
@@ -30,6 +30,7 @@ COLLECTIONS = {
     "neon": ("Animaciones y efectos", "#f48fb1"),
     "app": ("Piezas para aplicaciones", "#90caf9"),
     "gold": ("Formularios de comercio electrónico", "#ffd54f"),
+    "font": ("Tipos de letra", "#bcaaa4"),
 }
 DESCRIPTIONS = {
     "paper-badge": "Insignia circular sobre otro elemento",
@@ -84,7 +85,29 @@ DESCRIPTIONS = {
     "paper-menu-button": "Botón que despliega un menú",
     "paper-dropdown-menu": "Menú desplegable parecido a un select: normal, ligero y de selección múltiple",
     "paper-behaviors": "Onda, foco, botón y marcado, compartidos",
+    "paper-fab": "Botón flotante redondo, normal o pequeño",
+    "iron-pages": "Una sola página visible de varias, elegida por nombre o posición",
+    "iron-list": "Lista virtual: miles de filas creando solo las que se ven",
+    "iron-form": "Formulario que reúne, valida y envía los valores de sus piezas",
+    "iron-label": "Etiqueta que nombra y activa al elemento que acompaña",
+    "iron-a11y-keys": "Atajos de teclado declarados con atributos",
+    "iron-a11y-keys-behavior": "Atajos de teclado, compartido",
+    "iron-media-query": "Sigue una consulta de medios y avisa cuando cambia",
+    "iron-scroll-threshold": "Avisa al acercarse al principio o al final de un desplazamiento",
+    "iron-iconset": "Conjunto de iconos sacado de una sola imagen",
+    "iron-flex-layout": "Clases y estilos de flexbox para colocar elementos",
+    "iron-ajax": "Peticiones HTTP declaradas con atributos",
+    "iron-localstorage": "Un valor guardado en el almacenamiento del navegador",
+    "iron-location": "La dirección de la página y sus parámetros, en las dos direcciones",
+    "app-layout": "Cajón, cabecera que se encoge, barras, cajas con fondo y rejilla",
+    "app-route": "Rutas: reparte la dirección de la página entre las piezas",
+    "app-storage": "Datos guardados en el navegador y copia para trabajar sin conexión",
+    "app-media": "Cámara y micrófono: dispositivos, vídeo, ondas, grabación y fotos",
+    "font-roboto": "La letra Roboto desde Google Fonts",
+    "font-roboto-local": "La letra Roboto incluida, sin conexión",
 }
+# Archivos que se copian tal cual, sin tratarlos como texto.
+BINARY = {".ttf", ".otf", ".woff", ".woff2", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
 FORBIDDEN = re.compile(r"confidencial|confidential|proprietary|IIN Range|Global Payment Network", re.I)
 
 SERVER = """// Servidor local sin dependencias para las demostraciones y las pruebas.
@@ -95,7 +118,15 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = Number(process.env.PORT ?? 8765);
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
+};
 
 createServer((request, response) => {
   let path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
@@ -106,9 +137,30 @@ createServer((request, response) => {
     response.writeHead(404).end('No encontrado');
     return;
   }
-  response.writeHead(200, { 'content-type': `${types[extname(file)] ?? 'application/octet-stream'}; charset=utf-8` });
+  response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
   createReadStream(file).pipe(response);
 }).listen(port, '127.0.0.1', () => console.log(`Paper en http://localhost:${port}/`));
+"""
+
+ASSETS = """// Copia a `dist/` lo que no es TypeScript y los módulos cargan al ejecutarse
+// (las carpetas `fonts/`). Se llama tras compilar.
+import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const folders = (path) => readdirSync(path, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+for (const collection of folders(root).filter((entry) => entry.name.endsWith('-elements'))) {
+  for (const element of folders(join(root, collection.name))) {
+    for (const asset of ['fonts']) {
+      const source = join(root, collection.name, element.name, asset);
+      if (!existsSync(source)) continue;
+      const target = join(root, 'dist', collection.name, element.name, asset);
+      rmSync(target, { recursive: true, force: true });
+      cpSync(source, target, { recursive: true });
+    }
+  }
+}
 """
 
 TSCONFIG = {
@@ -136,7 +188,7 @@ PACKAGES = r"""// Genera un paquete npm por elemento, como en Polymer, a partir 
 //   node scripts/packages.mjs            crea packages/<nombre>/ y sus .tgz
 //   node scripts/packages.mjs --publish  además los publica, dependencias primero
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -187,6 +239,10 @@ for (const [name, element] of elements) {
     writeFileSync(join(target, file), text);
   }
   requires.set(name, [...internal].sort());
+  // Lo que no es código y el módulo carga al ejecutarse (las letras).
+  for (const folder of ['fonts']) {
+    if (existsSync(join(element.path, folder))) cpSync(join(element.path, folder), join(target, folder), { recursive: true });
+  }
 
   const scripts = files.filter((file) => file.endsWith('.js'));
   const main = scripts.includes(`${name}.js`) ? `${name}.js` : scripts[0];
@@ -313,7 +369,7 @@ def package_json(names):
         "exports": exports,
         "files": ["dist", "NOTICE.md", "!dist/**/test", "!dist/test-support"],
         "scripts": {
-            "build": "tsc -p tsconfig.json",
+            "build": "tsc -p tsconfig.json && node scripts/assets.mjs",
             "prepare": "npm run build",
             "start": "npm run build && node scripts/serve.mjs",
             "packages": "npm run build && node scripts/packages.mjs",
@@ -338,6 +394,24 @@ def card_svg(family, number):
   <text x="190" y="195" font-size="15" fill="#2b6ca3">Paper</text>
 </svg>
 """
+
+
+def requirements(name):
+    """Otras carpetas de `elements/` que importan los módulos públicos de una."""
+    found = set()
+    for file in (ELEMENTS / name).glob("*.ts"):
+        found.update(re.findall(r"""(?:\bfrom|\bimport)\s*\(?\s*['"]\.\./([a-z0-9-]+)/""", file.read_text("utf-8")))
+    found.discard(name)
+    return sorted(found)
+
+
+def requirements_table(names):
+    """Filas `| paquete | necesita |`, sacadas de los import: siempre al día."""
+    rows = []
+    for _, name in names:
+        needs = ", ".join(f"`{one}`" for one in requirements(name)) or "—"
+        rows.append(f"| `@__SCOPE__/{name}` | {needs} |")
+    return "\n".join(rows)
 
 
 def readme(names):
@@ -409,113 +483,7 @@ Como en Polymer, cada elemento puede ser un paquete propio:
 
 | Paquete | Necesita |
 |---|---|
-| `@__SCOPE__/paper-button` | `iron-behaviors`, `paper-ripple`, `paper-styles` |
-| `@__SCOPE__/paper-badge` | `iron-behaviors`, `iron-icon`, `paper-styles` |
-| `@__SCOPE__/paper-card` | `iron-image`, `paper-styles` |
-| `@__SCOPE__/paper-checkbox` | `paper-behaviors`, `paper-styles` |
-| `@__SCOPE__/paper-date-picker` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-validatable-behavior`, `paper-button`, `paper-dialog`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
-| `@__SCOPE__/paper-dialog` | `neon-animation`, `paper-dialog-behavior` |
-| `@__SCOPE__/paper-dialog-behavior` | `iron-overlay-behavior`, `paper-styles` |
-| `@__SCOPE__/paper-dialog-scrollable` | `iron-scroll-target-behavior`, `paper-dialog-behavior` |
-| `@__SCOPE__/paper-expansion-panel` | `iron-behaviors`, `iron-collapse`, `iron-icon`, `iron-icons`, `paper-item`, `paper-ripple`, `paper-styles` |
-| `@__SCOPE__/paper-input` | `iron-autogrow-textarea`, `iron-behaviors`, `iron-input`, `iron-validatable-behavior`, `paper-styles` |
-| `@__SCOPE__/paper-icon-button` | `iron-behaviors`, `iron-icon`, `paper-ripple` |
-| `@__SCOPE__/paper-item` | `iron-behaviors`, `paper-styles` |
-| `@__SCOPE__/paper-listbox` | `iron-menu-behavior` |
-| `@__SCOPE__/paper-ripple` | `iron-behaviors` |
-| `@__SCOPE__/paper-progress` | `iron-range-behavior` |
-| `@__SCOPE__/paper-radio-button` | `paper-behaviors`, `paper-styles` |
-| `@__SCOPE__/paper-radio-group` | `iron-menu-behavior`, `iron-selector`, `paper-radio-button` |
-| `@__SCOPE__/iron-range-behavior` | — |
-| `@__SCOPE__/iron-collapse` | `iron-resizable-behavior` |
-| `@__SCOPE__/iron-resizable-behavior` | — |
-| `@__SCOPE__/iron-swipeable-container` | `iron-behaviors` |
-| `@__SCOPE__/paper-slider` | `iron-behaviors`, `iron-range-behavior`, `paper-input`, `paper-progress` |
-| `@__SCOPE__/paper-spinner` | `iron-behaviors` |
-| `@__SCOPE__/paper-swatch-picker` | `iron-behaviors`, `iron-collapse`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-resizable-behavior`, `paper-button`, `paper-dropdown-menu`, `paper-expansion-panel`, `paper-icon-button`, `paper-input`, `paper-item`, `paper-listbox`, `paper-menu-button`, `paper-slider`, `paper-tabs` |
-| `@__SCOPE__/paper-tabs` | `iron-icon`, `iron-icons`, `iron-menu-behavior`, `paper-behaviors`, `paper-icon-button`, `paper-styles` |
-| `@__SCOPE__/paper-toggle-button` | `iron-behaviors`, `paper-behaviors`, `paper-ripple`, `paper-styles` |
-| `@__SCOPE__/paper-toolbar` | `paper-styles` |
-| `@__SCOPE__/paper-tooltip` | `paper-styles` |
-| `@__SCOPE__/paper-styles` | — |
-| `@__SCOPE__/iron-image` | `iron-behaviors` |
-| `@__SCOPE__/iron-icon` | `iron-behaviors`, `iron-meta` |
-| `@__SCOPE__/iron-icons` | `iron-icon`, `iron-iconset-svg` |
-| `@__SCOPE__/iron-iconset-svg` | `iron-meta` |
-| `@__SCOPE__/iron-meta` | — |
-| `@__SCOPE__/iron-input` | `iron-a11y-announcer`, `iron-validatable-behavior` |
-| `@__SCOPE__/iron-validatable-behavior` | `iron-meta` |
-| `@__SCOPE__/iron-validator-behavior` | `iron-meta`, `iron-validatable-behavior` |
-| `@__SCOPE__/iron-scroll-target-behavior` | — |
-| `@__SCOPE__/app-localize-behavior` | — |
-| `@__SCOPE__/iron-a11y-announcer` | — |
-| `@__SCOPE__/iron-autogrow-textarea` | `iron-validatable-behavior` |
-| `@__SCOPE__/iron-selector` | `iron-behaviors` |
-| `@__SCOPE__/iron-menu-behavior` | `iron-behaviors`, `iron-selector` |
-| `@__SCOPE__/iron-behaviors` | — |
-| `@__SCOPE__/paper-toast` | `iron-a11y-announcer`, `iron-fit-behavior`, `iron-overlay-behavior` |
-| `@__SCOPE__/iron-overlay-behavior` | `iron-behaviors`, `iron-fit-behavior` |
-| `@__SCOPE__/iron-fit-behavior` | — |
-| `@__SCOPE__/neon-animation` | `iron-resizable-behavior`, `iron-selector` |
-| `@__SCOPE__/iron-dropdown` | `iron-behaviors`, `iron-overlay-behavior`, `neon-animation` |
-| `@__SCOPE__/paper-menu-button` | `iron-behaviors`, `iron-dropdown`, `iron-fit-behavior`, `neon-animation` |
-| `@__SCOPE__/paper-dropdown-menu` | `iron-behaviors`, `iron-fit-behavior`, `iron-icon`, `iron-icons`, `iron-validatable-behavior`, `paper-behaviors`, `paper-input`, `paper-menu-button`, `paper-ripple`, `paper-styles` |
-| `@__SCOPE__/paper-behaviors` | `iron-behaviors`, `iron-validatable-behavior`, `paper-ripple` |
-
-Se publican en GitHub Packages, en la organización `__SCOPE__`.
-
-### Instalar uno
-
-En el proyecto que lo use, cree un `.npmrc` con esta línea:
-
-```
-@__SCOPE__:registry=https://npm.pkg.github.com
-```
-
-Inicie sesión una vez en cada equipo, con un token (classic) de GitHub que
-tenga `read:packages`; el usuario va en `Username` y el token en `Password`:
-
-```bash
-npm login --scope=@__SCOPE__ --auth-type=legacy --registry=https://npm.pkg.github.com
-```
-
-```bash
-npm install @__SCOPE__/paper-button
-```
-
-Las dependencias se instalan solas. No mezcle en una misma aplicación el
-paquete conjunto `@__SCOPE__/paper` con los separados: cargaría el código dos
-veces.
-
-### Publicar una versión nueva
-
-La versión se define en un solo sitio: `elements/VERSION` en `Paper-Project`.
-No la cambie en esta carpeta, porque se regenera. Cambie ese archivo, vuelva a
-generar `Paper` y, desde aquí, con una sesión de un miembro de la
-organización que tenga `write:packages`:
-
-```bash
-npm run packages:publish
-```
-
-### Generarlos sin publicar
-
-```bash
-npm run packages
-```
-
-Quedan en `packages/`, con un `.tgz` por paquete en `packages/tarballs/`. Para
-instalar uno desde esos archivos hay que indicar también los que necesita.
-
-## Catálogo, demostraciones y pruebas
-
-```bash
-npm start
-```
-
-Abra `http://localhost:8765/`: verá las colecciones y, desde cada una, las
-demostraciones y las pruebas. Las pruebas de `paper-button` necesitan que la
-página tenga el foco.
+{requirements_table(names)}
 
 ## Licencia
 
@@ -579,6 +547,7 @@ def index_html(names):
     <title>Paper</title>
     <link rel="icon" href="data:," />
     <script type="importmap">{json.dumps(IMPORT_MAP)}</script>
+    <script type="module" src="/dist/font-elements/font-roboto-local/roboto.js"></script>
     <script type="module" src="/dist/paper-elements/paper-card/paper-card.js"></script>
     <style>
       body {{ margin: 0; font: 15px/1.6 Roboto, Noto, sans-serif; color: #666; background: linear-gradient(#f1f2f3, #fff 320px) fixed; }}
@@ -641,7 +610,10 @@ def main(destination):
                 continue
             target = out / f"{family}-elements" / name / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(rewrite(file.read_text("utf-8"), family, relative), "utf-8")
+            if file.suffix.lower() in BINARY:
+                shutil.copy(file, target)
+            else:
+                target.write_text(rewrite(file.read_text("utf-8"), family, relative), "utf-8")
     (out / "test-support").mkdir(parents=True, exist_ok=True)
     shutil.copy(ELEMENTS / "test-support/harness.ts", out / "test-support/harness.ts")
     shutil.copytree(ELEMENTS / "demo-assets", out / "demo-assets", ignore=shutil.ignore_patterns(".*"))
@@ -662,6 +634,7 @@ def main(destination):
     (out / "scripts").mkdir(exist_ok=True)
     (out / "scripts/serve.mjs").write_text(SERVER, "utf-8")
     (out / "scripts/packages.mjs").write_text(personalize(PACKAGES), "utf-8")
+    (out / "scripts/assets.mjs").write_text(ASSETS, "utf-8")
     (out / "tsconfig.json").write_text(json.dumps(TSCONFIG, indent=2) + "\n", "utf-8")
     (out / "package.json").write_text(json.dumps(package_json(names), indent=2, ensure_ascii=False) + "\n", "utf-8")
     (out / "README.md").write_text(personalize(readme(names)), "utf-8")
@@ -669,7 +642,7 @@ def main(destination):
     (out / ".gitignore").write_text("node_modules/\ndist/\npackages/\n.DS_Store\n.idea/\n", "utf-8")
 
     bad = [str(f.relative_to(out)) for f in out.rglob("*")
-           if f.is_file() and not {".git", "node_modules"} & set(f.relative_to(out).parts)
+           if f.is_file() and f.suffix.lower() not in BINARY and not {".git", "node_modules"} & set(f.relative_to(out).parts)
            and FORBIDDEN.search(f.read_text("utf-8", errors="ignore"))]
     if bad:
         sys.exit(f"Referencias confidenciales en la salida: {bad}")

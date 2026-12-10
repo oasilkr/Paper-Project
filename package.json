@@ -14,7 +14,7 @@
     "test:integration": "npm run build && node --test \"dist/tests/integration/**/*.test.js\"",
     "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
     "test:presentation": "npm run build && node --test \"dist/tests/presentation/**/*.test.js\"",
-    "build:elements": "tsc -p elements/tsconfig.json",
+    "build:elements": "tsc -p elements/tsconfig.json && node scripts/element-assets.mjs",
     "demo:elements": "npm run build:elements && python3 -m http.server 8765 --bind 127.0.0.1"
   },
   "devDependencies": {

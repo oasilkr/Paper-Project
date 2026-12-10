@@ -19,7 +19,7 @@ export const ROW_ACTION_PART = 'content-action';
 
 /* Los elementos propios van por su nombre: valen aunque aún no estén registrados. */
 const CONTROL =
-  'button, a[href], input, select, textarea, paper-button, paper-icon-button, paper-toggle-button, ' +
+  'button, a[href], input, select, textarea, paper-button, paper-icon-button, paper-fab, paper-toggle-button, ' +
   'paper-checkbox, paper-radio-button, paper-radio-group, paper-input, paper-textarea, paper-menu-button, ' +
   'paper-dropdown-menu, paper-dropdown-menu-light, paper-dropdown-menu-multi, paper-listbox, paper-tabs, ' +
   'paper-slider, paper-slider-range, paper-swatch-picker, paper-expansion-panel, paper-accordion, ' +

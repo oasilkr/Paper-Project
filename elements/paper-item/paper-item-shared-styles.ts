@@ -129,8 +129,8 @@ export const paperItemSlotStyles = css`
 `;
 
 /**
- * Casilla al final de la fila (`checkbox`). Solo dibuja la selección, que ya
- * anuncia la fila: no es un control. Usa las variables de `paper-checkbox`.
+ * Casilla al final de la fila (`checkbox`): un `paper-checkbox`, con sus
+ * variables, sin etiqueta. Solo muestra la selección, que ya anuncia la fila.
  */
 export const paperItemCheckStyles = css`
   .check {
@@ -145,55 +145,8 @@ export const paperItemCheckStyles = css`
     margin-inline-start: 0;
   }
 
-  .check-box {
-    position: relative;
-    box-sizing: border-box;
-    width: var(--paper-checkbox-size, 18px);
-    height: var(--paper-checkbox-size, 18px);
-    border: solid 2px var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
-    border-radius: 2px;
-    background-color: var(--paper-checkbox-unchecked-background-color, transparent);
-    transition:
-      background-color 140ms,
-      border-color 140ms;
-  }
-
-  .check-box::after {
-    content: '';
-    position: absolute;
+  .check paper-checkbox::part(label) {
     display: none;
-    box-sizing: content-box;
-    width: 36%;
-    height: 70%;
-    border: solid var(--paper-checkbox-checkmark-color, white);
-    border-width: 0 calc(2 / 15 * var(--paper-checkbox-size, 18px)) calc(2 / 15 * var(--paper-checkbox-size, 18px)) 0;
-    transform-origin: 97% 86%;
-    transform: rotate(45deg);
-  }
-
-  :host(.iron-selected) .check-box,
-  :host([toggles][active]) .check-box {
-    background-color: var(--paper-checkbox-checked-color, var(--primary-color, #3f51b5));
-    border-color: var(--paper-checkbox-checked-color, var(--primary-color, #3f51b5));
-  }
-
-  :host(.iron-selected) .check-box::after,
-  :host([toggles][active]) .check-box::after {
-    display: block;
-    animation: check-expand 140ms ease-out;
-  }
-
-  @keyframes check-expand {
-    from {
-      transform: scale(0, 0) rotate(45deg);
-    }
-    to {
-      transform: scale(1, 1) rotate(45deg);
-    }
-  }
-
-  :host([disabled]) .check-box {
-    opacity: 0.5;
   }
 `;
 

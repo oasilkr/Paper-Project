@@ -15,6 +15,13 @@ vienen de Polymer: toman el funcionamiento, no el código ni los estilos, de
 `mat-datepicker` y `mat-date-range-picker` de Angular Material (MIT, Google
 LLC).
 
+`font-roboto-local` incluye los archivos de las letras Roboto y Roboto Mono,
+copiados sin cambios de `@polymer/font-roboto-local`. Son de Google
+(Copyright 2011 Google Inc.) y se distribuyen con la licencia Apache 2.0, cuyo
+texto completo va junto a ellos en `fonts/roboto/LICENSE.txt` y
+`fonts/robotomono/LICENSE.txt`. `font-roboto` no incluye letras: las pide a
+Google Fonts.
+
 Esta es la licencia de Polymer, tal como la distribuye el
 paquete `@polymer/polymer`:
 

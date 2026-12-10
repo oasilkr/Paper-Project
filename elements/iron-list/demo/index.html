@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-list: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-list/iron-list.js';
+      import '/dist/elements/iron-scroll-threshold/iron-scroll-threshold.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-spinner/paper-spinner-lite.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-toast/paper-toast.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card { width: 100%; }
+      #contactos { height: 360px; }
+      #contactos .iron-selected { background: #e8eaf6; }
+      .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 500; }
+      .card-actions { display: flex; align-items: center; gap: 8px; }
+      #cuenta { flex: 1; padding-left: 8px; color: #737373; }
+      #rejilla { height: 260px; background: #fff; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.14), 0 1px 5px rgba(0, 0, 0, 0.12); }
+      .tile { width: 96px; height: 96px; display: grid; place-items: center; border: 4px solid #fff; color: rgba(0, 0, 0, 0.6); }
+      #infinita { height: 260px; }
+      .more { display: flex; justify-content: center; min-height: 28px; padding: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-list sobre Lit</h1>
+    <p>Lista virtual: de 1000 contactos solo existen las filas que se ven. Clic o Enter elige una fila; la casilla es aparte. Flechas arriba y abajo mueven el foco.</p>
+
+    <paper-card heading="Contactos">
+      <div class="card-content">
+        <iron-list id="contactos" selection-enabled multi-selection>
+          <template>
+            <paper-icon-item>
+              <div slot="item-icon" class="avatar" style$="background: [[item.color]]">[[item.inicial]]</div>
+              <paper-item-body two-line>
+                <div>[[item.nombre]]</div>
+                <div secondary>[[item.correo]] · nº [[index]]</div>
+              </paper-item-body>
+              <paper-checkbox slot="item-action" checked="[[item.favorito]]" aria-label="Favorito"></paper-checkbox>
+            </paper-icon-item>
+          </template>
+        </iron-list>
+      </div>
+      <div class="card-actions">
+        <span id="cuenta">Ninguno elegido</span>
+        <paper-button id="ir">Ir al 500</paper-button>
+        <paper-button id="limpiar">Quitar selección</paper-button>
+      </div>
+    </paper-card>
+
+    <h2>Rejilla: <code>grid</code></h2>
+    <iron-list id="rejilla" grid>
+      <template>
+        <div class="tile" style$="background: [[item]]">[[index]]</div>
+      </template>
+    </iron-list>
+
+    <h2>Lista infinita con <code>iron-scroll-threshold</code></h2>
+    <paper-card>
+      <iron-list id="infinita">
+        <template>
+          <paper-item>Fila [[item]]</paper-item>
+        </template>
+      </iron-list>
+      <iron-scroll-threshold id="umbral" scroll-target="infinita" lower-threshold="200"></iron-scroll-threshold>
+      <div class="more"><paper-spinner-lite id="cargando" aria-label="Cargando"></paper-spinner-lite></div>
+    </paper-card>
+    <paper-toast id="toast"></paper-toast>
+
+    <script type="module">
+      await customElements.whenDefined('iron-list');
+      const nombres = ['Ana', 'Bea', 'Carlos', 'Dani', 'Elena', 'Fran', 'Gema', 'Hugo', 'Inés', 'Javi', 'Lola', 'Mario'];
+      const apellidos = ['García', 'López', 'Martín', 'Ruiz', 'Sanz', 'Torres', 'Vega'];
+      const colores = ['#3f51b5', '#e91e63', '#009688', '#ff9800', '#673ab7', '#4caf50'];
+      const contactos = Array.from({ length: 1000 }, (_, i) => {
+        const nombre = `${nombres[i % nombres.length]} ${apellidos[(i * 3 + Math.floor(i / 12)) % apellidos.length]}`;
+        return { nombre, inicial: nombre[0], correo: `${nombre.split(' ')[0].toLowerCase()}${i}@ejemplo.com`, color: colores[i % colores.length], favorito: i % 5 === 0 };
+      });
+      const lista = document.getElementById('contactos');
+      lista.items = contactos;
+      lista.addEventListener('selected-items-changed', (event) => {
+        const n = event.detail.value.length;
+        document.getElementById('cuenta').textContent = n ? `${n} elegido${n > 1 ? 's' : ''}` : 'Ninguno elegido';
+      });
+      // La casilla cambia el dato, para que siga igual al reutilizar la fila.
+      lista.addEventListener('iron-change', (event) => {
+        const model = lista.modelForElement(event.target);
+        if (model) model.item.favorito = event.target.checked;
+      });
+      document.getElementById('ir').addEventListener('click', () => lista.focusItem(500));
+      document.getElementById('limpiar').addEventListener('click', () => lista.clearSelection());
+
+      document.getElementById('rejilla').items = Array.from({ length: 300 }, (_, i) => `hsl(${(i * 37) % 360} 60% 70%)`);
+
+      const infinita = document.getElementById('infinita');
+      const umbral = document.getElementById('umbral');
+      const cargando = document.getElementById('cargando');
+      infinita.items = Array.from({ length: 30 }, (_, i) => i + 1);
+      // Con la lista vacía el umbral ya avisó; se rearma al tener filas.
+      await infinita.updateComplete;
+      umbral.clearTriggers();
+      umbral.addEventListener('lower-threshold', () => {
+        cargando.active = true;
+        setTimeout(() => {
+          const n = infinita.items.length;
+          infinita.items = [...infinita.items, ...Array.from({ length: 30 }, (_, i) => n + i + 1)];
+          cargando.active = false;
+          umbral.clearTriggers();
+          const toast = document.getElementById('toast');
+          toast.text = `Ya hay ${infinita.items.length} filas`;
+          toast.open();
+        }, 400);
+      });
+    </script>
+  </body>
+</html>

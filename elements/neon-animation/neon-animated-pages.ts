@@ -5,13 +5,16 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, type PropertyDeclarations } from 'lit';
+import { css, type PropertyDeclarations, unsafeCSS } from 'lit';
+import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
 import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 import { getAnimationConfig } from './neon-animatable-behavior.js';
 import type { AnimationConfig, SharedElementOwner } from './neon-animation-behavior.js';
 import { NeonAnimationRunner } from './neon-animation-runner-behavior.js';
 import { pageEffect } from './neon-effects.js';
+
+const asides = unsafeCSS(ASIDE_SELECTOR);
 
 type Page = HTMLElement & SharedElementOwner & { getAnimationConfig?: unknown };
 
@@ -50,7 +53,7 @@ export class NeonAnimatedPages extends IronResizableMixin(IronSelectableElement)
     }
 
     /* Un rótulo, un diálogo o un aviso puestos entre las páginas no son una. */
-    ::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+    ::slotted(:not(${asides})) {
       grid-area: 1 / 1;
       position: relative;
       box-sizing: border-box;
@@ -59,7 +62,7 @@ export class NeonAnimatedPages extends IronResizableMixin(IronSelectableElement)
     }
 
     /* Siguen ocupando sitio. La opacidad, por si algo dentro pide verse. */
-    ::slotted(:not(.iron-selected, .neon-animating, paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+    ::slotted(:not(.iron-selected, .neon-animating, ${asides})) {
       visibility: hidden !important;
       opacity: 0 !important;
       pointer-events: none !important;

@@ -6,6 +6,7 @@ import '../../paper-ripple/paper-ripple.js';
 import type { PaperButton } from '../../paper-button/paper-button.js';
 import type { PaperRipple } from '../../paper-ripple/paper-ripple.js';
 import type { PaperItem } from '../paper-item.js';
+import type { PaperCheckbox } from '../../paper-checkbox/paper-checkbox.js';
 import { count, equal, fixture, key, mountElement, pointerDown, pointerUp, run, settle, test, wait } from '../../test-support/harness.js';
 
 const mount = (markup: string) => mountElement<PaperItem>('paper-item', markup);
@@ -338,32 +339,72 @@ test('paper-icon-item admite acción y conserva la columna sin icono', async () 
   equal(getComputedStyle(column(element, 'action')).display, 'flex', 'acción');
 });
 
-test('checkbox: casilla al final que sigue a la selección, sin ser un control', async () => {
+test('checkbox: un paper-checkbox al final que sigue a la selección, sin ser un control', async () => {
   const element = await mount('<paper-item checkbox>Uno<paper-button slot="item-action">B</paper-button></paper-item>');
+  element.style.setProperty('--paper-checkbox-animation-duration', '0s');
   await wait(0);
   await settle(element);
-  const mark = () => element.shadowRoot!.querySelector<HTMLElement>('[part="checkbox"]')!;
-  mark().style.transition = 'none';
-  equal(getComputedStyle(mark()).backgroundColor, 'rgba(0, 0, 0, 0)', 'vacía');
+  const mark = () => element.shadowRoot!.querySelector<PaperCheckbox>('[part="checkbox"]')!;
+  const fill = () => getComputedStyle(mark().shadowRoot!.querySelector('#checkbox')!).backgroundColor;
+  equal(mark().localName, 'paper-checkbox', 'es un paper-checkbox');
+  await settle(mark());
+  equal(fill(), 'rgba(0, 0, 0, 0)', 'vacía');
+  equal(mark().checked, false, 'sin marcar');
   const action = element.querySelector('paper-button')!;
   equal(box(mark()).left >= box(action).right, true, 'detrás de las acciones');
   equal(Math.round(box(element).right - box(mark()).right), 16, 'al final');
+  equal(`${box(mark()).width}x${box(mark()).height}`, '18x18', 'sin etiqueta');
   element.classList.add('iron-selected');
-  equal(getComputedStyle(mark()).backgroundColor, 'rgb(63, 81, 181)', 'marcada');
-  equal(element.shadowRoot!.querySelector('input, [role="checkbox"], [tabindex]'), null, 'solo dibujo');
+  await settle(element);
+  await settle(mark());
+  equal(mark().checked, true, 'marcada');
+  equal(fill(), 'rgb(63, 81, 181)', 'en índigo');
+  // Ni foco ni clics: la fila es el control y la que se anuncia.
+  equal(mark().closest('[inert]') !== null, true, 'inerte');
+  mark().focus();
+  equal(mark().matches(':focus'), false, 'sin foco');
+  const center = box(mark());
+  const hit = element.shadowRoot!.elementFromPoint(center.left + 9, center.top + 9);
+  equal(hit !== null && !mark().contains(hit) && hit !== mark(), true, 'el clic es de la fila');
   equal(element.textContent, 'UnoB', 'texto intacto');
   element.checkbox = false;
   await settle(element);
   equal(mark(), null, 'quitada');
 });
 
+test('checkbox: sus eventos no salen de la fila y vuelve sola al estado de la fila', async () => {
+  const element = await mount('<paper-item checkbox>Uno</paper-item>');
+  await settle(element);
+  const mark = element.shadowRoot!.querySelector<PaperCheckbox>('paper-checkbox')!;
+  const heard = count(element, 'iron-change');
+  const heardChange = count(element, 'change');
+  element.classList.add('iron-selected');
+  await settle(element);
+  equal(mark.checked, true, 'marcada');
+  equal(heard(), 0, 'iron-change no sale');
+  equal(heardChange(), 0, 'change no sale');
+  // Como hace el reset() de iron-form, que entra en las sombras.
+  mark.checked = false;
+  await settle(element);
+  equal(mark.checked, true, 'vuelve a la fila');
+  element.classList.remove('iron-selected');
+  await settle(element);
+  equal(mark.checked, false, 'se desmarca con la fila');
+  element.disabled = true;
+  await settle(element);
+  equal(mark.disabled, true, 'deshabilitada con la fila');
+});
+
 test('checkbox en una fila con toggles: sigue a active', async () => {
   const element = await mount('<paper-item checkbox toggles>Uno</paper-item>');
-  const mark = element.shadowRoot!.querySelector<HTMLElement>('[part="checkbox"]')!;
-  mark.style.transition = 'none';
+  element.style.setProperty('--paper-checkbox-animation-duration', '0s');
+  await settle(element);
+  const mark = element.shadowRoot!.querySelector<PaperCheckbox>('[part="checkbox"]')!;
   element.click();
   await settle(element);
-  equal(getComputedStyle(mark).backgroundColor, 'rgb(63, 81, 181)', 'marcada');
+  await settle(mark);
+  equal(mark.checked, true, 'marcada');
+  equal(getComputedStyle(mark.shadowRoot!.querySelector('#checkbox')!).backgroundColor, 'rgb(63, 81, 181)', 'en índigo');
 });
 
 await run();

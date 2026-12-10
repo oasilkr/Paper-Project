@@ -108,6 +108,11 @@
           <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
         </paper-listbox>
       </paper-dropdown-menu>
+      <paper-dropdown-menu outlined label="Con borde">
+        <paper-listbox slot="dropdown-content" selected="2">
+          <paper-item>Alosaurio</paper-item><paper-item>Brontosaurio</paper-item><paper-item>Carcarodontosaurio</paper-item><paper-item>Diplodocus</paper-item>
+        </paper-listbox>
+      </paper-dropdown-menu>
     </div>
     <output id="chosen">Elegido: nada</output>
 
@@ -151,6 +156,7 @@
       </div>
       <p><paper-button raised type="submit">Enviar</paper-button> <paper-button type="reset" raised>Restaurar</paper-button> <output id="result"></output></p>
     </form>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
     <script type="module">
       import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
       import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu-light.js';

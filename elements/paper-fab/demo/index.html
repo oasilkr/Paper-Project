@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-fab: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/paper-fab/paper-fab.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-tooltip/paper-tooltip.js';
+      import '/dist/elements/paper-badge/paper-badge.js';
+      import '/dist/elements/paper-toolbar/paper-toolbar.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-toast/paper-toast.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 8px; }
+      paper-fab.blue { --paper-fab-background: #5677fc; --paper-fab-keyboard-focus-background: #3b50ce; }
+      paper-fab.green { --paper-fab-background: #259b24; --paper-fab-keyboard-focus-background: #0a7e07; }
+      paper-fab.orange { --paper-fab-background: #ff9800; --paper-fab-keyboard-focus-background: #e65100; }
+      paper-card { width: 100%; margin-top: 28px; }
+      paper-fab.corner { position: absolute; top: -28px; right: 16px; }
+      paper-toolbar { margin-top: 24px; }
+      paper-toolbar .title { flex: 1; }
+      paper-fab.toolbar-fab { --paper-fab-background: #fff; --text-primary-color: #3f51b5; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-fab sobre Lit</h1>
+    <p>Botón de acción flotante: redondo, de color de acento. <code>mini</code> lo hace más pequeño; sin icono muestra <code>label</code>.</p>
+
+    <h2>Normal y mini</h2>
+    <div class="row">
+      <paper-fab icon="add" label="Añadir"></paper-fab>
+      <paper-fab icon="favorite" label="Me gusta"></paper-fab>
+      <paper-fab icon="create" label="Escribir"></paper-fab>
+      <paper-fab mini icon="add" label="Añadir"></paper-fab>
+      <paper-fab mini icon="favorite" label="Me gusta"></paper-fab>
+      <paper-fab mini icon="create" label="Escribir"></paper-fab>
+    </div>
+
+    <h2>Con texto, desactivado y de colores</h2>
+    <div class="row">
+      <paper-fab label="5"></paper-fab>
+      <paper-fab mini label="🍕"></paper-fab>
+      <paper-fab disabled icon="add" label="Añadir"></paper-fab>
+      <paper-fab class="blue" icon="arrow-forward" label="Siguiente"></paper-fab>
+      <paper-fab class="green" icon="done" label="Hecho"></paper-fab>
+      <paper-fab class="orange" mini icon="alarm" label="Alarma"></paper-fab>
+    </div>
+
+    <h2>Con rótulo e insignia</h2>
+    <div class="row">
+      <paper-fab icon="add" label="Nuevo mensaje"><paper-tooltip>Nuevo mensaje</paper-tooltip></paper-fab>
+      <paper-fab icon="mail" label="Correo"><paper-badge label="3"></paper-badge></paper-fab>
+    </div>
+
+    <h2>Sobre una tarjeta y en una barra</h2>
+    <paper-card heading="Lista de la compra">
+      <paper-fab class="corner" icon="add" label="Añadir artículo" id="add"><paper-tooltip position="left">Añadir artículo</paper-tooltip></paper-fab>
+      <div class="card-content">
+        <paper-listbox id="list" aria-label="Artículos">
+          <paper-item>Pan</paper-item>
+          <paper-item>Leche</paper-item>
+        </paper-listbox>
+      </div>
+    </paper-card>
+    <paper-toolbar>
+      <span slot="top" class="title">Notas</span>
+      <paper-fab slot="top" mini icon="search" label="Buscar" class="toolbar-fab"></paper-fab>
+    </paper-toolbar>
+    <paper-toast id="toast"></paper-toast>
+
+    <script type="module">
+      await customElements.whenDefined('paper-fab');
+      let n = 0;
+      document.getElementById('add').addEventListener('click', () => {
+        const item = document.createElement('paper-item');
+        item.textContent = `Artículo ${++n}`;
+        document.getElementById('list').append(item);
+        const toast = document.getElementById('toast');
+        toast.text = `Añadido: ${item.textContent}`;
+        toast.open();
+      });
+    </script>
+  </body>
+</html>

@@ -8,11 +8,14 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css, html, type PropertyDeclarations, type PropertyValues, unsafeCSS } from 'lit';
+import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { IronMenubarElement } from '../iron-menu-behavior/iron-menubar-behavior.js';
 import '../paper-icon-button/paper-icon-button.js';
 import './paper-tabs-icons.js';
 import './paper-tab.js';
+
+const asides = unsafeCSS(ASIDE_SELECTOR);
 
 const SCROLL_STEP = 10;
 const HOLD_DELAY = 1;
@@ -112,7 +115,7 @@ export class PaperTabs extends IronMenubarElement {
     }
 
     /* Un rótulo, una insignia o un diálogo puestos entre las pestañas conservan su tamaño. */
-    #tabsContent > ::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+    #tabsContent > ::slotted(:not(${asides})) {
       height: 100%;
     }
 

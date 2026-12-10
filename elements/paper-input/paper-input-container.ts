@@ -5,7 +5,7 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { paperFontCaption, paperFontSubhead, paperInputSharedInputStyle } from '../paper-styles/typography.js';
 import type { PaperInputAddon, PaperInputState } from './paper-input-addon.js';
 
@@ -24,12 +24,17 @@ type Control = HTMLElement & {
  *
  * Slots: `prefix`, `label`, `input`, `suffix`, `add-on`.
  * Atributos: `no-label-float`, `always-float-label`, `attr-for-value`,
- * `auto-validate`, `invalid`, `inline`, `disabled`; reflejado, `focused`.
+ * `auto-validate`, `invalid`, `inline`, `disabled`, `outlined`; reflejado,
+ * `focused`.
  * Eventos: `focused-changed`.
+ *
+ * Con `outlined` el campo lleva borde en vez de subrayado y la etiqueta
+ * flotante se posa sobre el borde, en un hueco a su medida (el texto del hueco
+ * se toma de la etiqueta). No está en el original.
  *
  * Estilo: `--paper-input-container-color`, `-focus-color`, `-invalid-color`,
  * `-input-color`, `-input-align`; partes `input-wrapper`, `unfocused-line`,
- * `focused-line` y `add-on`.
+ * `focused-line`, `outline` y `add-on`.
  */
 export class PaperInputContainer extends LitElement {
   static override styles = css`
@@ -182,6 +187,106 @@ export class PaperInputContainer extends LitElement {
     .add-on-content.is-highlighted ::slotted(*) {
       color: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
     }
+
+    /*
+     * Con borde: el texto queda a la misma altura que con subrayado. Arriba
+     * quedan 16px para la etiqueta flotante (nada sin ella) y el campo mide
+     * 48px (40px sin etiqueta flotante); prefijo y sufijo dan los márgenes,
+     * para que sin ellos el texto quede a 12px del borde.
+     */
+    :host([outlined]) {
+      padding-top: 0;
+    }
+
+    :host([outlined]) .floated-label-placeholder {
+      height: 16px;
+    }
+
+    :host([outlined]) .underline {
+      display: none;
+    }
+
+    :host([outlined]) .input-content {
+      margin-block: 12px;
+    }
+
+    :host([outlined]) .no-label-float > .input-content {
+      margin-block: 8px;
+    }
+
+    :host([outlined]) .prefix {
+      padding-inline-start: 12px;
+    }
+
+    :host([outlined]) .suffix {
+      padding-inline: 4px 8px;
+    }
+
+    :host([outlined]) .input-content.label-is-floating ::slotted(label),
+    :host([outlined]) .input-content.label-is-floating ::slotted(.paper-input-label) {
+      top: 12px;
+      left: 12px;
+      width: calc((100% - 24px) * 4 / 3);
+      transform: translateY(-21px) scale(0.75);
+    }
+
+    :host([outlined]:dir(rtl)) .input-content.label-is-floating ::slotted(label),
+    :host([outlined]:dir(rtl)) .input-content.label-is-floating ::slotted(.paper-input-label) {
+      right: 12px;
+      left: auto;
+    }
+
+    :host([outlined]) .add-on-content {
+      margin-inline: 12px;
+    }
+
+    /* El borde pasa por la mitad de la leyenda, que le abre el hueco a la etiqueta. */
+    .outline {
+      position: absolute;
+      inset: -9px 0 0;
+      min-width: 0;
+      margin: 0;
+      padding: 0 7px;
+      border: 1px solid var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      border-radius: 4px;
+      text-align: inherit;
+      pointer-events: none;
+    }
+
+    /* Sin leyenda no hay hueco que abrir ni nada que sobresalga. */
+    .outline.bare {
+      top: 0;
+    }
+
+    .outline legend {
+      max-width: 100%;
+      padding: 0;
+      overflow: hidden;
+      visibility: hidden;
+      ${paperFontSubhead}
+      font-size: 12px;
+      line-height: 18px;
+      white-space: nowrap;
+      transition: max-width 0.1s;
+    }
+
+    .outline legend span {
+      padding: 0 4px;
+    }
+
+    .input-wrapper:not(.floating) .outline legend {
+      max-width: 0.01px;
+    }
+
+    .input-wrapper.is-highlighted .outline {
+      padding: 0 6px;
+      border-width: 2px;
+      border-color: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
+    }
+
+    .input-wrapper.is-invalid .outline {
+      border-color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
+    }
   `;
 
   static override properties = {
@@ -190,20 +295,28 @@ export class PaperInputContainer extends LitElement {
     attrForValue: { type: String, attribute: 'attr-for-value' },
     autoValidate: { type: Boolean, attribute: 'auto-validate' },
     invalid: { type: Boolean },
+    outlined: { type: Boolean, reflect: true },
     _focused: { state: true },
     _hasContent: { state: true },
+    _labelText: { state: true },
   };
 
   declare noLabelFloat: boolean;
   declare alwaysFloatLabel: boolean;
   declare attrForValue: string;
   declare autoValidate: boolean;
+  /** Campo con borde y la etiqueta sobre él, en vez de subrayado. */
+  declare outlined: boolean;
   private declare _focused: boolean;
   private declare _hasContent: boolean;
+  /** Texto de la etiqueta, que da la medida del hueco del borde. */
+  private declare _labelText: string;
 
   private _invalid = false;
   private _sawFirstValue = false;
   private readonly _addons = new Set<PaperInputAddon>();
+  private _label: HTMLElement | null = null;
+  private _labelObserver: MutationObserver | undefined;
 
   constructor() {
     super();
@@ -211,8 +324,10 @@ export class PaperInputContainer extends LitElement {
     this.alwaysFloatLabel = false;
     this.attrForValue = 'bind-value';
     this.autoValidate = false;
+    this.outlined = false;
     this._focused = false;
     this._hasContent = false;
+    this._labelText = '';
     this.addEventListener('focusin', () => this._setFocused(true));
     this.addEventListener('focusout', () => {
       this._setFocused(false);
@@ -266,13 +381,20 @@ export class PaperInputContainer extends LitElement {
       this._focused ? 'focused' : '',
     ].join(' ');
     const state = this.invalid ? 'is-invalid' : this._focused ? 'is-highlighted' : '';
+    const wrapper = [
+      'input-wrapper',
+      floating ? 'floating' : '',
+      this.noLabelFloat ? 'no-label-float' : '',
+      this.outlined ? state : '',
+    ].join(' ');
 
     return html`
       <div class="floated-label-placeholder" aria-hidden="true" ?hidden=${this.noLabelFloat}>&nbsp;</div>
-      <div class="input-wrapper" part="input-wrapper">
+      <div class=${wrapper} part="input-wrapper">
+        ${this.outlined ? this._renderOutline() : nothing}
         <span class="prefix"><slot name="prefix"></slot></span>
         <div class=${content} style=${floating ? 'position: static' : ''}>
-          <slot name="label"></slot>
+          <slot name="label" @slotchange=${this._onLabelSlot}></slot>
           <slot name="input" @slotchange=${this._onInputReady}></slot>
         </div>
         <span class="suffix"><slot name="suffix"></slot></span>
@@ -285,6 +407,48 @@ export class PaperInputContainer extends LitElement {
         <slot name="add-on" @slotchange=${this._onAddonSlot}></slot>
       </div>
     `;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has('outlined')) this._watchLabel();
+  }
+
+  /** El borde, con una leyenda invisible del ancho de la etiqueta flotante. */
+  private _renderOutline() {
+    const notched = Boolean(this._labelText) && !this.noLabelFloat;
+    return html`<fieldset class=${notched ? 'outline' : 'outline bare'} part="outline" aria-hidden="true">
+      ${notched ? html`<legend><span>${this._labelText}</span></legend>` : nothing}
+    </fieldset>`;
+  }
+
+  private _onLabelSlot(): void {
+    if (this.outlined) this._watchLabel();
+  }
+
+  /** Sigue el texto de la etiqueta mientras haya borde. */
+  private _watchLabel(): void {
+    const slot = this.renderRoot?.querySelector<HTMLSlotElement>('slot[name="label"]');
+    const label = this.outlined ? ((slot?.assignedElements({ flatten: true })[0] as HTMLElement | undefined) ?? null) : null;
+    if (label !== this._label) {
+      this._labelObserver?.disconnect();
+      this._label = label;
+      if (label) {
+        this._labelObserver ??= new MutationObserver(() => this._readLabel());
+        this._labelObserver.observe(label, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['hidden'],
+        });
+      }
+    }
+    this._readLabel();
+  }
+
+  private _readLabel(): void {
+    const label = this._label;
+    this._labelText = label && !label.hidden ? (label.textContent ?? '').trim() : '';
   }
 
   private get _control(): Control | null {

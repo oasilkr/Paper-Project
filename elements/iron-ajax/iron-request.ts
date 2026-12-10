@@ -1,0 +1,200 @@
+/**
+ * `iron-request` sobre Lit.
+ *
+ * Comportamiento tomado de `@polymer/iron-ajax` 3.x.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { LitElement, css } from 'lit';
+
+export type HandleAs = 'json' | 'text' | 'xml' | 'blob' | 'document' | 'arraybuffer' | '';
+
+export interface IronRequestOptions {
+  url: string;
+  method?: string | undefined;
+  async?: boolean | undefined;
+  body?: unknown;
+  headers?: Record<string, string> | undefined;
+  handleAs?: HandleAs | string | undefined;
+  jsonPrefix?: string | undefined;
+  withCredentials?: boolean | undefined;
+  timeout?: number | undefined;
+  rejectWithRequest?: boolean | undefined;
+}
+
+export interface RequestProgress {
+  lengthComputable?: boolean;
+  loaded?: number;
+  total?: number;
+}
+
+const ACCEPT: Record<string, string> = {
+  json: 'application/json',
+  text: 'text/plain',
+  html: 'text/html',
+  xml: 'application/xml',
+  arraybuffer: 'application/octet-stream',
+};
+
+type Xhr = XMLHttpRequest & { _responseType?: string; _jsonPrefix?: string };
+
+/**
+ * Una petición `XMLHttpRequest`. La usa `iron-ajax`; también se puede crear a
+ * mano y llamar a `send(opciones)`, que devuelve la promesa `completes`.
+ *
+ * Propiedades de solo lectura: `xhr`, `response`, `status`, `statusText`,
+ * `progress`, `aborted`, `errored`, `timedOut`, `succeeded`, `url`.
+ * Evento `iron-request-progress-changed` (`detail.value`).
+ */
+export class IronRequest extends LitElement {
+  static override styles = css`
+    :host {
+      display: none !important;
+    }
+  `;
+
+  readonly xhr: Xhr = new XMLHttpRequest();
+  response: unknown = null;
+  status = 0;
+  statusText = '';
+  progress: RequestProgress = {};
+  aborted = false;
+  errored = false;
+  timedOut = false;
+  url = '';
+  resolveCompletes!: (request: IronRequest) => void;
+  rejectCompletes!: (reason: unknown) => void;
+  readonly completes: Promise<IronRequest> = new Promise((resolve, reject) => {
+    this.resolveCompletes = resolve;
+    this.rejectCompletes = reject;
+  });
+
+  get succeeded(): boolean {
+    if (this.errored || this.aborted || this.timedOut) return false;
+    const status = this.xhr.status || 0;
+    return status === 0 || (status >= 200 && status < 300);
+  }
+
+  /** Envía la petición. Devuelve `null` si ya se había enviado. */
+  send(options: IronRequestOptions): Promise<IronRequest> | null {
+    const xhr = this.xhr;
+    if (xhr.readyState > 0) return null;
+    const reject = (error: unknown) => this.rejectCompletes(options.rejectWithRequest ? { error, request: this } : error);
+    xhr.addEventListener('progress', (event) => {
+      this.progress = { lengthComputable: event.lengthComputable, loaded: event.loaded, total: event.total };
+      this.dispatchEvent(new CustomEvent('iron-request-progress-changed', { detail: { value: this.progress } }));
+    });
+    xhr.addEventListener('error', (error) => {
+      this.errored = true;
+      this._updateStatus();
+      reject(error);
+    });
+    xhr.addEventListener('timeout', (error) => {
+      this.timedOut = true;
+      this._updateStatus();
+      reject(error);
+    });
+    xhr.addEventListener('abort', () => {
+      this._updateStatus();
+      reject(new Error('Request aborted.'));
+    });
+    xhr.addEventListener('loadend', () => {
+      this._updateStatus();
+      this.response = this.parseResponse();
+      if (!this.succeeded) {
+        reject(new Error(`The request failed with status code: ${this.xhr.status}`));
+        return;
+      }
+      this.resolveCompletes(this);
+    });
+
+    this.url = options.url;
+    const async = options.async !== false;
+    xhr.open(options.method || 'GET', options.url, async);
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(options.headers ?? {})) headers[key.toLowerCase()] = value;
+    const accept = ACCEPT[options.handleAs ?? ''];
+    if (accept && !headers['accept']) headers['accept'] = accept;
+    for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+    if (async) {
+      xhr.timeout = options.timeout ?? 0;
+      const handleAs = options.jsonPrefix || !options.handleAs ? 'text' : options.handleAs;
+      xhr.responseType = handleAs === 'xml' || handleAs === 'html' ? '' : (handleAs as XMLHttpRequestResponseType);
+      xhr._responseType = handleAs;
+      if (options.jsonPrefix) xhr._jsonPrefix = options.jsonPrefix;
+    }
+    xhr.withCredentials = Boolean(options.withCredentials);
+    xhr.send(encodeBody(options.body, headers['content-type']) as XMLHttpRequestBodyInit | null);
+    return this.completes;
+  }
+
+  /** La respuesta según `handleAs`; `null` si un JSON no se puede leer. */
+  parseResponse(): unknown {
+    const xhr = this.xhr;
+    const type = xhr._responseType ?? xhr.responseType;
+    const prefix = xhr._jsonPrefix?.length ?? 0;
+    try {
+      switch (type) {
+        case 'json':
+          if (!xhr.responseType || xhr.response === undefined) {
+            try {
+              return JSON.parse(xhr.responseText);
+            } catch {
+              return null;
+            }
+          }
+          return xhr.response;
+        case 'xml':
+          return xhr.responseXML;
+        case 'blob':
+        case 'document':
+        case 'arraybuffer':
+          return xhr.response;
+        default:
+          if (prefix) {
+            try {
+              return JSON.parse(xhr.responseText.substring(prefix));
+            } catch {
+              return null;
+            }
+          }
+          return xhr.responseText;
+      }
+    } catch (error) {
+      this.rejectCompletes(new Error(`Could not parse response. ${(error as Error).message}`));
+      return null;
+    }
+  }
+
+  abort(): void {
+    this.aborted = true;
+    this.xhr.abort();
+  }
+
+  private _updateStatus(): void {
+    this.status = this.xhr.status;
+    this.statusText = this.xhr.statusText ?? '';
+  }
+}
+
+function encodeBody(body: unknown, contentType: string | undefined): unknown {
+  if (typeof body === 'string') return body;
+  if (contentType === 'application/json') return JSON.stringify(body);
+  if (contentType === 'application/x-www-form-urlencoded') {
+    if (!body) return '';
+    const piece = (value: unknown) =>
+      value == null ? '' : encodeURIComponent(String(value).replace(/\r?\n/g, '\r\n')).replace(/%20/g, '+');
+    return Object.entries(body as Record<string, unknown>)
+      .map(([key, value]) => `${piece(key)}=${piece(value)}`)
+      .join('&');
+  }
+  return body ?? null;
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'iron-request': IronRequest;
+  }
+}
+
+if (!customElements.get('iron-request')) customElements.define('iron-request', IronRequest);

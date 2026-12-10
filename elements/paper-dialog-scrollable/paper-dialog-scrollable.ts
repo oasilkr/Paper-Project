@@ -6,9 +6,12 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { LitElement, css, html, type PropertyDeclarations } from 'lit';
+import { LitElement, css, html, type PropertyDeclarations, unsafeCSS } from 'lit';
+import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { IronScrollTargetMixin, type IronScrollTarget } from '../iron-scroll-target-behavior/iron-scroll-target-behavior.js';
 import { PaperDialogBehavior } from '../paper-dialog-behavior/paper-dialog-behavior.js';
+
+const asides = unsafeCSS(ASIDE_SELECTOR);
 
 /**
  * Hijo directo de un diálogo, es lo que se encoge y se desplaza cuando el
@@ -34,7 +37,7 @@ export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) imp
     }
 
     /* La línea separa del contenido vecino: un rótulo o un diálogo no lo son. */
-    :host(.is-scrolled:not(:nth-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))))::before {
+    :host(.is-scrolled:not(:nth-child(1 of :where(:not(${asides})))))::before {
       content: '';
       position: absolute;
       top: 0;
@@ -44,7 +47,7 @@ export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) imp
       background: var(--divider-color, #dbdbdb);
     }
 
-    :host(.can-scroll:not(.scrolled-to-bottom):not(:nth-last-child(1 of :where(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)))))::after {
+    :host(.can-scroll:not(.scrolled-to-bottom):not(:nth-last-child(1 of :where(:not(${asides})))))::after {
       content: '';
       position: absolute;
       bottom: 0;

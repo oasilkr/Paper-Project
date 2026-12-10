@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-location: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-location/iron-location.js';
+      import '/dist/elements/iron-location/iron-query-params.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card { width: 100%; }
+      .card-actions a { text-decoration: none; color: inherit; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-location sobre Lit</h1>
+    <p>Enlaza la dirección de la página en las dos direcciones. Los enlaces de abajo cambian la dirección sin recargar; escribir en los campos también.</p>
+    <iron-location id="loc" url-space-regex="^/elements/iron-location/demo/"></iron-location>
+    <iron-query-params id="params"></iron-query-params>
+
+    <paper-card heading="La dirección ahora">
+      <div class="card-content">
+        <paper-input id="path" label="path" readonly></paper-input>
+        <paper-input id="query" label="query"></paper-input>
+        <paper-input id="hash" label="hash"></paper-input>
+        <paper-input id="q" label="Parámetro q (iron-query-params)"></paper-input>
+      </div>
+      <div class="card-actions">
+        <a href="/elements/iron-location/demo/index.html?q=gato#arriba"><paper-button>?q=gato#arriba</paper-button></a>
+        <a href="/elements/iron-location/demo/index.html?q=perro&amp;orden=nombre"><paper-button>?q=perro&amp;orden=nombre</paper-button></a>
+        <a href="/elements/iron-location/demo/index.html"><paper-button>Sin consulta</paper-button></a>
+      </div>
+    </paper-card>
+    <p>Atrás y Adelante del navegador también actualizan los campos.</p>
+
+    <script type="module">
+      await Promise.all(['iron-location', 'iron-query-params', 'paper-input'].map((tag) => customElements.whenDefined(tag)));
+      const loc = document.getElementById('loc');
+      const params = document.getElementById('params');
+      const field = (id) => document.getElementById(id);
+      const show = () => {
+        field('path').value = loc.path;
+        field('query').value = loc.query;
+        field('hash').value = loc.hash;
+        params.paramsString = loc.query;
+        field('q').value = params.paramsObject?.q ?? '';
+      };
+      for (const type of ['path-changed', 'query-changed', 'hash-changed']) loc.addEventListener(type, show);
+      field('query').addEventListener('change', () => (loc.query = field('query').value));
+      field('hash').addEventListener('change', () => (loc.hash = field('hash').value));
+      field('q').addEventListener('change', () => {
+        params.paramsObject = { ...params.paramsObject, q: field('q').value };
+        loc.query = params.paramsString;
+      });
+      show();
+    </script>
+  </body>
+</html>

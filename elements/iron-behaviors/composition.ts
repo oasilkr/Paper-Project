@@ -49,8 +49,16 @@ export const discardedByParent = (element: Element): boolean =>
   element.parentElement !== null && marked(element.parentElement, 'discardsChildren');
 
 /* Van por su nombre: valen aunque aún no estén registrados. */
-const HELPERS = 'paper-tooltip, paper-badge';
+/* Piezas sin dibujo propio: datos, teclas, consultas. No son filas, páginas ni texto. */
+const INVISIBLES =
+  'iron-a11y-keys, iron-media-query, iron-ajax, iron-localstorage, iron-location, iron-query-params, iron-meta, ' +
+  'iron-iconset, iron-iconset-svg, app-location, app-route, app-route-converter, app-localstorage-document, app-indexeddb-mirror, ' +
+  'app-media-devices, app-media-stream, app-media-audio, app-media-recorder, app-media-image-capture';
+const HELPERS = `paper-tooltip, paper-badge, ${INVISIBLES}`;
 const ASIDES = `${HELPERS}, paper-dialog, paper-toast, iron-dropdown`;
+
+/** Lo que no es contenido, para usar en CSS: `${unsafeCSS(ASIDE_SELECTOR)}`. */
+export const ASIDE_SELECTOR = ASIDES;
 
 /**
  * `true` si `element` solo acompaña a otra pieza (un rótulo, una insignia): no

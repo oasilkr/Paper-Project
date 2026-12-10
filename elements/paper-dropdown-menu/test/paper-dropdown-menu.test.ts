@@ -191,4 +191,30 @@ test('lleva la flecha y la onda sobre el campo', async () => {
   equal(menu.shadowRoot!.querySelectorAll('paper-ripple').length, 1, 'una sola');
 });
 
+test('outlined: el campo es el paper-input con borde y la onda lo cubre', async () => {
+  const menu = await mount('outlined', 'selected="1"');
+  equal(field(menu).outlined, true, 'paper-input con borde');
+  const container = field(menu).shadowRoot!.querySelector('paper-input-container')!;
+  await settle(container);
+  const host = menu.getBoundingClientRect();
+  const ripple = menu.shadowRoot!.querySelector('paper-ripple')!;
+  const wave = ripple.getBoundingClientRect();
+  equal(`${Math.round(wave.top - host.top)} ${Math.round(host.bottom - wave.bottom)}`, '16 8', 'onda sobre el campo');
+  equal(getComputedStyle(ripple).borderTopLeftRadius, '4px', 'redondeada');
+  equal(menu.offsetHeight, 72, 'alto');
+  equal(getComputedStyle(input(menu)).caretColor, 'rgba(0, 0, 0, 0)', 'sin cursor de texto');
+  const sheet = document.createElement('style');
+  sheet.textContent = 'paper-dropdown-menu::part(outline){border-color:rgb(0, 128, 0)}paper-dropdown-menu::part(field){background:rgb(1, 2, 3)}';
+  document.head.append(sheet);
+  try {
+    equal(getComputedStyle(container.shadowRoot!.querySelector('fieldset')!).borderTopColor, 'rgb(0, 128, 0)', '::part(outline)');
+    equal(getComputedStyle(container.shadowRoot!.querySelector('.input-wrapper')!).backgroundColor, 'rgb(1, 2, 3)', '::part(field)');
+  } finally {
+    sheet.remove();
+  }
+  await opened(menu, () => menu.open());
+  equal(input(menu).getAttribute('aria-expanded'), 'true', 'aria-expanded');
+  await closed(menu, () => menu.close());
+});
+
 run();

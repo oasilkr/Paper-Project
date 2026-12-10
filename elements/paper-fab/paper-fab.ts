@@ -1,0 +1,145 @@
+/**
+ * `paper-fab` sobre Lit.
+ *
+ * Aspecto y comportamiento tomados de `@polymer/paper-fab` 3.x y de
+ * `PaperButtonBehavior`.
+ * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import '../iron-icon/iron-icon.js';
+import { PaperButtonBehavior } from '../paper-behaviors/paper-button-behavior.js';
+import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+
+/**
+ * Botón de acción flotante: redondo, de color de acento, con un icono o unas
+ * pocas letras en el centro. `mini` lo hace de 40 px en vez de 56.
+ *
+ *     <paper-fab icon="add" label="Añadir"></paper-fab>
+ *     <paper-fab mini icon="favorite" label="Me gusta"></paper-fab>
+ *     <paper-fab label="5"></paper-fab>
+ *
+ * Atributos: `icon` (de un `iron-iconset`), `src` (imagen), `label` (se
+ * muestra si no hay icono; siempre es el nombre accesible), `mini`,
+ * `disabled`, `toggles`, `active`, `noink`. De solo lectura, reflejados:
+ * `elevation` (0-4), `pressed`, `focused`; clase `keyboard-focus`.
+ *
+ * Dentro admite un `paper-tooltip` o un `paper-badge`.
+ *
+ * Variables: `--paper-fab-background` (`--accent-color`),
+ * `--paper-fab-keyboard-focus-background`, `--paper-fab-disabled-background`,
+ * `--paper-fab-disabled-text`, `--text-primary-color`. Partes `icon` y `label`.
+ */
+export class PaperFab extends PaperButtonBehavior {
+  static override styles = [
+    paperMaterialElevation,
+    helperSlotStyles,
+    css`
+      :host {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        vertical-align: middle;
+        position: relative;
+        box-sizing: border-box;
+        width: 56px;
+        height: 56px;
+        min-width: 0;
+        padding: 16px;
+        border-radius: 50%;
+        background: var(--paper-fab-background, var(--accent-color, #ff4081));
+        color: var(--text-primary-color, #fff);
+        font-family: 'Roboto', 'Noto', sans-serif;
+        -webkit-font-smoothing: antialiased;
+        outline: none;
+        cursor: pointer;
+        z-index: 0;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      :host([mini]) {
+        width: 40px;
+        height: 40px;
+        padding: 8px;
+      }
+
+      :host([disabled]) {
+        color: var(--paper-fab-disabled-text, #9e9e9e);
+        background: var(--paper-fab-disabled-background, #e0e0e0);
+        cursor: auto;
+        pointer-events: none;
+      }
+
+      :host(.keyboard-focus) {
+        background: var(--paper-fab-keyboard-focus-background, #880e4f);
+      }
+
+      :host([hidden]) {
+        display: none !important;
+      }
+
+      iron-icon {
+        flex: none;
+      }
+
+      span {
+        width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
+      }
+
+      paper-ripple {
+        border-radius: 50%;
+      }
+    `,
+  ];
+
+  static override properties: PropertyDeclarations = {
+    icon: { type: String },
+    src: { type: String },
+    mini: { type: Boolean, reflect: true },
+    label: { type: String },
+  };
+
+  declare icon: string;
+  declare src: string;
+  declare mini: boolean;
+  declare label: string | undefined;
+
+  constructor() {
+    super();
+    this.icon = '';
+    this.src = '';
+    this.mini = false;
+  }
+
+  override render() {
+    const iconFab = Boolean(this.icon || this.src);
+    return html`${iconFab
+      ? html`<iron-icon part="icon" .icon=${this.icon || undefined} .src=${this.src || undefined}></iron-icon>`
+      : html`<span part="label">${this.label ?? nothing}</span>`}${helperSlot}`;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has('label')) {
+      if (this.label) this.setAttribute('aria-label', this.label);
+      else if (changed.get('label')) this.removeAttribute('aria-label');
+    }
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-fab': PaperFab;
+  }
+}
+
+if (!customElements.get('paper-fab')) customElements.define('paper-fab', PaperFab);

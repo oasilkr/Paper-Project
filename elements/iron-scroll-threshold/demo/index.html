@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-scroll-threshold: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-scroll-threshold/iron-scroll-threshold.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-spinner/paper-spinner-lite.js';
+      import '/dist/elements/paper-card/paper-card.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card { width: 100%; }
+      .loading { display: flex; justify-content: center; padding: 12px; }
+      iron-scroll-threshold:not([lower-triggered]) .loading { visibility: hidden; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-scroll-threshold sobre Lit</h1>
+    <p>Avisa con <code>lower-threshold</code> al acercarse al final. Aquí la página añade 20 filas cada vez y después llama a <code>clearTriggers()</code>.</p>
+
+    <h2>Una región que se desplaza</h2>
+    <paper-card>
+      <iron-scroll-threshold id="region" lower-threshold="120" style="height: 320px">
+        <paper-listbox id="rows" aria-label="Filas"></paper-listbox>
+        <div class="loading"><paper-spinner-lite active></paper-spinner-lite></div>
+      </iron-scroll-threshold>
+    </paper-card>
+    <output id="out"></output>
+
+    <script type="module">
+      const region = document.getElementById('region');
+      const rows = document.getElementById('rows');
+      let total = 0;
+      const more = () => {
+        for (let i = 0; i < 20; i++) {
+          const row = document.createElement('paper-item');
+          row.textContent = `Fila ${++total}`;
+          rows.append(row);
+        }
+        document.getElementById('out').textContent = `${total} filas`;
+      };
+      more();
+      region.addEventListener('lower-threshold', () => setTimeout(() => {
+        more();
+        region.clearTriggers();
+      }, 600));
+    </script>
+  </body>
+</html>

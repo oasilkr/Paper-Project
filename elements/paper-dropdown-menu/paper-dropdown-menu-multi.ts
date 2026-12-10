@@ -4,10 +4,8 @@
  * Elemento propio de Paper, de la familia de `paper-dropdown-menu`; no hay
  * original en Polymer.
  */
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css } from 'lit';
 import { isNestedChoice } from '../iron-behaviors/composition.js';
-import { opt } from '../paper-input/paper-input-base.js';
-import { paperFontCaption, paperFontSubhead } from '../paper-styles/typography.js';
 import { PaperDropdownMenu } from './paper-dropdown-menu.js';
 
 type Selector = HTMLElement & {
@@ -20,164 +18,10 @@ type Selector = HTMLElement & {
 const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((one, i) => one === b[i]);
 
-const outlinedStyles = css`
-  /* El menú mide al menos lo que el campo. */
+/* El menú mide al menos lo que el campo. */
+const multiStyles = css`
   ::slotted([slot='dropdown-content']) {
     min-width: var(--calculated-paper-dropdown-menu-multi-width, 0px);
-  }
-
-  /* El valor queda a la misma altura que en la variante subrayada. */
-  .outlined {
-    display: block;
-    padding: 16px 0 8px;
-  }
-
-  :host([no-label-float]) .outlined {
-    padding-top: 0;
-  }
-
-  :host([no-label-float]) .field {
-    height: 40px;
-  }
-
-  :host([no-label-float]) label {
-    top: 8px;
-  }
-
-  :host([disabled]) .outlined {
-    opacity: 0.33;
-  }
-
-  .field {
-    position: relative;
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
-    min-width: 200px;
-    height: 48px;
-    cursor: pointer;
-  }
-
-  .outlined .field paper-ripple {
-    top: 0;
-    bottom: 0;
-    border-radius: 4px;
-  }
-
-  /* El borde pasa por la mitad de la leyenda, que le abre el hueco al rótulo. */
-  fieldset {
-    position: absolute;
-    inset: -9px 0 0;
-    min-width: 0;
-    margin: 0;
-    padding: 0 7px;
-    border: 1px solid var(--paper-input-container-color, var(--secondary-text-color, #737373));
-    border-radius: 4px;
-    text-align: inherit;
-    pointer-events: none;
-  }
-
-  /* Sin leyenda no hay hueco que abrir ni nada que sobresalga. */
-  fieldset.bare {
-    top: 0;
-  }
-
-  legend {
-    max-width: 100%;
-    padding: 0;
-    overflow: hidden;
-    visibility: hidden;
-    ${paperFontSubhead}
-    font-size: 12px;
-    line-height: 18px;
-    white-space: nowrap;
-    transition: max-width 0.1s;
-  }
-
-  legend span {
-    padding: 0 4px;
-  }
-
-  .field:not(.floating) legend {
-    max-width: 0.01px;
-  }
-
-  label {
-    position: absolute;
-    top: 12px;
-    inset-inline-start: 12px;
-    max-width: calc(100% - 48px);
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    ${paperFontSubhead}
-    color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
-    transform-origin: left top;
-    transition: transform 0.25s;
-    pointer-events: none;
-  }
-
-  label:dir(rtl) {
-    transform-origin: right top;
-  }
-
-  label[hidden] {
-    display: none;
-  }
-
-  .floating label {
-    max-width: calc((100% - 24px) * 4 / 3);
-    transform: translateY(-21px) scale(0.75);
-  }
-
-  input {
-    flex: 1 1 0;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    padding-inline-start: 12px;
-    border: none;
-    outline: none;
-    background: transparent;
-    ${paperFontSubhead}
-    color: var(--paper-input-container-input-color, var(--primary-text-color, #212121));
-    text-align: inherit;
-    text-overflow: ellipsis;
-    caret-color: transparent;
-    cursor: pointer;
-  }
-
-  input::placeholder {
-    color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
-  }
-
-  .field iron-icon {
-    flex: none;
-    margin-inline: 4px 8px;
-  }
-
-  .field:focus-within fieldset {
-    padding: 0 6px;
-    border-width: 2px;
-    border-color: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
-  }
-
-  .field.floating:focus-within label {
-    color: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
-  }
-
-  :host([invalid]) .field fieldset {
-    border-color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
-  }
-
-  :host([invalid]) .field label {
-    color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
-  }
-
-  .error {
-    ${paperFontCaption}
-    padding: 0 12px;
-    color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
   }
 `;
 
@@ -195,28 +39,17 @@ const outlinedStyles = css`
  * `name`, el formulario recibe una entrada por cada elegido, como un
  * `<select multiple>`; con `required` hace falta elegir al menos uno.
  *
- * Atributos: los de `paper-dropdown-menu` y `outlined`, el campo con borde en
- * vez de subrayado.
+ * Atributos, partes y variables: los de `paper-dropdown-menu`, también
+ * `outlined`.
  *
  * Eventos: `change` (el usuario marcó o desmarcó) y, con `detail.value` y sin
  * burbujeo, `value-changed`, `selected-items-changed`,
  * `selected-item-labels-changed`, `opened-changed` e `invalid-changed`.
  *
- * Con `outlined` valen las variables `--paper-input-container-color`,
- * `-focus-color`, `-invalid-color` e `-input-color`, y las partes `field`,
- * `outline`, `label`, `input` y `error`.
- *
  * @slot dropdown-content - El menú: un `paper-listbox` o cualquier selector.
  */
 export class PaperDropdownMenuMulti extends PaperDropdownMenu {
-  static override styles = [...PaperDropdownMenu.styles, outlinedStyles];
-
-  static override properties: PropertyDeclarations = {
-    outlined: { type: Boolean, reflect: true },
-  };
-
-  /** Campo con borde y el rótulo sobre él. */
-  declare outlined: boolean;
+  static override styles = [...PaperDropdownMenu.styles, multiStyles];
 
   private _content: Selector | undefined;
   private _chosen: HTMLElement[] = [];
@@ -228,7 +61,6 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
 
   constructor() {
     super();
-    this.outlined = false;
     this.addEventListener('iron-activate', this._onActivate);
     this.addEventListener('keydown', this._onTab);
   }
@@ -279,11 +111,6 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
     return [data, JSON.stringify(this._labels)];
   }
 
-  protected override get _focusControl(): HTMLElement | null {
-    if (!this.outlined) return super._focusControl;
-    return this.renderRoot?.querySelector<HTMLElement>('#control') ?? null;
-  }
-
   /** Cualquier cambio de la selección se lee entero de la lista. */
   protected override _onChoice(): void {
     const byUser = this._byUser;
@@ -328,55 +155,7 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
     // El campo, no el elemento: un contenedor puede darle relleno (un diálogo).
     const width = this._trigger?.offsetWidth ?? 0;
     if (this.opened) slot?.style.setProperty('--calculated-paper-dropdown-menu-multi-width', `${width}px`);
-    if (!this.outlined) super._applyExpanded();
-  }
-
-  protected override async updated(changed: PropertyValues): Promise<void> {
-    super.updated(changed);
-    if (!changed.has('outlined') || changed.get('outlined') === undefined) return;
-    // El campo es otro: hay que volver a ponerle `aria-expanded`.
-    await this.renderRoot.querySelector('paper-input')?.updateComplete;
-    this._applyExpanded();
-  }
-
-  protected override _renderTrigger() {
-    if (!this.outlined) return super._renderTrigger();
-    const floating = !this.noLabelFloat && Boolean(this.alwaysFloatLabel || this.placeholder || this.value);
-    const notched = Boolean(this.label) && !this.noLabelFloat;
-    const error = this.invalid && this.errorMessage;
-    return html`
-      <div class="dropdown-trigger outlined" slot="dropdown-trigger">
-        <div class=${floating ? 'field floating' : 'field'} part="field">
-          <paper-ripple .noink=${this.noink}></paper-ripple>
-          <fieldset class=${notched ? '' : 'bare'} part="outline" aria-hidden="true">
-            ${notched ? html`<legend><span>${this.label}</span></legend>` : nothing}
-          </fieldset>
-          ${this.label
-            ? html`<label id="label" for="control" part="label" ?hidden=${this.noLabelFloat && Boolean(this.value)}
-                >${this.label}</label
-              >`
-            : nothing}
-          <input
-            id="control"
-            part="input"
-            type="text"
-            readonly
-            role="button"
-            aria-haspopup="listbox"
-            aria-expanded=${String(this.opened)}
-            aria-labelledby=${this.label ? 'label' : nothing}
-            aria-describedby=${error ? 'error' : nothing}
-            aria-invalid=${this.invalid ? 'true' : nothing}
-            autocomplete="off"
-            placeholder=${opt(this.placeholder)}
-            ?disabled=${this._isDisabled}
-            .value=${this.value}
-          />
-          <iron-icon icon="paper-dropdown-menu:arrow-drop-down"></iron-icon>
-        </div>
-        ${error ? html`<div id="error" class="error" part="error">${this.errorMessage}</div>` : nothing}
-      </div>
-    `;
+    super._applyExpanded();
   }
 
   private _refresh(): void {

@@ -1,5 +1,6 @@
 /** Las piezas de la colección, unas dentro de otras. */
 import type { LitElement } from 'lit';
+import '../../app-layout/app-layout.js';
 import '../../iron-collapse/iron-collapse.js';
 import '../../iron-icons/iron-icons.js';
 import '../../iron-image/iron-image.js';
@@ -19,6 +20,7 @@ import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-multi.js';
 import '../../paper-expansion-panel/paper-accordion.js';
 import '../../paper-icon-button/paper-icon-button.js';
+import '../../paper-fab/paper-fab.js';
 import '../../paper-input/paper-input.js';
 import '../../paper-input/paper-textarea.js';
 import '../../paper-item/paper-icon-item.js';
@@ -39,6 +41,8 @@ import '../../paper-toast/paper-toast.js';
 import '../../paper-toggle-button/paper-toggle-button.js';
 import '../../paper-toolbar/paper-toolbar.js';
 import '../../paper-tooltip/paper-tooltip.js';
+import type { AppDrawer } from '../../app-layout/app-drawer.js';
+import type { AppHeader } from '../../app-layout/app-header.js';
 import type { IronCollapse } from '../../iron-collapse/iron-collapse.js';
 import type { PaperCalendar } from '../../paper-date-picker/paper-calendar.js';
 import type { PaperDatePicker } from '../../paper-date-picker/paper-date-picker.js';
@@ -181,6 +185,7 @@ const controls: Array<[string, (slot: string) => string]> = [
   ['fecha', (slot) => `<paper-date-picker ${slot} label="Fecha"></paper-date-picker>`],
   ['intervalo de fechas', (slot) => `<paper-date-picker-range ${slot} label="Fechas"></paper-date-picker-range>`],
   ['calendario', (slot) => `<paper-calendar ${slot}></paper-calendar>`],
+  ['botón flotante mini', (slot) => `<paper-fab ${slot} mini icon="add" label="a"></paper-fab>`],
 ];
 
 for (const [name, markup] of controls) {
@@ -337,6 +342,7 @@ const shown = async (tooltip: PaperTooltip, target: Element, label: string) => {
 const hosts: Array<[string, string]> = [
   ['paper-button', ''],
   ['paper-icon-button', 'icon="menu" alt="m"'],
+  ['paper-fab', 'icon="add" label="a"'],
   ['paper-checkbox', 'aria-label="c"'],
   ['paper-toggle-button', 'aria-label="t"'],
   ['paper-radio-button', 'aria-label="r"'],
@@ -366,6 +372,8 @@ const hosts: Array<[string, string]> = [
   ['paper-date-picker', 'label="n" style="width:200px"'],
   ['paper-date-picker-range', 'label="n" style="width:200px"'],
   ['paper-calendar', ''],
+  ['app-toolbar', 'style="width:300px"'],
+  ['app-box', 'style="width:200px;height:40px"'],
 ];
 
 test('un rótulo puesto dentro de cualquier pieza se ve y no cambia su tamaño', async () => {
@@ -392,6 +400,7 @@ test('un rótulo hermano se ve también en barra, sufijo, disparador, filas, pes
     ['filas', `<paper-listbox style="width:300px"><paper-item id="ancla">Uno</paper-item>${other}<paper-item>Dos</paper-item></paper-listbox>`],
     ['pestañas', `<paper-tabs style="width:300px" selected="0"><paper-tab id="ancla">Uno</paper-tab>${other}<paper-tab>Dos</paper-tab></paper-tabs>`],
     ['páginas', `<neon-animated-pages selected="0" style="width:300px;height:120px"><neon-animatable>${anchor}</neon-animatable>${other}<neon-animatable>Dos</neon-animatable></neon-animated-pages>`],
+    ['barra de app', `<app-toolbar style="width:300px">${anchor}${other}</app-toolbar>`],
   ];
   for (const [name, markup] of places) {
     await mount(`<div style="padding:60px 100px">${markup}</div>`);
@@ -410,6 +419,7 @@ test('una insignia se coloca en la esquina de su pieza, también donde antes no 
     `<paper-input label="n" style="width:300px">${anchor.replace('<paper-icon-button', '<paper-icon-button slot="suffix"')}${badge}</paper-input>`,
     `<paper-tabs style="width:300px" selected="0"><paper-tab id="ancla">Uno</paper-tab>${badge}<paper-tab>Dos</paper-tab></paper-tabs>`,
     `<paper-listbox style="width:300px"><paper-item id="ancla">Uno</paper-item>${badge}<paper-item>Dos</paper-item></paper-listbox>`,
+    `<app-toolbar style="width:300px">${anchor}${badge}</app-toolbar>`,
   ];
   for (const [i, markup] of places.entries()) {
     await mount(`<div style="padding:60px 100px">${markup}</div>`);
@@ -1135,6 +1145,37 @@ test('en una barra, el campo de fecha cabe en una altura', async () => {
   const own = box($('paper-date-picker'));
   equal(own.top >= bar.top && own.bottom <= bar.bottom, true, 'cabe');
   near(own.top + own.height / 2, bar.top + bar.height / 2, 'centrado');
+});
+
+test('app-layout: barra, cabecera y cajón encajan con las demás piezas', async () => {
+  await mount(`<app-header id="h" condenses style="width:420px">
+      <paper-tooltip animation="none">ayuda</paper-tooltip>
+      <app-toolbar id="fija"><paper-icon-button icon="menu" alt="m" drawer-toggle="cajon"></paper-icon-button><div main-title>Título</div><paper-input label="Buscar" no-label-float style="width:120px"></paper-input></app-toolbar>
+      <app-toolbar><paper-tabs bottom-item selected="0" style="width:300px"><paper-tab>Uno</paper-tab><paper-tab>Dos</paper-tab></paper-tabs></app-toolbar>
+    </app-header>
+    <app-drawer id="cajon" close-on-activate>
+      <paper-listbox><paper-item>Uno</paper-item><paper-item id="dos">Dos</paper-item></paper-listbox>
+      <paper-toggle-button id="t" aria-label="t"></paper-toggle-button>
+    </app-drawer>`);
+  const header = $<AppHeader>('#h');
+  await until(() => header._height > 0, 'medida');
+  equal(header._stickyEl?.id, 'fija', 'un rótulo no es la pieza fija');
+  const bar = box($('#fija'));
+  const field = box($('paper-input'));
+  equal(field.top >= bar.top && field.bottom <= bar.bottom, true, 'el campo cabe en la barra');
+  near(field.top + field.height / 2, bar.top + bar.height / 2, 'y va centrado');
+  all('paper-tab')[1]!.click();
+  await wait(30);
+  equal($<HTMLElement & { selected: unknown }>('paper-tabs').selected, 1, 'las pestañas abajo de la barra se eligen');
+  const drawer = $<AppDrawer>('#cajon');
+  $('[drawer-toggle]').click();
+  equal(drawer.opened, true, 'el botón de la barra abre el cajón');
+  await wait(250);
+  $('#t').click();
+  await wait(30);
+  equal(`${drawer.opened} ${$<HTMLElement & { checked: boolean }>('#t').checked}`, 'true true', 'un interruptor dentro no lo cierra');
+  $('#dos').click();
+  await until(() => !drawer.opened, 'elegir en la lista lo cierra');
 });
 
 await run();

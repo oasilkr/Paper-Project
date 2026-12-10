@@ -5,11 +5,14 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css } from 'lit';
+import { css, unsafeCSS } from 'lit';
+import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { paperFontBody1, paperFontTitle } from '../paper-styles/typography.js';
 
+const asides = unsafeCSS(ASIDE_SELECTOR);
+
 /* No ocupan sitio, así que no son el primero ni el último del contenido. */
-const unplaced = css`paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown, [hidden], .iron-collapse-closed`;
+const unplaced = css`${asides}, [hidden], .iron-collapse-closed`;
 
 /**
  * `paper-tabs` y `paper-toolbar` hijos directos ocupan todo el ancho, y la barra
@@ -42,7 +45,7 @@ export const paperDialogSharedStyles = css`
    * Un rótulo, una insignia u otra superposición declarados dentro no son
    * contenido del diálogo: no toman sus márgenes (añadido propio).
    */
-  :host > ::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+  :host > ::slotted(:not(${asides})) {
     margin-top: 20px;
     padding: 0 24px;
   }

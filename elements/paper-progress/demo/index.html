@@ -54,6 +54,9 @@
     <paper-progress value="60" class="green" aria-label="Verde"></paper-progress>
     <paper-progress value="40" secondary-progress="80" class="blue" aria-label="Azul"></paper-progress>
 
+    <h2>Solo un tramo: value-start</h2>
+    <paper-progress value-start="20" value="60" aria-label="Del 20 al 60">del 20 al 60</paper-progress>
+
     <h2>Con transición, más alta</h2>
     <paper-progress id="manual" value="30" secondary-progress="45" class="transiting tall" show-percentage aria-label="Manual"></paper-progress>
     <div class="controls">
@@ -64,6 +67,7 @@
       <output id="value">30</output>
     </div>
 
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
     <script type="module">
       import '/dist/elements/paper-progress/paper-progress.js';
       import '/dist/elements/paper-button/paper-button.js';

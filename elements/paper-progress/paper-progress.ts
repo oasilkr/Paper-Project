@@ -21,7 +21,9 @@ import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js'
  * completarse y no aparece con `indeterminate`), y el contenido del elemento se
  * escribe debajo de la barra: un tiempo restante, un recuento, lo que calcule la
  * página. Ese texto se anuncia con `aria-valuetext`, salvo que la página ponga
- * el suyo.
+ * el suyo. Con `value-start`, la barra principal pinta solo el tramo de
+ * `value-start` a `value` (no desde `min`; `startRatio` da dónde empieza): así
+ * dibuja `paper-slider-range` el suyo.
  *
  * Variables: `--paper-progress-height` (4px), `--paper-progress-container-color`,
  * `--paper-progress-active-color`, `--paper-progress-secondary-color`,
@@ -162,11 +164,14 @@ export class PaperProgress extends IronRangeElement {
 
   static override properties: PropertyDeclarations = {
     secondaryProgress: { type: Number, attribute: 'secondary-progress', noAccessor: true },
+    valueStart: { type: Number, attribute: 'value-start' },
     indeterminate: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     showPercentage: { type: Boolean, attribute: 'show-percentage', reflect: true },
   };
 
+  /** Inicio del tramo de la barra principal; sin él, empieza en `min`. */
+  declare valueStart: number | null | undefined;
   declare indeterminate: boolean;
   declare disabled: boolean;
   declare showPercentage: boolean;
@@ -200,6 +205,13 @@ export class PaperProgress extends IronRangeElement {
     return this._secondaryRatio;
   }
 
+  /** Posición de `value-start`, de 0 a `ratio`; `null` si la barra empieza en `min`. */
+  get startRatio(): number | null {
+    const start = this.valueStart;
+    if (typeof start !== 'number' || Number.isNaN(start)) return null;
+    return Math.min(this._calcRatio(start) * 100, this.ratio);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'progressbar');
@@ -228,6 +240,11 @@ export class PaperProgress extends IronRangeElement {
   }
 
   override render() {
+    const start = this.indeterminate ? null : this.startRatio;
+    const primary =
+      start === null
+        ? `scaleX(${this.ratio / 100})`
+        : `translateX(${start}%) scaleX(${(this.ratio - start) / 100})`;
     return html`<div id="row">
         <div id="progressContainer" part="container">
           <div
@@ -240,7 +257,7 @@ export class PaperProgress extends IronRangeElement {
             id="primaryProgress"
             part="primary"
             class=${this.indeterminate ? 'indeterminate' : ''}
-            style="transform: scaleX(${this.ratio / 100})"
+            style="transform: ${primary}"
           ></div>
         </div>
         ${this.showPercentage && !this.indeterminate

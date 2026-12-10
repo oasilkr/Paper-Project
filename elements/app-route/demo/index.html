@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>app-route: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/app-route/app-location.js';
+      import '/dist/elements/app-route/app-route.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-toolbar/paper-toolbar.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/iron-pages/iron-pages.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/iron-icon/iron-icon.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-radio-group/paper-radio-group.js';
+      import '/dist/elements/paper-radio-button/paper-radio-button.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card.app { width: 100%; }
+      iron-pages > section { padding: 16px; min-height: 180px; }
+      .dividida { display: flex; gap: 16px; }
+      .dividida paper-listbox { width: 180px; flex: none; }
+      .vacia { color: #757575; padding-top: 12px; }
+      h3 { margin: 12px 0 4px; }
+      .muestra { margin-top: 16px; padding: 16px; border-radius: 4px; background: #f5f5f5; }
+      .muestra.oscura { background: #263238; color: #eceff1; }
+      pre { background: #f5f5f5; padding: 12px; font: 13px/1.6 'Roboto Mono', monospace; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>app-route sobre Lit</h1>
+    <p>Rutas enlazadas solo con marcado: <code>app-location</code> lee la dirección, cada <code>app-route</code> toma un trozo (<code>from</code>) y lo copia en pestañas, páginas o listas (<code>for</code>). Elegir algo cambia la dirección; los botones atrás y adelante también funcionan. Esta demo usa la parte tras <code>#</code>.</p>
+
+    <app-location id="ubicacion" use-hash-as-path></app-location>
+    <app-route id="raiz" from="ubicacion" pattern="/:pagina" for="pestanas paginas" auto-activate></app-route>
+    <app-route id="personas" from="ubicacion" pattern="/personas"></app-route>
+    <app-route id="persona" from="personas" pattern="/:nombre" for="lista fichas"></app-route>
+    <app-route id="ajustes" from="ubicacion" pattern="/ajustes"></app-route>
+    <app-route id="ajuste" from="ajustes" pattern="/:tema" for="temas muestras"></app-route>
+
+    <paper-card class="app">
+      <paper-toolbar>
+        <paper-icon-button slot="top" icon="arrow-back" label="Atrás" onclick="history.back()"></paper-icon-button>
+        <paper-icon-button slot="top" icon="arrow-forward" label="Adelante" onclick="history.forward()"></paper-icon-button>
+        <span slot="top" class="title">Mi aplicación</span>
+      </paper-toolbar>
+      <paper-tabs id="pestanas" attr-for-selected="name">
+        <paper-tab name="inicio">Inicio</paper-tab>
+        <paper-tab name="personas">Personas</paper-tab>
+        <paper-tab name="ajustes">Ajustes</paper-tab>
+      </paper-tabs>
+      <iron-pages id="paginas" attr-for-selected="name" fallback-selection="inicio">
+        <section name="inicio">
+          <p>Enlaces normales que no recargan la página:</p>
+          <p><a href="#/personas/ana">Ficha de Ana</a> · <a href="#/personas/beto">Ficha de Beto</a> · <a href="#/ajustes/oscuro">Tema oscuro</a> · <a href="#/no-existe">Una página que no existe</a></p>
+          <paper-input id="buscar" label="Buscar (va en la dirección como ?q=)"></paper-input>
+        </section>
+        <section name="personas" class="dividida">
+          <paper-listbox id="lista" attr-for-selected="name" aria-label="Personas">
+            <paper-icon-item name="ana"><iron-icon icon="face" slot="item-icon"></iron-icon>Ana</paper-icon-item>
+            <paper-icon-item name="beto"><iron-icon icon="face" slot="item-icon"></iron-icon>Beto</paper-icon-item>
+            <paper-icon-item name="carla"><iron-icon icon="face" slot="item-icon"></iron-icon>Carla</paper-icon-item>
+          </paper-listbox>
+          <iron-pages id="fichas" attr-for-selected="name" fallback-selection="ninguna">
+            <div name="ninguna" class="vacia">Elige una persona.</div>
+            <div name="ana"><h3>Ana Pérez</h3><p>Diseño. Madrid.</p></div>
+            <div name="beto"><h3>Beto Ruiz</h3><p>Desarrollo. Lima.</p></div>
+            <div name="carla"><h3>Carla Soto</h3><p>Producto. Bogotá.</p></div>
+          </iron-pages>
+        </section>
+        <section name="ajustes">
+          <paper-radio-group id="temas" aria-label="Tema">
+            <paper-radio-button name="claro">Claro</paper-radio-button>
+            <paper-radio-button name="oscuro">Oscuro</paper-radio-button>
+            <paper-radio-button name="sistema">Como el sistema</paper-radio-button>
+          </paper-radio-group>
+          <iron-pages id="muestras" attr-for-selected="name">
+            <div name="claro" class="muestra">Fondo claro, letra oscura.</div>
+            <div name="oscuro" class="muestra oscura">Fondo oscuro, letra clara.</div>
+            <div name="sistema" class="muestra">Sigue el ajuste del sistema.</div>
+          </iron-pages>
+        </section>
+      </iron-pages>
+    </paper-card>
+
+    <h2>Estado</h2>
+    <pre id="estado"></pre>
+
+    <script type="module">
+      await customElements.whenDefined('app-route');
+      const [ubicacion, raiz, persona, ajuste, buscar, estado] =
+        ['ubicacion', 'raiz', 'persona', 'ajuste', 'buscar', 'estado'].map((id) => document.getElementById(id));
+      const mostrar = () => {
+        estado.textContent = [
+          `dirección   ${location.hash || '(vacía)'}`,
+          `raiz        ${JSON.stringify(raiz.data)}  resto ${JSON.stringify(raiz.tail.path)}`,
+          `persona     ${persona.active ? JSON.stringify(persona.data) : 'inactiva'}`,
+          `ajuste      ${ajuste.active ? JSON.stringify(ajuste.data) : 'inactiva'}`,
+          `consulta    ${JSON.stringify(raiz.queryParams)}`,
+        ].join('\n');
+      };
+      ubicacion.addEventListener('route-changed', () => queueMicrotask(mostrar));
+      // Los parámetros de la consulta en las dos direcciones.
+      raiz.addEventListener('query-params-changed', (event) => {
+        const q = event.detail.value.q ?? '';
+        if (buscar.value !== q) buscar.value = q;
+      });
+      buscar.addEventListener('value-changed', (event) => {
+        const q = event.detail.value;
+        if ((raiz.queryParams.q ?? '') !== q) raiz.queryParams = q ? { ...raiz.queryParams, q } : {};
+      });
+      buscar.value = raiz.queryParams.q ?? '';
+      mostrar();
+    </script>
+  </body>
+</html>

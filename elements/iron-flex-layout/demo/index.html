@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-flex-layout: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/paper-input/paper-input.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      .cards { gap: 16px; }
+      .cards paper-card { min-width: 160px; }
+      .bar { background: #3f51b5; color: #fff; padding: 0 8px; height: 56px; }
+      .boxes { gap: 12px; }
+      .box { height: 140px; background: #e8eaf6; padding: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-flex-layout sobre Lit</h1>
+    <p>Clases de flexbox para la página o para un componente, y los antiguos mixins <code>--layout-*</code> como fragmentos de CSS.</p>
+
+    <h2>Clases en la página: <code>useLayoutClasses()</code></h2>
+    <div class="layout horizontal wrap justified cards">
+      <paper-card heading="Uno" class="flex"><div class="card-content">flex</div></paper-card>
+      <paper-card heading="Dos" class="flex-2"><div class="card-content">flex-2: el doble de ancho</div></paper-card>
+      <paper-card heading="Tres" class="flex-none"><div class="card-content">flex-none</div></paper-card>
+    </div>
+
+    <h3>horizontal center, con un hueco flexible</h3>
+    <div class="layout horizontal center bar">
+      <paper-icon-button icon="menu" alt="Menú"></paper-icon-button>
+      <span class="flex">Título que ocupa el resto</span>
+      <paper-icon-button icon="search" alt="Buscar"></paper-icon-button>
+      <paper-icon-button icon="more-vert" alt="Más"></paper-icon-button>
+    </div>
+
+    <h3>vertical, end-justified y center-center</h3>
+    <div class="layout horizontal boxes">
+      <div class="layout vertical end-justified box flex"><paper-button raised>Abajo</paper-button></div>
+      <div class="layout horizontal center-center box flex"><paper-button raised>Centro</paper-button></div>
+      <div class="layout vertical start box flex"><paper-button raised>Arriba</paper-button></div>
+    </div>
+
+    <h3>Dentro de una fila de lista</h3>
+    <paper-listbox aria-label="Ajustes">
+      <paper-item><div class="layout horizontal center flex"><span class="flex">Wi-Fi</span><small>Casa</small></div></paper-item>
+      <paper-item><div class="layout horizontal center flex"><span class="flex">Bluetooth</span><small>Apagado</small></div></paper-item>
+    </paper-listbox>
+
+    <h2>Fragmentos en un componente: <code>layout.*</code></h2>
+    <tarjeta-contacto nombre="Ana Pérez" correo="ana@ejemplo.com"></tarjeta-contacto>
+
+    <script type="module">
+      import { LitElement, html, css } from 'lit';
+      import { useLayoutClasses, layout, ironFlex } from '/dist/elements/iron-flex-layout/iron-flex-layout.js';
+      useLayoutClasses();
+
+      class TarjetaContacto extends LitElement {
+        static properties = { nombre: {}, correo: {} };
+        static styles = [ironFlex, css`
+          :host { ${layout.horizontal} ${layout.center} gap: 16px; padding: 16px; background: #fff; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.14), 0 1px 5px rgba(0, 0, 0, 0.12); }
+          .avatar { ${layout.horizontal} ${layout.centerCenter} ${layout.flexNone} width: 48px; height: 48px; border-radius: 50%; background: #3f51b5; color: #fff; font-weight: 500; }
+          .datos { ${layout.vertical} ${layout.flex} }
+          small { color: #757575; }
+        `];
+        render() {
+          return html`<div class="avatar">${(this.nombre ?? '?')[0]}</div>
+            <div class="datos"><span>${this.nombre}</span><small>${this.correo}</small></div>
+            <paper-toggle-button aria-label="Favorito"></paper-toggle-button>`;
+        }
+      }
+      customElements.define('tarjeta-contacto', TarjetaContacto);
+    </script>
+  </body>
+</html>

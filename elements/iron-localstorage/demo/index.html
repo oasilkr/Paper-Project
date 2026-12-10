@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-localstorage: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-localstorage/iron-localstorage.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/paper-radio-group/paper-radio-group.js';
+      import '/dist/elements/paper-radio-button/paper-radio-button.js';
+      import '/dist/elements/paper-slider/paper-slider.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card { width: 100%; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-localstorage sobre Lit</h1>
+    <p>Escribe, marca o elige algo y recarga la página: se conserva. <code>for="id"</code> enlaza el control sin script.</p>
+
+    <paper-card heading="Preferencias guardadas">
+      <div class="card-content">
+        <paper-input id="nombre" label="Tu nombre"></paper-input>
+        <iron-localstorage name="demo-nombre" for="nombre"></iron-localstorage>
+
+        <p><paper-checkbox id="avisos">Recibir avisos</paper-checkbox></p>
+        <iron-localstorage name="demo-avisos" for="avisos"></iron-localstorage>
+
+        <p><paper-toggle-button id="oscuro">Modo oscuro</paper-toggle-button></p>
+        <iron-localstorage name="demo-oscuro" for="oscuro"></iron-localstorage>
+
+        <paper-radio-group id="talla" selected="m" aria-label="Talla">
+          <paper-radio-button name="s">S</paper-radio-button>
+          <paper-radio-button name="m">M</paper-radio-button>
+          <paper-radio-button name="l">L</paper-radio-button>
+        </paper-radio-group>
+        <iron-localstorage name="demo-talla" for="talla"></iron-localstorage>
+
+        <paper-tabs id="vista" selected="0">
+          <paper-tab>Lista</paper-tab>
+          <paper-tab>Cuadrícula</paper-tab>
+          <paper-tab>Mapa</paper-tab>
+        </paper-tabs>
+        <iron-localstorage name="demo-vista" for="vista"></iron-localstorage>
+
+        <paper-slider id="volumen" value="40" pin aria-label="Volumen"></paper-slider>
+        <iron-localstorage name="demo-volumen" for="volumen"></iron-localstorage>
+      </div>
+      <div class="card-actions">
+        <paper-button id="borrar">Borrar lo guardado</paper-button>
+      </div>
+    </paper-card>
+
+    <h2>Desde script: <code>value</code></h2>
+    <iron-localstorage id="contador" name="demo-visitas"></iron-localstorage>
+    <output id="out"></output>
+
+    <script type="module">
+      await customElements.whenDefined('iron-localstorage');
+      const counter = document.getElementById('contador');
+      await counter.updateComplete;
+      counter.value = (counter.value ?? 0) + 1;
+      document.getElementById('out').textContent = `Has abierto esta demo ${counter.value} veces.`;
+      document.getElementById('borrar').addEventListener('click', () => {
+        for (const store of document.querySelectorAll('iron-localstorage')) store.value = null;
+        location.reload();
+      });
+    </script>
+  </body>
+</html>

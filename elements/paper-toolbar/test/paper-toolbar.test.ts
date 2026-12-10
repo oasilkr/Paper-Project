@@ -223,7 +223,7 @@ test('un menú abierto desde la barra conserva sus colores', async () => {
   await settle(item);
   await wait(250);
   equal(getComputedStyle(item).color, 'rgb(33, 33, 33)', 'texto de la opción');
-  equal(part(item, '.check-box').backgroundColor, indigo, 'casilla de la opción');
+  equal(part(item.shadowRoot!.querySelector('paper-checkbox')!, '#checkbox').backgroundColor, indigo, 'casilla de la opción');
 });
 
 test('los controles de la barra quedan separados y fit sigue de lado a lado', async () => {

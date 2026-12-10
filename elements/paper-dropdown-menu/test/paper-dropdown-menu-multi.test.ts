@@ -15,15 +15,17 @@ const rows = (menu: HTMLElement) => [...menu.querySelectorAll('paper-item')];
 const row = (menu: HTMLElement, index: number) => rows(menu)[index]!;
 const button = (menu: HTMLElement) => menu.shadowRoot!.querySelector('paper-menu-button') as PaperMenuButton;
 const field = (menu: HTMLElement) => menu.shadowRoot!.querySelector('paper-input') as PaperInput;
-const input = (menu: HTMLElement) =>
-  menu.shadowRoot!.querySelector<HTMLInputElement>('#control') ?? field(menu).nativeInput!;
+const input = (menu: HTMLElement) => field(menu).nativeInput!;
+const container = (menu: HTMLElement) => field(menu).shadowRoot!.querySelector('paper-input-container')!;
+const inner = (menu: HTMLElement, selector: string) => container(menu).shadowRoot!.querySelector<HTMLElement>(selector);
 const check = (item: HTMLElement) => item.shadowRoot!.querySelector<HTMLElement>('[part="checkbox"]');
 
 const ready = async (menu: PaperDropdownMenuMulti) => {
   await settle(menu);
   await settle(button(menu));
   await settle(button(menu).shadowRoot!.querySelector('iron-dropdown')!);
-  if (!menu.outlined) await settle(field(menu));
+  await settle(field(menu));
+  await settle(container(menu));
   for (const item of rows(menu)) await settle(item);
 };
 const mount = async (attributes = '', listbox = '', items = ITEMS) => {
@@ -141,19 +143,20 @@ test('un clic en el campo abre y otro cierra', async () => {
   await closed(menu, () => input(menu).click());
 });
 
-test('la casilla está al final y se marca en índigo', async () => {
-  const menu = await mount('style="--paper-checkbox-test:1"', 'selected-values="[0]"');
+test('la casilla es un paper-checkbox al final y se marca en índigo', async () => {
+  const menu = await mount('style="--paper-checkbox-animation-duration:0s"', 'selected-values="[0]"');
   await opened(menu, () => menu.open());
   const on = check(row(menu, 0))!;
   const off = check(row(menu, 1))!;
-  on.style.transition = off.style.transition = 'none';
-  equal(getComputedStyle(on).backgroundColor, 'rgb(63, 81, 181)', 'marcada');
-  equal(getComputedStyle(off).backgroundColor, 'rgba(0, 0, 0, 0)', 'vacía');
-  equal(getComputedStyle(off).borderTopColor, 'rgb(33, 33, 33)', 'borde');
+  equal(on.localName, 'paper-checkbox', 'nuestro paper-checkbox');
+  const box = (element: HTMLElement) => getComputedStyle(element.shadowRoot!.querySelector('#checkbox')!);
+  equal(box(on).backgroundColor, 'rgb(63, 81, 181)', 'marcada');
+  equal(box(off).backgroundColor, 'rgba(0, 0, 0, 0)', 'vacía');
+  equal(box(off).borderTopColor, 'rgb(33, 33, 33)', 'borde');
   equal(Math.round(off.getBoundingClientRect().width), 18, 'tamaño');
   const item = row(menu, 1).getBoundingClientRect();
   equal(Math.round(item.right - off.getBoundingClientRect().right), 16, 'al final');
-  equal(on.closest('[aria-hidden="true"]') !== null, true, 'oculta al lector');
+  equal(on.closest('[inert]') !== null, true, 'inerte: ni foco ni lector');
   await closed(menu, () => menu.close());
 });
 
@@ -288,24 +291,29 @@ test('el menú normal no pone casillas', async () => {
   equal(rows(menu).some((item) => item.hasAttribute('checkbox')), false, 'sin casillas');
 });
 
-test('outlined: campo con borde, rótulo sobre él y mismo papel', async () => {
+test('outlined: el campo es el paper-input con borde, con el rótulo sobre él', async () => {
   const menu = await mount('outlined');
-  equal(menu.shadowRoot!.querySelector('paper-input'), null, 'sin subrayado');
-  const box = menu.shadowRoot!.querySelector('.field')!;
+  equal(field(menu).outlined, true, 'nuestro paper-input, con borde');
+  const box = inner(menu, '.input-wrapper')!;
   equal(box.classList.contains('floating'), false, 'rótulo dentro');
   equal(input(menu).getAttribute('role'), 'button', 'papel');
   equal(input(menu).getAttribute('aria-haspopup'), 'listbox', 'popup');
   equal(input(menu).getAttribute('aria-labelledby'), 'label', 'nombre');
   list(menu).selectedValues = [0, 1];
-  await settle(menu);
+  await ready(menu);
   equal(box.classList.contains('floating'), true, 'rótulo arriba');
   equal(input(menu).value, 'Blanco, Rojo', 'texto');
   await wait(300);
-  const label = menu.shadowRoot!.querySelector('label')!.getBoundingClientRect();
+  const label = field(menu).shadowRoot!.querySelector('label')!;
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  const text = range.getBoundingClientRect();
   const frame = box.getBoundingClientRect();
-  const legend = menu.shadowRoot!.querySelector('legend span')!.getBoundingClientRect();
-  equal(Math.abs(label.top + label.height / 2 - frame.top) <= 1, true, `sobre el borde: ${label.top - frame.top}`);
-  equal(Math.abs(legend.width - 8 - label.width) <= 1.5, true, `hueco a medida: ${legend.width} / ${label.width}`);
+  const own = label.getBoundingClientRect();
+  const legend = inner(menu, 'legend span')!.getBoundingClientRect();
+  equal(Math.abs(own.top + own.height / 2 - frame.top) <= 1, true, `sobre el borde: ${own.top - frame.top}`);
+  equal(Math.abs(legend.width - 8 - text.width) <= 1.5, true, `hueco a medida: ${legend.width} / ${text.width}`);
+  equal(Math.round(text.left - menu.getBoundingClientRect().left), 12, 'a 12px del borde');
 });
 
 test('outlined: la altura del texto coincide con la del subrayado', async () => {
@@ -318,14 +326,20 @@ test('outlined: la altura del texto coincide con la del subrayado', async () => 
     return box.top + box.height / 2 - menu.getBoundingClientRect().top;
   };
   equal(Math.abs(middle(line!) - middle(boxed!)) <= 1, true, `${middle(line!)} / ${middle(boxed!)}`);
+  // 12px delante del texto y 8px detrás del icono, que se separa 4px.
+  equal(boxed!.offsetWidth - line!.offsetWidth, 24, 'ancho');
+  equal(boxed!.offsetHeight, 72, 'alto');
 });
 
 test('outlined: abre, anuncia aria-expanded, recibe el foco y muestra el error', async () => {
   const menu = await mount('outlined required error-message="Elige"');
   menu.focus();
-  equal(menu.shadowRoot!.activeElement, input(menu), 'foco');
-  const frame = menu.shadowRoot!.querySelector('fieldset')!;
+  equal(menu.shadowRoot!.activeElement, field(menu), 'foco en el campo');
+  equal(field(menu).shadowRoot!.activeElement, input(menu), 'en su input');
+  await settle(container(menu));
+  const frame = inner(menu, 'fieldset')!;
   equal(getComputedStyle(frame).borderTopColor, 'rgb(63, 81, 181)', 'borde índigo');
+  equal(getComputedStyle(frame).borderTopWidth, '2px', 'borde grueso');
   await opened(menu, () => key(input(menu), 'keydown', 'Enter'));
   await settle(menu);
   equal(input(menu).getAttribute('aria-expanded'), 'true', 'abierto');
@@ -333,8 +347,11 @@ test('outlined: abre, anuncia aria-expanded, recibe el foco y muestra el error',
   await settle(menu);
   equal(input(menu).getAttribute('aria-expanded'), 'false', 'cerrado');
   equal(menu.validate(), false, 'no válido');
-  await settle(menu);
-  equal(menu.shadowRoot!.querySelector('.error')!.textContent, 'Elige', 'error');
+  await ready(menu);
+  const error = field(menu).shadowRoot!.querySelector('paper-input-error')!;
+  equal(error.textContent, 'Elige', 'error');
+  equal(Math.round(error.getBoundingClientRect().left - menu.getBoundingClientRect().left), 12, 'error a 12px');
+  equal(getComputedStyle(frame).borderTopColor, 'rgb(221, 44, 0)', 'borde rojo');
   equal(input(menu).getAttribute('aria-invalid'), 'true', 'aria-invalid');
 });
 
@@ -345,13 +362,15 @@ test('outlined sin leyenda: el borde no sobresale y el texto queda centrado', as
     '<paper-dropdown-menu-multi outlined><paper-listbox slot="dropdown-content"><paper-item>A</paper-item></paper-listbox></paper-dropdown-menu-multi>';
   const [line, ...boxed] = [...fixture.querySelectorAll('paper-dropdown-menu-multi')] as PaperDropdownMenuMulti[];
   for (const menu of [line!, ...boxed]) await ready(menu);
-  const rect = (menu: HTMLElement, selector: string) => menu.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
+  const rect = (menu: HTMLElement, selector: string) => inner(menu, selector)!.getBoundingClientRect();
   for (const menu of boxed) {
-    equal(Math.round(rect(menu, 'fieldset').top - rect(menu, '.field').top), 0, 'borde');
+    equal(inner(menu, 'legend'), null, 'sin leyenda');
+    equal(Math.round(rect(menu, 'fieldset').top - rect(menu, '.input-wrapper').top), 0, 'borde');
     const frame = rect(menu, 'fieldset');
     const text = input(menu).getBoundingClientRect();
     equal(Math.abs(text.top + text.height / 2 - (frame.top + frame.height / 2)) <= 1, true, 'centrado');
   }
+  equal(boxed[0]!.offsetHeight, 48, 'sin hueco arriba');
   const middle = (menu: HTMLElement) => {
     const box = input(menu).getBoundingClientRect();
     return box.top + box.height / 2 - menu.getBoundingClientRect().top;
@@ -362,8 +381,8 @@ test('outlined sin leyenda: el borde no sobresale y el texto queda centrado', as
 test('quitar outlined vuelve al campo subrayado con aria-expanded', async () => {
   const menu = await mount('outlined', 'selected-values="[1]"');
   menu.outlined = false;
-  await settle(menu);
-  await settle(field(menu));
+  await ready(menu);
+  equal(inner(menu, 'fieldset'), null, 'sin borde');
   await until(() => field(menu).nativeInput!.getAttribute('aria-expanded') === 'false', 'aria-expanded');
   equal(field(menu).nativeInput!.value, 'Rojo', 'valor');
 });

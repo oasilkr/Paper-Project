@@ -8,6 +8,7 @@ import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { clampValue } from '../iron-range-behavior/iron-range-behavior.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
+import '../paper-progress/paper-progress.js';
 import {
   DRAG_START,
   EXPAND_DELAY,
@@ -57,6 +58,7 @@ interface Gesture {
  *
  * En un `<form>`, con `name`, envía dos entradas: el inicio y el fin.
  *
+ * La barra es un `paper-progress` con `value-start`, como la de `paper-slider`.
  * Usa las variables de `paper-slider`. Partes: `bar`, `active`, `knob`,
  * `start-knob`, `end-knob`, `input` e `input-field`.
  */
@@ -85,35 +87,27 @@ export class PaperSliderRange extends LitElement {
         touch-action: auto;
       }
 
-      .track,
-      .active {
+      /*
+       * Los colores del progreso se ponen aquí y no en el anfitrión, para que
+       * quien lo envuelva (una barra) no los cambie por su cuenta.
+       */
+      #sliderBar > paper-progress {
         position: absolute;
         top: 15px;
-        height: var(--calculated-paper-slider-height);
-      }
-
-      .track {
         right: 0;
         left: 0;
-        background-color: var(--paper-slider-container-color, var(--paper-grey-400, #bdbdbd));
+        width: auto;
+        --paper-progress-height: var(--calculated-paper-slider-height);
+        --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-400, #bdbdbd));
+        --paper-progress-active-color: var(--paper-slider-active-color, var(--paper-indigo-500, #3f51b5));
+        --paper-progress-disabled-active-color: var(--paper-slider-disabled-active-color, var(--paper-grey-400, #bdbdbd));
+        --paper-progress-transition-duration: 0.08s;
+        --paper-progress-transition-timing-function: ease;
+        --paper-progress-transition-delay: 0s;
       }
 
-      .focused .track {
-        background-color: var(--paper-slider-container-color, var(--paper-grey-500, #9e9e9e));
-      }
-
-      .active {
-        background-color: var(--paper-slider-active-color, var(--paper-indigo-500, #3f51b5));
-      }
-
-      .transiting .active {
-        transition:
-          left 0.08s ease,
-          width 0.08s ease;
-      }
-
-      .disabled .active {
-        background-color: var(--paper-slider-disabled-active-color, var(--paper-grey-400, #bdbdbd));
+      .focused #sliderBar > paper-progress {
+        --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-500, #9e9e9e));
       }
     `,
   ];
@@ -304,8 +298,17 @@ export class PaperSliderRange extends LitElement {
     return html`${this.editable ? this._renderInput(0, pair) : nothing}
       <div id="sliderContainer" class=${classes}>
         <div id="sliderBar" part="bar" class=${this.ignoreBarTouch ? 'touch-scrolls' : ''} @pointerdown=${this._onBarDown}>
-          <div class="track"></div>
-          <div class="active" part="active" style="left: ${from}%; width: ${to - from}%"></div>
+          <paper-progress
+            exportparts="primary: active"
+            aria-hidden="true"
+            class=${this._transiting ? 'transiting' : ''}
+            ?disabled=${disabled}
+            .min=${0}
+            .max=${100}
+            .step=${0}
+            .valueStart=${from}
+            .value=${to}
+          ></paper-progress>
         </div>
         ${markers.length
           ? html`<div class="slider-markers">${markers.map(() => html`<div class="slider-marker"></div>`)}</div>`

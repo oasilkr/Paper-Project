@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>app-media: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/app-media/app-media.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-fab/paper-fab.js';
+      import '/dist/elements/iron-image/iron-image.js';
+      import '/dist/elements/iron-icons/image-icons.js';
+      import '/dist/elements/iron-icons/av-icons.js';
+      import '/dist/elements/paper-toast/paper-toast.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card { width: 100%; }
+      paper-card.camara app-media-video { height: 300px; }
+      app-media-waveform { height: 48px; }
+      .card-actions { display: flex; align-items: center; gap: 8px; }
+      .hueco { flex: 1; }
+      .resultados { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+      .resultados iron-image, .resultados app-media-video { width: 100%; height: 160px; background: #eee; }
+    </style>
+  </head>
+  <body>
+    <h1>app-media sobre Lit</h1>
+    <p>Cámara, micrófono, grabación y fotos. Cada pieza toma lo que necesita de otra con <code>from</code>: aparatos → flujo → vídeo, sonido, grabadora y cámara de fotos. Al encender, el navegador pide permiso.</p>
+
+    <app-media-devices id="camaras" kind="videoinput"></app-media-devices>
+    <app-media-devices id="micros" kind="audioinput"></app-media-devices>
+    <app-media-stream id="flujo" from="camaras micros" video audio></app-media-stream>
+    <app-media-audio id="sonido" from="flujo"></app-media-audio>
+    <app-media-recorder id="grabadora" from="flujo"></app-media-recorder>
+    <app-media-image-capture id="fotografo" from="flujo" for="foto"></app-media-image-capture>
+
+    <paper-card class="camara">
+      <app-media-video id="visor" from="flujo" autoplay muted mirror></app-media-video>
+      <app-media-waveform from="sonido" active></app-media-waveform>
+      <div class="card-actions">
+        <paper-toggle-button id="encender">Encender</paper-toggle-button>
+        <span class="hueco"></span>
+        <paper-icon-button icon="image:switch-camera" label="Cambiar de cámara" onclick="camaras.selectNextDevice()"></paper-icon-button>
+        <paper-icon-button id="disparar" icon="image:photo-camera" label="Hacer una foto" disabled></paper-icon-button>
+        <paper-fab id="grabar" mini icon="av:fiber-manual-record" label="Grabar" disabled></paper-fab>
+      </div>
+    </paper-card>
+    <output id="estado">Apagada.</output>
+
+    <div class="resultados">
+      <paper-card heading="Última foto">
+        <iron-image id="foto" sizing="contain" placeholder="data:image/gif;base64,R0lGODlhAQABAAAAACw="></iron-image>
+      </paper-card>
+      <paper-card heading="Última grabación">
+        <app-media-video id="reproductor" from="grabadora" contain loop></app-media-video>
+        <div class="card-actions">
+          <paper-icon-button icon="av:play-arrow" label="Reproducir" onclick="reproductor.play()"></paper-icon-button>
+          <paper-icon-button icon="av:stop" label="Parar" onclick="reproductor.pause()"></paper-icon-button>
+        </div>
+      </paper-card>
+    </div>
+    <paper-toast id="aviso"></paper-toast>
+
+    <script type="module">
+      await customElements.whenDefined('app-media-stream');
+      const $ = (id) => document.getElementById(id);
+      const [flujo, grabadora, fotografo] = [$('flujo'), $('grabadora'), $('fotografo')];
+      const segundos = (ms) => `${(ms / 1000).toFixed(1)} s`;
+      const mostrar = () => {
+        $('estado').textContent = !flujo.stream
+          ? (flujo.active ? 'Esperando permiso…' : 'Apagada.')
+          : grabadora.recording ? `Grabando: ${segundos(grabadora.elapsed)}` : `Encendida: ${$('camaras').selectedDevice?.label || 'cámara'}.`;
+        $('disparar').disabled = !flujo.stream;
+        $('grabar').disabled = !flujo.stream;
+      };
+      $('encender').addEventListener('checked-changed', (event) => (flujo.active = event.detail.value));
+      flujo.addEventListener('stream-changed', async () => {
+        // Con permiso ya se ven los nombres de los aparatos.
+        await Promise.all([$('camaras').refresh(), $('micros').refresh()]);
+        mostrar();
+      });
+      flujo.addEventListener('active-changed', mostrar);
+      flujo.addEventListener('media-stream-error', (event) => {
+        $('encender').checked = false;
+        $('aviso').show({ text: `No se pudo encender: ${event.detail?.message ?? event.detail}` });
+      });
+      grabadora.addEventListener('elapsed-changed', mostrar);
+      grabadora.addEventListener('recording-changed', () => {
+        $('grabar').icon = grabadora.recording ? 'av:stop' : 'av:fiber-manual-record';
+        $('grabar').label = grabadora.recording ? 'Parar' : 'Grabar';
+        mostrar();
+      });
+      $('grabar').addEventListener('click', () => (grabadora.recording = !grabadora.recording));
+      $('disparar').addEventListener('click', () => fotografo.takePhoto().catch((error) => $('aviso').show({ text: error.message })));
+    </script>
+  </body>
+</html>

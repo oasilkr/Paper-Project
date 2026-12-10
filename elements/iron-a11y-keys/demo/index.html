@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-a11y-keys: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-a11y-keys/iron-a11y-keys.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-button/paper-button.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-a11y-keys sobre Lit</h1>
+    <p>Avisa con <code>keys-pressed</code> cuando se pulsa una combinación sobre su destino. El destino se elige con <code>for</code>, sin script; sin él, es el padre.</p>
+
+    <h2>Sobre un campo: <code>for="campo"</code></h2>
+    <paper-input id="campo" label="Escribe y pulsa Intro, Escape o Ctrl+S"></paper-input>
+    <iron-a11y-keys for="campo" keys="enter esc ctrl+s"></iron-a11y-keys>
+    <output id="out-campo"></output>
+
+    <h2>Sobre una lista: el padre</h2>
+    <p>Con el foco en la lista: <code>shift+up</code>, <code>shift+down</code> y <code>delete</code>.</p>
+    <paper-listbox aria-label="Frutas">
+      <iron-a11y-keys keys="shift+up shift+down del"></iron-a11y-keys>
+      <paper-item>Manzana</paper-item>
+      <paper-item>Pera</paper-item>
+      <paper-item>Uva</paper-item>
+    </paper-listbox>
+    <output id="out-lista"></output>
+
+    <h2>Al soltar: <code>space:keyup</code></h2>
+    <paper-button id="boton" raised>Pulsa Espacio con el foco aquí</paper-button>
+    <iron-a11y-keys for="boton" keys="space:keyup"></iron-a11y-keys>
+    <output id="out-boton"></output>
+
+    <script type="module">
+      const show = (id) => (event) => {
+        const { combo, event: type } = event.detail;
+        document.getElementById(id).textContent = `keys-pressed: ${combo} (${type})`;
+      };
+      document.querySelector('[for="campo"]').addEventListener('keys-pressed', show('out-campo'));
+      document.querySelector('paper-listbox iron-a11y-keys').addEventListener('keys-pressed', show('out-lista'));
+      document.querySelector('[for="boton"]').addEventListener('keys-pressed', show('out-boton'));
+    </script>
+  </body>
+</html>

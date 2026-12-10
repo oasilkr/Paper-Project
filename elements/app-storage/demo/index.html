@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>app-storage: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/app-storage/app-localstorage-document.js';
+      import '/dist/elements/app-storage/app-indexeddb-mirror.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-list/iron-list.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-input/paper-textarea.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/paper-toast/paper-toast.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card { width: 100%; margin-bottom: 16px; }
+      .fila { display: flex; align-items: flex-end; gap: 8px; }
+      .fila paper-input { flex: 1; }
+      iron-list.tareas { max-height: 220px; margin-top: 8px; }
+      iron-list.libros { height: 240px; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>app-storage sobre Lit</h1>
+    <p>Guardar datos de la aplicación en el navegador, enlazados con nuestros componentes solo con marcado.</p>
+
+    <h2>app-localstorage-document</h2>
+    <p>Lo que escribas se guarda en este navegador. Abre la página en otra pestaña: los cambios llegan solos.</p>
+    <app-localstorage-document key="demo-app-storage-nota" for="nota"></app-localstorage-document>
+    <app-localstorage-document id="tareas" key="demo-app-storage-tareas" for="lista-tareas"
+      data='[{"texto": "Comprar pan", "hecha": false}, {"texto": "Llamar a Ana", "hecha": true}]'></app-localstorage-document>
+
+    <paper-card heading="Nota y tareas">
+      <div class="card-content">
+        <paper-textarea id="nota" label="Nota (se guarda sola)"></paper-textarea>
+        <div class="fila">
+          <paper-input id="nueva" label="Tarea nueva"></paper-input>
+          <paper-button id="anadir" raised>Añadir</paper-button>
+        </div>
+        <iron-list id="lista-tareas" class="tareas">
+          <template>
+            <paper-item><paper-checkbox checked="[[item.hecha]]">[[item.texto]]</paper-checkbox></paper-item>
+          </template>
+        </iron-list>
+      </div>
+      <div class="card-actions">
+        <paper-button id="borrar-hechas">Quitar las hechas</paper-button>
+        <paper-button id="destruir">Borrar lo guardado</paper-button>
+      </div>
+    </paper-card>
+
+    <h2>app-indexeddb-mirror</h2>
+    <p>Con conexión muestra los datos de la red y guarda una copia en IndexedDB. Sin conexión muestra la copia, también al volver a abrir la página.</p>
+    <iron-ajax id="libros" url="/elements/app-storage/demo/libros.json" handle-as="json"></iron-ajax>
+    <app-indexeddb-mirror id="espejo" key="demo-app-storage-libros" from="libros" for="lista-libros"></app-indexeddb-mirror>
+
+    <paper-card heading="Libros">
+      <div class="card-content">
+        <paper-toggle-button id="sin-red">Simular sin conexión</paper-toggle-button>
+        <output id="estado-espejo"></output>
+        <iron-list id="lista-libros" class="libros">
+          <template>
+            <paper-item><paper-item-body two-line><div>[[item.titulo]]</div><div secondary>[[item.autor]]</div></paper-item-body></paper-item>
+          </template>
+        </iron-list>
+      </div>
+      <div class="card-actions">
+        <paper-button id="pedir">Pedir a la red</paper-button>
+        <paper-button id="vaciar">Vaciar los datos en vivo</paper-button>
+      </div>
+    </paper-card>
+    <paper-toast id="aviso"></paper-toast>
+
+    <script type="module">
+      await customElements.whenDefined('app-indexeddb-mirror');
+      const $ = (id) => document.getElementById(id);
+      const tareas = $('tareas');
+      const anadir = () => {
+        const texto = $('nueva').value.trim();
+        if (!texto) return;
+        tareas.data = [...(tareas.data ?? []), { texto, hecha: false }];
+        $('nueva').value = '';
+      };
+      $('anadir').addEventListener('click', anadir);
+      $('nueva').addEventListener('keydown', (event) => event.key === 'Enter' && anadir());
+      // La casilla cambia el dato: se asigna una lista nueva para guardarla.
+      $('lista-tareas').addEventListener('iron-change', (event) => {
+        const model = $('lista-tareas').modelForElement(event.target);
+        if (!model) return;
+        tareas.data = tareas.data.map((tarea, i) => (i === model.index ? { ...tarea, hecha: event.target.checked } : tarea));
+      });
+      $('borrar-hechas').addEventListener('click', () => (tareas.data = tareas.data.filter((tarea) => !tarea.hecha)));
+      $('destruir').addEventListener('click', async () => {
+        const key = tareas.key;
+        await tareas.destroy();
+        $('aviso').show({ text: 'Borrado. Al recargar vuelven las tareas de ejemplo.' });
+        tareas.data = [];
+        tareas.key = key;
+      });
+
+      const espejo = $('espejo');
+      const libros = $('libros');
+      const mostrar = () => {
+        const n = Array.isArray(espejo.persistedData) ? espejo.persistedData.length : 0;
+        $('estado-espejo').textContent = espejo.online
+          ? `Con conexión: ${n} libros en vivo; la copia se guarda.`
+          : `Sin conexión: ${n} libros de la copia guardada.`;
+      };
+      espejo.addEventListener('persisted-data-changed', mostrar);
+      espejo.addEventListener('online-changed', mostrar);
+      // Solo para la demo: el navegador cree que no hay red.
+      $('sin-red').addEventListener('checked-changed', (event) => {
+        const offline = event.detail.value;
+        Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => !offline });
+        window.dispatchEvent(new Event(offline ? 'offline' : 'online'));
+      });
+      $('pedir').addEventListener('click', () => {
+        if (!espejo.online) return $('aviso').show({ text: 'Sin conexión: no se puede pedir.' });
+        libros.generateRequest();
+      });
+      $('vaciar').addEventListener('click', () => (espejo.data = []));
+      libros.generateRequest();
+      mostrar();
+    </script>
+  </body>
+</html>

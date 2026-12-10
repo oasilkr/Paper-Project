@@ -6,10 +6,13 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, type PropertyDeclarations } from 'lit';
+import { css, type PropertyDeclarations, unsafeCSS } from 'lit';
+import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { IronMenubarElement } from '../iron-menu-behavior/iron-menubar-behavior.js';
 import type { IronSelectableValue } from '../iron-selector/iron-selectable.js';
 import '../paper-radio-button/paper-radio-button.js';
+
+const asides = unsafeCSS(ASIDE_SELECTOR);
 
 const ARROWS = new Set(['ArrowUp', 'ArrowDown']);
 
@@ -50,7 +53,7 @@ export class PaperRadioGroup extends IronMenubarElement {
     }
 
     /* A un rótulo, una insignia o un diálogo puestos dentro no se les da relleno. */
-    ::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown)) {
+    ::slotted(:not(${asides})) {
       padding: var(--paper-radio-group-item-padding, 12px);
     }
   `;

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-iconset: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-iconset/iron-iconset.js';
+      import '/dist/elements/iron-icon/iron-icon.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/paper-button/paper-button.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-iconset sobre Lit</h1>
+    <p>Un conjunto de iconos sacado de una sola imagen: ocho figuras de 24 px en dos filas, y debajo las mismas en rojo como tema.</p>
+    <iron-iconset name="formas" src="/elements/demo-assets/iconset-shapes.svg" width="96" size="24"
+        icons="circulo cuadrado triangulo estrella corazon rombo cruz aro">
+      <property theme="rojo" offset-x="0" offset-y="48"></property>
+    </iron-iconset>
+
+    <h2>Con <code>iron-icon</code></h2>
+    <div class="row">
+      <iron-icon icon="formas:circulo"></iron-icon>
+      <iron-icon icon="formas:cuadrado"></iron-icon>
+      <iron-icon icon="formas:triangulo"></iron-icon>
+      <iron-icon icon="formas:estrella"></iron-icon>
+      <iron-icon icon="formas:corazon"></iron-icon>
+      <iron-icon icon="formas:rombo"></iron-icon>
+      <iron-icon icon="formas:cruz"></iron-icon>
+      <iron-icon icon="formas:aro"></iron-icon>
+    </div>
+
+    <h2>Tema: <code>theme="rojo"</code></h2>
+    <div class="row">
+      <iron-icon icon="formas:estrella" theme="rojo"></iron-icon>
+      <iron-icon icon="formas:corazon" theme="rojo"></iron-icon>
+      <iron-icon icon="formas:aro" theme="rojo"></iron-icon>
+    </div>
+
+    <h2>En botones, filas y pestañas</h2>
+    <div class="row">
+      <paper-icon-button icon="formas:estrella" alt="Favorito"></paper-icon-button>
+      <paper-button><iron-icon icon="formas:corazon"></iron-icon> Me gusta</paper-button>
+    </div>
+    <paper-listbox aria-label="Formas">
+      <paper-icon-item><iron-icon slot="item-icon" icon="formas:circulo"></iron-icon>Círculo</paper-icon-item>
+      <paper-icon-item><iron-icon slot="item-icon" icon="formas:rombo" theme="rojo"></iron-icon>Rombo</paper-icon-item>
+    </paper-listbox>
+    <paper-tabs selected="0">
+      <paper-tab><iron-icon icon="formas:cuadrado"></iron-icon></paper-tab>
+      <paper-tab><iron-icon icon="formas:triangulo"></iron-icon></paper-tab>
+      <paper-tab><iron-icon icon="formas:cruz"></iron-icon></paper-tab>
+    </paper-tabs>
+  </body>
+</html>

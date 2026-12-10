@@ -40,10 +40,10 @@ import { PaperItemBase } from './paper-item-base.js';
  * su fila, con o sin `dismissible`, con los mismos eventos. La conservan un
  * `preventDefault()` en ese clic o en `paper-item-dismiss`.
  *
- * Con `checkbox` lleva al final una casilla, marcada mientras la fila está
- * elegida en su lista (o activa, con `toggles`). Solo la dibuja: no es un
- * control aparte. Se ajusta con las variables de `paper-checkbox`; parte
- * `checkbox`. No está en el original.
+ * Con `checkbox` lleva al final un `paper-checkbox`, marcado mientras la fila
+ * está elegida en su lista (o activa, con `toggles`). No es un control aparte:
+ * no toma el foco ni los clics, que son de la fila. Se ajusta con las variables
+ * de `paper-checkbox`; parte `checkbox`. No está en el original.
  *
  * Puede llevar un icono al inicio y acciones al final (no están en el
  * original). Si lo del inicio es un control (`paper-button`,

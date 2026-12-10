@@ -1,0 +1,68 @@
+/**
+ * `app-layout-behavior` sobre Lit: lo común a los elementos de `app-layout`
+ * que se recolocan cuando cambia su tamaño o el de sus piezas.
+ *
+ * Comportamiento tomado de `@polymer/app-layout` 3.x.
+ * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
+ * http://polymer.github.io/LICENSE.txt).
+ */
+import type { LitElement } from 'lit';
+import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
+
+/** Lo que ofrece quien usa el comportamiento. */
+export interface AppLayout extends IronResizable {
+  /** Recoloca en el próximo fotograma. */
+  resetLayout(): void;
+  /** Se redefine: la recolocación. */
+  _updateLayoutStates(): void;
+  /** Pide a los antecesores que se recoloquen. */
+  _notifyLayoutChanged(): void;
+}
+
+type Constructor<T> = abstract new (...args: any[]) => T;
+
+/**
+ * Añade el comportamiento: al conectarse y al cambiar de tamaño se recoloca,
+ * y el evento `app-reset-layout` que llega de un descendiente (un
+ * `app-drawer`, un `app-header`) también lo recoloca.
+ */
+export function AppLayoutMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<AppLayout> {
+  const Parent = IronResizableMixin(Base) as unknown as typeof LitElement;
+  class Layout extends Parent {
+    _layoutFrame = 0;
+
+    constructor(...args: any[]) {
+      super(...(args as []));
+      this.addEventListener('app-reset-layout', this._onAppResetLayout);
+      this.addEventListener('iron-resize', () => this.resetLayout());
+    }
+
+    override connectedCallback(): void {
+      super.connectedCallback();
+      this.dispatchEvent(new CustomEvent('app-reset-layout', { bubbles: true, composed: true }));
+    }
+
+    override disconnectedCallback(): void {
+      super.disconnectedCallback();
+      cancelAnimationFrame(this._layoutFrame);
+    }
+
+    readonly _onAppResetLayout = (event: Event): void => {
+      if (event.composedPath()[0] === this) return;
+      this.resetLayout();
+      event.stopPropagation();
+    };
+
+    resetLayout(): void {
+      cancelAnimationFrame(this._layoutFrame);
+      this._layoutFrame = requestAnimationFrame(() => this.isConnected && this._updateLayoutStates());
+    }
+
+    _updateLayoutStates(): void {}
+
+    _notifyLayoutChanged(): void {
+      requestAnimationFrame(() => this.dispatchEvent(new CustomEvent('app-reset-layout', { bubbles: true, composed: true })));
+    }
+  }
+  return Layout as unknown as T & Constructor<AppLayout>;
+}

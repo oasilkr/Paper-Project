@@ -49,6 +49,7 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     autoValidate: { type: Boolean, attribute: 'auto-validate' },
     noLabelFloat: { type: Boolean, attribute: 'no-label-float' },
     alwaysFloatLabel: { type: Boolean, attribute: 'always-float-label' },
+    outlined: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     placeholder: { type: String },
@@ -69,6 +70,8 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
   declare autoValidate: boolean;
   declare noLabelFloat: boolean;
   declare alwaysFloatLabel: boolean;
+  /** Campo con borde y la etiqueta sobre él, en vez de subrayado. No está en el original. */
+  declare outlined: boolean;
   declare required: boolean;
   declare readonly: boolean;
   declare placeholder: string;
@@ -93,6 +96,7 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     this.autoValidate = false;
     this.noLabelFloat = false;
     this.alwaysFloatLabel = false;
+    this.outlined = false;
     this.required = false;
     this.readonly = false;
     this.placeholder = '';

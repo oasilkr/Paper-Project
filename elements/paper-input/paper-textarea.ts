@@ -17,13 +17,13 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  *
  * Comparte con `paper-input`: `label`, `value`, `error-message`,
  * `char-counter`, `auto-validate`, `no-label-float`, `always-float-label`,
- * `disabled`, `invalid`, `required`, `readonly`, `placeholder`, `name`,
+ * `outlined`, `disabled`, `invalid`, `required`, `readonly`, `placeholder`, `name`,
  * `autocomplete`, `autocapitalize`, `inputmode`, `minlength`, `maxlength`,
  * `validator`, los eventos y el uso en formularios. Propios: `rows`,
  * `max-rows`.
  *
  * Partes: `container`, `label`, `input`, `textarea`, `error`, `char-counter`,
- * `input-wrapper`, `unfocused-line`, `focused-line`, `add-on`.
+ * `input-wrapper`, `unfocused-line`, `focused-line`, `outline`, `add-on`.
  */
 export class PaperTextarea extends PaperInputBase {
   static override styles = [
@@ -97,7 +97,8 @@ export class PaperTextarea extends PaperInputBase {
     return html`
       <paper-input-container
         part="container"
-        exportparts="input-wrapper, unfocused-line, focused-line, add-on"
+        exportparts="input-wrapper, unfocused-line, focused-line, outline, add-on"
+        .outlined=${this.outlined}
         .noLabelFloat=${this.noLabelFloat}
         .alwaysFloatLabel=${this._floatLabel}
         .autoValidate=${this.autoValidate}

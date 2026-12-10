@@ -22,7 +22,8 @@ const TYPES_WITH_TEXT = ['date', 'datetime', 'datetime-local', 'month', 'time', 
  *
  * Atributos propios: `label`, `value`, `error-message`, `char-counter`,
  * `auto-validate`, `no-label-float`, `always-float-label`, `allowed-pattern`,
- * `disabled`, `invalid`, `input-role`, `input-aria-haspopup`. Se pasan al
+ * `disabled`, `invalid`, `input-role`, `input-aria-haspopup` y `outlined`
+ * (borde en vez de subrayado; no está en el original). Se pasan al
  * `<input>`: `type`, `pattern`, `required`, `readonly`, `placeholder`, `name`,
  * `autocomplete`, `autocapitalize`, `autocorrect`, `inputmode`, `minlength`,
  * `maxlength`, `min`, `max`, `step`, `size`, `list`, `title`, `autosave`,
@@ -37,7 +38,7 @@ const TYPES_WITH_TEXT = ['date', 'datetime', 'datetime-local', 'month', 'time', 
  * reinicio, y Enter envía el formulario.
  *
  * Partes: `container`, `label`, `input`, `error`, `char-counter`,
- * `input-wrapper`, `unfocused-line`, `focused-line`, `add-on`.
+ * `input-wrapper`, `unfocused-line`, `focused-line`, `outline`, `add-on`.
  *
  * @slot prefix - Contenido antes del campo.
  * @slot suffix - Contenido después del campo.
@@ -151,7 +152,8 @@ export class PaperInput extends PaperInputBase {
     return html`
       <paper-input-container
         part="container"
-        exportparts="input-wrapper, unfocused-line, focused-line, add-on"
+        exportparts="input-wrapper, unfocused-line, focused-line, outline, add-on"
+        .outlined=${this.outlined}
         .noLabelFloat=${this.noLabelFloat}
         .alwaysFloatLabel=${this._floatLabel}
         .autoValidate=${this.autoValidate}

@@ -155,4 +155,19 @@ test('selección y cursor', async () => {
   equal(element.selectionStart, 1, 'cursor');
 });
 
+test('outlined: el campo crece con las filas y la etiqueta se posa en el borde', async () => {
+  const element = await mount('<paper-textarea outlined label="Notas" rows="3"></paper-textarea>');
+  const container = containerOf(element);
+  const wrapper = container.shadowRoot!.querySelector('.input-wrapper')!;
+  equal(container.outlined, true, 'pasado al contenedor');
+  equal(Math.round(wrapper.getBoundingClientRect().height), 96, 'tres filas y 12px arriba y abajo');
+  equal(element.offsetHeight, 120, 'alto');
+  await type(element, 'Hola');
+  await ready(element);
+  await wait(300);
+  const label = element.shadowRoot!.querySelector('label')!.getBoundingClientRect();
+  equal(Math.abs(label.top + label.height / 2 - wrapper.getBoundingClientRect().top) <= 1, true, 'sobre el borde');
+  equal(container.shadowRoot!.querySelector('legend span')!.textContent, 'Notas', 'hueco');
+});
+
 await run();

@@ -17,6 +17,7 @@
         }
       }
     </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
     <script type="module" src="/dist/elements/paper-input/paper-input.js"></script>
     <script type="module" src="/dist/elements/paper-input/paper-textarea.js"></script>
     <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
@@ -72,6 +73,17 @@
     <paper-textarea label="Comentario"></paper-textarea>
     <paper-textarea label="Como máximo cuatro líneas" max-rows="4" char-counter maxlength="200"></paper-textarea>
     <paper-textarea label="Resumen (obligatorio)" rows="2" required auto-validate error-message="Escribe un resumen"></paper-textarea>
+
+    <h2>Con borde (outlined)</h2>
+    <paper-input outlined label="Nombre"></paper-input>
+    <paper-input outlined label="Correo" placeholder="ana@ejemplo.com"></paper-input>
+    <paper-input outlined label="Obligatorio" required auto-validate error-message="Este campo es obligatorio"></paper-input>
+    <paper-input outlined label="Precio" type="number">
+      <span slot="prefix" class="unit">$</span>
+      <span slot="suffix" class="unit">USD</span>
+    </paper-input>
+    <paper-input outlined no-label-float label="Buscar"></paper-input>
+    <paper-textarea outlined label="Comentario" rows="2"></paper-textarea>
 
     <h2>En un formulario</h2>
     <form id="form">

@@ -251,4 +251,43 @@ test('en un formulario envía los dos, se restaura y obedece al fieldset', async
   equal(knob(element, 0).getAttribute('tabindex'), '-1', 'sin tabulación');
 });
 
+test('la barra es un paper-progress que pinta el tramo elegido', async () => {
+  const element = await mount('value-start="20" value-end="60"');
+  const bar = element.shadowRoot!.querySelector('paper-progress')!;
+  equal(bar.localName, 'paper-progress', 'nuestro paper-progress');
+  equal(bar.getAttribute('aria-hidden'), 'true', 'lo anuncian los botones');
+  const track = bar.shadowRoot!.querySelector('#progressContainer')!.getBoundingClientRect();
+  const active = () => bar.shadowRoot!.querySelector('#primaryProgress')!.getBoundingClientRect();
+  const host = element.getBoundingClientRect();
+  equal(`${Math.round(track.left - host.left)} ${Math.round(track.top - host.top)} ${Math.round(track.width)} ${track.height}`, '16 15 168 2', 'pista');
+  equal(Math.round((active().left - track.left) * 10) / 10, 33.6, 'el tramo empieza en value-start');
+  equal(Math.round(active().width * 10) / 10, 67.2, 'y acaba en value-end');
+  equal(getComputedStyle(bar.shadowRoot!.querySelector('#progressContainer')!).backgroundColor, 'rgb(189, 189, 189)', 'gris');
+  equal(getComputedStyle(bar.shadowRoot!.querySelector('#primaryProgress')!).backgroundColor, 'rgb(63, 81, 181)', 'índigo');
+  element.valueStart = 40;
+  await settle(element);
+  await settle(bar);
+  equal(Math.round((active().left - track.left) * 10) / 10, 67.2, 'sigue a value-start');
+  element.disabled = true;
+  await settle(element);
+  await settle(bar);
+  equal(getComputedStyle(bar.shadowRoot!.querySelector('#primaryProgress')!).backgroundColor, 'rgb(189, 189, 189)', 'deshabilitada');
+});
+
+test('la parte active es el tramo y las variables de paper-slider le llegan', async () => {
+  const element = await mount('value-start="20" value-end="60" style="--paper-slider-active-color: rgb(230, 81, 0); --paper-slider-container-color: rgb(255, 224, 178)"');
+  const sheet = document.createElement('style');
+  sheet.textContent = 'paper-slider-range::part(active){opacity:0.5}';
+  document.head.append(sheet);
+  try {
+    const bar = element.shadowRoot!.querySelector('paper-progress')!;
+    const primary = getComputedStyle(bar.shadowRoot!.querySelector('#primaryProgress')!);
+    equal(primary.opacity, '0.5', '::part(active)');
+    equal(primary.backgroundColor, 'rgb(230, 81, 0)', 'color del tramo');
+    equal(getComputedStyle(bar.shadowRoot!.querySelector('#progressContainer')!).backgroundColor, 'rgb(255, 224, 178)', 'color de la pista');
+  } finally {
+    sheet.remove();
+  }
+});
+
 await run();

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-a11y-keys-behavior: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/paper-card/paper-card.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-a11y-keys-behavior sobre Lit</h1>
+    <p><code>IronA11yKeysMixin</code> da a un elemento propio combinaciones de teclas declaradas en <code>static keyBindings</code>. Este ejemplo define una tarjeta que las atiende.</p>
+    <key-aware-card></key-aware-card>
+    <script type="module">
+      import { LitElement, html, css } from 'lit';
+      import { IronA11yKeysMixin } from '/dist/elements/iron-a11y-keys-behavior/iron-a11y-keys-behavior.js';
+
+      class KeyAwareCard extends IronA11yKeysMixin(LitElement) {
+        static keyBindings = { '* pageup pagedown left right down up home end space enter @ ~ " $ ? ! \\ + : # backspace': '_onKey', 'a': '_onA', 'shift+a alt+a': '_onShiftOrAltA' };
+        static properties = { pressed: { state: true } };
+        static styles = css`
+          :host { display: block; outline: none; }
+          paper-card { width: 100%; }
+          :host(:focus-visible) paper-card { box-shadow: 0 0 0 2px #3f51b5; }
+          pre { margin: 0; white-space: pre-wrap; font-size: 13px; }
+        `;
+        constructor() { super(); this.pressed = ''; this.tabIndex = 0; }
+        _onKey(event) { this.pressed = `${event.detail.combo} → _onKey`; }
+        _onA(event) { this.pressed = `${event.detail.combo} → _onA`; }
+        _onShiftOrAltA(event) { this.pressed = `${event.detail.combo} → _onShiftOrAltA`; }
+        render() {
+          return html`<paper-card heading="Pon el foco aquí y pulsa teclas">
+            <div class="card-content"><pre>${this.pressed || 'Teclas: * pageup pagedown flechas home end space enter a, shift+a, alt+a…'}</pre></div>
+          </paper-card>`;
+        }
+      }
+      customElements.define('key-aware-card', KeyAwareCard);
+    </script>
+  </body>
+</html>

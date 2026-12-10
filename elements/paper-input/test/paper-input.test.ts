@@ -338,4 +338,92 @@ test('contenedor con input nativo, error y contador', async () => {
   equal(shown(error), true, 'error');
 });
 
+test('outlined: borde en vez de subrayado, con el texto a la misma altura', async () => {
+  const element = await mount('<paper-input outlined label="Nombre" style="width:215px"></paper-input>');
+  const container = containerOf(element);
+  const inside = (selector: string) => container.shadowRoot!.querySelector<HTMLElement>(selector)!;
+  const host = element.getBoundingClientRect();
+  const rel = (target: Element) => {
+    const box = target.getBoundingClientRect();
+    return `${Math.round(box.left - host.left)} ${Math.round(box.top - host.top)} ${Math.round(box.width)} ${Math.round(box.height)}`;
+  };
+  equal(element.hasAttribute('outlined') && container.hasAttribute('outlined'), true, 'reflejado y pasado al contenedor');
+  equal(element.offsetHeight, 72, 'alto');
+  equal(rel(inside('.input-wrapper')), '0 16 215 48', 'campo');
+  equal(rel(inside('fieldset')), '0 7 215 57', 'borde, que deja sitio al hueco');
+  equal(getComputedStyle(inside('.underline')).display, 'none', 'sin subrayado');
+  const frame = getComputedStyle(inside('fieldset'));
+  equal(`${frame.borderTopWidth} ${frame.borderTopColor} ${frame.borderTopLeftRadius}`, '1px rgb(115, 115, 115) 4px', 'borde gris');
+  equal(rel(element.nativeInput!).startsWith('12 28 '), true, `texto a 12px, a la altura del subrayado: ${rel(element.nativeInput!)}`);
+  const label = part(element, 'label');
+  equal(rel(label).startsWith('12 28 '), true, 'etiqueta dentro');
+  equal(inside('legend').getBoundingClientRect().width < 1, true, 'hueco cerrado');
+  await type(element, 'Ana');
+  await wait(300);
+  const box = label.getBoundingClientRect();
+  equal(Math.round(box.left - host.left), 12, 'etiqueta a 12px');
+  equal(Math.abs(box.top + box.height / 2 - inside('.input-wrapper').getBoundingClientRect().top) <= 1, true, 'sobre el borde');
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  const notch = inside('legend span').getBoundingClientRect().width;
+  equal(Math.abs(notch - 8 - range.getBoundingClientRect().width) <= 1.5, true, `hueco a medida: ${notch}`);
+});
+
+test('outlined: foco, error y un hueco que sigue a la etiqueta', async () => {
+  const element = await mount('<paper-input outlined label="Nombre" required auto-validate error-message="Falta"></paper-input>');
+  const container = containerOf(element);
+  const frame = () => getComputedStyle(container.shadowRoot!.querySelector('fieldset')!);
+  element.nativeInput!.focus();
+  await ready(element);
+  equal(`${frame().borderTopWidth} ${frame().borderTopColor}`, '2px rgb(63, 81, 181)', 'foco en índigo');
+  element.nativeInput!.blur();
+  await ready(element);
+  equal(element.invalid, true, 'no válido');
+  equal(frame().borderTopColor, 'rgb(221, 44, 0)', 'error en rojo');
+  const error = part(element, 'paper-input-error');
+  equal(Math.round(error.getBoundingClientRect().left - element.getBoundingClientRect().left), 12, 'error a 12px');
+  element.label = 'Nombre completo';
+  await type(element, 'Ana');
+  equal(container.shadowRoot!.querySelector('legend span')!.textContent, 'Nombre completo', 'el hueco sigue a la etiqueta');
+  element.label = '';
+  await ready(element);
+  equal(container.shadowRoot!.querySelector('legend'), null, 'sin etiqueta no hay hueco');
+  const top = (selector: string) => container.shadowRoot!.querySelector(selector)!.getBoundingClientRect().top;
+  equal(top('fieldset'), top('.input-wrapper'), 'y el borde no sobresale');
+  element.outlined = false;
+  await ready(element);
+  equal(container.shadowRoot!.querySelector('fieldset'), null, 'quitar outlined lo quita');
+  equal(getComputedStyle(container.shadowRoot!.querySelector('.underline')!).display, 'block', 'vuelve el subrayado');
+});
+
+test('outlined: prefijo a 12px, sufijo a 8px y no-label-float de 40px', async () => {
+  fixture.innerHTML =
+    '<paper-input outlined label="Precio" style="width:215px"><span slot="prefix">$</span><span slot="suffix" style="display:inline-block;width:24px">€</span></paper-input>' +
+    '<paper-input outlined no-label-float label="Buscar"></paper-input>';
+  const [priced, search] = [...fixture.querySelectorAll('paper-input')] as PaperInput[];
+  await ready(priced!);
+  await ready(search!);
+  const host = priced!.getBoundingClientRect();
+  const prefix = priced!.querySelector('[slot="prefix"]')!.getBoundingClientRect();
+  const suffix = priced!.querySelector('[slot="suffix"]')!.getBoundingClientRect();
+  equal(Math.round(prefix.left - host.left), 12, 'prefijo');
+  equal(Math.round(host.right - suffix.right), 8, 'sufijo');
+  equal(Math.round(suffix.left - priced!.nativeInput!.getBoundingClientRect().right), 4, 'hueco ante el sufijo');
+  equal(search!.offsetHeight, 48, 'sin hueco arriba');
+  const wrapper = containerOf(search!).shadowRoot!.querySelector('.input-wrapper')!;
+  equal(wrapper.getBoundingClientRect().height, 40, 'campo');
+  equal(containerOf(search!).shadowRoot!.querySelector('legend'), null, 'sin hueco');
+});
+
+test('outlined en RTL: la etiqueta flotante y su hueco van a la derecha', async () => {
+  const element = await mount('<paper-input outlined dir="rtl" label="Nombre" value="Ana" style="width:215px"></paper-input>');
+  await wait(300);
+  const host = element.getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(part(element, 'label'));
+  equal(Math.round(host.right - range.getBoundingClientRect().right), 12, 'etiqueta a 12px del borde derecho');
+  const legend = containerOf(element).shadowRoot!.querySelector('legend span')!.getBoundingClientRect();
+  equal(Math.round(host.right - legend.right), 8, 'hueco a la derecha');
+});
+
 await run();

@@ -5,7 +5,7 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, html } from 'lit';
+import { css, html, type PropertyDeclarations } from 'lit';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
 import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
@@ -16,7 +16,12 @@ import { helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
  * El campo es un `paper-input` de solo lectura, del que valen sus variables de
- * estilo; desde fuera se llega a él con `::part(input)`.
+ * estilo (`--paper-input-container-color`, `-focus-color`, `-invalid-color`,
+ * `-input-color`). Partes: `input-field` (el `paper-input`), `field`, `outline`,
+ * `label`, `input` y `error`.
+ *
+ * Con `outlined` el campo es el de `paper-input` con borde, con el rótulo
+ * sobre él. No está en el original.
  *
  * @slot dropdown-content - El menú.
  */
@@ -32,9 +37,34 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
         max-width: 100%;
         box-sizing: border-box;
         cursor: pointer;
+        /* Es de solo lectura: sin cursor de texto, tampoco en Firefox. */
+        caret-color: transparent;
+      }
+
+      /* La onda cubre el campo con borde. */
+      :host([outlined]) paper-ripple {
+        top: 16px;
+        bottom: 8px;
+        border-radius: 4px;
+      }
+
+      :host([outlined][no-label-float]) paper-ripple {
+        top: 0;
       }
     `,
   ];
+
+  static override properties: PropertyDeclarations = {
+    outlined: { type: Boolean, reflect: true },
+  };
+
+  /** Campo con borde y el rótulo sobre él, en vez de subrayado. */
+  declare outlined: boolean;
+
+  constructor() {
+    super();
+    this.outlined = false;
+  }
 
   /** La onda va en la plantilla, sobre el disparador. */
   override ensureRipple(): void {}
@@ -64,7 +94,7 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
         <paper-input
           id="input"
           part="input-field"
-          exportparts="input, label, error"
+          exportparts="input, label, error, outline, input-wrapper: field"
           type="text"
           readonly
           input-role="button"
@@ -77,6 +107,7 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
           .errorMessage=${this.errorMessage}
           .alwaysFloatLabel=${this.alwaysFloatLabel}
           .noLabelFloat=${this.noLabelFloat}
+          .outlined=${this.outlined}
           .label=${this.label}
         >
           <iron-icon icon="paper-dropdown-menu:arrow-drop-down" slot="suffix"></iron-icon>

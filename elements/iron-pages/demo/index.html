@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-pages: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-pages/iron-pages.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-tooltip/paper-tooltip.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      .page { padding: 24px; font-size: 20px; color: #1a237e; background: #e8eaf6; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-pages sobre Lit</h1>
+    <p>Solo se ve el hijo elegido. Las páginas no se eligen al pulsarlas: las cambia quien las controla.</p>
+
+    <h2>Con pestañas: <code>paper-tabs for</code></h2>
+    <paper-tabs selected="0" for="basic">
+      <paper-tab>Uno</paper-tab>
+      <paper-tab>Dos</paper-tab>
+      <paper-tab>Tres</paper-tab>
+    </paper-tabs>
+    <iron-pages id="basic" selected="0">
+      <div class="page">Página uno</div>
+      <div class="page">Página dos</div>
+      <div class="page">Página tres</div>
+    </iron-pages>
+
+    <h2>Por nombre: <code>attr-for-selected</code></h2>
+    <paper-tabs selected="inicio" attr-for-selected="name" for="named">
+      <paper-tab name="inicio">Inicio</paper-tab>
+      <paper-tab name="lista">Lista</paper-tab>
+      <paper-tab name="ayuda">Ayuda</paper-tab>
+    </paper-tabs>
+    <iron-pages id="named" selected="inicio" attr-for-selected="name">
+      <div class="page" name="inicio">Bienvenida</div>
+      <paper-listbox name="lista" aria-label="Frutas">
+        <paper-item>Manzana</paper-item>
+        <paper-item>Pera</paper-item>
+        <paper-item>Uva</paper-item>
+      </paper-listbox>
+      <div class="page" name="ayuda">Ayuda <paper-button id="help">Más</paper-button></div>
+      <paper-tooltip for="help">Un rótulo entre las páginas no es una página</paper-tooltip>
+    </iron-pages>
+
+    <h2>Dentro de una tarjeta</h2>
+    <paper-card heading="Pasos">
+      <paper-tabs selected="0" for="steps">
+        <paper-tab>Datos</paper-tab>
+        <paper-tab>Envío</paper-tab>
+        <paper-tab>Pago</paper-tab>
+      </paper-tabs>
+      <iron-pages id="steps" selected="0">
+        <div class="card-content">Tus datos.</div>
+        <div class="card-content">Dónde lo enviamos.</div>
+        <div class="card-content">Cómo pagas.</div>
+      </iron-pages>
+    </paper-card>
+  </body>
+</html>

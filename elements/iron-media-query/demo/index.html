@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-media-query: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-media-query/iron-media-query.js';
+      import '/dist/elements/paper-card/paper-card.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      paper-card { width: 100%; }
+      paper-card .yes, paper-card:has(iron-media-query[query-matches]) .no { display: none; }
+      paper-card:has(iron-media-query[query-matches]) .yes { display: inline; }
+      paper-card:has(iron-media-query[query-matches]) { --paper-card-background-color: #e8eaf6; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-media-query sobre Lit</h1>
+    <p>Cambia el ancho de la ventana. El atributo <code>query-matches</code> deja que el CSS de la página responda sin script.</p>
+
+    <h2><code>query="min-width: 600px"</code></h2>
+    <paper-card class="wide">
+      <iron-media-query query="min-width: 600px"></iron-media-query>
+      <div class="card-content"><span class="yes">La ventana mide 600 px o más.</span><span class="no">La ventana mide menos de 600 px.</span></div>
+    </paper-card>
+
+    <h2><code>full query="(prefers-color-scheme: dark)"</code></h2>
+    <paper-card class="dark">
+      <iron-media-query full query="(prefers-color-scheme: dark)"></iron-media-query>
+      <div class="card-content"><span class="yes">El sistema usa el tema oscuro.</span><span class="no">El sistema usa el tema claro.</span></div>
+    </paper-card>
+
+    <h2>Desde script: <code>query-matches-changed</code></h2>
+    <iron-media-query id="portrait" query="orientation: portrait"></iron-media-query>
+    <output id="out"></output>
+    <script type="module">
+      const query = document.getElementById('portrait');
+      const show = () => (document.getElementById('out').textContent = `orientation: portrait → ${query.queryMatches}`);
+      await customElements.whenDefined('iron-media-query');
+      show();
+      query.addEventListener('query-matches-changed', show);
+    </script>
+  </body>
+</html>

@@ -2,6 +2,7 @@
  * Lo común de `paper-item` y `paper-icon-item`.
  */
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { live } from 'lit/directives/live.js';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
 import {
   ROW_ACTION_PART,
@@ -11,6 +12,7 @@ import {
   fromRowAction,
   isRowControl,
 } from '../iron-behaviors/row-action.js';
+import '../paper-checkbox/paper-checkbox.js';
 import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
 import {
   paperItemCheckStyles,
@@ -31,6 +33,8 @@ export const paperItemElementStyles = [
   paperItemSwipeStyles,
   paperItemCheckStyles,
 ];
+
+const stop = (event: Event): void => event.stopPropagation();
 
 export abstract class PaperItemBase extends IronButtonStateElement {
   static override styles = paperItemElementStyles;
@@ -55,7 +59,7 @@ export abstract class PaperItemBase extends IronButtonStateElement {
   declare dismissible: boolean;
   /** `true` una vez cerrada; ponerlo a `false` la devuelve. */
   declare dismissed: boolean;
-  /** Muestra al final una casilla marcada mientras la fila está elegida. */
+  /** Muestra al final un `paper-checkbox`, marcado mientras la fila está elegida. */
   declare checkbox: boolean;
   private readonly _swipeGesture: PaperItemSwipe;
   private declare _hasIcon: boolean;
@@ -73,6 +77,16 @@ export abstract class PaperItemBase extends IronButtonStateElement {
     this._hasIcon = false;
     this._hasAction = false;
     this._hasStartAction = false;
+  }
+
+  /** La clase `iron-selected` la pone la lista: la casilla tiene que enterarse. */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'class'];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'class' && this.checkbox) this.requestUpdate();
   }
 
   /** Lado cuyas acciones están descubiertas, o `null`. */
@@ -142,11 +156,40 @@ export abstract class PaperItemBase extends IronButtonStateElement {
       <div class="content-action" part=${ROW_ACTION_PART} ?hidden=${!this._hasAction}>
         <slot name=${ROW_ACTION_SLOT} @slotchange=${this._onActionSlot}></slot>
       </div>
-      ${this.checkbox
-        ? html`<span class="check" aria-hidden="true"><span class="check-box" part="checkbox"></span></span>`
-        : nothing}
+      ${this.checkbox ? this._renderCheckbox() : nothing}
     </div>`;
   }
+
+  /** `true` mientras la fila está elegida (o activa, con `toggles`). */
+  protected get _checked(): boolean {
+    return this.classList.contains('iron-selected') || (this.toggles && this.active);
+  }
+
+  /**
+   * Un `paper-checkbox` de verdad, pero solo muestra: la fila es el control y
+   * la que se anuncia. `inert` lo deja sin foco, sin clics y fuera de la
+   * accesibilidad. Sus eventos no salen de la fila, y si algo lo cambia por
+   * fuera (el `reset()` de `iron-form`, que también mira dentro de las
+   * sombras), vuelve al estado de la fila.
+   */
+  private _renderCheckbox() {
+    return html`<span class="check" inert
+      ><paper-checkbox
+        part="checkbox"
+        noink
+        ?disabled=${this.disabled}
+        .checked=${live(this._checked)}
+        @checked-changed=${this._onCheckboxChanged}
+        @iron-change=${stop}
+        @change=${stop}
+      ></paper-checkbox
+    ></span>`;
+  }
+
+  private readonly _onCheckboxChanged = (event: Event): void => {
+    event.stopPropagation();
+    if ((event.target as HTMLInputElement).checked !== this._checked) this.requestUpdate();
+  };
 
   private _onIconSlot(event: Event): void {
     const assigned = (event.target as HTMLSlotElement).assignedElements();

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>app-layout: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/app-layout/app-layout.js';
+      import '/dist/elements/app-route/app-location.js';
+      import '/dist/elements/app-route/app-route.js';
+      import '/dist/elements/iron-pages/iron-pages.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/social-icons.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      output { display: block; min-height: 1.5em; color: #3f51b5; }
+      body { margin: 0; padding: 0; max-width: none; background: #eee; }
+      app-header { background: #3f51b5; color: #fff; }
+      app-header::part(background-front-layer) { background: linear-gradient(135deg, #3f51b5, #7986cb); }
+      app-header::part(background-rear-layer) { background: #303f9f; }
+      app-header [condensed-title] { font-size: 20px; }
+      app-header [main-title] { font-size: 40px; }
+      app-drawer .marca { background: #3f51b5; color: #fff; font-size: 20px; }
+      app-drawer paper-listbox { padding: 0; }
+      #avisos::part(content-container) { box-shadow: -1px 0 2px 1px rgba(0, 0, 0, 0.18); }
+      main { padding: 16px; }
+      main h2 { margin: 24px 0 8px; }
+      app-box.portada { height: 220px; margin: 0 -16px 16px; color: #fff; }
+      /* La capa sobra por arriba lo mismo que se mueve: el fondo siempre cubre la caja. */
+      app-box.portada::part(background-front-layer) { height: 100%; padding-bottom: 120px; margin-top: -120px; background: linear-gradient(#ff7043, #8e24aa); }
+      app-box.portada div { padding: 72px 24px 0; }
+      app-box.portada h2 { margin: 0; font-size: 28px; }
+      .galeria { --app-grid-columns: 2; --app-grid-gutter: 12px; --app-grid-expandible-item-columns: 2; }
+      @media (min-width: 900px) { .galeria { --app-grid-columns: 3; } }
+      .galeria paper-card { width: auto; }
+      .muestra { height: 96px; }
+      paper-card { display: block; margin-bottom: 12px; }
+    </style>
+  </head>
+  <body>
+    <app-location id="ubicacion" use-hash-as-path></app-location>
+    <app-route id="raiz" from="ubicacion" pattern="/:seccion" for="menu secciones" auto-activate></app-route>
+
+    <app-drawer-layout>
+      <app-drawer slot="drawer" id="cajon" swipe-open close-on-activate>
+        <app-toolbar class="marca">Paper</app-toolbar>
+        <paper-listbox id="menu" attr-for-selected="name" aria-label="Secciones">
+          <paper-icon-item name="inicio"><iron-icon icon="home" slot="item-icon"></iron-icon>Inicio</paper-icon-item>
+          <paper-icon-item name="galeria"><iron-icon icon="view-module" slot="item-icon"></iron-icon>Galería</paper-icon-item>
+          <paper-icon-item name="acerca"><iron-icon icon="info" slot="item-icon"></iron-icon>Acerca de</paper-icon-item>
+        </paper-listbox>
+      </app-drawer>
+
+      <app-header-layout>
+        <app-header slot="header" condenses reveals effects="waterfall resize-title blend-background parallax-background">
+          <app-toolbar>
+            <paper-icon-button icon="menu" label="Menú" drawer-toggle></paper-icon-button>
+            <div condensed-title>Paper</div>
+            <paper-icon-button icon="social:notifications" label="Avisos" drawer-toggle="avisos"></paper-icon-button>
+          </app-toolbar>
+          <app-toolbar></app-toolbar>
+          <app-toolbar><div main-title spacer>Paper</div></app-toolbar>
+        </app-header>
+
+        <main>
+          <iron-pages id="secciones" attr-for-selected="name" fallback-selection="inicio">
+            <section name="inicio">
+              <app-box class="portada" effects="parallax-background">
+                <div><h2>app-layout sobre Lit</h2><p>Cajón, cabecera que se encoge, cajas con fondo y rejilla. Todo con marcado.</p></div>
+              </app-box>
+              <p>Baja la página: la cabecera se encoge, cambia de color y vuelve en cuanto subes. Con la ventana estrecha el menú se esconde; ábrelo con el botón, arrastrando desde el borde izquierdo o con el botón de avisos para el cajón de la derecha.</p>
+          <paper-card heading="Nota 1"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+          <paper-card heading="Nota 2"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+          <paper-card heading="Nota 3"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+          <paper-card heading="Nota 4"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+          <paper-card heading="Nota 5"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+          <paper-card heading="Nota 6"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+          <paper-card heading="Nota 7"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+          <paper-card heading="Nota 8"><div class="card-content">Texto de relleno para que la página se desplace y la cabecera se encoja.</div></paper-card>
+            </section>
+            <section name="galeria">
+              <h2>Rejilla</h2>
+              <p>La clase <code>app-grid</code> reparte las tarjetas en columnas iguales: dos en pantallas estrechas, tres en anchas.</p>
+              <div class="app-grid galeria">
+            <paper-card heading="Tarjeta 1" expandible>
+              <div class="muestra" style="background: #ef5350"></div>
+              <div class="card-content">Ocupa dos columnas (atributo <code>expandible</code>).</div>
+            </paper-card>
+            <paper-card heading="Tarjeta 2">
+              <div class="muestra" style="background: #ab47bc"></div>
+              <div class="card-content">Una de las piezas de la rejilla.</div>
+            </paper-card>
+            <paper-card heading="Tarjeta 3">
+              <div class="muestra" style="background: #5c6bc0"></div>
+              <div class="card-content">Una de las piezas de la rejilla.</div>
+            </paper-card>
+            <paper-card heading="Tarjeta 4">
+              <div class="muestra" style="background: #29b6f6"></div>
+              <div class="card-content">Una de las piezas de la rejilla.</div>
+            </paper-card>
+            <paper-card heading="Tarjeta 5">
+              <div class="muestra" style="background: #26a69a"></div>
+              <div class="card-content">Una de las piezas de la rejilla.</div>
+            </paper-card>
+            <paper-card heading="Tarjeta 6">
+              <div class="muestra" style="background: #9ccc65"></div>
+              <div class="card-content">Una de las piezas de la rejilla.</div>
+            </paper-card>
+            <paper-card heading="Tarjeta 7">
+              <div class="muestra" style="background: #ffca28"></div>
+              <div class="card-content">Una de las piezas de la rejilla.</div>
+            </paper-card>
+            <paper-card heading="Tarjeta 8">
+              <div class="muestra" style="background: #ff7043"></div>
+              <div class="card-content">Una de las piezas de la rejilla.</div>
+            </paper-card>
+              </div>
+            </section>
+            <section name="acerca">
+              <h2>Acerca de</h2>
+              <paper-card heading="Las piezas">
+                <div class="card-content">
+                  <p><code>app-drawer-layout</code> pone el cajón a un lado si hay sitio. <code>app-header-layout</code> deja el contenido bajo la cabecera. <code>app-header</code> se encoge con <code>condenses</code> y vuelve con <code>reveals</code>. <code>app-box</code> mueve su fondo al desplazar. <code>app-toolbar</code> ordena títulos y botones.</p>
+                  <p>El menú elige la sección y la guarda en la dirección (<code>#/galeria</code>), con <code>app-location</code> y <code>app-route</code>.</p>
+                </div>
+                <div class="card-actions"><a href="#/inicio"><paper-button>Volver al inicio</paper-button></a></div>
+              </paper-card>
+            </section>
+          </iron-pages>
+        </main>
+      </app-header-layout>
+    </app-drawer-layout>
+
+    <app-drawer id="avisos" align="end" close-on-activate>
+      <app-toolbar>Avisos</app-toolbar>
+      <paper-listbox aria-label="Avisos">
+        <paper-item><paper-item-body two-line><div>Ana comentó tu nota</div><div secondary>Hace 5 minutos</div></paper-item-body></paper-item>
+        <paper-item><paper-item-body two-line><div>Nueva versión lista</div><div secondary>Hace 1 hora</div></paper-item-body></paper-item>
+        <paper-item><paper-item-body two-line><div>Beto te invitó</div><div secondary>Ayer</div></paper-item-body></paper-item>
+      </paper-listbox>
+    </app-drawer>
+  </body>
+</html>

@@ -8,8 +8,11 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, html, LitElement, type PropertyDeclarations } from 'lit';
+import { css, html, LitElement, type PropertyDeclarations, unsafeCSS } from 'lit';
+import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
+
+const asides = unsafeCSS(ASIDE_SELECTOR);
 
 export type PaperToolbarJustify = '' | 'start' | 'center' | 'end' | 'justified' | 'around';
 
@@ -261,7 +264,7 @@ export class PaperToolbar extends LitElement {
       line-height: normal;
     }
 
-    slot.helpers::slotted(:not(paper-tooltip, paper-badge, paper-dialog, paper-toast, iron-dropdown, [role='dialog'])) {
+    slot.helpers::slotted(:not(${asides}, [role='dialog'])) {
       display: none !important;
     }
 

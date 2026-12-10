@@ -169,6 +169,40 @@ test('transiting anima los cambios', async () => {
   equal(style(element, 'primaryProgress').transitionDuration, '1s', 'propia');
 });
 
+test('value-start: la barra principal pinta solo el tramo hasta value', async () => {
+  const element = await mount('min="10" max="30" value-start="15" value="25" style="width:200px"');
+  await settle(element);
+  const left = () => part(element, 'progressContainer').getBoundingClientRect().left;
+  const bar = () => part(element, 'primaryProgress').getBoundingClientRect();
+  near(bar().left - left(), 50, 'empieza en value-start');
+  near(bar().width, 100, 'acaba en value');
+  equal(element.startRatio, 25, 'startRatio');
+  equal(element.getAttribute('aria-valuenow'), '25', 'aria-valuenow sigue siendo value');
+  element.valueStart = 28;
+  await settle(element);
+  near(bar().width, 0, 'empezar después de value no pinta nada');
+  equal(element.startRatio, 75, 'startRatio no pasa de ratio');
+  element.valueStart = 0;
+  await settle(element);
+  near(bar().left - left(), 0, 'por debajo de min empieza en min');
+  // Quitar el atributo lo quita (las asignaciones de arriba no se reflejan).
+  element.removeAttribute('value-start');
+  await settle(element);
+  equal(element.startRatio, null, 'sin value-start');
+  near(bar().left - left(), 0, 'desde min');
+  near(bar().width, 150, 'hasta value');
+});
+
+test('value-start no cambia la animación indeterminada ni transiting', async () => {
+  const element = await mount('class="transiting" value-start="20" value="60"');
+  await settle(element);
+  equal(style(element, 'primaryProgress').transitionProperty, 'transform', 'anima el tramo');
+  element.indeterminate = true;
+  await settle(element);
+  equal(style(element, 'primaryProgress').animationName, 'indeterminate-bar', 'animación de siempre');
+  equal(part(element, 'primaryProgress').style.transform.includes('translateX'), false, 'sin desplazar');
+});
+
 test('la parte container se estiliza desde fuera', async () => {
   const sheet = document.createElement('style');
   sheet.textContent = 'paper-progress::part(container){border-radius:5px}';
