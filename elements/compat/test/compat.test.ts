@@ -5,6 +5,7 @@ import '../../iron-collapse/iron-collapse.js';
 import '../../iron-icons/iron-icons.js';
 import '../../iron-filter/iron-filter.js';
 import '../../iron-sort/iron-sort.js';
+import '../../iron-group/iron-group.js';
 import '../../iron-image/iron-image.js';
 import '../../iron-swipeable-container/iron-swipeable-container.js';
 import '../../neon-animation/neon-animated-pages.js';
@@ -1198,6 +1199,17 @@ test('iron-sort e iron-filter dentro de la lista: no son filas ni se mueven', as
   equal([...list.children].map((child) => child.localName === 'paper-item' ? child.textContent : child.localName).join(','), 'iron-sort,iron-filter,Uno,paper-tooltip,Tres,Dos', 'las piezas aparte en su sitio');
   equal(list.items.length, 3, 'filas de la lista');
   equal((list.children[4] as HTMLElement).hidden, true, 'el filtro sigue ocultando la suya');
+});
+
+test('iron-group dentro de una lista no es una fila; sus grupos llegan a iron-list', async () => {
+  fixture.innerHTML = `<paper-listbox id="lista-grupos"><iron-group id="g" by="tipo" aggregate="n: count"></iron-group><paper-item>Uno</paper-item></paper-listbox><iron-list id="lg"><template><paper-item>[[item.label]] [[item.n]]</paper-item></template></iron-list>`;
+  const list = fixture.querySelector('paper-listbox') as HTMLElement & { items: Element[] };
+  const group = fixture.querySelector('iron-group')!;
+  group.for = 'lg';
+  group.items = [{ tipo: 'a' }, { tipo: 'b' }, { tipo: 'a' }];
+  const target = fixture.querySelector('#lg') as HTMLElement & { items?: Array<{ label: string; n: number }> };
+  await until(() => target.items?.map((g) => `${g.label} ${g.n}`).join() === 'a 2,b 1', 'grupos en la lista');
+  equal(list.items.length, 1, 'filas de la lista');
 });
 
 await run();

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-group: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-group/iron-group.js';
+      import '/dist/elements/iron-filter/iron-filter.js';
+      import '/dist/elements/iron-sort/iron-sort.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-list/iron-list.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      paper-card { width: 100%; }
+      code { font-size: 13px; color: #3f51b5; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+      iron-list { height: 300px; }
+      #filas { height: 420px; }
+      #filas paper-item[level="0"] { font-weight: 500; background: #e8eaf6; }
+      #filas paper-item[level="1"] { font-weight: 500; padding-left: 32px; }
+      #filas paper-item[level="2"] { padding-left: 48px; color: #616161; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-group sobre Lit</h1>
+    <p>
+      Agrupa datos y calcula estadísticas de cada grupo, sin dibujar nada. Los grupos van a la lista de
+      <code>for</code>; cada uno trae <code>label</code>, <code>count</code> y sus cálculos. Ninguna de estas demos
+      lleva script.
+    </p>
+    <iron-ajax id="ventas" auto url="ventas.json" handle-as="json"></iron-ajax>
+
+    <h2>Agrupar y calcular</h2>
+    <paper-card>
+      <paper-tabs id="clave" attr-for-selected="value" selected="región">
+        <paper-tab value="región">Región</paper-tab>
+        <paper-tab value="canal">Canal</paper-tab>
+        <paper-tab value="fecha:month">Mes</paper-tab>
+        <paper-tab value="fecha:weekday">Día</paper-tab>
+        <paper-tab value="importe:ranges=100|250">Importe</paper-tab>
+        <paper-tab value="región, canal">Región y canal</paper-tab>
+      </paper-tabs>
+      <div class="card-content controls">
+        <paper-dropdown-menu label="Ordenar grupos" no-animations>
+          <paper-listbox id="orden" slot="dropdown-content" attr-for-selected="value" selected="">
+            <paper-item value="">Por aparición</paper-item>
+            <paper-item value="key">Por clave</paper-item>
+            <paper-item value="-total">Más vendido</paper-item>
+            <paper-item value="-count">Más ventas</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu>
+      </div>
+      <iron-group
+        id="grupos"
+        from="ventas"
+        by-from="clave"
+        locale="es"
+        precision="2"
+        aggregate="total: sum(importe), media: avg(importe), mayor: max(importe), clientes: countDistinct(cliente)"
+      ></iron-group>
+      <iron-sort from="grupos" by-from="orden" for="resumen"></iron-sort>
+      <iron-list id="resumen">
+        <template>
+          <paper-item>
+            <paper-item-body two-line>
+              <div>[[item.label]]</div>
+              <div secondary>[[item.count]] ventas · total [[item.total]] € · media [[item.media]] € · mayor [[item.mayor]] € · [[item.clientes]] clientes</div>
+            </paper-item-body>
+          </paper-item>
+        </template>
+      </iron-list>
+    </paper-card>
+    <p>
+      Las pestañas cambian la clave (<code>by-from</code>) y el menú ordena los grupos con un <code>iron-sort</code>
+      encadenado. La venta sin región queda en «(sin valor)», al final.
+    </p>
+
+    <h2>Grupos dentro de grupos</h2>
+    <paper-card>
+      <iron-group from="ventas" by="región > canal" sort="key" aggregate="total: sum(importe)" precision="2" flat="items" for="filas"></iron-group>
+      <iron-list id="filas">
+        <template>
+          <paper-item level$="[[item.level]]">
+            <span hidden$="[[item.isItem]]">[[item.label]] · [[item.count]] ventas · [[item.total]] €</span>
+            <span hidden$="[[item.isGroup]]">[[item.item.fecha]] · [[item.item.cliente]] · [[item.item.importe]] €</span>
+          </paper-item>
+        </template>
+      </iron-list>
+    </paper-card>
+    <p><code>flat="items"</code> pone los niveles y las ventas en una sola lista, con <code>level</code>, <code>isGroup</code> e <code>isItem</code> para la plantilla.</p>
+
+    <h2>Buscar, agrupar por rangos</h2>
+    <iron-ajax id="personas" auto url="personas.json" handle-as="json"></iron-ajax>
+    <paper-card>
+      <div class="card-content">
+        <paper-input id="buscar" label="Buscar personas" outlined></paper-input>
+      </div>
+      <iron-filter id="filtradas" from="personas" query-from="buscar" debounce="150"></iron-filter>
+      <iron-group from="filtradas" by="edad:range=10" sort="key" aggregate="nombres: join(nombre, ', '), media: avg(edad)" precision="1" for="edades"></iron-group>
+      <iron-list id="edades">
+        <template>
+          <paper-item>
+            <paper-item-body two-line>
+              <div>[[item.label]] años · [[item.count]] personas · media [[item.media]]</div>
+              <div secondary>[[item.nombres]]</div>
+            </paper-item-body>
+          </paper-item>
+        </template>
+      </iron-list>
+    </paper-card>
+
+    <h2>Claves escritas</h2>
+    <p>Partes separadas por comas (clave compuesta), niveles por <code>&gt;</code>; cada parte, <code>ruta[:modificador…]</code>:</p>
+    <pre><code>región, canal                 clave compuesta: «Norte · web»
+región > canal                grupos dentro de grupos
+dirección.ciudad:ci           ruta anidada, sin mayúsculas ni acentos
+edad:range=10                 cubos de 10 (con origin=5, de 5 en 5…)
+edad:ranges=18|65             &lt;18, 18–65, ≥65
+fecha:month                   year, quarter, month, week, day, hour, weekday, monthOfYear
+nombre:letter                 por la primera letra
+etiquetas:each                un grupo por cada valor del arreglo</code></pre>
+    <p>Cálculos (<code>aggregate</code>): <code>count sum avg min max range first last median percentile mode variance stddev varianceSample stddevSample distinct countDistinct list join any every</code>.</p>
+  </body>
+</html>

@@ -1,0 +1,218 @@
+[
+ {
+  "id": 1,
+  "fecha": "2024-01-08",
+  "región": "Norte",
+  "canal": "teléfono",
+  "cliente": "Gala",
+  "importe": 42.49,
+  "pagado": true
+ },
+ {
+  "id": 2,
+  "fecha": "2024-02-01",
+  "región": "Sur",
+  "canal": "teléfono",
+  "cliente": "Carla",
+  "importe": 137.18,
+  "pagado": false
+ },
+ {
+  "id": 3,
+  "fecha": "2024-02-02",
+  "región": "Centro",
+  "canal": "web",
+  "cliente": "Eva",
+  "importe": 209.9,
+  "pagado": true
+ },
+ {
+  "id": 4,
+  "fecha": "2024-02-12",
+  "región": "Norte",
+  "canal": "teléfono",
+  "cliente": "Bruno",
+  "importe": 277.43,
+  "pagado": true
+ },
+ {
+  "id": 5,
+  "fecha": "2024-02-20",
+  "región": "Norte",
+  "canal": "tienda",
+  "cliente": "Ana",
+  "importe": 116.47,
+  "pagado": true
+ },
+ {
+  "id": 6,
+  "fecha": "2024-02-21",
+  "región": null,
+  "canal": "teléfono",
+  "cliente": "Ana",
+  "importe": 283.35,
+  "pagado": true
+ },
+ {
+  "id": 7,
+  "fecha": "2024-03-05",
+  "región": "Sur",
+  "canal": "teléfono",
+  "cliente": "Ana",
+  "importe": 48.68,
+  "pagado": true
+ },
+ {
+  "id": 8,
+  "fecha": "2024-03-10",
+  "región": "Norte",
+  "canal": "web",
+  "cliente": "Dani",
+  "importe": 53.06,
+  "pagado": true
+ },
+ {
+  "id": 9,
+  "fecha": "2024-03-19",
+  "región": "Norte",
+  "canal": "teléfono",
+  "cliente": "Dani",
+  "importe": 32.44,
+  "pagado": true
+ },
+ {
+  "id": 10,
+  "fecha": "2024-04-10",
+  "región": "Centro",
+  "canal": "tienda",
+  "cliente": "Félix",
+  "importe": 25.49,
+  "pagado": true
+ },
+ {
+  "id": 11,
+  "fecha": "2024-04-11",
+  "región": "Centro",
+  "canal": "tienda",
+  "cliente": "Eva",
+  "importe": 298.17,
+  "pagado": false
+ },
+ {
+  "id": 12,
+  "fecha": "2024-04-18",
+  "región": "Sur",
+  "canal": "teléfono",
+  "cliente": "Félix",
+  "importe": 458.19,
+  "pagado": true
+ },
+ {
+  "id": 13,
+  "fecha": "2024-04-19",
+  "región": "Sur",
+  "canal": "web",
+  "cliente": "Bruno",
+  "importe": 454.28,
+  "pagado": true
+ },
+ {
+  "id": 14,
+  "fecha": "2024-04-22",
+  "región": "Centro",
+  "canal": "tienda",
+  "cliente": "Félix",
+  "importe": 231.5,
+  "pagado": true
+ },
+ {
+  "id": 15,
+  "fecha": "2024-05-09",
+  "región": "Norte",
+  "canal": "tienda",
+  "cliente": "Eva",
+  "importe": 343.47,
+  "pagado": true
+ },
+ {
+  "id": 16,
+  "fecha": "2024-05-10",
+  "región": "Centro",
+  "canal": "teléfono",
+  "cliente": "Carla",
+  "importe": 62.92,
+  "pagado": true
+ },
+ {
+  "id": 17,
+  "fecha": "2024-05-14",
+  "región": "Norte",
+  "canal": "tienda",
+  "cliente": "Carla",
+  "importe": 448.97,
+  "pagado": true
+ },
+ {
+  "id": 18,
+  "fecha": "2024-05-20",
+  "región": "Centro",
+  "canal": "teléfono",
+  "cliente": "Ana",
+  "importe": 227.34,
+  "pagado": true
+ },
+ {
+  "id": 19,
+  "fecha": "2024-06-03",
+  "región": "Centro",
+  "canal": "teléfono",
+  "cliente": "Félix",
+  "importe": 173.16,
+  "pagado": true
+ },
+ {
+  "id": 20,
+  "fecha": "2024-06-03",
+  "región": "Norte",
+  "canal": "teléfono",
+  "cliente": "Eva",
+  "importe": 315.91,
+  "pagado": true
+ },
+ {
+  "id": 21,
+  "fecha": "2024-06-08",
+  "región": "Sur",
+  "canal": "tienda",
+  "cliente": "Hugo",
+  "importe": 52.47,
+  "pagado": true
+ },
+ {
+  "id": 22,
+  "fecha": "2024-06-13",
+  "región": "Norte",
+  "canal": "web",
+  "cliente": "Bruno",
+  "importe": 96.94,
+  "pagado": true
+ },
+ {
+  "id": 23,
+  "fecha": "2024-06-13",
+  "región": "Norte",
+  "canal": "web",
+  "cliente": "Bruno",
+  "importe": 472.87,
+  "pagado": true
+ },
+ {
+  "id": 24,
+  "fecha": "2024-06-26",
+  "región": "Centro",
+  "canal": "tienda",
+  "cliente": "Gala",
+  "importe": 200.53,
+  "pagado": false
+ }
+]
