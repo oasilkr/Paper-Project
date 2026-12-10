@@ -4,25 +4,22 @@
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { isAside } from '../iron-behaviors/composition.js';
-import { ElementLink, guessProperty, notify } from '../iron-behaviors/element-link.js';
+import { ElementLink, dataProperty, notify } from '../iron-behaviors/element-link.js';
 import {
   compileFilter,
   defineOperator,
   defaultFilterGet,
-  filterComparator,
   type FilterOperator,
   type FilterOptions,
   type FilterQuery,
 } from '../iron-filter-query/iron-filter-query.js';
+import { sortItems } from '../iron-sort-compare/iron-sort-compare.js';
 
-export { compileFilter, defineOperator, filterItems, readPath, readPathValues, matchesFilter, parseSearch, filterComparator } from '../iron-filter-query/iron-filter-query.js';
+export { compileFilter, defineOperator, filterItems, readPath, readPathValues, matchesFilter, parseSearch } from '../iron-filter-query/iron-filter-query.js';
 export type { FilterOperator, FilterOptions, FilterQuery, OperatorContext } from '../iron-filter-query/iron-filter-query.js';
 
 type Linked = HTMLElement & Record<string, unknown>;
 
-/** De otro `iron-filter` toma `filtered`; de `iron-ajax`, la respuesta; de lo demás, lo que diga `guessProperty`. */
-const sourceProperty = (element: HTMLElement): string =>
-  element.localName === 'iron-filter' ? 'filtered' : 'lastResponse' in element ? 'lastResponse' : guessProperty(element);
 
 /** Lista de rutas separadas por comas. */
 const splitList = (value: string | null | undefined): string[] =>
@@ -55,7 +52,8 @@ const splitList = (value: string | null | undefined): string[] =>
  *   Se cumple junto con `query`.
  * - `case-sensitive`, `diacritic-sensitive`: el texto distingue mayúsculas o
  *   acentos.
- * - `sort` (`-edad, nombre`) y `limit`: solo con datos.
+ * - `sort` (`-edad, nombre`, con la sintaxis de `iron-sort`) y `limit`: solo
+ *   con datos.
  * - `debounce`: milisegundos de espera tras cambiar `query` (al escribir).
  * - `for`, `from`, `from-property`, `to-property` (por defecto `items`),
  *   `query-from`.
@@ -192,7 +190,7 @@ export class IronFilter extends LitElement {
 
   private _connectLinks(): void {
     if (!this.isConnected) return;
-    this._source.connect(this.from, this.fromProperty, sourceProperty);
+    this._source.connect(this.from, this.fromProperty, dataProperty);
     if (this._queryLink.connect(this.queryFrom, 'value')) {
       const value = this._queryLink.value;
       if (value !== undefined && value !== null && value !== '') this.query = String(value);
@@ -285,7 +283,7 @@ export class IronFilter extends LitElement {
     }
     if (rows) this._applyRows(list as Element[], new Set(result as Element[]));
     else {
-      if (this.sort) result.sort(filterComparator(this.sort));
+      if (this.sort) result = sortItems(result, this.sort);
       if (typeof this.limit === 'number' && this.limit >= 0) result = result.slice(0, this.limit);
       if (this._target) this._target[this.toProperty || 'items'] = result;
     }

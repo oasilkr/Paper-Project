@@ -21,6 +21,16 @@ export function guessProperty(element: HTMLElement): string {
 }
 
 /**
+ * Qué propiedad de otra pieza son sus datos: `filtered` de `iron-filter`,
+ * `sorted` de `iron-sort`, la respuesta de `iron-ajax`; si no, `guessProperty`.
+ */
+export function dataProperty(element: HTMLElement): string {
+  if (element.localName === 'iron-filter') return 'filtered';
+  if (element.localName === 'iron-sort') return 'sorted';
+  return 'lastResponse' in element ? 'lastResponse' : guessProperty(element);
+}
+
+/**
  * Enlace con una propiedad de otro elemento de la misma raíz, buscado por
  * `id`. Avisa con `changed` cuando el otro emite `<propiedad>-changed`,
  * `change` o `input`.

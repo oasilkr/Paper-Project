@@ -437,35 +437,6 @@ export function filterItems<T>(items: Iterable<T>, query: FilterQuery | null | u
   return Array.from(items).filter((item) => test(item));
 }
 
-/* ---------- Orden ---------- */
-
-/**
- * Compara por rutas, en orden: `'-edad, nombre'` (con `-`, de mayor a menor).
- * Lo que no tiene valor va al final.
- */
-export function filterComparator(spec: string, get: (value: unknown, key: string) => unknown = defaultFilterGet): (a: unknown, b: unknown) => number {
-  const keys = spec
-    .split(',')
-    .map((one) => one.trim())
-    .filter(Boolean)
-    .map((one) => (one.startsWith('-') ? { path: one.slice(1), sign: -1 } : { path: one.replace(/^\+/, ''), sign: 1 }));
-  return (a, b) => {
-    for (const { path, sign } of keys) {
-      const x = readPath(a, path, get);
-      const y = readPath(b, path, get);
-      const missingX = x === undefined || x === null;
-      const missingY = y === undefined || y === null;
-      if (missingX || missingY) {
-        if (missingX !== missingY) return missingX ? 1 : -1;
-        continue;
-      }
-      const order = compare(x, y) ?? collator.compare(String(x), String(y));
-      if (order) return order * sign;
-    }
-    return 0;
-  };
-}
-
 /* ---------- Búsqueda de texto ---------- */
 
 const TOKEN = /\s*(-|!)?(?:([\p{L}\p{N}_$.@-]+?)(:|>=|<=|!=|=|>|<))?("(?:[^"\\]|\\.)*"|\/(?:[^/\\]|\\.)+\/[a-z]*|\S+)/uy;

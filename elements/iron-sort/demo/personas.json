@@ -1,0 +1,129 @@
+[
+ {
+  "nombre": "Ana Pérez",
+  "edad": 34,
+  "ciudad": "Lima",
+  "rol": "admin",
+  "activo": true,
+  "etiquetas": [
+   "vip"
+  ],
+  "alta": "2021-03-10"
+ },
+ {
+  "nombre": "Bruno Díaz",
+  "edad": 17,
+  "ciudad": "Cusco",
+  "rol": "lector",
+  "activo": false,
+  "etiquetas": [],
+  "alta": "2023-07-01"
+ },
+ {
+  "nombre": "Carla Núñez",
+  "edad": 52,
+  "ciudad": "Lima",
+  "rol": "editor",
+  "activo": true,
+  "etiquetas": [
+   "norte"
+  ],
+  "alta": "2019-11-23"
+ },
+ {
+  "nombre": "Daniel Ruiz",
+  "edad": 25,
+  "ciudad": "Arequipa",
+  "rol": "lector",
+  "activo": true,
+  "etiquetas": [
+   "vip"
+  ],
+  "alta": "2024-01-15"
+ },
+ {
+  "nombre": "Elena Torres",
+  "edad": 41,
+  "ciudad": "Trujillo",
+  "rol": "editor",
+  "activo": false,
+  "etiquetas": [
+   "sur"
+  ],
+  "alta": "2020-05-02"
+ },
+ {
+  "nombre": "Fernando Gil",
+  "edad": 29,
+  "ciudad": "Lima",
+  "rol": "lector",
+  "activo": true,
+  "etiquetas": [],
+  "alta": "2022-09-18"
+ },
+ {
+  "nombre": "Gabriela Soto",
+  "edad": 38,
+  "ciudad": "Piura",
+  "rol": "admin",
+  "activo": true,
+  "etiquetas": [
+   "vip",
+   "norte"
+  ],
+  "alta": "2018-02-27"
+ },
+ {
+  "nombre": "Hugo Medina",
+  "edad": 63,
+  "ciudad": "Cusco",
+  "rol": "editor",
+  "activo": true,
+  "etiquetas": [
+   "sur"
+  ],
+  "alta": "2017-06-11"
+ },
+ {
+  "nombre": "Inés Vargas",
+  "edad": 22,
+  "ciudad": "Arequipa",
+  "rol": "lector",
+  "activo": false,
+  "etiquetas": [
+   "norte"
+  ],
+  "alta": "2024-08-30"
+ },
+ {
+  "nombre": "Jorge Castillo",
+  "edad": 47,
+  "ciudad": "Lima",
+  "rol": "editor",
+  "activo": true,
+  "etiquetas": [
+   "vip"
+  ],
+  "alta": "2016-12-05"
+ },
+ {
+  "nombre": "Karen Flores",
+  "edad": 31,
+  "ciudad": "Trujillo",
+  "rol": "lector",
+  "activo": true,
+  "etiquetas": [],
+  "alta": "2023-03-14"
+ },
+ {
+  "nombre": "Luis Ramos",
+  "edad": 55,
+  "ciudad": "Piura",
+  "rol": "admin",
+  "activo": false,
+  "etiquetas": [
+   "sur"
+  ],
+  "alta": "2015-10-21"
+ }
+]

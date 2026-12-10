@@ -4,6 +4,7 @@ import '../../app-layout/app-layout.js';
 import '../../iron-collapse/iron-collapse.js';
 import '../../iron-icons/iron-icons.js';
 import '../../iron-filter/iron-filter.js';
+import '../../iron-sort/iron-sort.js';
 import '../../iron-image/iron-image.js';
 import '../../iron-swipeable-container/iron-swipeable-container.js';
 import '../../neon-animation/neon-animated-pages.js';
@@ -1188,6 +1189,15 @@ test('iron-filter dentro de la lista que filtra no es una fila ni se oculta', as
   equal(list.items.length, 2, 'filas de la lista');
   equal(`${filter.hasAttribute('hidden')} ${fixture.querySelector('paper-tooltip')!.hasAttribute('hidden')}`, 'false false', 'piezas aparte');
   equal(filter.count, 1, 'una fila cumple');
+});
+
+test('iron-sort e iron-filter dentro de la lista: no son filas ni se mueven', async () => {
+  fixture.innerHTML = `<paper-listbox id="ordenada"><iron-sort for="ordenada" by="-text"></iron-sort><iron-filter for="ordenada" query="-tres"></iron-filter><paper-item>Uno</paper-item><paper-tooltip>Ayuda</paper-tooltip><paper-item>Dos</paper-item><paper-item>Tres</paper-item></paper-listbox>`;
+  const list = fixture.querySelector('paper-listbox') as HTMLElement & { items: Element[] };
+  await until(() => list.lastElementChild!.textContent === 'Dos', 'ordenada');
+  equal([...list.children].map((child) => child.localName === 'paper-item' ? child.textContent : child.localName).join(','), 'iron-sort,iron-filter,Uno,paper-tooltip,Tres,Dos', 'las piezas aparte en su sitio');
+  equal(list.items.length, 3, 'filas de la lista');
+  equal((list.children[4] as HTMLElement).hidden, true, 'el filtro sigue ocultando la suya');
 });
 
 await run();
