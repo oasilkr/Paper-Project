@@ -1,0 +1,430 @@
+/**
+ * `paper-side-sheet`: una hoja lateral con contenido o acciones del contexto.
+ *
+ * Propio de Paper. El funcionamiento se adapta de las hojas laterales de
+ * Material Design 3: estándar (a un lado del contenido, que se estrecha para
+ * dejarle sitio) o modal (por encima, con una capa, hasta cerrarla), con
+ * titular, botón de volver y de cerrar, contenido que se desplaza por dentro y
+ * acciones abajo. El aspecto es el de Paper.
+ */
+import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import '../paper-icon-button/paper-icon-button.js';
+import { IronOverlayManager, type ManagedOverlay } from '../iron-overlay-behavior/iron-overlay-manager.js';
+import { paperFontCommonBase } from '../paper-styles/typography.js';
+import './paper-side-sheet-icons.js';
+
+/**
+ * ```html
+ * <div style="display: flex">
+ *   <main style="flex: 1">…</main>
+ *   <paper-side-sheet for="abrir" headline="Filtros" modal-below="840">
+ *     …contenido…
+ *     <paper-button slot="actions" dialog-dismiss>Cancelar</paper-button>
+ *     <paper-button slot="actions" raised>Aplicar</paper-button>
+ *   </paper-side-sheet>
+ * </div>
+ * <paper-button id="abrir">Filtros</paper-button>
+ * ```
+ *
+ * - `opened`, `open()`, `close()`, `toggle()`. `for="id"` es el `id` de un
+ *   botón (o lo que se pulse) que la abre y la cierra, sin script.
+ * - Estándar (por defecto): va en el flujo de la página, como un hermano al
+ *   lado del contenido en una fila flex, que se estrecha al abrirla y se
+ *   ensancha al cerrarla. Modal (`modal`): se pega al borde de la ventana
+ *   sobre el contenido, con una capa; se cierra con la capa, con Escape o con lo
+ *   que lleve `dialog-dismiss` o `dialog-confirm`; el foco entra al abrirla,
+ *   Tab no sale y vuelve a donde estaba al cerrarla.
+ * - `modal-below="840"`: es modal con las ventanas más estrechas que esos
+ *   píxeles y estándar con las demás.
+ * - `align`: `end` (por defecto, el borde del final: el derecho, o el izquierdo
+ *   en idiomas de derecha a izquierda) o `start`.
+ * - `headline` (o `slot="headline"`), `back` (botón de volver, que emite
+ *   `side-sheet-back`), `no-close-button`, `close-label`, `back-label`.
+ * - `slot="actions"`: botones abajo, separados del contenido por una línea.
+ * - El contenido se desplaza hacia abajo por dentro, nunca hacia los lados.
+ *
+ * Eventos: `opened-changed` (`detail.value`) y `side-sheet-back`. Variables:
+ * `--paper-side-sheet-width` (360px), `--paper-side-sheet-background-color`,
+ * `--paper-side-sheet-z-index`. Partes: `sheet`, `header`, `content`,
+ * `actions`, `scrim`.
+ */
+export class PaperSideSheet extends LitElement implements ManagedOverlay {
+  static override styles = [
+    paperFontCommonBase,
+    css`
+      :host {
+        display: block;
+        flex: none;
+        position: relative;
+        box-sizing: border-box;
+        width: 0;
+        overflow: hidden;
+        transition: width 0.25s ease;
+      }
+
+      :host([opened]:not([modal-active])) {
+        width: var(--paper-side-sheet-width, 360px);
+      }
+
+      :host([modal-active]) {
+        width: 0;
+        overflow: visible;
+      }
+
+      :host([hidden]) {
+        display: none !important;
+      }
+
+      #scrim {
+        position: fixed;
+        inset: 0;
+        z-index: var(--paper-side-sheet-z-index, 10);
+        background: var(--paper-side-sheet-scrim-background, rgba(0, 0, 0, 0.4));
+      }
+
+      #sheet {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        width: var(--paper-side-sheet-width, 360px);
+        max-width: 100%;
+        height: 100%;
+        background: var(--paper-side-sheet-background-color, var(--primary-background-color, #fff));
+        color: var(--primary-text-color, #212121);
+      }
+
+      :host(:not([modal-active])[align='start']) #sheet {
+        border-inline-end: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+      }
+
+      :host(:not([modal-active]):not([align='start'])) #sheet {
+        border-inline-start: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+      }
+
+      :host([modal-active]) #sheet {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-end: 0;
+        max-width: 100vw;
+        z-index: calc(var(--paper-side-sheet-z-index, 10) + 1);
+        box-shadow: 0 0 16px rgba(0, 0, 0, 0.3);
+        transition: transform 0.25s ease;
+      }
+
+      :host([modal-active][align='start']) #sheet {
+        inset-inline-end: auto;
+        inset-inline-start: 0;
+      }
+
+      :host([modal-active]:not([opened])) #sheet {
+        transform: translateX(100%);
+      }
+
+      :host([modal-active]:not([opened])[align='start']) #sheet {
+        transform: translateX(-100%);
+      }
+
+      :host([modal-active]:not([opened])) #sheet:dir(rtl) {
+        transform: translateX(-100%);
+      }
+
+      :host([modal-active]:not([opened])[align='start']) #sheet:dir(rtl) {
+        transform: translateX(100%);
+      }
+
+      header {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        min-height: 56px;
+        padding: 0 8px 0 16px;
+        box-sizing: border-box;
+      }
+
+      header.back {
+        padding-inline-start: 4px;
+      }
+
+      h2 {
+        flex: 1 1 auto;
+        margin: 0;
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 28px;
+        min-width: 0;
+      }
+
+      #content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0 16px;
+      }
+
+      footer {
+        display: none;
+        flex: none;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+      }
+
+      footer.has-actions {
+        display: flex;
+      }
+
+      #sheet[inert] {
+        visibility: hidden;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :host,
+        :host([modal-active]) #sheet {
+          transition: none;
+        }
+      }
+    `,
+  ];
+
+  static override properties: PropertyDeclarations = {
+    opened: { type: Boolean, reflect: true },
+    modal: { type: Boolean, reflect: true },
+    modalBelow: { type: Number, attribute: 'modal-below' },
+    align: { type: String, reflect: true },
+    headline: { type: String },
+    back: { type: Boolean },
+    noCloseButton: { type: Boolean, attribute: 'no-close-button' },
+    closeLabel: { type: String, attribute: 'close-label' },
+    backLabel: { type: String, attribute: 'back-label' },
+    for: { type: String },
+    _narrow: { state: true },
+    _hasActions: { state: true },
+  };
+
+  declare opened: boolean;
+  declare modal: boolean;
+  declare modalBelow: number;
+  declare align: 'start' | 'end';
+  declare headline: string;
+  declare back: boolean;
+  declare noCloseButton: boolean;
+  declare closeLabel: string;
+  declare backLabel: string;
+  declare for: string | null | undefined;
+  declare private _narrow: boolean;
+  declare private _hasActions: boolean;
+
+  /** Lo que pide la pila de superposiciones: la hoja modal es una más, y Escape es de la de encima. */
+  withBackdrop = false;
+  alwaysOnTop = false;
+  allowClickThrough = false;
+  noAutoFocus = true;
+  readonly passive = false;
+  private _managed = false;
+
+  takeFocus(): void {
+    this._focusFirst();
+  }
+
+  handleOutsideClick(event: Event): void {
+    if (!event.composedPath().includes(this)) this.close();
+  }
+
+  handleFocus(): void {}
+
+  handleEsc(event: KeyboardEvent): void {
+    event.stopPropagation();
+    this.close();
+  }
+
+  handleTab(): void {}
+
+  private _opener: HTMLElement | null = null;
+  private _returnFocus: HTMLElement | null = null;
+
+  constructor() {
+    super();
+    this.opened = false;
+    this.modal = false;
+    this.modalBelow = 0;
+    this.align = 'end';
+    this.headline = '';
+    this.back = false;
+    this.noCloseButton = false;
+    this.closeLabel = 'Cerrar';
+    this.backLabel = 'Volver';
+    this._narrow = false;
+    this._hasActions = false;
+    this.addEventListener('keydown', this._onKeyDown);
+    this.addEventListener('click', this._onClick);
+  }
+
+  /** `true` si ahora mismo está por encima del contenido. */
+  get isModal(): boolean {
+    return this.modal || this._narrow;
+  }
+
+  open(): void {
+    this.opened = true;
+  }
+
+  close(): void {
+    this.opened = false;
+  }
+
+  toggle(force?: boolean): void {
+    this.opened = force ?? !this.opened;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener('resize', this._measure);
+    this._measure();
+    if (this.hasUpdated) this._link();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener('resize', this._measure);
+    this._opener?.removeEventListener('click', this._onOpenerClick);
+    this._opener = null;
+    this._manage(false);
+  }
+
+  /** Entra en la pila de superposiciones mientras está abierta y es modal. */
+  private _manage(on: boolean): void {
+    if (on === this._managed) return;
+    this._managed = on;
+    if (on) IronOverlayManager.addOverlay(this);
+    else IronOverlayManager.removeOverlay(this);
+  }
+
+  protected override firstUpdated(): void {
+    this._link();
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('modalBelow')) this._measure();
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    this.toggleAttribute('modal-active', this.isModal);
+    this._manage(this.opened && this.isModal);
+    if (changed.has('for' as never)) this._link();
+    if (changed.has('opened')) {
+      this._opener?.setAttribute('aria-expanded', String(this.opened));
+      if (changed.get('opened') !== undefined || this.opened) {
+        this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: this.opened } }));
+      }
+      if (this.isModal) {
+        if (this.opened) {
+          this._returnFocus = (this.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
+          this.updateComplete.then(() => this._focusFirst());
+        } else {
+          this._returnFocus?.focus?.();
+          this._returnFocus = null;
+        }
+      }
+    }
+  }
+
+  override render() {
+    const modal = this.isModal;
+    return html`${modal && this.opened ? html`<div id="scrim" part="scrim" @click=${() => this.close()}></div>` : nothing}
+      <aside
+        id="sheet"
+        part="sheet"
+        role=${modal ? 'dialog' : 'complementary'}
+        aria-modal=${modal ? 'true' : nothing}
+        aria-labelledby="headline"
+        ?inert=${!this.opened}
+      >
+        <header part="header" class=${this.back ? 'back' : ''}>
+          ${this.back
+            ? html`<paper-icon-button icon="paper-side-sheet:arrow-back" aria-label=${this.backLabel} @click=${this._onBack}></paper-icon-button>`
+            : nothing}
+          <h2 id="headline"><slot name="headline">${this.headline}</slot></h2>
+          ${this.noCloseButton
+            ? nothing
+            : html`<paper-icon-button id="close" icon="paper-side-sheet:close" aria-label=${this.closeLabel} @click=${() => this.close()}></paper-icon-button>`}
+        </header>
+        <div id="content" part="content"><slot></slot></div>
+        <footer part="actions" class=${this._hasActions ? 'has-actions' : ''}>
+          <slot name="actions" @slotchange=${this._onActions}></slot>
+        </footer>
+      </aside>`;
+  }
+
+  private _onActions = (event: Event): void => {
+    this._hasActions = (event.target as HTMLSlotElement).assignedNodes().length > 0;
+  };
+
+  private _onBack = (): void => {
+    this.dispatchEvent(new CustomEvent('side-sheet-back', { bubbles: true, composed: true }));
+  };
+
+  private readonly _measure = (): void => {
+    this._narrow = this.modalBelow > 0 && window.innerWidth < this.modalBelow;
+  };
+
+  /** Con `for`, el elemento con ese `id` la abre y la cierra. */
+  private _link(): void {
+    this._opener?.removeEventListener('click', this._onOpenerClick);
+    this._opener = this.for ? ((this.getRootNode() as Document | ShadowRoot).getElementById?.(this.for) ?? null) : null;
+    this._opener?.addEventListener('click', this._onOpenerClick);
+    this._opener?.setAttribute('aria-expanded', String(this.opened));
+  }
+
+  private readonly _onOpenerClick = (): void => this.toggle();
+
+  private readonly _onClick = (event: Event): void => {
+    const path = event.composedPath();
+    if (path.some((node) => node instanceof Element && (node.hasAttribute('dialog-dismiss') || node.hasAttribute('dialog-confirm')))) this.close();
+  };
+
+  private _focusables(): HTMLElement[] {
+    const inside = [...this.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    const own = [...this.shadowRoot!.querySelectorAll<HTMLElement>('paper-icon-button')];
+    const header = own.filter((node) => node.id !== 'close');
+    const close = own.filter((node) => node.id === 'close');
+    return [...header, ...inside, ...close].filter((node) => !node.hasAttribute('disabled'));
+  }
+
+  private _focusFirst(): void {
+    (this._focusables()[0] ?? this.shadowRoot!.querySelector<HTMLElement>('#sheet'))?.focus();
+  }
+
+  private readonly _onKeyDown = (event: KeyboardEvent): void => {
+    if (!this.opened || !this.isModal || event.defaultPrevented) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const stops = this._focusables();
+    if (!stops.length) return;
+    const first = stops[0]!;
+    const last = stops[stops.length - 1]!;
+    const path = event.composedPath();
+    if (event.shiftKey && path.includes(first)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && path.includes(last)) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+}
+
+if (!customElements.get('paper-side-sheet')) customElements.define('paper-side-sheet', PaperSideSheet);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-side-sheet': PaperSideSheet;
+  }
+}

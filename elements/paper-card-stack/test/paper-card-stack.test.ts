@@ -178,4 +178,22 @@ test('dentro del detalle de una paper-table', async () => {
   equal(row.expanded, true, 'pulsar la tarjeta no cierra la fila');
 });
 
-void run();
+void test('wheel-delay: con una pausa corta, giros seguidos pasan más tarjetas; con una larga, una sola', async () => {
+  const stack = await mount('wheel no-animation wheel-delay="40"');
+  const spin = () => stack.items.find((card) => card.classList.contains('iron-selected'))!.dispatchEvent(new WheelEvent('wheel', { deltaY: 80, bubbles: true, cancelable: true }));
+  spin();
+  await wait(90);
+  spin();
+  await wait(0);
+  equal(stack.selected, 2, 'corta (40 ms): el giro tras una pausa de 90 ms es otro gesto');
+  stack.wheelDelay = 1000;
+  await settle(stack);
+  await wait(1100);
+  spin();
+  await wait(600);
+  spin();
+  await wait(0);
+  equal(stack.selected, 3, 'larga (1000 ms): 600 ms después sigue siendo el mismo gesto');
+});
+
+run();

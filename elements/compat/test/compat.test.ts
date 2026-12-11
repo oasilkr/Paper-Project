@@ -86,6 +86,16 @@ import { equal, fixture, key, run, settle, test, until, wait } from '../../test-
 import '../../paper-paginator/paper-paginator.js';
 import type { PaperPaginator } from '../../paper-paginator/paper-paginator.js';
 import type { IronPaginate } from '../../iron-paginate/iron-paginate.js';
+import '../../paper-navigation-bar/paper-navigation-bar.js';
+import '../../paper-navigation-item/paper-navigation-item.js';
+import '../../paper-navigation-rail/paper-navigation-rail.js';
+import '../../paper-navigation-drawer/paper-navigation-drawer.js';
+import '../../paper-side-sheet/paper-side-sheet.js';
+import '../../paper-carousel/paper-carousel.js';
+import type { PaperCarousel } from '../../paper-carousel/paper-carousel.js';
+import '../../paper-app-bar/paper-app-bar.js';
+import '../../paper-search/paper-search.js';
+import type { PaperSearch } from '../../paper-search/paper-search.js';
 
 /* Dos piezas anidadas que se disputen el `tabindex` congelan la pestaña: se corta. */
 let writes = 0;
@@ -1798,6 +1808,96 @@ test('paper-paginator en la barra de una tabla: pagina sus datos y la tabla sigu
   equal(`${table.rows.length} ${table.selectedItems.length}`, '5 1', 'la elección de la otra página sigue');
   inside(paginator, 'paper-listbox').setAttribute('selected', '10');
   await until(() => table.rows.length === 7 || table.rows.length === 10, 'diez por página');
+});
+
+const navBar = (slot = '') =>
+  `<paper-navigation-bar ${slot} selected="0"><paper-navigation-item icon="home">A</paper-navigation-item><paper-navigation-item icon="search">B</paper-navigation-item><paper-navigation-item icon="settings">C</paper-navigation-item></paper-navigation-bar>`;
+
+test('paper-navigation-bar en una fila: elegir un destino no elige la fila; las flechas son de la barra', async () => {
+  await mount(rows((row) => (row === 1 ? navBar('slot="item-action"') : '')));
+  const listbox = $<PaperListbox>('paper-listbox');
+  const bar = $('paper-listbox paper-navigation-bar');
+  const items = [...bar.querySelectorAll<HTMLElement>('paper-navigation-item')];
+  items[1]!.click();
+  await settle(listbox);
+  equal(`${(bar as unknown as { selected: number }).selected} ${listbox.selected ?? 'nada'}`, '1 nada', 'la barra elige y la fila no');
+  items[1]!.focus();
+  key(items[1]!, 'keydown', 'ArrowRight');
+  await wait(0);
+  equal(document.activeElement === items[2], true, 'la flecha mueve el foco de la barra, no el de la lista');
+});
+
+test('paper-navigation-bar en un diálogo: elegir un destino no lo cierra; Escape sí', async () => {
+  const element = await dialog(navBar());
+  const items = all('paper-navigation-item');
+  items[2]!.click();
+  await wait(50);
+  equal(element.opened, true, 'el diálogo sigue abierto');
+  items[2]!.focus();
+  key(items[2]!, 'keydown', 'Escape');
+  await until(() => !element.opened, 'Escape cierra el diálogo');
+});
+
+test('paper-carousel en una fila: elegir un elemento no elige la fila; las flechas son del carrusel', async () => {
+  await mount(
+    rows((row) =>
+      row === 1 ? '<paper-carousel slot="item-action" style="width:300px;display:block"><div>a</div><div>b</div><div>c</div><div>d</div></paper-carousel>' : '',
+    ),
+  );
+  const listbox = $<PaperListbox>('paper-listbox');
+  const carousel = $<PaperCarousel>('paper-listbox paper-carousel');
+  await settle(carousel);
+  await wait(100);
+  (carousel.items[1] as HTMLElement).click();
+  await wait(50);
+  equal(`${carousel.selected} ${listbox.selected ?? 'nada'}`, '1 nada', 'el carrusel elige y la fila no');
+  carousel.focus();
+  key(carousel, 'keydown', 'ArrowRight');
+  await until(() => carousel.selected === 2, 'la flecha lo mueve');
+  equal(listbox.selected ?? 'nada', 'nada', 'la fila sigue sin elegirse');
+});
+
+test('paper-app-bar en un diálogo: una acción no cierra el diálogo; la que no cabe va al menú', async () => {
+  const element = await dialog(
+    `<paper-app-bar style="width:240px"><span>T</span>${[1, 2, 3, 4].map((i) => `<paper-icon-button slot="actions" icon="add" overflow-label="A${i}" id="ac${i}"></paper-icon-button>`).join('')}</paper-app-bar>`,
+  );
+  const bar = $('paper-app-bar');
+  await settle(bar as LitElement);
+  await wait(150);
+  all('paper-app-bar [slot=actions]')[0]!.click();
+  await wait(50);
+  equal(element.opened, true, 'pulsar una acción no cierra el diálogo');
+  equal(bar.querySelectorAll('[data-overflowed]').length > 0, true, 'las que no caben se esconden');
+});
+
+test('paper-search en un diálogo: Escape cierra primero las sugerencias y luego el diálogo', async () => {
+  const element = await dialog('<paper-search no-scrim fullscreen-below="0"><paper-item>Uno</paper-item><paper-item>Dos</paper-item></paper-search>');
+  const search = $<PaperSearch>('paper-search');
+  await settle(search);
+  const field = search.shadowRoot!.querySelector('paper-input')!.shadowRoot!.querySelector('input')!;
+  field.focus();
+  field.value = 'u';
+  field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data: 'u' }));
+  await wait(150);
+  key(field, 'keydown', 'Escape');
+  await wait(100);
+  equal(element.opened, true, 'con sugerencias abiertas, Escape solo las cierra');
+  key(field, 'keydown', 'Escape');
+  await wait(100);
+  equal(`${field.value === ''} ${element.opened}`, 'true true', 'cerradas, Escape borra lo escrito y el diálogo sigue');
+  key(field, 'keydown', 'Escape');
+  await until(() => !element.opened, 'con el campo vacío, Escape cierra el diálogo');
+});
+
+test('paper-side-sheet en un diálogo: abrirla modal y cerrarla con Escape no cierra el diálogo', async () => {
+  const element = await dialog('<paper-button id="abre">Abrir</paper-button><paper-side-sheet for="abre" modal headline="H"><p>x</p></paper-side-sheet>');
+  $('#abre').click();
+  const sheet = $<HTMLElement & { opened: boolean }>('paper-side-sheet');
+  await until(() => sheet.opened, 'abierta');
+  await wait(300);
+  key(sheet.shadowRoot!.querySelector('#close')!, 'keydown', 'Escape');
+  await wait(100);
+  equal(`${sheet.opened} ${element.opened}`, 'false true', 'Escape cierra la hoja y deja el diálogo');
 });
 
 await run();

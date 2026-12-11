@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-carousel: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 720px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { display: block; } paper-carousel > paper-card { height: 100%; } paper-carousel > * { background: #fff; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-carousel</h1>
+    <h2>Varios a la vez (multi-browse)</h2>
+    <p>Grandes, uno mediano y uno pequeño, que cambian de tamaño al deslizar. Los puntos son <code>paper-page-indicator for</code>.</p>
+    <paper-carousel id="a">
+      <paper-card><div class="card-content">Uno</div></paper-card>
+      <paper-card><div class="card-content">Dos</div></paper-card>
+      <paper-card><div class="card-content">Tres</div></paper-card>
+      <paper-card><div class="card-content">Cuatro</div></paper-card>
+      <paper-card><div class="card-content">Cinco</div></paper-card>
+      <paper-card><div class="card-content">Seis</div></paper-card>
+    </paper-carousel>
+    <paper-page-indicator for="a"></paper-page-indicator>
+
+    <h2>Héroe y héroe centrado</h2>
+    <paper-carousel layout="hero">
+      <paper-card><div class="card-content">Uno</div></paper-card>
+      <paper-card><div class="card-content">Dos</div></paper-card>
+      <paper-card><div class="card-content">Tres</div></paper-card>
+    </paper-carousel>
+    <paper-carousel layout="hero-center" style="margin-top: 16px">
+      <paper-card><div class="card-content">Uno</div></paper-card>
+      <paper-card><div class="card-content">Dos</div></paper-card>
+      <paper-card><div class="card-content">Tres</div></paper-card>
+    </paper-carousel>
+
+    <h2>Sin contener, con anchos propios</h2>
+    <paper-carousel layout="uncontained" snap>
+      <paper-card style="width: 120px"><div class="card-content">Corto</div></paper-card>
+      <paper-card style="width: 240px"><div class="card-content">Largo</div></paper-card>
+      <paper-card style="width: 160px"><div class="card-content">Medio</div></paper-card>
+      <paper-card style="width: 200px"><div class="card-content">Otro</div></paper-card>
+    </paper-carousel>
+
+    <h2>Pantalla completa, en vertical</h2>
+    <div style="height: 200px">
+      <paper-carousel layout="full-screen">
+        <paper-card><div class="card-content">Página 1</div></paper-card>
+        <paper-card><div class="card-content">Página 2</div></paper-card>
+        <paper-card><div class="card-content">Página 3</div></paper-card>
+      </paper-carousel>
+    </div>
+    <script type="module">
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-page-indicator/paper-page-indicator.js';
+      import '/dist/elements/paper-carousel/paper-carousel.js';
+    </script>
+  </body>
+</html>

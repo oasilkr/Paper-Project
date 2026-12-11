@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-app-bar: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 720px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { display: block; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-app-bar</h1>
+    <h2>Acoplada, con volver, titular y acciones</h2>
+    <p>Cuando no caben, las acciones con <code>overflow-label</code> pasan al menú, de derecha a izquierda. Cambia el ancho de la ventana.</p>
+    <paper-card>
+      <paper-app-bar>
+        <paper-icon-button slot="leading" icon="arrow-back" aria-label="Volver"></paper-icon-button>
+        <span>Mensaje</span>
+        <paper-icon-button slot="actions" icon="reply" overflow-label="Responder" aria-label="Responder"></paper-icon-button>
+        <paper-icon-button slot="actions" icon="star" overflow-label="Destacar" aria-label="Destacar"></paper-icon-button>
+        <paper-icon-button slot="actions" icon="archive" overflow-label="Archivar" aria-label="Archivar"></paper-icon-button>
+        <paper-icon-button slot="actions" icon="delete" overflow-label="Borrar" aria-label="Borrar"></paper-icon-button>
+      </paper-app-bar>
+    </paper-card>
+
+    <h2>Flotante, con botón de acción</h2>
+    <paper-app-bar variant="floating">
+      <paper-icon-button slot="actions" icon="editor:format-bold" aria-label="Negrita"></paper-icon-button>
+      <paper-icon-button slot="actions" icon="editor:format-italic" aria-label="Cursiva"></paper-icon-button>
+      <paper-icon-button slot="actions" icon="link" aria-label="Enlace"></paper-icon-button>
+      <paper-fab slot="fab" mini icon="add" aria-label="Nuevo"></paper-fab>
+    </paper-app-bar>
+
+    <h2>Vibrante, un modo temporal</h2>
+    <paper-app-bar vibrant>
+      <paper-icon-button slot="leading" icon="close" aria-label="Salir"></paper-icon-button>
+      <span>3 seleccionados</span>
+      <paper-icon-button slot="actions" icon="delete" aria-label="Borrar"></paper-icon-button>
+    </paper-app-bar>
+    <script type="module">
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/editor-icons.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-fab/paper-fab.js';
+      import '/dist/elements/paper-app-bar/paper-app-bar.js';
+    </script>
+  </body>
+</html>

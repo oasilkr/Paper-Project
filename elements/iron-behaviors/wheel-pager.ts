@@ -10,10 +10,16 @@ export interface WheelPages {
   can(direction: 1 | -1): boolean;
   /** Va una página en ese sentido. */
   go(direction: 1 | -1): void;
+  /**
+   * La pausa, en ms, sin eventos de rueda que separa un gesto de otro (`wheel-delay`).
+   * Menos: responde antes a un nuevo giro, pero una inercia larga puede pasar
+   * más de una página. Más: un gesto largo pasa solo una.
+   */
+  delay?(): number;
 }
 
-/** Tras esta pausa sin eventos de rueda, empieza otro gesto. */
-const GESTURE_GAP = 450;
+/** Tras esta pausa sin eventos de rueda, empieza otro gesto (por defecto). */
+export const GESTURE_GAP = 450;
 
 /** Quién pasa páginas con la rueda sobre cada elemento. */
 const owners = new WeakMap<Element, Set<WheelPages>>();
@@ -70,7 +76,8 @@ export class WheelPager {
     const direction = directionOf(event);
     if (!direction) return;
     const now = performance.now();
-    const inGesture = now - this._at < GESTURE_GAP;
+    const gap = Math.max(0, this.pages.delay?.() ?? GESTURE_GAP);
+    const inGesture = now - this._at < gap;
     // Un gesto nuevo que no tiene adónde ir es de la página.
     if (!inGesture && !this.pages.can(direction)) return;
     event.preventDefault();

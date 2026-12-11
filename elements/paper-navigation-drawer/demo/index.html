@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-navigation-drawer: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 720px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { display: block; } .marco { height: 380px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-navigation-drawer</h1>
+    <h2>Dentro de un cajón</h2>
+    <p>El cajón (capa, deslizar, Escape) es <code>app-drawer</code>; <code>paper-navigation-drawer</code> pone la lista de destinos con titular, secciones y separadores. Elegir un destino lo cierra.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-button raised drawer-toggle="cajon">Abrir el cajón</paper-button>
+        <p id="elegido">Recibidos</p>
+      </div>
+    </paper-card>
+    <app-drawer id="cajon" close-on-activate>
+      <paper-navigation-drawer selected="0" id="lista">
+        <span slot="headline">Correo</span>
+        <paper-navigation-item icon="inbox" badge="12">Recibidos</paper-navigation-item>
+        <paper-navigation-item icon="send">Enviados</paper-navigation-item>
+        <paper-navigation-item icon="drafts">Borradores</paper-navigation-item>
+        <paper-divider></paper-divider>
+        <span section>Etiquetas</span>
+        <paper-navigation-item icon="label">Trabajo</paper-navigation-item>
+        <paper-navigation-item icon="label">Familia</paper-navigation-item>
+      </paper-navigation-drawer>
+    </app-drawer>
+    <script type="module">
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-divider/paper-divider.js';
+      import '/dist/elements/app-layout/app-drawer.js';
+      import '/dist/elements/paper-navigation-drawer/paper-navigation-drawer.js';
+      import '/dist/elements/paper-navigation-item/paper-navigation-item.js';
+      document.querySelector('#lista').addEventListener('selected-changed', (e) => {
+        document.querySelector('#elegido').textContent = e.target.selectedItem.textContent.trim();
+      });
+    </script>
+  </body>
+</html>

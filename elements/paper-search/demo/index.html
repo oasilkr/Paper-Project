@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-search: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 720px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { display: block; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-search</h1>
+    <h2>Barra con sugerencias</h2>
+    <p>Un <code>paper-autocomplete</code> con otra presentación: escribe «fo» o «reu». Con foco, una capa tapa el contenido; Escape la cierra.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-search placeholder="Buscar en el correo">
+          <paper-item>Facturas de enero</paper-item>
+          <paper-item>Reunión de equipo</paper-item>
+          <paper-item>Fotos de la boda</paper-item>
+          <paper-item>Reunión con el banco</paper-item>
+        </paper-search>
+      </div>
+    </paper-card>
+
+    <h2>Con menú delante y acciones detrás</h2>
+    <paper-card>
+      <div class="card-content">
+        <paper-search placeholder="Buscar en Fotos" fullscreen-below="0">
+          <paper-icon-button slot="prefix" icon="menu" aria-label="Menú"></paper-icon-button>
+          <paper-icon-button slot="suffix" icon="av:mic" aria-label="Voz"></paper-icon-button>
+          <paper-item>Playa</paper-item>
+          <paper-item>Montaña</paper-item>
+          <paper-item>Cumpleaños</paper-item>
+        </paper-search>
+      </div>
+    </paper-card>
+
+    <h2>Pantalla completa en ventanas estrechas</h2>
+    <p>Por debajo de 600px de ancho, la búsqueda con foco ocupa la ventana y delante aparece un botón de volver.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-search placeholder="Buscar"><paper-item>Uno</paper-item><paper-item>Dos</paper-item></paper-search>
+      </div>
+    </paper-card>
+    <script type="module">
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/av-icons.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-search/paper-search.js';
+    </script>
+  </body>
+</html>

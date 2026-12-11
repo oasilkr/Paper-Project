@@ -226,7 +226,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     }
 
     /* Títulos de grupo. */
-    ::slotted(:not(paper-item, paper-icon-item, paper-divider, [role='separator'], ${unsafeCSS(ASIDE_SELECTOR)})) {
+    ::slotted(:not([slot], paper-item, paper-icon-item, paper-divider, [role='separator'], ${unsafeCSS(ASIDE_SELECTOR)})) {
       display: block;
       padding: 8px 16px 4px;
       font-size: 12px;

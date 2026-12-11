@@ -24,6 +24,7 @@ const CONTROL =
   'paper-dropdown-menu, paper-dropdown-menu-light, paper-dropdown-menu-multi, paper-listbox, paper-tabs, ' +
   'paper-slider, paper-slider-range, paper-swatch-picker, paper-expansion-panel, paper-accordion, ' +
   'paper-calendar, paper-date-picker, paper-date-picker-range, paper-timepicker, paper-autocomplete, paper-page-indicator, paper-paginator, ' +
+  'paper-search, paper-carousel, paper-navigation-bar, paper-navigation-rail, paper-navigation-drawer, paper-navigation-item, ' +
   '[role="button"], [role="checkbox"], [role="switch"], [role="link"], [tabindex]';
 
 /** `true` si `element` es un control. Un rótulo o una insignia no lo son. */

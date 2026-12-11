@@ -348,4 +348,11 @@ test('slot loading: se ve mientras se pide', async () => {
   box.close();
 });
 
-await run();
+await test('lo de slot="prefix" y "suffix" no se trata como título de grupo', async () => {
+  const field = await mount(`<paper-autocomplete label="x"><span slot="prefix" id="p">Pre</span><paper-item>Uno</paper-item></paper-autocomplete>`);
+  const prefix = field.querySelector<HTMLElement>('#p')!;
+  equal(getComputedStyle(prefix).paddingLeft, '0px', 'sin el relleno de los títulos');
+  equal(getComputedStyle(prefix).fontSize !== '12px', true, 'sin la letra pequeña de los títulos');
+});
+
+run();

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-navigation-rail: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 720px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { display: block; } .fila { display: flex; height: 360px; } .fila > :last-child { flex: 1; padding: 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-navigation-rail</h1>
+    <h2>Replegado y expandido</h2>
+    <p>El botón de menú la expande (los destinos pasan a horizontal y aparece «Extra»). Con <code>modal</code> se abre por encima del contenido, con capa.</p>
+    <paper-card>
+      <div class="fila">
+        <paper-navigation-rail for="paginas" aria-label="Principal">
+          <paper-icon-button slot="menu" icon="menu" expanded-icon="chevron-left" aria-label="Menú"></paper-icon-button>
+          <paper-fab slot="fab" mini icon="add" aria-label="Nuevo"></paper-fab>
+          <paper-navigation-item icon="home">Inicio</paper-navigation-item>
+          <paper-navigation-item icon="search">Buscar</paper-navigation-item>
+          <paper-navigation-item icon="settings" secondary>Extra</paper-navigation-item>
+        </paper-navigation-rail>
+        <iron-pages id="paginas" selected="0"><div>Inicio</div><div>Buscar</div><div>Extra</div></iron-pages>
+      </div>
+    </paper-card>
+
+    <h2>Modal, con los destinos al centro</h2>
+    <paper-card>
+      <div class="fila">
+        <paper-navigation-rail modal align="center" selected="1">
+          <paper-icon-button slot="menu" icon="menu" aria-label="Menú"></paper-icon-button>
+          <paper-navigation-item icon="home">Inicio</paper-navigation-item>
+          <paper-navigation-item icon="favorite">Favoritos</paper-navigation-item>
+          <paper-navigation-item icon="settings">Ajustes</paper-navigation-item>
+        </paper-navigation-rail>
+        <div>El contenido no se mueve al abrir el riel.</div>
+      </div>
+    </paper-card>
+    <script type="module">
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/iron-pages/iron-pages.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-fab/paper-fab.js';
+      import '/dist/elements/paper-navigation-rail/paper-navigation-rail.js';
+      import '/dist/elements/paper-navigation-item/paper-navigation-item.js';
+    </script>
+  </body>
+</html>

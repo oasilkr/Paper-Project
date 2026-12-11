@@ -112,7 +112,7 @@
       <paper-column key="inicio" format="date" hidden></paper-column>
       <paper-column key="vence" format="date" hidden></paper-column>
       <template slot="detail">
-        <paper-card-stack wheel>
+        <paper-card-stack wheel vertical wheel-delay="20">
           <paper-card>
             <div class="card-content">
               <b>SI SE ASIGNA HOY</b>
@@ -142,7 +142,7 @@
               </div>
             </div>
           </paper-card>
-          <paper-page-indicator slot="indicator" vertical></paper-page-indicator>
+          <paper-page-indicator slot="indicator" vertical wheel-delay="20"></paper-page-indicator>
         </paper-card-stack>
       </template>
     </paper-table>

@@ -5,7 +5,7 @@
  * detalle de las filas de `paper-table`; el aspecto es el de Paper.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { WheelPager } from '../iron-behaviors/wheel-pager.js';
+import { GESTURE_GAP, WheelPager } from '../iron-behaviors/wheel-pager.js';
 
 /** Lo que puede ir en `for`: páginas, pestañas o cualquier selección por hijos. */
 type Pages = HTMLElement & {
@@ -35,6 +35,9 @@ type AriaReflection = HTMLElement & { ariaControlsElements: Element[] | null };
  * - `vertical`: en columna, como en el detalle de una fila.
  * - `wheel`: la rueda del ratón sobre las páginas pasa de una a otra (de una
  *   en una por gesto); en la primera o la última deja seguir a la página.
+ * - `wheel-delay`: la pausa, en milisegundos (450 por defecto), sin giros de
+ *   rueda que separa un gesto de otro; menos responde antes, más hace que un
+ *   gesto largo pase una sola página.
  * - Teclado: una sola parada de Tab; flechas, Inicio y Fin cambian de página.
  * - `label`: el nombre de cada punto para los lectores de pantalla, con `{n}`
  *   y `{count}` (`Página {n} de {count}`).
@@ -112,6 +115,7 @@ export class PaperPageIndicator extends LitElement {
     selected: { type: Number },
     vertical: { type: Boolean, reflect: true },
     wheel: { type: Boolean },
+    wheelDelay: { type: Number, attribute: 'wheel-delay' },
     label: { type: String },
   };
 
@@ -120,6 +124,7 @@ export class PaperPageIndicator extends LitElement {
   declare selected: number;
   declare vertical: boolean;
   declare wheel: boolean;
+  declare wheelDelay: number;
   declare label: string;
 
   private _target: Pages | null = null;
@@ -130,6 +135,7 @@ export class PaperPageIndicator extends LitElement {
       return next >= 0 && next < this.pageCount;
     },
     go: (direction) => this.go(this.selectedIndex + direction),
+    delay: () => this.wheelDelay,
   });
 
   constructor() {
@@ -139,6 +145,7 @@ export class PaperPageIndicator extends LitElement {
     this.selected = 0;
     this.vertical = false;
     this.wheel = false;
+    this.wheelDelay = GESTURE_GAP;
     this.label = 'Página {n} de {count}';
   }
 

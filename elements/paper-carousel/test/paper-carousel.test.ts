@@ -1,0 +1,110 @@
+/** Pruebas de `paper-carousel`. */
+import '../paper-carousel.js';
+import type { PaperCarousel } from '../paper-carousel.js';
+import '../../paper-page-indicator/paper-page-indicator.js';
+import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+const cards = (count: number) => Array.from({ length: count }, (_, index) => `<div>Tarjeta ${index + 1}</div>`).join('');
+
+async function mount(attributes = '', count = 8, width = 558) {
+  fixture.innerHTML = `<div style="width:${width}px"><paper-carousel id="c" ${attributes}>${cards(count)}</paper-carousel></div>`;
+  const carousel = fixture.querySelector<PaperCarousel>('paper-carousel')!;
+  await settle(carousel);
+  await wait(120);
+  return carousel;
+}
+
+const widths = (carousel: PaperCarousel) => carousel.items.map((item) => Math.round(item.getBoundingClientRect().width));
+const scroller = (carousel: PaperCarousel) => carousel.shadowRoot!.querySelector<HTMLElement>('#scroller')!;
+
+test('multi-browse: grandes, uno mediano y uno pequeño; el resto escondido', async () => {
+  const carousel = await mount();
+  const [a, b, c, d, e] = widths(carousel);
+  equal(`${a} ${b}`, '186 186', 'dos grandes');
+  equal(c! < 186 && c! > 48 && d === 48, true, 'mediano y pequeño');
+  equal(e, 0, 'el siguiente, escondido');
+  equal(carousel.selected, 0, 'el primero elegido');
+  const total = widths(carousel).reduce((sum, w, index) => sum + w + (w > 0 && index ? 8 : 0), 0);
+  equal(total <= 558, true, 'caben en el ancho');
+});
+
+test('al deslizar, el elegido avanza y los tamaños cambian sin saltos', async () => {
+  const carousel = await mount();
+  const el = scroller(carousel);
+  el.style.scrollSnapType = 'none';
+  el.scrollLeft = 97;
+  await wait(100);
+  const middle = widths(carousel);
+  equal(middle[0]! > 0 && middle[0]! < 186, true, 'el primero se encoge');
+  el.scrollLeft = 194;
+  el.style.scrollSnapType = '';
+  await wait(60);
+  await until(() => carousel.selected === 1, 'elige el segundo');
+  const [a, b] = widths(carousel);
+  equal(`${a} ${b}`, '0 186', 'el primero salió');
+});
+
+test('elegir desde fuera desliza hasta él; teclado y clic', async () => {
+  const carousel = await mount();
+  carousel.selectIndex(3);
+  await until(() => Math.round(scroller(carousel).scrollLeft) === 3 * 194, 'desliza');
+  equal(carousel.selected, 3, 'elegido');
+  carousel.focus();
+  key(carousel, 'keydown', 'ArrowLeft');
+  await until(() => carousel.selected === 2, 'flecha atrás');
+  key(carousel, 'keydown', 'End');
+  await until(() => carousel.selected === 7, 'Fin');
+  key(carousel, 'keydown', 'Home');
+  await until(() => carousel.selected === 0, 'Inicio');
+  (carousel.items[1] as HTMLElement).click();
+  await until(() => carousel.selected === 1, 'clic en el segundo');
+});
+
+test('hero y hero-center: tamaños', async () => {
+  const hero = await mount('layout="hero"');
+  equal(widths(hero).slice(0, 3).join(), '502,48,0', 'uno muy grande y uno pequeño');
+  const center = await mount('layout="hero-center"');
+  const [a, b] = widths(center);
+  equal(`${a! > 400} ${b}`, 'true 48', 'sin anterior, el grande va primero');
+  center.selectIndex(1);
+  await until(() => Math.round(scroller(center).scrollLeft) === 194, 'desliza');
+  const [x, y, z] = widths(center);
+  equal(`${x} ${y! > 400} ${z}`, '48 true 48', 'pequeño, grande, pequeño');
+});
+
+test('uncontained y full-screen: ancho natural y uno por pantalla', async () => {
+  fixture.innerHTML = `<div style="width:300px"><paper-carousel layout="uncontained" snap>
+    <div style="width:120px">A</div><div style="width:200px">B</div><div style="width:90px">C</div><div style="width:150px">D</div></paper-carousel></div>`;
+  const plain = fixture.querySelector<PaperCarousel>('paper-carousel')!;
+  await settle(plain);
+  await wait(100);
+  equal(widths(plain).join(), '120,200,90,150', 'anchos naturales');
+  equal(scroller(plain).scrollWidth > scroller(plain).clientWidth, true, 'se desliza');
+  fixture.innerHTML = `<div style="height:240px;width:300px"><paper-carousel layout="full-screen">${cards(3)}</paper-carousel></div>`;
+  const tall = fixture.querySelector<PaperCarousel>('paper-carousel')!;
+  await settle(tall);
+  await wait(100);
+  const first = tall.items[0]!.getBoundingClientRect();
+  equal(`${Math.round(first.width)} ${Math.round(first.height)}`, '300 240', 'uno por pantalla');
+  scroller(tall).scrollTop = 240;
+  await until(() => tall.selected === 1, 'elige el segundo al bajar');
+});
+
+test('paper-page-indicator for= lo sigue en las dos direcciones; accesibilidad', async () => {
+  fixture.innerHTML = `<div style="width:558px"><paper-carousel id="c">${cards(5)}</paper-carousel><paper-page-indicator for="c"></paper-page-indicator></div>`;
+  const carousel = fixture.querySelector<PaperCarousel>('paper-carousel')!;
+  const dots = fixture.querySelector('paper-page-indicator')!;
+  await settle(carousel);
+  await settle(dots);
+  await wait(150);
+  equal(carousel.getAttribute('role'), 'region', 'región');
+  equal(carousel.items[1]!.getAttribute('aria-label'), '2 de 5', 'etiqueta de cada uno');
+  const dot = () => (dots as unknown as { selectedIndex: number }).selectedIndex;
+  equal(dot(), 0, 'indicador en el primero');
+  carousel.selectIndex(3);
+  await until(() => dot() === 3, 'el indicador sigue');
+  (dots as unknown as { go(i: number): void }).go(1);
+  await until(() => carousel.selected === 1, 'el carrusel sigue');
+});
+
+run();

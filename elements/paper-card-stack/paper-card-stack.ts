@@ -6,7 +6,7 @@
  */
 import { css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
-import { WheelPager } from '../iron-behaviors/wheel-pager.js';
+import { GESTURE_GAP, WheelPager } from '../iron-behaviors/wheel-pager.js';
 import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 
 const asides = unsafeCSS(ASIDE_SELECTOR);
@@ -48,6 +48,9 @@ interface Before {
  *   `for` también lo mueven, como a un `iron-pages`.
  * - `wheel`: la rueda del ratón sobre el mazo pasa de una en una por gesto;
  *   en la primera o la última deja seguir a la página.
+ * - `wheel-delay`: la pausa, en milisegundos (450 por defecto), sin giros de
+ *   rueda que separa un gesto de otro. Menos, responde antes a un giro nuevo
+ *   (con inercia, puede pasar más de una); más, un gesto largo pasa una sola.
  * - `no-animation`: cambia sin animar (tampoco anima si el sistema pide
  *   menos movimiento).
  * - Todas miden lo que la más alta. La de debajo lleva el atributo `peek`;
@@ -136,10 +139,12 @@ export class PaperCardStack extends IronSelectableElement {
 
   static override properties: PropertyDeclarations = {
     wheel: { type: Boolean, reflect: true },
+    wheelDelay: { type: Number, attribute: 'wheel-delay' },
     noAnimation: { type: Boolean, attribute: 'no-animation' },
   };
 
   declare wheel: boolean;
+  declare wheelDelay: number;
   declare noAnimation: boolean;
 
   private _before: Before | null = null;
@@ -154,11 +159,13 @@ export class PaperCardStack extends IronSelectableElement {
       return next >= 0 && next < this.items.length;
     },
     go: (direction) => this.selectIndex(this._index() + direction),
+    delay: () => this.wheelDelay,
   });
 
   constructor() {
     super();
     this.wheel = false;
+    this.wheelDelay = GESTURE_GAP;
     this.noAnimation = false;
     this.selectable = PAGES;
     // Pulsar una tarjeta no la elige.
