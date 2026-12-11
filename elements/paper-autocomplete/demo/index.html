@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-autocomplete: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 320px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .row { display: flex; gap: 16px; }
+      .row > * { flex: 1; }
+      .salida { color: #616161; font-size: 13px; }
+      paper-dialog { width: 360px; max-width: calc(100% - 32px); }
+    </style>
+  </head>
+  <body>
+    <h1>paper-autocomplete</h1>
+
+    <h2>Básico</h2>
+    <p>Al escribir se ven las opciones que contienen lo escrito, sin importar mayúsculas ni tildes. Flechas para marcar, Intro para elegir, Escape para cerrar. Sin elegir, vale lo escrito.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-autocomplete label="Provincia">
+          <paper-item>San José</paper-item>
+          <paper-item>Alajuela</paper-item>
+          <paper-item>Cartago</paper-item>
+          <paper-item>Heredia</paper-item>
+          <paper-item>Guanacaste</paper-item>
+          <paper-item>Puntarenas</paper-item>
+          <paper-item>Limón</paper-item>
+        </paper-autocomplete>
+      </div>
+    </paper-card>
+
+    <h2>Clientes: <code>require-selection</code> y <code>auto-active-first</code></h2>
+    <p>Cada opción tiene su <code>value</code> (la identificación) y dos renglones; se busca por nombre o por número. Solo vale una opción de la lista: al salir sin elegir, se borra lo escrito. La primera queda marcada e Intro la elige.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-autocomplete id="cliente" label="Cliente" require-selection auto-active-first>
+          <iron-icon icon="icons:search" slot="prefix"></iron-icon>
+          <paper-item value="204560789"><paper-item-body two-line><div>María Fernández</div><div secondary>204560789</div></paper-item-body></paper-item>
+          <paper-item value="504020455"><paper-item-body two-line><div>Owen Hernández Angulo</div><div secondary>504020455</div></paper-item-body></paper-item>
+          <paper-item value="118230456"><paper-item-body two-line><div>Carlos Ramírez</div><div secondary>118230456</div></paper-item-body></paper-item>
+          <paper-item value="302110987"><paper-item-body two-line><div>Lucía Mora Solís</div><div secondary>302110987</div></paper-item-body></paper-item>
+          <div slot="empty">Ningún cliente coincide.</div>
+        </paper-autocomplete>
+      </div>
+    </paper-card>
+
+    <h2>Grupos y sin resultados</h2>
+    <p>Un título (cualquier hijo que no sea opción) encabeza su grupo y un <code>paper-divider</code> los separa; al filtrar solo se ven los grupos con opciones. Con <code>slot="empty"</code>, el aviso cuando nada coincide.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-autocomplete label="Producto">
+          <div>Bolsos</div>
+          <paper-item value="B-01">Bolso de cuero</paper-item>
+          <paper-item value="B-02">Bolso de tela</paper-item>
+          <paper-divider></paper-divider>
+          <div>Carteras</div>
+          <paper-item value="C-01">Cartera</paper-item>
+          <paper-item value="C-02">Cartera de mano</paper-item>
+          <paper-divider></paper-divider>
+          <div>Accesorios</div>
+          <paper-item value="A-01">Cinturón</paper-item>
+          <paper-item value="A-02" disabled>Llavero (agotado)</paper-item>
+          <div slot="empty">Ningún producto coincide.</div>
+        </paper-autocomplete>
+      </div>
+    </paper-card>
+
+    <h2>En un formulario</h2>
+    <p>Con <code>required</code> e <code>iron-form</code>: al enviar sin elegir, se marca. Envía <code>value</code> con su <code>name</code>.</p>
+    <paper-card>
+      <iron-form class="card-content">
+        <form>
+          <div class="row">
+            <paper-autocomplete name="pais" label="País" required require-selection error-message="Elige un país" outlined>
+              <paper-item value="CR">Costa Rica</paper-item>
+              <paper-item value="PA">Panamá</paper-item>
+              <paper-item value="NI">Nicaragua</paper-item>
+              <paper-item value="SV">El Salvador</paper-item>
+              <paper-item value="GT">Guatemala</paper-item>
+              <paper-item value="HN">Honduras</paper-item>
+              <paper-item value="MX">México</paper-item>
+            </paper-autocomplete>
+            <paper-input name="ciudad" label="Ciudad" outlined></paper-input>
+          </div>
+          <paper-button raised type="submit">Enviar</paper-button>
+          <paper-button type="reset">Limpiar</paper-button>
+        </form>
+      </iron-form>
+    </paper-card>
+
+    <h2>En un diálogo</h2>
+    <p>Las sugerencias quedan delante del diálogo; Escape cierra solo las sugerencias.</p>
+    <paper-button raised id="abrir">Abrir diálogo</paper-button>
+    <paper-dialog for="abrir">
+      <h2>Asignar vendedor</h2>
+      <paper-autocomplete label="Vendedor" min-length="1">
+        <paper-item>Andrea Castro</paper-item>
+        <paper-item>Bernardo Vega</paper-item>
+        <paper-item>Daniela Rojas</paper-item>
+      </paper-autocomplete>
+      <div class="buttons"><paper-button dialog-dismiss>Cancelar</paper-button><paper-button dialog-confirm>Guardar</paper-button></div>
+    </paper-dialog>
+
+    <h2>Estados</h2>
+    <div class="row">
+      <paper-autocomplete label="Deshabilitado" value="CR" disabled><paper-item value="CR">Costa Rica</paper-item></paper-autocomplete>
+      <paper-autocomplete label="Solo lectura" value="CR" readonly><paper-item value="CR">Costa Rica</paper-item></paper-autocomplete>
+    </div>
+
+    <script type="module">
+      import '/dist/elements/paper-autocomplete/paper-autocomplete.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-divider/paper-divider.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/iron-form/iron-form.js';
+      import '/dist/elements/iron-icon/iron-icon.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+    </script>
+  </body>
+</html>

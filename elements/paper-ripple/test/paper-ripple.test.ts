@@ -134,6 +134,42 @@ test('initial-opacity y opacity-decay-velocity', async () => {
   equal(fade.effect!.getTiming().duration, 100, 'duración del desvanecido');
 });
 
+test('wave-speed: sin él, la velocidad original; 0.8 más lenta, 2 el doble de rápida', async () => {
+  // 120 × 40: radio = hypot(120, 40) · 1,1 + 5; segundos = 1,1 − 0,2 · radio / 300.
+  const original = (1.1 - 0.2 * ((Math.hypot(120, 40) * 1.1 + 5) / 300)) * 1000;
+  const grow = async (attributes: string) => {
+    const { box, ripple } = await mount(attributes);
+    pointerDown(box);
+    const duration = Number(wave(ripple).getAnimations()[0]!.effect!.getTiming().duration);
+    pointerUp();
+    return duration;
+  };
+  near(await grow(''), original, 'sin wave-speed');
+  near(await grow('wave-speed="1"'), original, 'con 1');
+  near(await grow('wave-speed="0.8"'), original / 0.8, 'con 0.8');
+  near(await grow('wave-speed="2"'), original / 2, 'con 2');
+  near(await grow('wave-speed="0"'), original, 'con 0, la original');
+});
+
+test('color: sin él, el heredado; con él, el suyo; quitarlo vuelve al heredado', async () => {
+  const paint = (ripple: PaperRipple) => getComputedStyle(wave(ripple)).backgroundColor;
+  const plain = await mount('');
+  pointerDown(plain.box);
+  equal(paint(plain.ripple), 'rgb(0, 0, 255)', 'sin color, el heredado');
+  pointerUp();
+  const hex = await mount('color="#43559d"');
+  pointerDown(hex.box);
+  equal(paint(hex.ripple), 'rgb(67, 85, 157)', 'hexadecimal');
+  pointerUp();
+  const named = await mount('color="red"');
+  pointerDown(named.box);
+  equal(paint(named.ripple), 'rgb(255, 0, 0)', 'por nombre');
+  named.ripple.removeAttribute('color');
+  await settle(named.ripple);
+  equal(paint(named.ripple), 'rgb(0, 0, 255)', 'sin el atributo, otra vez el heredado');
+  pointerUp();
+});
+
 test('target = null deja de escuchar', async () => {
   const { box, ripple } = await mount();
   ripple.target = null;

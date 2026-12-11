@@ -25,6 +25,7 @@ import '../../paper-bottom-sheet/paper-bottom-sheet.js';
 import '../../paper-divider/paper-divider.js';
 import '../../paper-stepper/paper-stepper.js';
 import '../../paper-timepicker/paper-timepicker.js';
+import '../../paper-autocomplete/paper-autocomplete.js';
 import '../../paper-dialog-scrollable/paper-dialog-scrollable.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
@@ -69,6 +70,7 @@ import type { PaperToast } from '../../paper-toast/paper-toast.js';
 import type { PaperBottomSheet } from '../../paper-bottom-sheet/paper-bottom-sheet.js';
 import type { PaperStepper } from '../../paper-stepper/paper-stepper.js';
 import type { PaperTimepicker } from '../../paper-timepicker/paper-timepicker.js';
+import type { PaperAutocomplete } from '../../paper-autocomplete/paper-autocomplete.js';
 import type { PaperTooltip } from '../../paper-tooltip/paper-tooltip.js';
 import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
 
@@ -1406,6 +1408,79 @@ test('paper-listbox required: el stepper linear y el iron-form la validan solo c
   equal(`${stepper.next()} ${stepper.selected}`, 'true 2', 'con un producto, al final');
   const form = fixture.querySelector('iron-form') as HTMLElement & { validate(): boolean };
   equal(`${form.validate()} ${$<PaperListbox>('#frm').invalid}`, 'false true', 'iron-form también la valida');
+});
+
+
+/** Escribe en un `paper-autocomplete` como el usuario. */
+function typeIn(auto: PaperAutocomplete, text: string): HTMLInputElement {
+  const native = inside(inside(auto, 'paper-input'), 'input') as HTMLInputElement;
+  native.value = text;
+  native.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+  return native;
+}
+
+test('paper-autocomplete en una fila: escribir, flechas, Intro y clic no tocan la lista', async () => {
+  await mount(`<paper-listbox style="width:500px"><paper-item>Uno<paper-autocomplete slot="item-action" label="Cliente" no-animations>
+      <paper-item value="a">Ana</paper-item><paper-item value="l">Luis</paper-item></paper-autocomplete></paper-item><paper-item>Dos</paper-item></paper-listbox>`);
+  const auto = $<PaperAutocomplete>('paper-autocomplete');
+  const listbox = $<PaperListbox>('paper-listbox');
+  equal(listbox.items.length, 2, 'las opciones no son filas de la lista');
+  const native = typeIn(auto, '');
+  native.focus();
+  await settle(auto);
+  key(native, 'keydown', 'ArrowDown');
+  key(native, 'keydown', 'ArrowDown');
+  await until(() => auto.opened, 'abierta');
+  equal(auto.activeItem?.textContent, 'Luis', 'las flechas son del campo');
+  key(native, 'keydown', 'Enter');
+  await until(() => !auto.opened, 'cerrada');
+  equal(`${auto.value} ${listbox.selected ?? 'nada'}`, 'l nada', 'Intro elige; la lista no se entera');
+  typeIn(auto, 'an');
+  await until(() => auto.opened && box(inside(auto, '.popup')).height > 0, 'abierta otra vez');
+  (auto.visibleOptions[0] as HTMLElement).click();
+  await until(() => !auto.opened, 'cerrada con clic');
+  equal(`${auto.value} ${listbox.selected ?? 'nada'}`, 'a nada', 'el clic tampoco');
+});
+
+test('paper-autocomplete en un diálogo: elegir con clic no lo cierra; Escape cierra solo las sugerencias', async () => {
+  await mount(`<paper-dialog opened no-animations><paper-autocomplete label="Cliente" no-animations>
+      <paper-item value="a">Ana</paper-item><paper-item value="l">Luis</paper-item></paper-autocomplete></paper-dialog>`);
+  const dialog = $<PaperDialog>('paper-dialog');
+  await until(() => getComputedStyle(dialog).display !== 'none', 'diálogo abierto');
+  const auto = $<PaperAutocomplete>('paper-autocomplete');
+  const native = typeIn(auto, 'lu');
+  native.focus();
+  await until(() => auto.opened && box(inside(auto, '.popup')).height > 0, 'sugerencias abiertas');
+  await wait(60);
+  const item = auto.visibleOptions[0]!;
+  equal(ownsFront(item), true, 'las sugerencias, delante del diálogo');
+  item.click();
+  await until(() => !auto.opened, 'cerradas');
+  equal(`${auto.value} ${dialog.opened}`, 'l true', 'elegida; el diálogo sigue');
+  typeIn(auto, 'a');
+  await until(() => auto.opened, 'abiertas otra vez');
+  key(native, 'keydown', 'Escape');
+  await until(() => !auto.opened, 'Escape las cierra');
+  await wait(30);
+  equal(dialog.opened, true, 'el diálogo sigue abierto');
+});
+
+test('paper-autocomplete required: el stepper linear y el iron-form lo validan solo con el marcado', async () => {
+  await mount(`<paper-stepper linear no-animation>
+      <paper-step label="Cliente"><paper-autocomplete id="cli" required require-selection no-animations><paper-item value="a">Ana</paper-item></paper-autocomplete></paper-step>
+      <paper-step label="Fin">Listo</paper-step>
+    </paper-stepper>
+    <iron-form><form><paper-autocomplete id="frm" name="cliente" required><paper-item value="u">Uno</paper-item></paper-autocomplete></form></iron-form>`);
+  const stepper = $<PaperStepper>('paper-stepper');
+  const auto = $<PaperAutocomplete>('#cli');
+  equal(`${stepper.next()} ${stepper.selected} ${auto.invalid}`, 'false 0 true', 'vacío no avanza y se marca');
+  auto.value = 'a';
+  await settle(auto);
+  equal(`${stepper.next()} ${stepper.selected}`, 'true 1', 'con valor avanza');
+  const form = fixture.querySelector('iron-form') as HTMLElement & { validate(): boolean; serializeForm(): Record<string, unknown> };
+  equal(`${form.validate()} ${$<PaperAutocomplete>('#frm').invalid}`, 'false true', 'iron-form lo valida');
+  $<PaperAutocomplete>('#frm').value = 'u';
+  equal(`${form.validate()} ${JSON.stringify(form.serializeForm())}`, 'true {"cliente":"u"}', 'y envía su value');
 });
 
 await run();

@@ -6,7 +6,7 @@
  * Valores originales: Copyright (c) 2014 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { LitElement, css } from 'lit';
+import { LitElement, css, type PropertyValues } from 'lit';
 import { fromRowAction } from '../iron-behaviors/row-action.js';
 
 const MAX_RADIUS = 300;
@@ -32,6 +32,14 @@ interface Wave {
  *
  * Atributos: `initial-opacity`, `opacity-decay-velocity`, `recenters`,
  * `center`, `hold-down`, `noink`; de solo lectura, `animating`.
+ *
+ * `wave-speed` multiplica la velocidad con que crece la onda: `1` es la del
+ * original, `0.8` la hace un 20 % más lenta y `2` el doble de rápida. Sin él
+ * (o con un valor que no sea mayor que 0) se usa la del original. Propio de
+ * Paper.
+ *
+ * `color` da el color de la onda (`#43559d`, `red`…). Sin él, como en el
+ * original, la onda toma el `color` CSS heredado. Propio de Paper.
  * La clase `circle` recorta la onda en círculo. El color es el `color` CSS.
  *
  * Evento `ripple-end`: terminó de desvanecerse la última onda. Burbujea. En el
@@ -65,7 +73,7 @@ export class PaperRipple extends LitElement {
     .wave {
       position: absolute;
       pointer-events: none;
-      background: currentColor;
+      background: var(--paper-ripple-own-color, currentColor);
     }
 
     .background {
@@ -81,6 +89,8 @@ export class PaperRipple extends LitElement {
   static override properties = {
     initialOpacity: { type: Number, attribute: 'initial-opacity' },
     opacityDecayVelocity: { type: Number, attribute: 'opacity-decay-velocity' },
+    waveSpeed: { type: Number, attribute: 'wave-speed' },
+    color: { type: String },
     recenters: { type: Boolean },
     center: { type: Boolean },
     noink: { type: Boolean },
@@ -89,6 +99,10 @@ export class PaperRipple extends LitElement {
 
   declare initialOpacity: number;
   declare opacityDecayVelocity: number;
+  /** Multiplica la velocidad de crecimiento de la onda; sin él, la original. */
+  declare waveSpeed: number | undefined;
+  /** Color de la onda; sin él, el `color` CSS heredado. */
+  declare color: string | undefined;
   declare recenters: boolean;
   declare center: boolean;
   declare noink: boolean;
@@ -147,6 +161,14 @@ export class PaperRipple extends LitElement {
     return this._waves.size > 0;
   }
 
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has('color')) {
+      if (this.color) this.style.setProperty('--paper-ripple-own-color', this.color);
+      else this.style.removeProperty('--paper-ripple-own-color');
+    }
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this._listen();
@@ -179,7 +201,8 @@ export class PaperRipple extends LitElement {
     const start =
       point && !this.center ? { x: point.clientX - box.left, y: point.clientY - box.top } : middle;
     const radius = Math.min(Math.hypot(box.width, box.height), MAX_RADIUS) * 1.1 + 5;
-    const seconds = 1.1 - 0.2 * (radius / MAX_RADIUS);
+    const speed = this.waveSpeed && this.waveSpeed > 0 ? this.waveSpeed : 1;
+    const seconds = (1.1 - 0.2 * (radius / MAX_RADIUS)) / speed;
     const size = Math.max(box.width, box.height);
 
     const background = document.createElement('div');

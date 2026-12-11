@@ -58,6 +58,7 @@ DESCRIPTIONS = {
     "paper-stepper": "Pasos numerados, horizontales o verticales, con validación por paso",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
     "paper-tabs": "Pestañas con barra de selección, desplazables y enlazables con páginas",
+    "paper-autocomplete": "Campo de texto que sugiere opciones al escribir, con filtro, grupos y elección obligatoria",
     "paper-timepicker": "Campo de hora con lista o columnas de horas y minutos, límites e intervalo",
     "paper-toolbar": "Barra de herramientas con título y acciones, en una, dos o tres alturas",
     "paper-tooltip": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco",
