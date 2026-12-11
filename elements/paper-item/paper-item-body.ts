@@ -12,7 +12,9 @@ import { paperFontBody1 } from '../paper-styles/typography.js';
  *
  * Variables: `--paper-item-body-two-line-min-height` (72px),
  * `--paper-item-body-three-line-min-height` (88px),
- * `--paper-item-body-secondary-color`.
+ * `--paper-item-body-secondary-color`; propias de Paper, para que quepa en una
+ * celda de `paper-table`: `--paper-item-body-secondary-font-size` (14px) y
+ * `--paper-item-body-secondary-line-height` (20px).
  *
  * @slot - Las líneas de texto, una por elemento.
  */
@@ -48,6 +50,8 @@ export class PaperItemBody extends LitElement {
 
     ::slotted([secondary]) {
       ${paperFontBody1}
+      font-size: var(--paper-item-body-secondary-font-size, 14px);
+      line-height: var(--paper-item-body-secondary-line-height, 20px);
       color: var(--paper-item-body-secondary-color, var(--secondary-text-color, #737373));
     }
   `;

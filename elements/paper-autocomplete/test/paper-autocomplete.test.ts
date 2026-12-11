@@ -2,6 +2,7 @@ import '../paper-autocomplete.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-item/paper-item-body.js';
 import '../../paper-divider/paper-divider.js';
+import '../../iron-ajax/iron-ajax.js';
 import type { PaperAutocomplete } from '../paper-autocomplete.js';
 import { foldText, optionLabel, optionValue } from '../paper-autocomplete.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
@@ -265,6 +266,86 @@ test('disabled y readonly no abren', async () => {
   box.open();
   equal(box.opened, false, 'readonly');
   await wait(0);
+});
+
+const CLIENTS_URL = new URL('./clientes.json', import.meta.url).href.replace('/dist/', '/');
+const PROVINCES_URL = new URL('./provincias.json', import.meta.url).href.replace('/dist/', '/');
+type Ajax = HTMLElement & { requestUrl: string; lastResponse: unknown; loading: boolean };
+
+test('iron-ajax hijo: carga una vez, cada dato es un paper-item y se filtra aquí', async () => {
+  const box = await mount(`<paper-autocomplete label="Cliente" items-path="data" item-label="nombre" item-value="cedula" item-secondary="cedula">
+      <iron-ajax auto url="${CLIENTS_URL}"></iron-ajax>
+    </paper-autocomplete>`);
+  await until(() => box.options.length === 4, 'opciones cargadas');
+  const first = box.options[0]!;
+  equal(`${first.getAttribute('value')}|${optionLabel(first)}|${first.querySelector('[secondary]')?.textContent}`, '204560789|María Fernández|204560789', 'valor, texto y segundo renglón');
+  input(box).focus();
+  await type(box, '5040');
+  await dropdownOpen(box);
+  equal(names(box), 'Owen Hernández Angulo', 'filtra por el segundo renglón');
+  press(box, 'ArrowDown');
+  press(box, 'Enter');
+  await settle(box);
+  equal(`${box.value} ${box.text}`, '504020455 Owen Hernández Angulo', 'elegida');
+  equal(box.querySelector('iron-ajax')!.hasAttribute('hidden'), false, 'el iron-ajax no es opción ni título');
+});
+
+test('from y una lista de textos; value puesto antes de que lleguen', async () => {
+  fixture.innerHTML = `<iron-ajax id="provincias" url="${PROVINCES_URL}"></iron-ajax>
+    <paper-autocomplete label="Provincia" from="provincias" value="Cartago"></paper-autocomplete>`;
+  const box = fixture.querySelector('paper-autocomplete')!;
+  await settle(box);
+  equal(box.options.length, 0, 'sin pedir, nada');
+  (fixture.querySelector('#provincias') as HTMLElement & { generateRequest(): void }).generateRequest();
+  await until(() => box.options.length === 7, 'llegaron');
+  equal(`${box.selectedItem && optionLabel(box.selectedItem)} ${box.value}`, 'Cartago Cartago', 'la elegida, al llegar');
+});
+
+test('query-param: lo escrito va al servidor con debounce, y lo que llega no se vuelve a filtrar', async () => {
+  fixture.innerHTML = `<iron-ajax id="remoto" url="${CLIENTS_URL}" params='{"tipo": "activos"}'></iron-ajax>
+    <paper-autocomplete label="Cliente" from="remoto" query-param="q" debounce="80" min-length="2" items-path="data" item-label="nombre" item-value="cedula">
+      <div slot="loading">Buscando…</div>
+    </paper-autocomplete>`;
+  const box = fixture.querySelector('paper-autocomplete')!;
+  const ajax = fixture.querySelector('#remoto') as Ajax;
+  await settle(box);
+  await settle(field(box));
+  const urls: string[] = [];
+  ajax.addEventListener('request', () => urls.push(decodeURIComponent(ajax.requestUrl.split('?')[1] ?? '')));
+  input(box).focus();
+  await wait(150);
+  equal(urls.length, 0, 'al entrar sin min-length letras no pide');
+  await type(box, 'c');
+  await type(box, 'ca');
+  await type(box, 'car');
+  await wait(30);
+  equal(urls.length, 0, 'el debounce espera');
+  await until(() => urls.length === 1, 'una sola petición');
+  equal(urls.join(' | '), 'tipo=activos&q=car', 'con sus params y lo escrito');
+  await until(() => !ajax.loading, 'respondió');
+  await dropdownOpen(box);
+  equal(box.visibleOptions.length, 4, 'lo del servidor, sin filtrar aquí');
+  await type(box, 'x');
+  await wait(150);
+  equal(urls.length, 1, 'con menos de min-length no pide');
+  box.close();
+});
+
+test('slot loading: se ve mientras se pide', async () => {
+  fixture.innerHTML = `<iron-ajax id="lento" url="${CLIENTS_URL}"></iron-ajax>
+    <paper-autocomplete from="lento" query-param="q" items-path="data" item-label="nombre"><div slot="loading">Buscando…</div></paper-autocomplete>`;
+  const box = fixture.querySelector('paper-autocomplete')!;
+  const ajax = fixture.querySelector('#lento') as Ajax;
+  await settle(box);
+  await settle(field(box));
+  const seen: string[] = [];
+  ajax.addEventListener('loading-changed', () => {
+    void box.updateComplete.then(() => seen.push(`${ajax.loading}:${box.shadowRoot!.querySelector<HTMLElement>('.loading')!.hidden}`));
+  });
+  input(box).focus();
+  await until(() => seen.length === 2, 'pidió y respondió');
+  equal(seen.join(' '), 'true:false false:true', 'visible solo mientras carga');
+  box.close();
 });
 
 await run();

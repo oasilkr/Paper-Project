@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-card-stack: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-card-stack</h1>
+
+    <h2>Mazo</h2>
+    <p>
+      Se ve la tarjeta de arriba y, debajo, el borde de la siguiente. La rueda del ratón sobre el mazo pasa de una en una; en la última, la rueda
+      vuelve a mover la página. Los puntos (<code>paper-page-indicator</code> en <code>slot="indicator"</code>) dicen en cuál se está y llevan a
+      otra; también con las flechas.
+    </p>
+    <paper-card-stack wheel>
+      <paper-card heading="Si se asigna hoy">
+        <div class="card-content">Inicio 26/11/2026, vence 27/11/2026: queda 1 día. Para un socio sin plan vigente; si todavía le quedan días, se le suman.</div>
+      </paper-card>
+      <paper-card heading="Socios">
+        <div class="card-content">4 socios con este plan; 3 con el plan vencido.</div>
+      </paper-card>
+      <paper-card heading="Precio">
+        <div class="card-content">₡3 000,00 por un día, sin límite de visitas.</div>
+      </paper-card>
+      <paper-card heading="Historial">
+        <div class="card-content">Creado el 2 de marzo; el precio cambió dos veces.</div>
+      </paper-card>
+      <paper-page-indicator slot="indicator" vertical></paper-page-indicator>
+    </paper-card-stack>
+
+    <h2>Con pestañas</h2>
+    <p>Unas <code>paper-tabs</code> con <code>for</code> lo mueven como a un <code>iron-pages</code>, y siguen al mazo si cambia por la rueda.</p>
+    <paper-tabs for="mazo" selected="0">
+      <paper-tab>Hoy</paper-tab>
+      <paper-tab>Socios</paper-tab>
+      <paper-tab>Precio</paper-tab>
+    </paper-tabs>
+    <paper-card-stack id="mazo" wheel>
+      <paper-card><div class="card-content">Inicio 26/11/2026, vence 27/11/2026.</div></paper-card>
+      <paper-card><div class="card-content">4 socios con este plan.</div></paper-card>
+      <paper-card><div class="card-content">₡3 000,00 por un día.</div></paper-card>
+    </paper-card-stack>
+
+    <h2>Sin animación</h2>
+    <p><code>no-animation</code> cambia en seco (tampoco anima si el sistema pide menos movimiento).</p>
+    <paper-card-stack no-animation wheel>
+      <paper-card><div class="card-content">Primera</div></paper-card>
+      <paper-card><div class="card-content">Segunda</div></paper-card>
+      <paper-card><div class="card-content">Tercera</div></paper-card>
+      <paper-page-indicator slot="indicator" vertical></paper-page-indicator>
+    </paper-card-stack>
+
+    <h2>En una tabla</h2>
+    <p>En la demostración de <code>paper-table</code>, el detalle de cada plan es un mazo.</p>
+
+    <script type="module">
+      import '/dist/elements/paper-card-stack/paper-card-stack.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-page-indicator/paper-page-indicator.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+      import '/dist/elements/paper-tabs/paper-tab.js';
+    </script>
+  </body>
+</html>

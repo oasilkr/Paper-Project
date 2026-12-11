@@ -201,4 +201,27 @@ test('required: invalida el formulario y se marca en rojo', async () => {
   equal(element.invalid, false, 'sin marca');
 });
 
+test('indeterminate: raya, aria-checked="mixed" y al pulsar se quita', async () => {
+  const element = await mount(`indeterminate style="${still}"`);
+  const changed = count(element, 'indeterminate-changed');
+  equal(element.getAttribute('aria-checked'), 'mixed', 'aria-checked');
+  equal(`${style(element, 'dash').display} ${style(element, 'checkmark').display}`, 'block none', 'raya, sin marca');
+  equal(style(element, 'checkbox').backgroundColor, 'rgb(63, 81, 181)', 'rellena como marcada');
+  element.checked = true;
+  await settle(element);
+  equal(`${element.getAttribute('aria-checked')} ${style(element, 'checkmark').display}`, 'mixed none', 'marcada por código: sigue a medias');
+  element.checked = false;
+  await settle(element);
+  const changes = count(element, 'change');
+  element.click();
+  await settle(element);
+  equal(`${element.indeterminate} ${element.checked} ${element.getAttribute('aria-checked')} ${changes()} ${changed()}`, 'false true true 1 1', 'el clic la quita y la marca');
+  equal(`${style(element, 'dash').display} ${style(element, 'checkmark').display}`, 'none block', 'marca, sin raya');
+  element.indeterminate = true;
+  await settle(element);
+  element.indeterminate = false;
+  await settle(element);
+  equal(`${element.getAttribute('aria-checked')} ${changed()}`, 'true 3', 'al quitarla por código vuelve aria-checked');
+});
+
 await run();

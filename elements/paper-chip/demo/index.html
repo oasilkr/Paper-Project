@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-chip: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      /* Solo para separar las pastillas de la muestra. */
+      .card-content, iron-selector { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-chip</h1>
+
+    <h2>Estados: <code>mini</code> y <code>color</code></h2>
+    <p>Pequeñas, para tablas y listas. El texto toma el color, más oscuro, y el fondo un tinte suave del mismo.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-chip mini color="#fb8c00">Pronto a vencer</paper-chip>
+        <paper-chip mini color="#3f51b5">Pendiente</paper-chip>
+        <paper-chip mini color="#e53935">Vencido</paper-chip>
+        <paper-chip mini color="#43a047">Pagado</paper-chip>
+        <paper-chip mini>Sin color</paper-chip>
+      </div>
+    </paper-card>
+
+    <h2>El color según el texto: <code>colors</code></h2>
+    <p>Las cuatro llevan el mismo atributo y cada una busca su texto, sin mayúsculas ni tildes. Sirve en las plantillas de <code>paper-table</code>, donde el estado llega con los datos.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-chip mini colors="Pendiente: #3f51b5, Vencido: #e53935, Pagado: #43a047, Pronto a vencer: #fb8c00">Pagado</paper-chip>
+        <paper-chip mini colors="Pendiente: #3f51b5, Vencido: #e53935, Pagado: #43a047, Pronto a vencer: #fb8c00">vencido</paper-chip>
+        <paper-chip mini colors="Pendiente: #3f51b5, Vencido: #e53935, Pagado: #43a047, Pronto a vencer: #fb8c00">Pronto a vencer</paper-chip>
+        <paper-chip mini colors="Pendiente: #3f51b5, Vencido: #e53935, Pagado: #43a047, Pronto a vencer: #fb8c00" color="#757575">Anulado</paper-chip>
+      </div>
+    </paper-card>
+
+    <h2>Normales, con icono y con avatar</h2>
+    <p>De 32px. <code>icon</code> pone un icono al inicio; <code>slot="avatar"</code>, una imagen o un icono redondo.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-chip>Costa Rica</paper-chip>
+        <paper-chip icon="label" color="#00897b">Etiqueta</paper-chip>
+        <paper-chip icon="event">16/12/2026</paper-chip>
+        <paper-chip><iron-icon slot="avatar" icon="account-circle"></iron-icon>Ana Solís</paper-chip>
+        <paper-chip color="#3f51b5"><iron-image slot="avatar" src="/elements/demo-assets/coffee.svg" sizing="cover"></iron-image>Café</paper-chip>
+      </div>
+    </paper-card>
+
+    <h2>Quitables: <code>removable</code></h2>
+    <p>El botón del final la quita (también Supr con el botón enfocado). Emite <code>chip-remove</code>; si la página lo impide, se queda.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-chip removable>Lima</paper-chip>
+        <paper-chip removable>Cusco</paper-chip>
+        <paper-chip removable icon="label">Arequipa</paper-chip>
+        <paper-chip removable mini color="#3f51b5">Pendiente</paper-chip>
+        <paper-chip removable disabled>Deshabilitada</paper-chip>
+      </div>
+    </paper-card>
+
+    <h2>Para elegir, dentro de un <code>iron-selector</code></h2>
+    <p>El selector les pone <code>iron-selected</code> y se ven elegidas, con una marca. Con <code>multi</code>, varias.</p>
+    <paper-card>
+      <div class="card-content">
+        <iron-selector multi selected-values="[0, 2]">
+          <paper-chip>Desayuno</paper-chip>
+          <paper-chip>Almuerzo</paper-chip>
+          <paper-chip>Cena</paper-chip>
+          <paper-chip color="#00897b">Postre</paper-chip>
+        </iron-selector>
+      </div>
+    </paper-card>
+
+    <h2>En filas de lista</h2>
+    <p>Dentro de un <code>paper-item</code>, sin estilos de ayuda. Quitar una pastilla no elige la fila.</p>
+    <paper-card>
+      <paper-listbox>
+        <paper-item><paper-item-body two-line><div>Apartado #2391</div><div secondary>Ana Solís</div></paper-item-body><paper-chip mini color="#fb8c00">Pronto a vencer</paper-chip></paper-item>
+        <paper-item><paper-item-body two-line><div>Apartado #2390</div><div secondary>Carlos Ramírez</div></paper-item-body><paper-chip mini color="#3f51b5">Pendiente</paper-chip></paper-item>
+        <paper-item><paper-item-body two-line><div>Apartado #1819</div><div secondary>Carlos Ramírez</div></paper-item-body><paper-chip mini color="#e53935" removable>Vencido</paper-chip></paper-item>
+      </paper-listbox>
+    </paper-card>
+
+    <script type="module">
+      import '/dist/elements/paper-chip/paper-chip.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/iron-selector/iron-selector.js';
+      import '/dist/elements/iron-image/iron-image.js';
+      import '/dist/elements/iron-icon/iron-icon.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+    </script>
+  </body>
+</html>

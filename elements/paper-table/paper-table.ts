@@ -1,0 +1,1674 @@
+/**
+ * `paper-table` sobre Lit: una tabla de datos o escrita a mano.
+ *
+ * No está en los originales de Polymer. El funcionamiento sigue a `mat-table`
+ * de Angular Material (MIT): columnas declaradas, orden por cabecera,
+ * selección, filas que se abren, pie, cabecera y columnas fijas. El aspecto
+ * es el de Paper.
+ */
+import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
+import { aggregate } from '../iron-aggregate/iron-aggregate.js';
+import { fromNestedPopup } from '../iron-behaviors/composition.js';
+import { dataProperty, guessProperty } from '../iron-behaviors/element-link.js';
+import { isControl } from '../iron-behaviors/row-action.js';
+import {
+  applyBindings,
+  prepareTemplate,
+  stampTemplate,
+  type PreparedTemplate,
+  type StampedTemplate,
+  type TemplateModel,
+} from '../iron-behaviors/template-stamp.js';
+import { readPath } from '../iron-filter-query/iron-filter-query.js';
+import '../iron-icon/iron-icon.js';
+import { compileSort } from '../iron-sort-compare/iron-sort-compare.js';
+import '../paper-checkbox/paper-checkbox.js';
+import '../paper-item/paper-item-body.js';
+import { paperFontCommonBase } from '../paper-styles/typography.js';
+import './paper-cell.js';
+import type { PaperCell } from './paper-cell.js';
+import './paper-column.js';
+import type { PaperColumn } from './paper-column.js';
+import './paper-row.js';
+import type { PaperRow } from './paper-row.js';
+import { formatCellValue, isNumericCellFormat, parseCellNumber, toCellNumber } from './paper-table-format.js';
+import './paper-table-icons.js';
+
+type Source = HTMLElement & Record<string, unknown> & { loading?: boolean; multi?: boolean };
+type Sorter = HTMLElement & { by?: unknown; reverse?: boolean; items?: unknown; from?: string | null };
+type Bindings = StampedTemplate['bindings'];
+type Aggregate = 'sum' | 'avg' | 'min' | 'max' | 'count';
+
+/** Una columna ya leída: de un `paper-column` o deducida de los datos. */
+interface ColumnSpec {
+  id: string;
+  key: string;
+  label: string;
+  format: string;
+  secondary: string;
+  secondaryFormat: string;
+  placeholder: string;
+  prefix: string;
+  suffix: string;
+  icon: string;
+  align: string;
+  width: string;
+  strong: boolean;
+  mono: boolean;
+  nowrap: boolean;
+  locale: string;
+  sortable: boolean;
+  sortKey: string;
+  sticky: 'start' | 'end' | null;
+  footer: string;
+  template: HTMLTemplateElement | null;
+}
+
+interface SortState {
+  id: string;
+  desc: boolean;
+}
+
+const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+const isObject = (value: unknown): value is object => value !== null && typeof value === 'object';
+const AGGREGATES: readonly Aggregate[] = ['sum', 'avg', 'min', 'max', 'count'];
+const SUMMARY_SLOTS = ['summary', 'summary-center', 'summary-end'];
+const COLUMNS_EVENTS = ['selected-changed', 'selected-values-changed', 'value-changed', 'iron-select', 'iron-deselect', 'change', 'input'];
+
+/** `vence` o `-vence` → columna y sentido. */
+function parseSortBy(value: string | null | undefined): SortState | null {
+  const text = (value ?? '').trim();
+  if (!text || text === '-') return null;
+  return text.startsWith('-') ? { id: text.slice(1).trim(), desc: true } : { id: text.replace(/^\+/, '').trim(), desc: false };
+}
+
+/**
+ * Una tabla con columnas alineadas, para datos (`from`, `items`) o para filas
+ * escritas (`paper-row`), o las dos a la vez.
+ *
+ *     <iron-ajax id="ajax" url="apartados.json" auto></iron-ajax>
+ *     <paper-table from="ajax" multi sort-by="-vence" row-key="id">
+ *       <paper-column key="codigo" label="Código" prefix="#" mono></paper-column>
+ *       <paper-column key="cliente" label="Cliente" secondary="cedula" strong sortable></paper-column>
+ *       <paper-column key="saldo" label="Saldo" format="number:2" sortable footer="{sum}"></paper-column>
+ *       <div slot="empty">Sin apartados</div>
+ *     </paper-table>
+ *
+ * Datos: `items`, o `from` con el `id` de otra pieza (`iron-ajax`,
+ * `iron-filter`, `iron-sort`, `iron-paginate`; `from-property` y
+ * `items-path` para leer más adentro). Mientras alguna de la cadena carga
+ * (`loading`), se ve `slot="loading"`; sin filas, `slot="empty"`. Un
+ * `iron-filter`, `iron-sort` o `iron-paginate` con `for` apuntando aquí
+ * también le da los datos; con filas escritas, las filtra u ordena.
+ *
+ * Columnas: los `paper-column` hijos, en su orden; `columns` (`nombre,
+ * peso`, por su `name` o `key`) dice cuáles y en qué orden. `columns-from`,
+ * el `id` de otra pieza que las elige: de una lista de elección múltiple,
+ * las marcadas, en el orden de la tabla; de unas pestañas o una lista de
+ * una sola, el valor elegido (`value="nombre, peso"`). Sin columnas, una por
+ * cada campo del primer dato.
+ *
+ * - `sort-by`: la columna por la que se ordena (`vence`, `-vence` al revés).
+ *   Pulsar una cabecera `sortable` lo cambia: sube, baja, sin orden. Si los
+ *   datos pasan por un `iron-sort`, es él quien ordena (todos los datos, no
+ *   solo la página).
+ * - `multi`: una casilla por fila y otra en la cabecera para todas.
+ *   `select-by`: con qué se elige con `multi`: `row` (por defecto), la
+ *   casilla o pulsar la fila; `checkbox`, solo la casilla (pulsar la fila no
+ *   la elige; Espacio con la fila enfocada sí, como la casilla).
+ *   `selectable`: se elige una al pulsarla. `selectedItems` y `selected`
+ *   (con `selected-items-changed`, `selected-changed`). `row-key`: la ruta
+ *   que identifica cada dato, para no perder la elección ni lo abierto
+ *   cuando llegan datos nuevos.
+ * - Filas que se abren: con `<template slot="detail">` (para los datos) o
+ *   `<div slot="detail">` dentro de un `paper-row`. Una abierta a la vez;
+ *   `multi-expand`, varias. Avisa con `row-toggle`.
+ * - Plantillas de celda (`<template>` dentro de un `paper-column`) y de
+ *   detalle: ven `[[item]]`, `[[index]]`, `[[count]]`, `[[first]]`,
+ *   `[[last]]`, `[[even]]`, `[[odd]]`, `[[selected]]`, `[[expanded]]` y
+ *   `[[text.id]]`, el texto ya formateado de cada columna (también de las
+ *   `hidden`, que sirven solo para eso).
+ * - `activatable`: las filas se pueden activar con el teclado aunque no se
+ *   elijan ni se abran. Al pulsar una fila (o Enter) se emite `row-activate`
+ *   (cancelable), antes de abrirla o elegirla.
+ * - Barra de abajo: lo que lleve `slot="summary"` (a la izquierda),
+ *   `slot="summary-center"` o `slot="summary-end"` (a la derecha). Con
+ *   `<template slot="summary">`, sus piezas van por orden a la izquierda, al
+ *   centro y a la derecha, y ven `[[count]]`, `[[total]]`, `[[selected]]` y
+ *   `[[sum.id]]`, `[[avg.id]]`, `[[min.id]]`, `[[max.id]]` de las filas a la
+ *   vista, con el formato de cada columna.
+ * - `no-header`, `locale` (de los formatos), `select-label`,
+ *   `select-all-label`.
+ *
+ * Teclado (con filas que se eligen, se abren o se activan): flechas arriba y
+ * abajo, Inicio, Fin, Re Pág y Av Pág entre filas; Espacio elige; Enter
+ * activa; derecha y izquierda abren y cierran.
+ *
+ * Con altura (`height`, o `--paper-table-max-height`), la cabecera y el pie
+ * quedan fijos al desplazar.
+ *
+ * Variables: `--paper-table-background`, `--paper-table-color`,
+ * `--paper-table-header-color`, `--paper-table-header-background`,
+ * `--paper-table-header-height` (42px), `--paper-table-row-height` (42px),
+ * `--paper-table-divider-color`, `--paper-table-max-height`, y las de
+ * `paper-row` y `paper-cell`. Partes: `scroller`, `grid`, `header`,
+ * `header-cell`, `sort-button`, `select-all`, `footer`, `footer-cell`,
+ * `loading`, `empty`, `summary`.
+ */
+export class PaperTable extends LitElement {
+  static override styles = css`
+    :host {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-sizing: border-box;
+      min-height: 0;
+      ${paperFontCommonBase}
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--paper-table-color, var(--primary-text-color, #212121));
+      background: var(--paper-table-background, var(--primary-background-color, #fff));
+    }
+
+    :host([hidden]) {
+      display: none !important;
+    }
+
+    #scroller {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: var(--paper-table-max-height, none);
+      overflow: auto;
+    }
+
+    #grid {
+      display: grid;
+      min-width: 100%;
+      position: relative;
+    }
+
+    #header,
+    #footer {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+      position: sticky;
+      z-index: 3;
+      background: var(--paper-table-header-background, var(--paper-table-background, var(--primary-background-color, #fff)));
+    }
+
+    #header {
+      top: 0;
+      min-height: var(--paper-table-header-height, 42px);
+      border-bottom: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+      color: var(--paper-table-header-color, rgba(0, 0, 0, 0.66));
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    #footer {
+      bottom: 0;
+      min-height: var(--paper-table-row-height, 42px);
+      border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+      font-weight: 500;
+    }
+
+    .th,
+    .tf {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-sizing: border-box;
+      min-width: 0;
+      padding: 0 16px;
+    }
+
+    .th[data-align='end'],
+    .tf[data-align='end'] {
+      justify-content: flex-end;
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .th[data-align='center'],
+    .tf[data-align='center'] {
+      justify-content: center;
+      text-align: center;
+    }
+
+    .select {
+      padding: 0 12px 0 16px;
+    }
+
+    .th[sticky],
+    .tf[sticky] {
+      position: sticky;
+      z-index: 4;
+      background: inherit;
+    }
+
+    .label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sort {
+      all: unset;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      max-width: 100%;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .sort:focus-visible {
+      outline: 2px solid var(--primary-color, #3f51b5);
+      outline-offset: 2px;
+    }
+
+    [data-align='end'] > .sort {
+      flex-direction: row-reverse;
+    }
+
+    .arrow {
+      flex: none;
+      --iron-icon-width: 16px;
+      --iron-icon-height: 16px;
+      opacity: 0;
+      transition: opacity 150ms, transform 150ms;
+    }
+
+    .sort:hover .arrow,
+    .sort:focus-visible .arrow {
+      opacity: 0.54;
+    }
+
+    .sort[active] {
+      color: var(--paper-table-color, var(--primary-text-color, #212121));
+    }
+
+    .sort[active] .arrow {
+      opacity: 1;
+    }
+
+    .sort[descending] .arrow {
+      transform: rotate(180deg);
+    }
+
+    paper-checkbox {
+      --paper-checkbox-unchecked-color: var(--paper-table-checkbox-color, var(--secondary-text-color, #737373));
+      --paper-checkbox-unchecked-ink-color: var(--paper-table-checkbox-color, var(--secondary-text-color, #737373));
+    }
+
+    .state {
+      grid-column: 1 / -1;
+    }
+
+    .state[hidden],
+    #summary[hidden] {
+      display: none;
+    }
+
+    /* Solo con la casilla: la fila no parece un botón (salvo si se abre o activa). */
+    :host([multi][select-by='checkbox']:not([activatable])) ::slotted(paper-row:not([expandable])) {
+      cursor: auto;
+    }
+
+    ::slotted(paper-row) {
+      scroll-margin-top: var(--paper-table-header-height, 42px);
+      scroll-margin-bottom: var(--paper-table-row-height, 42px);
+    }
+
+    ::slotted([slot='empty']) {
+      display: block;
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--secondary-text-color, #737373);
+    }
+
+    ::slotted(paper-progress) {
+      display: block;
+      width: 100%;
+    }
+
+    #summary {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      column-gap: 16px;
+      min-height: 40px;
+      padding: 0 8px 0 16px;
+      border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+      font-size: 12px;
+      color: var(--secondary-text-color, #737373);
+    }
+
+    .area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .area.center {
+      justify-content: center;
+    }
+
+    .area.end {
+      justify-content: flex-end;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .arrow {
+        transition: none;
+      }
+    }
+  `;
+
+  static override properties: PropertyDeclarations = {
+    items: { attribute: false },
+    from: { type: String },
+    fromProperty: { type: String, attribute: 'from-property' },
+    itemsPath: { type: String, attribute: 'items-path' },
+    columns: { converter: { fromAttribute: (value: string | null) => value } },
+    columnsFrom: { type: String, attribute: 'columns-from' },
+    rowKey: { type: String, attribute: 'row-key' },
+    noHeader: { type: Boolean, attribute: 'no-header' },
+    multi: { type: Boolean, reflect: true },
+    selectable: { type: Boolean, reflect: true },
+    activatable: { type: Boolean, reflect: true },
+    multiExpand: { type: Boolean, attribute: 'multi-expand' },
+    selectBy: { type: String, attribute: 'select-by', reflect: true },
+    sortBy: { type: String, attribute: 'sort-by', reflect: true },
+    locale: { type: String },
+    loading: { type: Boolean, reflect: true },
+    selectLabel: { type: String, attribute: 'select-label' },
+    selectAllLabel: { type: String, attribute: 'select-all-label' },
+  };
+
+  declare items: unknown[] | null | undefined;
+  declare from: string | null | undefined;
+  declare fromProperty: string | null | undefined;
+  declare itemsPath: string | null | undefined;
+  declare columns: string | string[] | null | undefined;
+  declare columnsFrom: string | null | undefined;
+  declare rowKey: string | null | undefined;
+  declare noHeader: boolean;
+  declare multi: boolean;
+  declare selectable: boolean;
+  declare activatable: boolean;
+  declare multiExpand: boolean;
+  /** Con `multi`: `row` (casilla o fila) o `checkbox` (solo la casilla). */
+  declare selectBy: 'row' | 'checkbox';
+  declare sortBy: string | null | undefined;
+  declare locale: string | null | undefined;
+  declare loading: boolean;
+  declare selectLabel: string;
+  declare selectAllLabel: string;
+
+  private _specs: ColumnSpec[] = [];
+  /** Todas las columnas, también las ocultas: dan `[[text.id]]` a las plantillas. */
+  private _allSpecs: ColumnSpec[] = [];
+  private _sort: SortState | null = null;
+  /** El `sort-by` que vino del `iron-sort`: no se le devuelve. */
+  private _fromSorter: string | null = null;
+  private _source: Source | null = null;
+  private _sourceProperty = '';
+  private _chain: HTMLElement[] = [];
+  private _sorter: Sorter | null = null;
+  /** La pieza de `columns-from`. */
+  private _columnsSource: Source | null = null;
+  /** Lo que vino de una lista múltiple: va en el orden de la tabla, no en el que se marcó. */
+  private _columnsChosen: string[] | null = null;
+  /** Una lista puede volverse de elección múltiple después (`paper-dropdown-menu-multi`). */
+  private readonly _columnsObserver = new MutationObserver(() => this._onColumnsSource());
+
+  /** Elegidos: la clave de cada fila → su dato (o la fila, si está escrita). */
+  private _selection = new Map<unknown, unknown>();
+  private _lastSelection: unknown[] = [];
+  private _expanded = new Set<unknown>();
+  private _focusRow: PaperRow | null = null;
+  private _visibleCount = 0;
+  private _allState: 'none' | 'some' | 'all' = 'none';
+  private _agg: Array<Record<Aggregate, string>> = [];
+  private _hasSummary = false;
+
+  private readonly _rowKeys = new WeakMap<PaperRow, unknown>();
+  private readonly _rowPlace = new WeakMap<PaperRow, { index: number; count: number }>();
+  private readonly _rowColumns = new WeakMap<PaperRow, string>();
+  private readonly _cells = new WeakMap<PaperCell, { template: HTMLTemplateElement | null; bindings: Bindings; signature: string }>();
+  private readonly _details = new WeakMap<PaperRow, Bindings>();
+  private readonly _prepared = new WeakMap<HTMLTemplateElement, PreparedTemplate>();
+  private readonly _written = new WeakMap<Element, Set<string>>();
+  private readonly _seen = new WeakSet<PaperRow>();
+  private readonly _original = new WeakMap<PaperRow, number>();
+  private _originalCount = 0;
+  private _markupSorted = false;
+  /** Lo que la tabla misma puso en `expanded`: no se avisa con `row-toggle`. */
+  private readonly _ack = new WeakMap<PaperRow, boolean>();
+  private _summaryTemplate: HTMLTemplateElement | null = null;
+  private _summaryBindings: Bindings | null = null;
+  private _summaryPieces: Element[] = [];
+  private _pending = false;
+  /** Ya terminó la primera actualización. */
+  private _shown = false;
+  /** Ya se leyeron las columnas una vez. */
+  private _read = false;
+  private _sortPending = false;
+
+  private readonly _observer = new MutationObserver((records) => {
+    if (records.some((record) => this._relevant(record))) this._schedule();
+  });
+  private readonly _resize = new ResizeObserver(() => this._layoutSticky());
+  private readonly _loadingObserver = new MutationObserver(() => this._onLoading());
+
+  constructor() {
+    super();
+    this.noHeader = false;
+    this.multi = false;
+    this.selectable = false;
+    this.activatable = false;
+    this.multiExpand = false;
+    this.selectBy = 'row';
+    this.loading = false;
+    this.selectLabel = 'Elegir fila';
+    this.selectAllLabel = 'Elegir todas';
+    this.addEventListener('click', this._onClick);
+    this.addEventListener('keydown', this._onKeyDown);
+    this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('paper-row-select', this._onRowSelect);
+    this.addEventListener('paper-row-expand', this._onRowExpand);
+    this.addEventListener('paper-row-cells', this._onRowCells);
+    this.addEventListener('paper-column-change', this._onColumnChange);
+  }
+
+  /* ------------------------------------------------------------ lectura */
+
+  /** Las filas, escritas y de datos, en su orden. */
+  get rows(): PaperRow[] {
+    return [...this.children].filter((child): child is PaperRow => child.localName === 'paper-row');
+  }
+
+  /** Las filas a la vista (sin `hidden`). */
+  get visibleRows(): PaperRow[] {
+    return this.rows.filter((row) => !row.hidden);
+  }
+
+  /** Los elegidos: datos, o las filas escritas. */
+  get selectedItems(): unknown[] {
+    return [...this._selection.values()];
+  }
+
+  /** El elegido (el primero, con `multi`); al ponerlo, queda solo él. */
+  get selected(): unknown {
+    return this.selectedItems[0] ?? null;
+  }
+
+  set selected(value: unknown) {
+    const key = value === null || value === undefined ? undefined : this._keyOfValue(value);
+    const same = key === undefined ? this._selection.size === 0 : this._selection.size === 1 && this._selection.has(key);
+    if (same) return;
+    this._selection.clear();
+    if (key !== undefined) this._selection.set(key, value);
+    this._selectionChanged();
+  }
+
+  /** Elige todas las filas a la vista. */
+  selectAll(): void {
+    for (const row of this.visibleRows) if (!row.disabled) this._selection.set(this._keyFor(row), this._valueFor(row));
+    this._selectionChanged();
+  }
+
+  clearSelection(): void {
+    if (!this._selection.size) return;
+    this._selection.clear();
+    this._selectionChanged();
+  }
+
+  /** Elige un dato o una fila (con `multi`, se suma a los elegidos). */
+  select(value: unknown): void {
+    const key = this._keyOfValue(value);
+    if (!this.multi) this._selection.clear();
+    this._selection.set(key, value instanceof Element && this._isRow(value) ? this._valueFor(value) : value);
+    this._selectionChanged();
+  }
+
+  deselect(value: unknown): void {
+    if (this._selection.delete(this._keyOfValue(value))) this._selectionChanged();
+  }
+
+  /** Abre o cierra la fila (o la del dato) que tenga detalle. */
+  toggleRow(target: unknown, force?: boolean): void {
+    const row = this._rowOf(target);
+    if (!row || !row.expandable || row.disabled) return;
+    const open = force ?? !row.expanded;
+    if (open === row.expanded) return;
+    if (open) this._ensureDetail(row);
+    row.expanded = open;
+  }
+
+  collapseAll(): void {
+    for (const row of this.rows) if (row.expanded) row.expanded = false;
+  }
+
+  /* ------------------------------------------------------------- ciclo */
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    if (this.hasUpdated) {
+      this._connectSource();
+      this._connectColumns();
+    }
+    this._schedule();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._observer.disconnect();
+    this._resize.disconnect();
+    this._disconnectSource();
+    this._disconnectColumns();
+    this._watchSorter(null);
+  }
+
+  protected override firstUpdated(): void {
+    const grid = this.renderRoot.querySelector('#grid');
+    if (grid) this._resize.observe(grid);
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('sortBy')) this._sort = parseSortBy(this.sortBy);
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('from') || changed.has('fromProperty') || changed.has('itemsPath')) this._connectSource();
+    if (changed.has('columnsFrom')) this._connectColumns();
+    if (changed.has('sortBy')) {
+      const value = this.sortBy ?? '';
+      if (value !== (this._fromSorter ?? null)) this._sortWithSorter();
+      this._fromSorter = null;
+      // El primer valor (el atributo escrito) no es un cambio.
+      if (this._shown) this.dispatchEvent(new CustomEvent('sort-by-changed', { detail: { value } }));
+    }
+    if (changed.has('loading')) {
+      if (this.loading) this.setAttribute('aria-busy', 'true');
+      else this.removeAttribute('aria-busy');
+    }
+    const watched = ['items', 'columns', 'rowKey', 'multi', 'selectable', 'activatable', 'multiExpand', 'sortBy', 'locale', 'noHeader', 'selectLabel'];
+    if (watched.some((name) => changed.has(name as keyof PaperTable))) this._schedule();
+    this._layoutSticky();
+    this._shown = true;
+  }
+
+  override render() {
+    const specs = this._specs;
+    const header = specs.length > 0 && !this.noHeader;
+    const footer = specs.some((spec) => spec.footer);
+    const empty = this._visibleCount === 0 && !this.loading;
+    return html`<div id="scroller" part="scroller">
+        <div id="grid" part="grid" style="grid-template-columns: ${this._tracks()}">
+          ${header ? this._renderHeader() : nothing}
+          <div class="state" part="loading" ?hidden=${!this.loading}><slot name="loading"></slot></div>
+          <slot></slot>
+          <div class="state" part="empty" ?hidden=${!empty}><slot name="empty"></slot></div>
+          ${footer ? this._renderFooter() : nothing}
+        </div>
+      </div>
+      <div id="summary" part="summary" ?hidden=${!this._hasSummary}>
+        <div class="area"><slot name="summary"></slot></div>
+        <div class="area center"><slot name="summary-center"></slot></div>
+        <div class="area end"><slot name="summary-end"></slot></div>
+      </div>`;
+  }
+
+  private _renderHeader(): TemplateResult {
+    const sort = this._sort;
+    const role = 'columnheader';
+    return html`<div id="header" part="header" role="row">
+      ${this.multi
+        ? html`<div class="th select" role=${role} ?sticky=${this._specs[0]?.sticky === 'start'} style=${this._stickyStyle(-1)}>
+            <paper-checkbox
+              part="select-all"
+              .checked=${this._allState === 'all'}
+              .indeterminate=${this._allState === 'some'}
+              ?disabled=${this._visibleCount === 0}
+              aria-label=${this.selectAllLabel}
+              @change=${this._onSelectAll}
+            ></paper-checkbox>
+          </div>`
+        : nothing}
+      ${this._specs.map((spec, index) => {
+        const active = sort !== null && sort.id === spec.id;
+        const order = active ? (sort.desc ? 'descending' : 'ascending') : 'none';
+        return html`<div
+          class="th"
+          part="header-cell"
+          role=${role}
+          data-align=${this._alignOf(spec)}
+          aria-sort=${spec.sortable ? order : nothing}
+          ?sticky=${spec.sticky !== null}
+          style=${this._stickyStyle(index)}
+        >
+          ${spec.sortable
+            ? html`<button
+                class="sort"
+                part="sort-button"
+                ?active=${active}
+                ?descending=${active && sort.desc}
+                @click=${() => this._cycleSort(spec)}
+              >
+                <span class="label">${spec.label}</span><iron-icon class="arrow" icon="paper-table:arrow-upward"></iron-icon>
+              </button>`
+            : html`<span class="label">${spec.label}</span>`}
+        </div>`;
+      })}
+    </div>`;
+  }
+
+  private _renderFooter(): TemplateResult {
+    const role = this._interactive() ? 'gridcell' : 'cell';
+    return html`<div id="footer" part="footer" role="row">
+      ${this.multi ? html`<div class="tf select" role=${role} ?sticky=${this._specs[0]?.sticky === 'start'} style=${this._stickyStyle(-1)}></div>` : nothing}
+      ${this._specs.map(
+        (spec, index) =>
+          html`<div class="tf" part="footer-cell" role=${role} data-align=${this._alignOf(spec)} ?sticky=${spec.sticky !== null} style=${this._stickyStyle(index)}>
+            <span class="label">${this._footerText(spec, index)}</span>
+          </div>`,
+      )}
+    </div>`;
+  }
+
+  /* ----------------------------------------------------------- columnas */
+
+  private _readColumns(): ColumnSpec[] {
+    const elements = [...this.children].filter((child): child is PaperColumn => child.localName === 'paper-column');
+    this._allSpecs = elements.length ? elements.map((column, index) => this._specOf(column, index)) : this._autoSpecs();
+    let specs = elements.length ? this._allSpecs.filter((_, index) => !elements[index]!.hidden) : this._allSpecs;
+    const wanted = this._wanted();
+    if (wanted && this.columns !== null && this.columns === this._columnsChosen) {
+      specs = specs.filter((spec) => wanted.includes(spec.id));
+    } else if (wanted) {
+      const byId = new Map(specs.map((spec) => [spec.id, spec]));
+      specs = wanted.map((id) => byId.get(id)).filter((spec): spec is ColumnSpec => spec !== undefined);
+    }
+    return specs;
+  }
+
+  /**
+   * `columns-from`: las columnas que diga otra pieza. De una lista de
+   * elección múltiple, sus `selectedValues`; de una de una sola (unas
+   * pestañas con `value="nombre, peso"`), lo elegido; de un campo, su valor.
+   */
+  private _connectColumns(): void {
+    this._disconnectColumns();
+    const id = this.columnsFrom;
+    if (!id || !this.isConnected) return;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const found = (root.getElementById?.(id) ?? null) as Source | null;
+    if (!found) return;
+    if (!found.matches(':defined')) {
+      void customElements.whenDefined(found.localName).then(() => this.isConnected && this.columnsFrom === id && this._connectColumns());
+      return;
+    }
+    this._columnsSource = found;
+    for (const type of COLUMNS_EVENTS) found.addEventListener(type, this._onColumnsSource);
+    this._columnsObserver.observe(found, { attributes: true, attributeFilter: ['multi'] });
+    this._onColumnsSource();
+  }
+
+  private _disconnectColumns(): void {
+    const source = this._columnsSource;
+    if (source) for (const type of COLUMNS_EVENTS) source.removeEventListener(type, this._onColumnsSource);
+    this._columnsObserver.disconnect();
+    this._columnsSource = null;
+  }
+
+  private readonly _onColumnsSource = (): void => {
+    const source = this._columnsSource;
+    if (!source) return;
+    const multi = (source.multi === true || source.hasAttribute('multi')) && 'selectedValues' in source;
+    const value = multi ? source['selectedValues'] : source[guessProperty(source)];
+    const next = Array.isArray(value) ? value.map(String) : value === null || value === undefined || value === '' ? null : String(value);
+    const now = this.columns;
+    const same = Array.isArray(next) && Array.isArray(now) ? next.length === now.length && next.every((one, i) => one === now[i]) : next === now;
+    if (same) return;
+    this._columnsChosen = multi && Array.isArray(next) ? next : null;
+    this.columns = next;
+  };
+
+  private _wanted(): string[] | null {
+    const value = this.columns;
+    const list = Array.isArray(value) ? value : typeof value === 'string' && value.trim() ? value.split(',') : null;
+    return list ? list.map((one) => String(one).trim()).filter(Boolean) : null;
+  }
+
+  private _specOf(column: PaperColumn, index: number): ColumnSpec {
+    const text = (value: string | null | undefined) => (value ?? '').trim();
+    return {
+      id: column.columnId || `c${index}`,
+      key: text(column.key),
+      label: column.headerText || text(column.key),
+      format: text(column.format),
+      secondary: text(column.secondary),
+      secondaryFormat: text(column.secondaryFormat),
+      placeholder: column.placeholder ?? '',
+      prefix: column.valuePrefix ?? '',
+      suffix: column.valueSuffix ?? '',
+      icon: text(column.icon),
+      align: text(column.align).toLowerCase(),
+      width: text(column.width),
+      strong: column.strong,
+      mono: column.mono,
+      nowrap: column.nowrap || Boolean(text(column.format)),
+      locale: text(column.locale),
+      sortable: column.sortable,
+      sortKey: text(column.sortKey),
+      sticky: column.stickySide,
+      footer: column.footer ?? '',
+      template: column.template,
+    };
+  }
+
+  /** Sin `paper-column`: una columna por campo del primer dato. */
+  private _autoSpecs(): ColumnSpec[] {
+    const first = this._data()[0];
+    if (first === undefined) return [];
+    const keys = isObject(first) && !Array.isArray(first) ? Object.keys(first) : [''];
+    return keys.map((key, index) => ({
+      id: key || `c${index}`,
+      key,
+      label: key,
+      format: '',
+      secondary: '',
+      secondaryFormat: '',
+      placeholder: '',
+      prefix: '',
+      suffix: '',
+      icon: '',
+      align: '',
+      width: '',
+      strong: false,
+      mono: false,
+      nowrap: false,
+      locale: '',
+      sortable: false,
+      sortKey: '',
+      sticky: null,
+      footer: '',
+      template: null,
+    }));
+  }
+
+  private _tracks(): string {
+    const tracks = this.multi ? ['min-content'] : [];
+    const markup = Math.max(0, ...this.rows.filter((row) => !this._isDataRow(row)).map((row) => row.cells.length));
+    const count = Math.max(this._specs.length, markup);
+    for (let i = 0; i < count; i++) tracks.push(this._specs[i]?.width || 'auto');
+    return tracks.join(' ') || 'auto';
+  }
+
+  private _alignOf(spec: ColumnSpec): string {
+    if (spec.align === 'start' || spec.align === 'center' || spec.align === 'end') return spec.align;
+    return isNumericCellFormat(spec.format) ? 'end' : 'start';
+  }
+
+  private _localeOf(spec: ColumnSpec): string | undefined {
+    return spec.locale || this.locale || undefined;
+  }
+
+  /** La pista de la rejilla de una columna (`-1`, la de las casillas). */
+  private _track(index: number): number {
+    return index + (this.multi ? 1 : 0);
+  }
+
+  /** Dónde se fija una columna fija: propiedad y valor (`-1`, la de las casillas). */
+  private _stickyInset(index: number): [string, string] | null {
+    if (index < 0) return this._specs[0]?.sticky === 'start' ? ['inset-inline-start', '0px'] : null;
+    const side = this._specs[index]?.sticky;
+    if (side === 'start') return ['inset-inline-start', `var(--_paper-table-start-${this._track(index)}, 0px)`];
+    if (side === 'end') return ['inset-inline-end', `var(--_paper-table-end-${this._track(index)}, 0px)`];
+    return null;
+  }
+
+  private _stickyStyle(index: number): string {
+    const inset = this._stickyInset(index);
+    return inset ? `${inset[0]}: ${inset[1]}` : '';
+  }
+
+  /** Las columnas fijas, tras medir: cada una después de las fijas anteriores. */
+  private _layoutSticky(): void {
+    if (!this._specs.some((spec) => spec.sticky)) return;
+    const grid = this.renderRoot.querySelector<HTMLElement>('#grid');
+    if (!grid) return;
+    const sizes = getComputedStyle(grid).gridTemplateColumns.split(/\s+/).map((size) => parseFloat(size) || 0);
+    let start = this.multi && this._specs[0]?.sticky === 'start' ? (sizes[0] ?? 0) : 0;
+    this._specs.forEach((spec, index) => {
+      if (spec.sticky !== 'start') return;
+      const track = this._track(index);
+      this.style.setProperty(`--_paper-table-start-${track}`, `${start}px`);
+      start += sizes[track] ?? 0;
+    });
+    let end = 0;
+    for (let index = this._specs.length - 1; index >= 0; index--) {
+      if (this._specs[index]!.sticky !== 'end') continue;
+      const track = this._track(index);
+      this.style.setProperty(`--_paper-table-end-${track}`, `${end}px`);
+      end += sizes[track] ?? 0;
+    }
+  }
+
+  /* -------------------------------------------------------------- datos */
+
+  private _data(): unknown[] {
+    return Array.isArray(this.items) ? this.items : [];
+  }
+
+  private _connectSource(): void {
+    this._disconnectSource();
+    if (!this.from || !this.isConnected) return;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const found = (root.getElementById?.(this.from) ?? null) as Source | null;
+    if (!found) return;
+    if (!found.matches(':defined')) {
+      void customElements.whenDefined(found.localName).then(() => this.isConnected && this._connectSource());
+      return;
+    }
+    this._source = found;
+    this._sourceProperty = this.fromProperty || dataProperty(found);
+    found.addEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    // La cadena hacia atrás (`from` de `from`…): quién carga y quién ordena.
+    const chain: HTMLElement[] = [found];
+    for (let one: HTMLElement | null = found; one && chain.length < 8; ) {
+      const next: string | null = one.getAttribute('from');
+      one = next ? ((root.getElementById?.(next) ?? null) as HTMLElement | null) : null;
+      if (one && !chain.includes(one)) chain.push(one);
+      else break;
+    }
+    this._chain = chain;
+    // Quién carga: por `loading-changed` o por el atributo `loading` que reflejan.
+    for (const one of chain) {
+      one.addEventListener('loading-changed', this._onLoading);
+      this._loadingObserver.observe(one, { attributes: true, attributeFilter: ['loading'] });
+    }
+    this._onLoading();
+    this._readSource();
+  }
+
+  private _disconnectSource(): void {
+    const source = this._source;
+    if (source) source.removeEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    for (const one of this._chain) one.removeEventListener('loading-changed', this._onLoading);
+    this._loadingObserver.disconnect();
+    this._source = null;
+    this._chain = [];
+  }
+
+  private _readSource(): void {
+    const value = this._source?.[this._sourceProperty];
+    const list = this.itemsPath ? readPath(value, this.itemsPath) : value;
+    if (value === undefined && list === undefined) return;
+    this.items = Array.isArray(list) ? list : [];
+  }
+
+  private readonly _onData = (): void => this._readSource();
+
+  private readonly _onLoading = (): void => {
+    this.loading = this._chain.some((one) => (one as Source).loading === true || one.hasAttribute('loading'));
+  };
+
+  /* ------------------------------------------------------------- orden */
+
+  /** El `iron-sort` de los datos: con `for` aquí o en la cadena de `from`. */
+  private _findSorter(): Sorter | null {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    if (this.id) {
+      const pointing = root.querySelector?.(`iron-sort[for="${CSS.escape(this.id)}"]`);
+      if (pointing) return pointing as Sorter;
+    }
+    return (this._chain.find((one) => one.localName === 'iron-sort') as Sorter | undefined) ?? null;
+  }
+
+  private _watchSorter(sorter: Sorter | null): void {
+    if (sorter === this._sorter) return;
+    this._sorter?.removeEventListener('sorted-changed', this._onSorted);
+    this._sorter = sorter;
+    sorter?.addEventListener('sorted-changed', this._onSorted);
+  }
+
+  /** El `iron-sort` cambió (otro control, un script): la flecha lo sigue. */
+  private readonly _onSorted = (): void => {
+    const sorter = this._sorter;
+    if (!sorter || typeof sorter.by === 'function') return;
+    let next = '';
+    if (typeof sorter.by === 'string' && sorter.by.trim()) {
+      const first = sorter.by.split(',')[0]!.trim();
+      const desc = first.startsWith('-') !== Boolean(sorter.reverse);
+      const path = first.replace(/^[-+]/, '').split(':')[0]!.trim();
+      const spec = this._specs.find((one) => (one.sortKey || one.key) === path);
+      if (spec) next = `${desc ? '-' : ''}${spec.id}`;
+    }
+    if (next === (this.sortBy ?? '')) return;
+    this._fromSorter = next;
+    this.sortBy = next;
+  };
+
+  private _cycleSort(spec: ColumnSpec): void {
+    const sort = this._sort;
+    this.sortBy = !sort || sort.id !== spec.id ? spec.id : !sort.desc ? `-${spec.id}` : '';
+  }
+
+  /** Con un `iron-sort` en medio, ordena él: los datos enteros o las filas. */
+  private _sortWithSorter(): void {
+    if (!this._read) {
+      // Aún sin columnas: se hace al leerlas.
+      this._sortPending = true;
+      return;
+    }
+    this._sortPending = false;
+    const sorter = this._findSorter();
+    this._watchSorter(sorter);
+    if (!sorter) return;
+    const sort = this._sort;
+    const spec = sort ? this._specs.find((one) => one.id === sort.id) : undefined;
+    if (sort && !spec) return;
+    sorter.reverse = false;
+    if (!sort || !spec) {
+      sorter.by = '';
+      return;
+    }
+    if (sorter.items || sorter.from) {
+      const path = spec.sortKey || spec.key;
+      sorter.by = path ? `${sort.desc ? '-' : ''}${path}` : '';
+      return;
+    }
+    const index = this._specs.indexOf(spec);
+    const compare = compileSort(`${sort.desc ? '-' : ''}v`, { locale: this._localeOf(spec) });
+    sorter.by = (a: unknown, b: unknown) =>
+      compare({ v: this._isRow(a) ? this._valueOf(a, spec, index) : undefined }, { v: this._isRow(b) ? this._valueOf(b, spec, index) : undefined });
+  }
+
+  /** Los datos en el orden de `sort-by`, si nadie más los ordena. */
+  private _ordered(items: unknown[]): unknown[] {
+    const sort = this._sort;
+    if (!sort || this._sorter) return items;
+    const spec = this._specs.find((one) => one.id === sort.id);
+    const path = spec ? spec.sortKey || spec.key : '';
+    if (!spec || !path) return items;
+    return [...items].sort(compileSort(`${sort.desc ? '-' : ''}${path}`, { locale: this._localeOf(spec) }));
+  }
+
+  /** Las filas escritas en el orden de `sort-by`; sin él, en el que se escribieron. */
+  private _sortMarkup(): void {
+    const rows = this.rows.filter((row) => !this._isDataRow(row));
+    for (const row of rows) if (!this._original.has(row)) this._original.set(row, this._originalCount++);
+    if (!rows.length || this._sorter) return;
+    const sort = this._sort;
+    const spec = sort ? this._specs.find((one) => one.id === sort.id) : undefined;
+    const original = (row: PaperRow) => this._original.get(row) ?? 0;
+    let next: PaperRow[];
+    if (sort && spec) {
+      const index = this._specs.indexOf(spec);
+      const compare = compileSort(`${sort.desc ? '-' : ''}v`, { locale: this._localeOf(spec) });
+      next = [...rows].sort((a, b) => compare({ v: this._valueOf(a, spec, index) }, { v: this._valueOf(b, spec, index) }) || original(a) - original(b));
+      this._markupSorted = true;
+    } else {
+      if (!this._markupSorted) return;
+      next = [...rows].sort((a, b) => original(a) - original(b));
+      this._markupSorted = false;
+    }
+    if (next.every((row, i) => row === rows[i])) return;
+    this._keepFocus(() => {
+      const marks = rows.map((row) => {
+        const mark = document.createComment('');
+        row.before(mark);
+        return mark;
+      });
+      next.forEach((row, i) => marks[i]!.replaceWith(row));
+    });
+  }
+
+  /* -------------------------------------------------------------- filas */
+
+  private _isRow(value: unknown): value is PaperRow {
+    return value instanceof Element && value.localName === 'paper-row' && value.parentElement === this;
+  }
+
+  private _isDataRow(row: Element): boolean {
+    return row.hasAttribute('data-from');
+  }
+
+  private _dataRows(): PaperRow[] {
+    return this.rows.filter((row) => this._isDataRow(row));
+  }
+
+  private _keyOfItem(item: unknown, index: number): unknown {
+    if (this.rowKey && isObject(item)) {
+      const key = readPath(item, this.rowKey);
+      if (key !== undefined && key !== null) return `key:${String(key)}`;
+    }
+    return isObject(item) ? item : `at:${index}:${String(item)}`;
+  }
+
+  /** La clave de un dato o de una fila. */
+  private _keyOfValue(value: unknown): unknown {
+    if (this._isRow(value)) return this._keyFor(value);
+    if (this.rowKey && isObject(value)) {
+      const key = readPath(value, this.rowKey);
+      if (key !== undefined && key !== null) return `key:${String(key)}`;
+    }
+    if (isObject(value)) return value;
+    const index = this._data().indexOf(value);
+    return `at:${index}:${String(value)}`;
+  }
+
+  private _keyFor(row: PaperRow): unknown {
+    return this._isDataRow(row) ? this._rowKeys.get(row) : row;
+  }
+
+  private _valueFor(row: PaperRow): unknown {
+    return this._isDataRow(row) ? row.item : row;
+  }
+
+  private _rowOf(target: unknown): PaperRow | null {
+    if (this._isRow(target)) return target;
+    const key = this._keyOfValue(target);
+    return this.rows.find((row) => this._keyFor(row) === key) ?? null;
+  }
+
+  /** Los datos como filas: reutiliza las de antes por su clave. */
+  private _syncDataRows(): void {
+    const items = this._ordered(this._data());
+    const old = new Map<unknown, PaperRow>();
+    for (const row of this._dataRows()) old.set(this._rowKeys.get(row), row);
+    const rows: PaperRow[] = [];
+    items.forEach((item, index) => {
+      const key = this._keyOfItem(item, index);
+      let row = old.get(key);
+      if (row) old.delete(key);
+      else {
+        row = document.createElement('paper-row');
+        row.setAttribute('data-from', '');
+        this._rowKeys.set(row, key);
+        row.selected = this._selection.has(key);
+        row.expanded = this._expanded.has(key);
+      }
+      if (this._selection.has(key)) this._selection.set(key, item);
+      row.item = item;
+      this._rowPlace.set(row, { index, count: items.length });
+      this._fillRow(row);
+      rows.push(row);
+    });
+    // Un `iron-sort` que mueve las filas aquí manda en su orden: solo se suman las nuevas.
+    const sorter = this._sorter;
+    const keep = sorter !== null && !sorter.items && !sorter.from;
+    this._keepFocus(() => {
+      for (const row of old.values()) row.remove();
+      if (keep) {
+        this.append(...rows.filter((row) => !row.isConnected));
+        return;
+      }
+      const first = this._dataRows()[0] ?? null;
+      let previous: PaperRow | null = null;
+      for (const row of rows) {
+        if (previous) {
+          if (previous.nextSibling !== row) previous.after(row);
+        } else if (!first) this.append(row);
+        else if (first !== row) first.before(row);
+        previous = row;
+      }
+    });
+  }
+
+  /** Lo que ve cada plantilla de la fila. */
+  private _modelOf(row: PaperRow): TemplateModel {
+    const place = this._rowPlace.get(row) ?? { index: this.rows.indexOf(row), count: this.rows.length };
+    const key = this._keyFor(row);
+    const text: Record<string, string> = {};
+    for (const spec of this._allSpecs) {
+      Object.defineProperty(text, spec.id, { enumerable: true, get: () => this._cellText(spec, row.item) });
+    }
+    return {
+      item: row.item,
+      text,
+      index: place.index,
+      count: place.count,
+      first: place.index === 0,
+      last: place.index === place.count - 1,
+      even: place.index % 2 === 0,
+      odd: place.index % 2 === 1,
+      selected: this._selection.has(key),
+      expanded: this._expanded.has(key),
+    };
+  }
+
+  private _template(template: HTMLTemplateElement): PreparedTemplate {
+    let prepared = this._prepared.get(template);
+    if (!prepared) {
+      prepared = prepareTemplate(template);
+      this._prepared.set(template, prepared);
+    }
+    return prepared;
+  }
+
+  /** Las celdas de una fila de datos, una por columna. */
+  private _fillRow(row: PaperRow): void {
+    const signature = this._specs.map((spec) => spec.id).join('\u0000');
+    let cells = row.cells as PaperCell[];
+    if (this._rowColumns.get(row) !== signature || cells.length !== this._specs.length) {
+      for (const cell of cells) cell.remove();
+      cells = this._specs.map((spec) => {
+        const cell = document.createElement('paper-cell');
+        cell.column = spec.id;
+        return cell;
+      });
+      row.prepend(...cells);
+      this._rowColumns.set(row, signature);
+    }
+    const model = this._modelOf(row);
+    this._specs.forEach((spec, index) => this._fillCell(cells[index]!, spec, row.item, model));
+    const detail = this._details.get(row);
+    if (detail) applyBindings(detail, model);
+  }
+
+  private _fillCell(cell: PaperCell, spec: ColumnSpec, item: unknown, model: TemplateModel): void {
+    const state = this._cells.get(cell);
+    if (spec.template) {
+      if (state && state.template === spec.template && state.signature === spec.icon) {
+        applyBindings(state.bindings, model);
+        return;
+      }
+      const stamped = stampTemplate(this._template(spec.template));
+      applyBindings(stamped.bindings, model);
+      cell.replaceChildren(...this._icon(spec), stamped.fragment);
+      this._cells.set(cell, { template: spec.template, bindings: stamped.bindings, signature: spec.icon });
+      return;
+    }
+    const locale = this._localeOf(spec);
+    const primary = this._cellText(spec, item);
+    const secondary = spec.secondary ? formatCellValue(readPath(item, spec.secondary), spec.secondaryFormat, { locale }) : '';
+    const signature = `${spec.icon}\u0000${primary}\u0000${secondary}`;
+    if (state && state.template === null && state.signature === signature) return;
+    const nodes: Node[] = this._icon(spec);
+    if (secondary) {
+      const body = document.createElement('paper-item-body');
+      body.setAttribute('two-line', '');
+      const first = document.createElement('div');
+      first.textContent = primary;
+      const second = document.createElement('div');
+      second.setAttribute('secondary', '');
+      second.textContent = secondary;
+      body.append(first, second);
+      nodes.push(body);
+    } else nodes.push(document.createTextNode(primary));
+    cell.replaceChildren(...nodes);
+    this._cells.set(cell, { template: null, bindings: [], signature });
+  }
+
+  /** El texto de una columna para un dato: con su formato, prefijo y sufijo. */
+  private _cellText(spec: ColumnSpec, item: unknown): string {
+    const raw = spec.key ? readPath(item, spec.key) : isObject(item) ? undefined : item;
+    const value = formatCellValue(raw, spec.format, { locale: this._localeOf(spec) });
+    return value ? `${spec.prefix}${value}${spec.suffix}` : spec.placeholder;
+  }
+
+  /** El icono de la columna, delante del contenido de la celda. */
+  private _icon(spec: ColumnSpec): Node[] {
+    if (!spec.icon) return [];
+    const icon = document.createElement('iron-icon');
+    icon.setAttribute('slot', 'icon');
+    icon.setAttribute('icon', spec.icon);
+    return [icon];
+  }
+
+  private get _detailTemplate(): HTMLTemplateElement | null {
+    return this._slotTemplate('detail');
+  }
+
+  private _slotTemplate(slot: string): HTMLTemplateElement | null {
+    return (
+      [...this.children].find(
+        (child): child is HTMLTemplateElement => child instanceof HTMLTemplateElement && child.getAttribute('slot') === slot,
+      ) ?? null
+    );
+  }
+
+  /** El detalle de una fila de datos, la primera vez que se abre. */
+  private _ensureDetail(row: PaperRow): void {
+    if (!this._isDataRow(row) || this._details.has(row)) return;
+    const template = this._detailTemplate;
+    if (!template) return;
+    const stamped = stampTemplate(this._template(template));
+    applyBindings(stamped.bindings, this._modelOf(row));
+    const box = document.createElement('div');
+    box.setAttribute('slot', 'detail');
+    box.setAttribute('data-from', '');
+    box.append(stamped.fragment);
+    row.append(box);
+    this._details.set(row, stamped.bindings);
+  }
+
+  /** Vuelve a enlazar las plantillas de la fila (`[[selected]]`, `[[expanded]]`). */
+  private _rebind(row: PaperRow): void {
+    const model = this._modelOf(row);
+    for (const cell of row.cells as PaperCell[]) {
+      const state = this._cells.get(cell);
+      if (state?.template) applyBindings(state.bindings, model);
+    }
+    const detail = this._details.get(row);
+    if (detail) applyBindings(detail, model);
+  }
+
+  /**
+   * Pone un atributo que dice la columna o la tabla, salvo que el elemento
+   * traiga el suyo: lo escrito a mano manda.
+   */
+  private _inherit(element: Element, name: string, value: string | boolean | null): void {
+    let mine = this._written.get(element);
+    if (!mine) {
+      mine = new Set();
+      this._written.set(element, mine);
+    }
+    if (element.hasAttribute(name) && !mine.has(name)) return;
+    if (value === null || value === false) {
+      if (mine.delete(name)) element.removeAttribute(name);
+      return;
+    }
+    const text = value === true ? '' : value;
+    if (element.getAttribute(name) !== text) element.setAttribute(name, text);
+    mine.add(name);
+  }
+
+  private _interactive(): boolean {
+    return this.multi || this.selectable || this.activatable || this.rows.some((row) => row.expandable);
+  }
+
+  /** Lo que cada fila y cada celda toma de la tabla y de sus columnas. */
+  private _decorate(rows: PaperRow[]): void {
+    const detail = this._detailTemplate !== null;
+    for (const row of rows) {
+      const data = this._isDataRow(row);
+      if (!data && !this._seen.has(row)) {
+        // Lo que trae escrito una fila nueva cuenta como elegido o abierto.
+        this._seen.add(row);
+        if (row.selected) this._selection.set(row, row);
+        if (row.expanded) this._expanded.add(row);
+      }
+      const key = this._keyFor(row);
+      row.checkbox = this.multi;
+      row.selectable = this.multi || this.selectable;
+      row.expandable = data ? detail || row.hasDetail : row.hasDetail;
+      row.selectLabel = this.selectLabel;
+      row.selected = this._selection.has(key);
+      const open = this._expanded.has(key) && row.expandable;
+      if (row.expanded !== open) {
+        this._ack.set(row, open);
+        if (open) this._ensureDetail(row);
+        row.expanded = open;
+      }
+    }
+    const interactive = this._interactive();
+    const role = interactive ? 'gridcell' : 'cell';
+    const stickySelect = this.multi && this._specs[0]?.sticky === 'start';
+    for (const row of rows) {
+      row.interactive = interactive && !row.disabled;
+      this._inherit(row, 'sticky-select', stickySelect);
+      (row.cells as PaperCell[]).forEach((cell, index) => {
+        const spec = this._specs[index];
+        this._inherit(cell, 'role', role);
+        this._inherit(cell, 'column', spec ? spec.id : null);
+        this._inherit(cell, 'align', spec ? (this._alignOf(spec) === 'start' ? null : this._alignOf(spec)) : null);
+        this._inherit(cell, 'strong', spec?.strong ?? false);
+        this._inherit(cell, 'mono', spec?.mono ?? false);
+        this._inherit(cell, 'nowrap', spec?.nowrap ?? false);
+        this._inherit(cell, 'sticky', spec?.sticky ?? null);
+        const inset = spec ? this._stickyInset(index) : null;
+        const mine = this._written.get(cell)!;
+        if (inset || mine.has('style')) {
+          cell.style.removeProperty('inset-inline-start');
+          cell.style.removeProperty('inset-inline-end');
+          if (inset) {
+            cell.style.setProperty(inset[0], inset[1]);
+            mine.add('style');
+          } else mine.delete('style');
+        }
+      });
+    }
+    this._inherit(this, 'role', interactive ? 'grid' : 'table');
+    this._inherit(this, 'aria-multiselectable', this.multi ? 'true' : null);
+    this._tabStops(rows, interactive);
+  }
+
+  /** Con filas que se usan, una sola parada de Tab: la última enfocada o la primera. */
+  private _tabStops(rows = this.rows, interactive = this._interactive()): void {
+    const visible = rows.filter((row) => !row.hidden);
+    const current = interactive ? (this._focusRow && visible.includes(this._focusRow) ? this._focusRow : (visible[0] ?? null)) : null;
+    for (const row of rows) this._inherit(row, 'tabindex', interactive ? (row === current ? '0' : '-1') : null);
+  }
+
+  /* ------------------------------------------------------------ cálculo */
+
+  /** El valor de una columna en una fila: del dato, o de la celda escrita. */
+  private _valueOf(row: PaperRow, spec: ColumnSpec, index: number): unknown {
+    if (this._isDataRow(row)) {
+      const path = spec.sortKey || spec.key;
+      return path ? readPath(row.item, path) : isObject(row.item) ? undefined : row.item;
+    }
+    const cell = row.cells[index] as PaperCell | undefined;
+    if (!cell) return undefined;
+    const raw = cell.value !== null && cell.value !== undefined && cell.value !== '' ? cell.value : cell.text;
+    return isNumericCellFormat(spec.format) ? (toCellNumber(raw) ?? parseCellNumber(raw) ?? raw) : raw;
+  }
+
+  private _aggregate(visible: PaperRow[]): void {
+    const records = visible.map((row) => Object.fromEntries(this._specs.map((spec, index) => [`c${index}`, this._valueOf(row, spec, index)])));
+    const fields: Record<string, string> = {};
+    this._specs.forEach((_, index) => {
+      fields[`sum${index}`] = `sum(c${index})`;
+      fields[`avg${index}`] = `avg(c${index})`;
+      fields[`min${index}`] = `min(c${index})`;
+      fields[`max${index}`] = `max(c${index})`;
+    });
+    const result = this._specs.length ? aggregate(records, fields) : {};
+    this._agg = this._specs.map((spec, index) => {
+      const locale = this._localeOf(spec);
+      const numeric = spec.format && isNumericCellFormat(spec.format) ? spec.format : 'number';
+      const show = (value: unknown, format: string) => (value === null || value === undefined ? '' : formatCellValue(value, format, { locale }));
+      return {
+        sum: show(result[`sum${index}`], numeric),
+        avg: show(result[`avg${index}`], numeric),
+        min: show(result[`min${index}`], spec.format),
+        max: show(result[`max${index}`], spec.format),
+        count: formatCellValue(visible.length, 'integer', { locale }),
+      };
+    });
+  }
+
+  private _footerText(spec: ColumnSpec, index: number): string {
+    const values = this._agg[index];
+    return spec.footer.replace(/\{(sum|avg|min|max|count)\}/g, (_, name: Aggregate) => values?.[name] ?? '');
+  }
+
+  /**
+   * La barra de abajo: la plantilla `slot="summary"` con los totales. Sus
+   * piezas van por orden a la izquierda, al centro y a la derecha, salvo que
+   * digan su sitio (`slot="summary-end"`).
+   */
+  private _stampSummary(visible: PaperRow[]): void {
+    const template = this._slotTemplate('summary');
+    if (template !== this._summaryTemplate) {
+      for (const piece of this._summaryPieces) piece.remove();
+      this._summaryPieces = [];
+      this._summaryBindings = null;
+      this._summaryTemplate = template;
+    }
+    if (template) {
+      const model: TemplateModel = { count: visible.length, total: this.rows.length, selected: this._selection.size };
+      for (const name of AGGREGATES) {
+        if (name === 'count') continue;
+        model[name] = Object.fromEntries(this._specs.map((spec, index) => [spec.id, this._agg[index]?.[name] ?? '']));
+      }
+      if (this._summaryBindings) applyBindings(this._summaryBindings, model);
+      else {
+        const stamped = stampTemplate(this._template(template));
+        applyBindings(stamped.bindings, model);
+        this._summaryPieces = [...stamped.fragment.children];
+        let place = 0;
+        for (const piece of this._summaryPieces) {
+          if (!SUMMARY_SLOTS.includes(piece.getAttribute('slot') ?? '')) piece.setAttribute('slot', SUMMARY_SLOTS[Math.min(place++, 2)]!);
+          piece.setAttribute('data-from', '');
+        }
+        this.append(...this._summaryPieces);
+        this._summaryBindings = stamped.bindings;
+      }
+    }
+    this._hasSummary = [...this.children].some(
+      (child) => !(child instanceof HTMLTemplateElement) && SUMMARY_SLOTS.includes(child.getAttribute('slot') ?? ''),
+    );
+  }
+
+  /* ------------------------------------------------------------ dibujo */
+
+  private _schedule(): void {
+    if (this._pending) return;
+    this._pending = true;
+    queueMicrotask(() => {
+      this._pending = false;
+      if (this.isConnected) this._refresh();
+    });
+  }
+
+  private _refresh(): void {
+    this._specs = this._readColumns();
+    this._read = true;
+    this._watchSorter(this._findSorter());
+    if (this._sortPending) this._sortWithSorter();
+    this._syncDataRows();
+    this._sortMarkup();
+    const rows = this.rows;
+    this._decorate(rows);
+    const visible = rows.filter((row) => !row.hidden);
+    this._visibleCount = visible.length;
+    this._aggregate(visible);
+    this._stampSummary(visible);
+    const selectable = visible.filter((row) => !row.disabled);
+    const chosen = selectable.filter((row) => this._selection.has(this._keyFor(row))).length;
+    this._allState = chosen === 0 ? 'none' : chosen === selectable.length ? 'all' : 'some';
+    this._notifySelection();
+    this._observer.takeRecords();
+    this.requestUpdate();
+  }
+
+  /** Mutaciones que cambian filas o columnas, no las de dentro de las celdas. */
+  private _relevant(record: MutationRecord): boolean {
+    if (record.type === 'childList') {
+      if (record.target !== this) return false;
+      return [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element && !node.hasAttribute('data-from'));
+    }
+    return record.target instanceof Element && record.target.parentElement === this;
+  }
+
+  /** Mueve filas sin perder el foco que tenga una de ellas. */
+  private _keepFocus(move: () => void): void {
+    const active = document.activeElement;
+    const row = active instanceof Element ? active.closest('paper-row') : null;
+    move();
+    if (row && active instanceof HTMLElement && row.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+  }
+
+  /* --------------------------------------------------------- selección */
+
+  private _selectionChanged(): void {
+    for (const row of this.rows) row.selected = this._selection.has(this._keyFor(row));
+    this._notifySelection();
+    this._schedule();
+  }
+
+  private _notifySelection(): void {
+    const items = this.selectedItems;
+    const previous = this._lastSelection;
+    if (items.length === previous.length && items.every((item, i) => item === previous[i])) return;
+    const first = previous[0] ?? null;
+    this._lastSelection = items;
+    this.dispatchEvent(new CustomEvent('selected-items-changed', { detail: { value: items } }));
+    if ((items[0] ?? null) !== first) this.dispatchEvent(new CustomEvent('selected-changed', { detail: { value: items[0] ?? null } }));
+  }
+
+  private _toggleSelect(row: PaperRow): void {
+    const key = this._keyFor(row);
+    if (this._selection.has(key)) this._selection.delete(key);
+    else this._selection.set(key, this._valueFor(row));
+    this._selectionChanged();
+  }
+
+  private _selectOnly(row: PaperRow): void {
+    const key = this._keyFor(row);
+    if (this._selection.size === 1 && this._selection.has(key)) return;
+    this._selection.clear();
+    this._selection.set(key, this._valueFor(row));
+    this._selectionChanged();
+  }
+
+  private _onSelectAll(event: Event): void {
+    const checked = (event.target as HTMLElement & { checked: boolean }).checked;
+    for (const row of this.visibleRows) {
+      if (row.disabled) continue;
+      const key = this._keyFor(row);
+      if (checked) this._selection.set(key, this._valueFor(row));
+      else this._selection.delete(key);
+    }
+    this._selectionChanged();
+  }
+
+  private readonly _onRowSelect = (event: Event): void => {
+    const { row, selected } = (event as CustomEvent<{ row: PaperRow; selected: boolean }>).detail;
+    if (!this._isRow(row)) return;
+    event.stopPropagation();
+    const key = this._keyFor(row);
+    if (selected && !this.multi) this._selection.clear();
+    if (selected) this._selection.set(key, this._valueFor(row));
+    else this._selection.delete(key);
+    this._selectionChanged();
+  };
+
+  /* ------------------------------------------------------------ filas */
+
+  private readonly _onRowExpand = (event: Event): void => {
+    const { row, expanded } = (event as CustomEvent<{ row: PaperRow; expanded: boolean }>).detail;
+    if (!this._isRow(row)) return;
+    event.stopPropagation();
+    const ours = this._ack.get(row);
+    this._ack.delete(row);
+    const key = this._keyFor(row);
+    if (expanded) {
+      this._ensureDetail(row);
+      if (!this.multiExpand) {
+        for (const other of this.rows) if (other !== row && other.expanded) other.expanded = false;
+        this._expanded.clear();
+      }
+      this._expanded.add(key);
+    } else this._expanded.delete(key);
+    this._rebind(row);
+    if (ours !== expanded) {
+      this.dispatchEvent(new CustomEvent('row-toggle', { detail: { row, item: this._valueFor(row), expanded }, bubbles: true }));
+    }
+  };
+
+  private readonly _onRowCells = (event: Event): void => {
+    const row = event.target;
+    if (this._isRow(row) && !this._isDataRow(row)) this._schedule();
+  };
+
+  private readonly _onColumnChange = (event: Event): void => {
+    if ((event.target as Element).parentElement === this) this._schedule();
+  };
+
+  /** La fila de la tabla donde nace el evento (no la de una tabla anidada). */
+  private _rowFromEvent(event: Event): PaperRow | null {
+    return (event.composedPath().find((node) => this._isRow(node)) as PaperRow | undefined) ?? null;
+  }
+
+  private _activate(row: PaperRow): void {
+    const place = this._rowPlace.get(row);
+    const proceed = this.dispatchEvent(
+      new CustomEvent('row-activate', {
+        detail: { row, item: this._valueFor(row), index: place?.index ?? this.rows.indexOf(row) },
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    if (!proceed || row.disabled) return;
+    if (row.expandable) this.toggleRow(row);
+    else if (this.multi) {
+      if (this.selectBy !== 'checkbox') this._toggleSelect(row);
+    } else if (this.selectable) this._selectOnly(row);
+  }
+
+  private readonly _onClick = (event: MouseEvent): void => {
+    if (event.defaultPrevented) return;
+    const row = this._rowFromEvent(event);
+    if (!row || row.disabled) return;
+    const path = event.composedPath();
+    const inside = path.slice(0, path.indexOf(row));
+    // Un control de la celda, el detalle o una ventana de dentro son suyos.
+    if (inside.some((node) => node instanceof Element && (isControl(node) || row.inDetail(node)))) return;
+    if (fromNestedPopup(event, row)) return;
+    const selection = getSelection();
+    if (selection && !selection.isCollapsed && selection.anchorNode && row.contains(selection.anchorNode)) return;
+    this._activate(row);
+  };
+
+  private readonly _onKeyDown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const row = this._rowFromEvent(event);
+    if (!row || event.composedPath()[0] !== row) return;
+    const rows = this.visibleRows;
+    const index = rows.indexOf(row);
+    let next: PaperRow | undefined;
+    switch (event.key) {
+      case 'ArrowDown':
+        next = rows[index + 1];
+        break;
+      case 'ArrowUp':
+        next = rows[index - 1];
+        break;
+      case 'Home':
+        next = rows[0];
+        break;
+      case 'End':
+        next = rows[rows.length - 1];
+        break;
+      case 'PageDown':
+        next = rows[Math.min(rows.length - 1, index + 10)];
+        break;
+      case 'PageUp':
+        next = rows[Math.max(0, index - 10)];
+        break;
+      case 'ArrowRight':
+      case 'ArrowLeft': {
+        const open = event.key === 'ArrowRight';
+        if (!row.expandable || row.expanded === open) return;
+        this.toggleRow(row, open);
+        event.preventDefault();
+        return;
+      }
+      case ' ':
+        if (row.disabled) return;
+        if (this.multi) this._toggleSelect(row);
+        else if (this.selectable) this._selectOnly(row);
+        else if (row.expandable) this.toggleRow(row);
+        else return;
+        event.preventDefault();
+        return;
+      case 'Enter':
+        event.preventDefault();
+        this._activate(row);
+        return;
+      default:
+        return;
+    }
+    event.preventDefault();
+    if (!next) return;
+    this._focusRow = next;
+    this._tabStops();
+    next.focus();
+  };
+
+  private readonly _onFocusIn = (event: FocusEvent): void => {
+    const row = this._rowFromEvent(event);
+    if (!row || row === this._focusRow) return;
+    this._focusRow = row;
+    if (this._interactive()) this._tabStops();
+  };
+}
+
+if (!customElements.get('paper-table')) customElements.define('paper-table', PaperTable);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-table': PaperTable;
+  }
+}

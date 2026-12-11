@@ -296,6 +296,21 @@ test('for respeta attr-for-selected', async () => {
   equal(pages.selectedItem?.getAttribute('name'), 'a', 'sigue');
 });
 
+test('for: si otro cambia las páginas, la pestaña las sigue', async () => {
+  fixture.innerHTML = `<paper-tabs for="vistas" selected="0">${THREE}</paper-tabs>
+    <neon-animated-pages id="vistas" style="height:60px"><div>A</div><div>B</div><div>C</div></neon-animated-pages>`;
+  const tabs = fixture.querySelector('paper-tabs')!;
+  const pages = fixture.querySelector('neon-animated-pages') as NeonAnimatedPages;
+  await settle(tabs);
+  await until(() => String(pages.selected) === '0', 'inicial');
+  const changes = count(tabs, 'selected-changed');
+  pages.selected = 2;
+  await until(() => String(tabs.selected) === '2', 'la pestaña sigue a las páginas');
+  equal(`${tab(tabs, 2).classList.contains('iron-selected')} ${changes()} ${String(pages.selected)}`, 'true 1 2', 'una vez, sin rebote');
+  tab(tabs, 1).click();
+  equal(String(pages.selected), '1', 'y las pestañas siguen mandando');
+});
+
 const wired = async (markup: string) => {
   fixture.innerHTML = markup;
   const tabs = fixture.querySelector('paper-tabs')!;

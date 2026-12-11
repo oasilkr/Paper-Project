@@ -1,0 +1,147 @@
+/**
+ * `paper-cell` sobre Lit: una celda de `paper-row`.
+ *
+ * No está en los originales de Polymer; el aspecto es el de las tablas de
+ * Material Design con las piezas de Paper.
+ */
+import { LitElement, css, html, type PropertyDeclarations } from 'lit';
+
+/**
+ * Una celda. Su texto va centrado en vertical y recortado con puntos si no
+ * cabe; dentro caben un `paper-item-body` de dos líneas, pastillas, botones…
+ *
+ *     <paper-row><paper-cell>#2391</paper-cell><paper-cell align="end">25,000.00</paper-cell></paper-row>
+ *
+ * - `align`: `start`, `center` o `end` (números).
+ * - `value`: el valor para ordenar y sumar, si el texto no lo dice bien
+ *   (`<paper-cell value="2026-12-16">16/12/2026</paper-cell>`). Sin él, el
+ *   texto.
+ * - `strong` (letra media), `mono` (de ancho fijo y gris, para códigos).
+ * - `column`: el nombre de su columna, para el CSS de la página
+ *   (`paper-cell[column="total"]`). Lo pone `paper-table` en las suyas.
+ * - `slot="icon"`: un icono delante, fuera del texto.
+ *
+ * La tabla le pone lo que diga su `paper-column` (`align`, `strong`, `mono`,
+ * `sticky`) si la celda no lo trae.
+ *
+ * Variables: `--paper-cell-padding` (4px 16px), `--paper-cell-icon-color`.
+ */
+export class PaperCell extends LitElement {
+  static override styles = css`
+    :host {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      box-sizing: border-box;
+      padding: var(--paper-cell-padding, 4px 16px);
+      text-align: start;
+      line-height: 18px;
+      overflow-wrap: break-word;
+      /* Un paper-item-body de dos líneas cabe en la fila. */
+      --paper-item-body-two-line-min-height: 0;
+      --paper-item-body-three-line-min-height: 0;
+      --paper-item-body-secondary-font-size: 12px;
+      --paper-item-body-secondary-line-height: 16px;
+    }
+
+    :host([hidden]) {
+      display: none !important;
+    }
+
+    :host([align='end']) {
+      justify-content: flex-end;
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    :host([align='center']) {
+      justify-content: center;
+      text-align: center;
+    }
+
+    :host([strong]) {
+      font-weight: 500;
+    }
+
+    :host([nowrap]) {
+      white-space: nowrap;
+    }
+
+    :host([mono]) {
+      font-family: ui-monospace, 'Roboto Mono', Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: var(--secondary-text-color, #737373);
+    }
+
+    :host([sticky]) {
+      position: sticky;
+      z-index: 1;
+      background: linear-gradient(var(--_paper-row-fill, transparent), var(--_paper-row-fill, transparent)),
+        var(--paper-table-background, var(--primary-background-color, #fff));
+    }
+
+    .content {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    :host([align='end']) .content,
+    :host([align='center']) .content {
+      flex-shrink: 1;
+    }
+
+    ::slotted([slot='icon']) {
+      flex: none;
+      --iron-icon-width: 18px;
+      --iron-icon-height: 18px;
+      color: var(--paper-cell-icon-color, currentColor);
+    }
+
+    ::slotted(paper-item-body) {
+      min-width: 0;
+    }
+  `;
+
+  static override properties: PropertyDeclarations = {
+    align: { type: String, reflect: true },
+    value: { type: String },
+    strong: { type: Boolean, reflect: true },
+    mono: { type: Boolean, reflect: true },
+    nowrap: { type: Boolean, reflect: true },
+    column: { type: String, reflect: true },
+  };
+
+  declare align: string | null | undefined;
+  declare value: string | null | undefined;
+  declare strong: boolean;
+  declare mono: boolean;
+  declare nowrap: boolean;
+  declare column: string | null | undefined;
+
+  constructor() {
+    super();
+    this.strong = false;
+    this.mono = false;
+    this.nowrap = false;
+  }
+
+  /** El texto de la celda, sin espacios de más. */
+  get text(): string {
+    return (this.textContent ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  override render() {
+    return html`<slot name="icon"></slot><div class="content" part="content"><slot></slot></div>`;
+  }
+}
+
+if (!customElements.get('paper-cell')) customElements.define('paper-cell', PaperCell);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-cell': PaperCell;
+  }
+}

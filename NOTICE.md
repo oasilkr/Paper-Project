@@ -20,6 +20,11 @@ tampoco vienen de Polymer: toman el funcionamiento, no el código ni los
 estilos, de `mat-stepper`, `MatBottomSheet`, `mat-divider` y `mat-timepicker`
 de Angular Material (MIT, Google LLC).
 
+`paper-autocomplete`, `paper-chip` y `paper-table` tampoco vienen de Polymer:
+toman el funcionamiento, no el código ni los estilos, de `mat-autocomplete`,
+`mat-chip`, y `mat-table` con `mat-sort`, de Angular Material (MIT, Google
+LLC). `paper-page-indicator` y `paper-card-stack` son propios.
+
 `font-roboto-local` incluye los archivos de las letras Roboto y Roboto Mono,
 copiados sin cambios de `@polymer/font-roboto-local`. Son de Google
 (Copyright 2011 Google Inc.) y se distribuyen con la licencia Apache 2.0, cuyo

@@ -155,4 +155,16 @@ test('renderItem con Lit, JSON en el atributo, as e index-as', async () => {
   await wait(10);
 });
 
+test('enlaces seguros: ni manejadores, ni HTML, ni href javascript:', async () => {
+  const items = [{ name: '<b>x</b>', code: 'alert(1)', url: ' java\tscript:alert(1)', ok: 'https://example.com/a' }];
+  const element = await list(
+    `<iron-list style="height:100px"><template><div><a onclick$="[[item.code]]" href$="[[item.url]]" title$="[[item.name]]">[[item.name]]</a><a href="[[item.ok]]"></a><span inner-h-t-m-l="[[item.name]]"></span></div></template></iron-list>`,
+    items,
+  );
+  const [bad, good] = [...rows(element)[0]!.querySelectorAll('a')];
+  const span = rows(element)[0]!.querySelector('span')!;
+  equal(`${bad!.hasAttribute('onclick')} ${bad!.hasAttribute('href')} ${bad!.title} ${bad!.textContent}`, 'false false <b>x</b> <b>x</b>', 'texto como texto; sin onclick ni javascript:');
+  equal(`${good!.getAttribute('href')} ${span.innerHTML}`, 'https://example.com/a ', 'una dirección normal sí; innerHTML no');
+});
+
 await run();

@@ -45,7 +45,9 @@ let panelIds = 0;
  * `autoselect`, `autoselect-delay` (ms).
  *
  * `for="id"` (añadido propio) copia la selección en el `selected` de ese
- * elemento, por ejemplo un `neon-animated-pages`, sin script. Si es de páginas,
+ * elemento, por ejemplo un `neon-animated-pages`, sin script, y la pestaña
+ * sigue a las páginas si otro las cambia (un `paper-page-indicator` sobre las
+ * mismas). Las pestañas mandan al empezar. Si es de páginas,
  * además enlaza cada pestaña con la suya para los lectores de pantalla:
  * `aria-controls` en la pestaña y `role="tabpanel"` y `aria-labelledby` en la
  * página, sin pisar los atributos que ya tengan.
@@ -557,8 +559,10 @@ export class PaperTabs extends IronMenubarElement {
   private _watch(target: Target | null): void {
     if (target === this._watched) return;
     this._watched?.removeEventListener('iron-items-changed', this._onPanelsChanged);
+    this._watched?.removeEventListener('selected-changed', this._onTargetSelected);
     this._watched = target;
     target?.addEventListener('iron-items-changed', this._onPanelsChanged);
+    target?.addEventListener('selected-changed', this._onTargetSelected);
     if (!target || target.matches(':defined')) return;
     // Registrado después que las pestañas.
     void customElements.whenDefined(target.localName).then(() => {
@@ -569,6 +573,15 @@ export class PaperTabs extends IronMenubarElement {
 
   private readonly _onPanelsChanged = (event: Event): void => {
     if (event.target === this._watched) this._linkPanels();
+  };
+
+  /** Otro cambió las páginas (unos puntos, un script): la pestaña va con ellas. */
+  private readonly _onTargetSelected = (event: Event): void => {
+    const target = this._watched;
+    if (event.target !== target || !target) return;
+    const value = target.selected;
+    if (value === undefined || value === null || String(value) === String(this.selected)) return;
+    this.selected = value as typeof this.selected;
   };
 }
 

@@ -27,6 +27,10 @@
       import '/dist/elements/paper-item/paper-item.js';
       import '/dist/elements/paper-item/paper-item-body.js';
       import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu-multi.js';
+      import '/dist/elements/paper-date-picker/paper-date-picker.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
     </script>
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
@@ -113,6 +117,55 @@
             <paper-item-body two-line>
               <div>[[item.nombre]]</div>
               <div secondary>[[item.ciudad]] · [[item.edad]] años</div>
+            </paper-item-body>
+          </paper-item>
+        </template>
+      </iron-list>
+      <div class="none">Nadie cumple las condiciones</div>
+    </paper-card>
+
+    <h2>Condiciones desde otros controles</h2>
+    <p>
+      <code>where-from</code> toma cada condición del valor de otro control, por su <code>id</code>. Un control vacío no
+      filtra: «Todos» tiene <code>value=""</code>, la casilla sin marcar no pide nada y, sin ciudades elegidas, valen
+      todas. La fecha cuenta el día entero.
+    </p>
+    <pre><code>where-from="rol=rol, ciudad=ciudades, edad>=edad-minima, alta>=alta-desde, activo=solo-activos"</code></pre>
+    <paper-card>
+      <div class="card-content">
+        <paper-dropdown-menu label="Rol">
+          <paper-listbox slot="dropdown-content" id="rol" attr-for-selected="value" selected="">
+            <paper-item value="">Todos</paper-item>
+            <paper-item value="admin">admin</paper-item>
+            <paper-item value="editor">editor</paper-item>
+            <paper-item value="lector">lector</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu>
+        <paper-dropdown-menu-multi label="Ciudades">
+          <paper-listbox slot="dropdown-content" id="ciudades" multi attr-for-selected="value">
+            <paper-item value="Arequipa">Arequipa</paper-item>
+            <paper-item value="Cusco">Cusco</paper-item>
+            <paper-item value="Lima">Lima</paper-item>
+            <paper-item value="Piura">Piura</paper-item>
+            <paper-item value="Trujillo">Trujillo</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+        <paper-input id="edad-minima" type="number" label="Edad mínima"></paper-input>
+        <paper-date-picker id="alta-desde" label="De alta desde"></paper-date-picker>
+        <paper-checkbox id="solo-activos">Solo activos</paper-checkbox>
+      </div>
+      <iron-filter
+        from="personas"
+        for="lista-condiciones"
+        where-from="rol=rol, ciudad=ciudades, edad>=edad-minima, alta>=alta-desde, activo=solo-activos"
+        sort="nombre"
+      ></iron-filter>
+      <iron-list id="lista-condiciones">
+        <template>
+          <paper-item>
+            <paper-item-body two-line>
+              <div>[[item.nombre]]</div>
+              <div secondary>[[item.rol]] · [[item.ciudad]] · [[item.edad]] años · alta [[item.alta]]</div>
             </paper-item-body>
           </paper-item>
         </template>

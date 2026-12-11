@@ -113,9 +113,14 @@ export const readPath = (item: unknown, path: string, get?: (value: unknown, key
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'variant' });
 
+const DAY_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 function toTime(value: unknown): number | null {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
   if (typeof value === 'string' && ISO_DATE.test(value.trim())) {
+    // Una fecha sin hora es ese día aquí, no la medianoche de Greenwich.
+    const day = DAY_ONLY.exec(value.trim());
+    if (day) return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])).getTime();
     const time = Date.parse(value.trim());
     return Number.isNaN(time) ? null : time;
   }

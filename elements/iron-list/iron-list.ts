@@ -10,76 +10,19 @@ import { LitElement, css, html, render as litRender, type PropertyDeclarations, 
 import { IronScrollTargetMixin, type IronScrollTarget } from '../iron-scroll-target-behavior/iron-scroll-target-behavior.js';
 import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
 import { isControl } from '../iron-behaviors/row-action.js';
+import { applyBindings, prepareTemplate, stampTemplate, type PreparedTemplate, type StampedTemplate } from '../iron-behaviors/template-stamp.js';
 
 /** Lo que ve cada fila: `item`, `index`, `selected` y `tabIndex` (o los nombres de `as`, `index-as`, `selected-as`). */
 export type ListModel = Record<string, unknown>;
 export type RenderItem = (item: unknown, index: number, model: ListModel) => unknown;
 
-type Expr = { negate: boolean; path: string[] };
-type Piece = string | Expr;
-
-interface Binding {
-  node: number;
-  kind: 'text' | 'attribute' | 'property';
-  name: string;
-  pieces: Piece[];
-}
-
 interface Instance {
   root: HTMLElement;
-  bindings: Array<{ node: Node; binding: Binding }>;
+  bindings: StampedTemplate['bindings'];
   index: number;
 }
 
-const BINDING = /(\[\[|\{\{)\s*(!?)\s*([\w$.]+)\s*(?:\]\]|\}\})/g;
 const ESTIMATE = 48;
-
-function parsePieces(text: string): Piece[] | null {
-  const pieces: Piece[] = [];
-  let last = 0;
-  for (const match of text.matchAll(BINDING)) {
-    if (match.index > last) pieces.push(text.slice(last, match.index));
-    pieces.push({ negate: match[2] === '!', path: match[3]!.split('.') });
-    last = match.index + match[0].length;
-  }
-  if (!pieces.length) return null;
-  if (last < text.length) pieces.push(text.slice(last));
-  return pieces;
-}
-
-const camel = (name: string) => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
-
-function nodesOf(root: Node): Node[] {
-  const nodes: Node[] = [];
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
-  return nodes;
-}
-
-/** Copia la plantilla sin los enlaces y apunta dónde iban. */
-function prepare(template: HTMLTemplateElement): { proto: DocumentFragment; bindings: Binding[] } {
-  const proto = template.content.cloneNode(true) as DocumentFragment;
-  const bindings: Binding[] = [];
-  nodesOf(proto).forEach((node, index) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const pieces = parsePieces(node.textContent ?? '');
-      if (pieces) {
-        bindings.push({ node: index, kind: 'text', name: '', pieces });
-        node.textContent = '';
-      }
-      return;
-    }
-    const element = node as Element;
-    for (const { name, value } of [...element.attributes]) {
-      const pieces = parsePieces(value);
-      if (!pieces) continue;
-      element.removeAttribute(name);
-      if (name.endsWith('$')) bindings.push({ node: index, kind: 'attribute', name: name.slice(0, -1), pieces });
-      else bindings.push({ node: index, kind: 'property', name: camel(name), pieces });
-    }
-  });
-  return { proto, bindings };
-}
 
 /**
  * Lista virtual: con miles de datos, solo existen las filas que se ven (y unas
@@ -95,7 +38,9 @@ function prepare(template: HTMLTemplateElement): { proto: DocumentFragment; bind
  * La plantilla tiene un solo elemento. Enlaces como en el original, sin script:
  * `[[item.campo]]` en texto y en atributos; `campo$="[[…]]"` pone un atributo
  * (`true` lo pone vacío; `false` o nada lo quitan); `campo="[[…]]"` pone la
- * propiedad (`checked="[[selected]]"`); `[[!…]]` niega. En el ámbito: `item`,
+ * propiedad (`checked="[[selected]]"`); `[[!…]]` niega. Por seguridad no se
+ * enlazan manejadores (`on…`) ni HTML, y se descarta un `href` `javascript:`
+ * (motor común en `iron-behaviors/template-stamp`). En el ámbito: `item`,
  * `index`, `selected` y `tabIndex` (`as`, `index-as` y `selected-as` cambian
  * los tres primeros). Con Lit, `renderItem(item, index, model)` sustituye a la
  * plantilla. `modelForElement(nodo)` da el modelo de la fila de un nodo.
@@ -187,7 +132,7 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
   /** Los datos elegidos, en el orden en que se eligieron. */
   selectedItems: unknown[] = [];
 
-  private _prepared: { proto: DocumentFragment; bindings: Binding[] } | null = null;
+  private _prepared: PreparedTemplate | null = null;
   private _bound = new Map<number, Instance>();
   private _free: Instance[] = [];
   private _instances = new WeakMap<Element, Instance>();
@@ -303,7 +248,7 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     if (this._prepared) return;
     const template = this.querySelector<HTMLTemplateElement>(':scope > template');
     if (template) {
-      this._prepared = prepare(template);
+      this._prepared = prepareTemplate(template);
       this._bindingsDirty = true;
       this._schedule();
       return;
@@ -334,10 +279,9 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     if (this.renderItem) {
       root = document.createElement('div');
     } else if (this._prepared) {
-      const fragment = document.importNode(this._prepared.proto, true);
-      const nodes = nodesOf(fragment);
-      bindings = this._prepared.bindings.map((binding) => ({ node: nodes[binding.node]!, binding }));
-      root = fragment.firstElementChild as HTMLElement | null;
+      const stamped = stampTemplate(this._prepared);
+      bindings = stamped.bindings;
+      root = stamped.fragment.firstElementChild as HTMLElement | null;
     }
     if (!root) return null;
     const instance: Instance = { root, bindings, index: -1 };
@@ -346,32 +290,11 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     return instance;
   }
 
-  private _evaluate(expr: Expr, model: ListModel): unknown {
-    let value: unknown = model;
-    for (const key of expr.path) {
-      if (value == null) break;
-      value = (value as Record<string, unknown>)[key];
-    }
-    return expr.negate ? !value : value;
-  }
-
   private _apply(instance: Instance): void {
     const index = instance.index;
     const model = this._model(index);
     if (this.renderItem) litRender(this.renderItem(this._list[index], index, model), instance.root);
-    for (const { node, binding } of instance.bindings) {
-      const [first] = binding.pieces;
-      const pure = binding.pieces.length === 1 && typeof first !== 'string';
-      const value = pure
-        ? this._evaluate(first as Expr, model)
-        : binding.pieces.map((piece) => (typeof piece === 'string' ? piece : String(this._evaluate(piece, model) ?? ''))).join('');
-      if (binding.kind === 'text') node.textContent = String(value ?? '');
-      else if (binding.kind === 'attribute') {
-        const element = node as Element;
-        if (value === false || value == null) element.removeAttribute(binding.name);
-        else element.setAttribute(binding.name, value === true ? '' : String(value));
-      } else (node as unknown as Record<string, unknown>)[binding.name] = value;
-    }
+    applyBindings(instance.bindings, model);
     const selected = this._selection.has(this._list[index]);
     instance.root.classList.toggle('iron-selected', selected);
     if (this.selectionEnabled) instance.root.setAttribute('aria-selected', String(selected));

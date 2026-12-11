@@ -53,7 +53,7 @@ export const discardedByParent = (element: Element): boolean =>
 const INVISIBLES =
   'iron-a11y-keys, iron-media-query, iron-ajax, iron-cache, iron-filter, iron-sort, iron-group, iron-paginate, iron-localstorage, iron-location, iron-query-params, iron-meta, ' +
   'iron-iconset, iron-iconset-svg, app-location, app-route, app-route-converter, app-localstorage-document, app-indexeddb-mirror, ' +
-  'app-media-devices, app-media-stream, app-media-audio, app-media-recorder, app-media-image-capture';
+  'app-media-devices, app-media-stream, app-media-audio, app-media-recorder, app-media-image-capture, paper-column';
 const HELPERS = `paper-tooltip, paper-badge, ${INVISIBLES}`;
 const ASIDES = `${HELPERS}, paper-dialog, paper-bottom-sheet, paper-toast, iron-dropdown`;
 
@@ -146,8 +146,10 @@ export function fromOwnDrag(event: Event, container: EventTarget): boolean {
  */
 export function isNestedChoice(event: Event, content: Element | undefined): boolean {
   const source = event.composedPath()[0] as Element;
+  // Unas páginas o un mazo eligen para sí, aunque sean el contenido mismo.
+  if (marked(source, 'choosesForItself')) return true;
   if (source === content) return false;
-  if (!content || marked(source, 'choosesForItself')) return true;
+  if (!content) return true;
   for (let one = parentOf(source); one; one = parentOf(one)) {
     if (marked(one, 'keepsOwnChoices')) return true;
     if (one === content) return false;

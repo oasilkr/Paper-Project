@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-page-indicator: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      /* Colocación de la muestra: las páginas a un lado y los puntos al otro. */
+      .side { display: flex; align-items: center; gap: 16px; }
+      .side iron-pages { flex: 1; }
+      .below { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      .titulo { font-size: 12px; font-weight: 500; color: #616161; text-transform: uppercase; margin-bottom: 8px; }
+      .datos { display: flex; gap: 40px; }
+      .datos b { display: block; font-size: 18px; }
+      .datos span { font-size: 12px; color: #616161; text-transform: uppercase; }
+      .slide { height: 120px; display: grid; place-items: center; font-size: 20px; border-radius: 2px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-page-indicator</h1>
+
+    <h2>En columna, junto a unas páginas</h2>
+    <p>Un punto por página de <code>iron-pages</code>. Pulsar un punto la elige; con <code>wheel</code>, la rueda del ratón sobre la tarjeta pasa de una a otra. Teclado: flechas, Inicio y Fin.</p>
+    <paper-card>
+      <div class="card-content side">
+        <iron-pages id="detalle" selected="0">
+          <div>
+            <div class="titulo">Si se asigna hoy</div>
+            <div class="datos"><div><span>Inicio</span><b>10/12/2026</b></div><div><span>Vence</span><b>11/12/2026</b></div><div><span>Días restantes</span><b>1</b></div></div>
+          </div>
+          <div>
+            <div class="titulo">Precio</div>
+            <div class="datos"><div><span>Plan</span><b>Día</b></div><div><span>Monto</span><b>₡3 000,00</b></div></div>
+          </div>
+          <div>
+            <div class="titulo">Socios</div>
+            <div class="datos"><div><span>Con el plan</span><b>4</b></div><div><span>Vencidas</span><b>3</b></div></div>
+          </div>
+        </iron-pages>
+        <paper-page-indicator for="detalle" vertical wheel></paper-page-indicator>
+      </div>
+    </paper-card>
+
+    <h2>En fila, debajo</h2>
+    <p>Lo mismo en horizontal, como en un carrusel.</p>
+    <paper-card>
+      <div class="card-content below">
+        <iron-pages id="fotos" selected="1">
+          <div class="slide" style="background: #e8eaf6; width: 560px">Uno</div>
+          <div class="slide" style="background: #e0f2f1; width: 560px">Dos</div>
+          <div class="slide" style="background: #fff3e0; width: 560px">Tres</div>
+          <div class="slide" style="background: #fce4ec; width: 560px">Cuatro</div>
+        </iron-pages>
+        <paper-page-indicator for="fotos" wheel></paper-page-indicator>
+      </div>
+    </paper-card>
+
+    <h2>Con pestañas sobre las mismas páginas</h2>
+    <p>Pestañas y puntos apuntan al mismo <code>iron-pages</code>: cambiar en uno se ve en el otro.</p>
+    <paper-card>
+      <paper-tabs selected="0" for="juntas">
+        <paper-tab>Resumen</paper-tab>
+        <paper-tab>Pagos</paper-tab>
+        <paper-tab>Notas</paper-tab>
+      </paper-tabs>
+      <div class="card-content side">
+        <iron-pages id="juntas" selected="0">
+          <div>Resumen del apartado.</div>
+          <div>Pagos recibidos.</div>
+          <div>Notas del cliente.</div>
+        </iron-pages>
+        <paper-page-indicator for="juntas" vertical></paper-page-indicator>
+      </div>
+    </paper-card>
+
+    <h2>Sin páginas: <code>count</code> y <code>selected</code></h2>
+    <p>Solo los puntos; al pulsar cambian <code>selected</code> y avisan con <code>selected-changed</code> y <code>change</code>.</p>
+    <paper-card>
+      <div class="card-content"><paper-page-indicator count="5" selected="2"></paper-page-indicator></div>
+    </paper-card>
+
+    <script type="module">
+      import '/dist/elements/paper-page-indicator/paper-page-indicator.js';
+      import '/dist/elements/iron-pages/iron-pages.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-tabs/paper-tabs.js';
+    </script>
+  </body>
+</html>

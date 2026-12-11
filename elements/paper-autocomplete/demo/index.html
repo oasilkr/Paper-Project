@@ -17,6 +17,7 @@
         }
       }
     </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 320px; max-width: 640px; background: #eee; color: #212121; }
       body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
@@ -57,6 +58,18 @@
           <paper-item value="504020455"><paper-item-body two-line><div>Owen Hernández Angulo</div><div secondary>504020455</div></paper-item-body></paper-item>
           <paper-item value="118230456"><paper-item-body two-line><div>Carlos Ramírez</div><div secondary>118230456</div></paper-item-body></paper-item>
           <paper-item value="302110987"><paper-item-body two-line><div>Lucía Mora Solís</div><div secondary>302110987</div></paper-item-body></paper-item>
+          <div slot="empty">Ningún cliente coincide.</div>
+        </paper-autocomplete>
+      </div>
+    </paper-card>
+
+    <h2>Opciones desde <code>iron-ajax</code></h2>
+    <p>Un <code>iron-ajax</code> dentro carga los clientes una vez y cada dato se vuelve un <code>paper-item</code>: <code>items-path</code> dice dónde está la lista, <code>item-label</code>, <code>item-value</code> e <code>item-secondary</code> qué campo va en cada sitio. Con <code>query-param="q"</code>, cada búsqueda iría al servidor (<code>?q=lo escrito</code>), con <code>debounce</code> y <code>slot="loading"</code>.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-autocomplete label="Cliente (desde el servidor)" items-path="data" item-label="nombre" item-value="cedula" item-secondary="cedula" require-selection>
+          <iron-ajax auto url="clientes.json"></iron-ajax>
+          <div slot="loading">Cargando clientes…</div>
           <div slot="empty">Ningún cliente coincide.</div>
         </paper-autocomplete>
       </div>
@@ -140,6 +153,7 @@
       import '/dist/elements/paper-input/paper-input.js';
       import '/dist/elements/paper-dialog/paper-dialog.js';
       import '/dist/elements/iron-form/iron-form.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
       import '/dist/elements/iron-icon/iron-icon.js';
       import '/dist/elements/iron-icons/iron-icons.js';
     </script>

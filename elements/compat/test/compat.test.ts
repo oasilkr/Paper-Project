@@ -26,6 +26,11 @@ import '../../paper-divider/paper-divider.js';
 import '../../paper-stepper/paper-stepper.js';
 import '../../paper-timepicker/paper-timepicker.js';
 import '../../paper-autocomplete/paper-autocomplete.js';
+import '../../paper-chip/paper-chip.js';
+import '../../paper-page-indicator/paper-page-indicator.js';
+import '../../paper-table/paper-table.js';
+import '../../paper-card-stack/paper-card-stack.js';
+import '../../iron-pages/iron-pages.js';
 import '../../paper-dialog-scrollable/paper-dialog-scrollable.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
@@ -72,6 +77,11 @@ import type { PaperStepper } from '../../paper-stepper/paper-stepper.js';
 import type { PaperTimepicker } from '../../paper-timepicker/paper-timepicker.js';
 import type { PaperAutocomplete } from '../../paper-autocomplete/paper-autocomplete.js';
 import type { PaperTooltip } from '../../paper-tooltip/paper-tooltip.js';
+import type { PaperPageIndicator } from '../../paper-page-indicator/paper-page-indicator.js';
+import type { PaperTable } from '../../paper-table/paper-table.js';
+import type { PaperRow } from '../../paper-table/paper-row.js';
+import type { PaperCardStack } from '../../paper-card-stack/paper-card-stack.js';
+import type { IronPages } from '../../iron-pages/iron-pages.js';
 import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 /* Dos piezas anidadas que se disputen el `tabindex` congelan la pestaña: se corta. */
@@ -1500,6 +1510,228 @@ test('paper-autocomplete required: el stepper linear y el iron-form lo validan s
   equal(`${form.validate()} ${$<PaperAutocomplete>('#frm').invalid}`, 'false true', 'iron-form lo valida');
   $<PaperAutocomplete>('#frm').value = 'u';
   equal(`${form.validate()} ${JSON.stringify(form.serializeForm())}`, 'true {"cliente":"u"}', 'y envía su value');
+});
+
+
+/* paper-chip, paper-page-indicator, paper-table y paper-card-stack con las demás piezas. */
+
+const dotsOf = (indicator: Element) => [...indicator.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')];
+const removeOf = (chip: Element) => inside(chip, '[part~="remove"]');
+const wheelOn = (target: Element, deltaY: number) => {
+  const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, composed: true });
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+test('paper-chip: quitarla en una fila no elige la fila; en una lista, pulsarla la elige y quitarla no', async () => {
+  await mount(`${rows((row) => `<paper-chip slot="item-action" removable>Etiqueta ${row}</paper-chip>`)}
+    <paper-listbox id="pastillas" multi attr-for-selected="name"><paper-chip name="a" removable>A</paper-chip><paper-chip name="b" removable>B</paper-chip><paper-chip name="c">C</paper-chip></paper-listbox>`);
+  const listbox = $<PaperListbox>('paper-listbox');
+  removeOf($('paper-listbox paper-chip')).click();
+  await wait(0);
+  equal(`${listbox.querySelectorAll('paper-chip').length} ${listbox.selected ?? 'nada'}`, '1 nada', 'se va; la fila no se elige');
+  const chips = $<PaperListbox>('#pastillas');
+  equal(chips.items.length, 3, 'las pastillas son las opciones');
+  $('#pastillas [name="c"]').click();
+  await wait(0);
+  equal(`${JSON.stringify(chips.selectedValues)} ${box(inside($('#pastillas [name="c"]'), '.check')).width > 0}`, '["c"] true', 'elegida, con su marca');
+  removeOf($('#pastillas [name="a"]')).click();
+  await wait(0);
+  equal(`${chips.items.length} ${JSON.stringify(chips.selectedValues)}`, '2 ["c"]', 'quitar una no la elige');
+});
+
+test('paper-page-indicator: en una fila, sus puntos y flechas no tocan la lista; con for mueve unas iron-pages', async () => {
+  await mount(`${rows((row) => (row === 1 ? '<paper-page-indicator slot="item-action" count="3"></paper-page-indicator>' : ''))}
+    <paper-page-indicator id="puntos" for="paginas"></paper-page-indicator>
+    <iron-pages id="paginas" selected="0"><div>Uno</div><div>Dos</div><div>Tres</div></iron-pages>`);
+  const listbox = $<PaperListbox>('paper-listbox');
+  const inRow = $<PaperPageIndicator>('paper-listbox paper-page-indicator');
+  dotsOf(inRow)[2]!.click();
+  await settle(inRow);
+  equal(`${inRow.selected} ${listbox.selected ?? 'nada'}`, '2 nada', 'un punto no elige la fila');
+  const dot = dotsOf(inRow)[2]!;
+  dot.focus();
+  key(dot, 'keydown', 'ArrowLeft');
+  await settle(inRow);
+  await wait(0);
+  const focused = inRow.shadowRoot!.activeElement;
+  equal(`${inRow.selected} ${listbox.selected ?? 'nada'} ${focused === dotsOf(inRow)[1]}`, '1 nada true', 'las flechas son de los puntos');
+  const pages = $<IronPages>('#paginas');
+  const outside = $<PaperPageIndicator>('#puntos');
+  await settle(outside);
+  equal(dotsOf(outside).length, 3, 'un punto por página');
+  dotsOf(outside)[1]!.click();
+  await until(() => pages.selected === 1, 'cambia de página');
+  pages.selected = 2;
+  await settle(outside);
+  equal(outside.selectedIndex, 2, 'sigue a las páginas');
+});
+
+test('paper-table en un diálogo: elegir, abrir y ordenar no lo cierran; Escape sí', async () => {
+  const element = await dialog(`<paper-table multi row-key="id" style="max-height:220px">
+      <paper-column key="nombre" label="Nombre" sortable></paper-column>
+      <template slot="detail">Detalle de [[item.nombre]]</template></paper-table>`);
+  const table = $<PaperTable>('paper-table');
+  table.items = [{ id: 1, nombre: 'Beta' }, { id: 2, nombre: 'Alfa' }];
+  await until(() => table.rows.length === 2, 'filas');
+  table.rows[0]!.click();
+  await until(() => table.rows[0]!.expanded, 'abre el detalle');
+  inside(table.rows[1]!, 'paper-checkbox').click();
+  await until(() => table.selectedItems.length === 1, 'elige con la casilla');
+  inside(table, 'button.sort').click();
+  await until(() => table.sortBy === 'nombre', 'ordena');
+  await wait(30);
+  equal(`${element.opened} ${table.rows.map((row) => row.querySelector('paper-cell')?.textContent?.trim()).join()}`, 'true Alfa,Beta', 'el diálogo sigue');
+  table.rows[0]!.focus();
+  key(table.rows[0]!, 'keydown', 'Escape');
+  await until(() => !element.opened, 'Escape cierra el diálogo');
+});
+
+test('paper-table: lo que va en sus celdas y en su detalle es suyo', async () => {
+  await mount(`<paper-table selectable style="width:520px">
+      <paper-column key="n" label="N"></paper-column><paper-column key="c" label="Control"></paper-column>
+      <paper-row><paper-cell>Uno</paper-cell><paper-cell>${dropdown('')}</paper-cell><div slot="detail">${list('id="dentro" selected="0"')}</div></paper-row>
+      <paper-row><paper-cell>Dos</paper-cell><paper-cell><paper-checkbox>Sí</paper-checkbox></paper-cell></paper-row>
+      <paper-row><paper-cell>Tres</paper-cell><paper-cell><paper-input label="Cantidad"></paper-input></paper-cell></paper-row>
+    </paper-table>`);
+  const table = $<PaperTable>('paper-table');
+  const [first, second, third] = table.rows as [PaperRow, PaperRow, PaperRow];
+  equal(table.rows.length, 3, 'las opciones del desplegable no son filas');
+  const menu = $<PaperDropdownMenu>('paper-dropdown-menu');
+  menu.open();
+  await until(() => menu.opened, 'desplegable abierto');
+  const option = $<PaperListbox>('paper-dropdown-menu paper-listbox').items[0] as HTMLElement;
+  option.click();
+  await until(() => !menu.opened, 'elige y se cierra');
+  equal(`${menu.value} ${first.expanded} ${first.selected}`, 'Rojo false false', 'la fila no se abre ni se elige');
+  $('paper-checkbox').click();
+  await wait(0);
+  equal(`${$<HTMLElement & { checked: boolean }>('paper-checkbox').checked} ${second.selected}`, 'true false', 'la casilla tampoco');
+  const native = inside($('paper-input'), 'input') as HTMLInputElement;
+  native.focus();
+  for (const name of [' ', 'Enter', 'ArrowDown', 'ArrowRight']) key(native, 'keydown', name);
+  await wait(0);
+  equal(`${third.selected} ${table.selectedItems.length} ${(document.activeElement as HTMLElement)?.localName}`, 'false 0 paper-input', 'las teclas del campo son suyas');
+  first.click();
+  await until(() => first.expanded, 'la fila se abre al pulsarla');
+  const inner = $<PaperListbox>('#dentro');
+  (inner.items[1] as HTMLElement).click();
+  (inner.items[1] as HTMLElement).focus();
+  key(inner.items[1] as HTMLElement, 'keydown', 'ArrowUp');
+  await wait(0);
+  equal(`${inner.selected} ${first.expanded} ${(document.activeElement as HTMLElement)?.textContent}`, '1 true Rojo', 'la lista del detalle elige y se recorre sin cerrar la fila');
+});
+
+test('paper-table en unas páginas: al mostrarse fija bien sus columnas', async () => {
+  await mount(`<paper-tabs for="pp" selected="0"><paper-tab>Uno</paper-tab><paper-tab>Tabla</paper-tab></paper-tabs>
+    <iron-pages id="pp" selected="0"><div>Uno</div><div><paper-table style="width:320px">
+      <paper-column key="a" label="Una columna con nombre largo" sticky></paper-column>
+      <paper-column key="b" label="B" sticky></paper-column>
+      <paper-column key="c" label="Otra columna muy larga que no cabe"></paper-column>
+      <paper-column key="d" label="Y otra columna más"></paper-column>
+    </paper-table></div></iron-pages>`);
+  const table = $<PaperTable>('paper-table');
+  table.items = [{ a: 'Alfa', b: 'b', c: 'c', d: 'd' }];
+  await until(() => table.rows.length === 1, 'fila');
+  ($<HTMLElement & { selected: unknown }>('paper-tabs')).selected = 1;
+  await until(() => box(table).width > 0, 'se muestra');
+  await wait(60);
+  const heads = [...table.shadowRoot!.querySelectorAll<HTMLElement>('.th')];
+  const inset = parseFloat(getComputedStyle(table).getPropertyValue('--_paper-table-start-1'));
+  near(inset, box(heads[0]!).width, 'la segunda fija empieza donde acaba la primera');
+  const scroller = inside(table, '#scroller');
+  scroller.scrollLeft = 200;
+  await wait(30);
+  near(box(heads[1]!).left - box(table).left, box(heads[0]!).width, 'al desplazar, sigue en su sitio');
+});
+
+test('paper-table en un formulario: se envían los campos de sus celdas, no sus casillas de elegir', async () => {
+  await mount(`<iron-form><form><paper-table multi>
+      <paper-column key="n" label="N"></paper-column><paper-column key="c" label="Cantidad"></paper-column>
+      <paper-row><paper-cell>Uno</paper-cell><paper-cell><paper-input name="cantidad" value="3"></paper-input></paper-cell></paper-row>
+    </paper-table></form></iron-form>`);
+  const table = $<PaperTable>('paper-table');
+  inside(table.rows[0]!, 'paper-checkbox').click();
+  await until(() => table.selectedItems.length === 1, 'elegida');
+  const form = fixture.querySelector('iron-form') as HTMLElement & { serializeForm(): Record<string, unknown> };
+  equal(JSON.stringify(form.serializeForm()), '{"cantidad":"3"}', 'solo su campo');
+});
+
+const STACK = `<paper-card-stack id="mazo" wheel no-animation>
+    <paper-card><div class="card-content">A</div></paper-card><paper-card><div class="card-content">B</div></paper-card><paper-card><div class="card-content">C</div></paper-card>
+    <paper-page-indicator slot="indicator" vertical></paper-page-indicator></paper-card-stack>`;
+
+test('paper-card-stack en un menú: pasar tarjetas con los puntos o la rueda no lo cierra', async () => {
+  for (const content of [`<div slot="dropdown-content" style="width:300px">${STACK}</div>`, STACK.replace('<paper-card-stack ', '<paper-card-stack slot="dropdown-content" style="width:300px" ')]) {
+    await mount(`<paper-menu-button no-animations><paper-icon-button slot="dropdown-trigger" icon="menu" alt="m"></paper-icon-button>${content}</paper-menu-button>`);
+    const menu = $<PaperMenuButton>('paper-menu-button');
+    menu.open();
+    await until(() => menu.opened && box($('#mazo')).height > 0, 'menú abierto');
+    const stack = $<PaperCardStack>('#mazo');
+    const indicator = stack.querySelector('paper-page-indicator')!;
+    dotsOf(indicator)[1]!.click();
+    await wait(30);
+    equal(`${stack.selected} ${menu.opened}`, '1 true', 'un punto pasa de tarjeta; el menú sigue');
+    wheelOn(stack.selectedItem!, 80);
+    await wait(30);
+    equal(`${stack.selected} ${menu.opened}`, '2 true', 'la rueda también');
+    menu.close();
+  }
+});
+
+test('paper-card-stack dentro de unas páginas con pestañas y puntos: cada uno mueve lo suyo', async () => {
+  await mount(`<paper-tabs for="pp" selected="0"><paper-tab>Uno</paper-tab><paper-tab>Dos</paper-tab></paper-tabs>
+    <paper-page-indicator id="fuera" for="pp"></paper-page-indicator>
+    <iron-pages id="pp" selected="0"><div style="width:360px">${STACK}</div><div>Dos</div></iron-pages>`);
+  const tabs = $<HTMLElement & { selected: unknown }>('paper-tabs');
+  const pages = $<IronPages>('#pp');
+  const outside = $<PaperPageIndicator>('#fuera');
+  const stack = $<PaperCardStack>('#mazo');
+  const own = stack.querySelector<PaperPageIndicator>('paper-page-indicator')!;
+  await settle(own);
+  dotsOf(own)[2]!.click();
+  await settle(outside);
+  await wait(30);
+  equal(`${stack.selected} ${pages.selected} ${tabs.selected} ${outside.selectedIndex}`, '2 0 0 0', 'el mazo no mueve las páginas');
+  tabs.selected = 1;
+  await settle(own);
+  await wait(30);
+  equal(`${pages.selected} ${outside.selectedIndex} ${stack.selected} ${own.selectedIndex}`, '1 1 2 2', 'las páginas no mueven el mazo');
+  tabs.selected = 0;
+  await until(() => box(stack).height > 0, 'vuelve a verse');
+  const top = box(stack.selectedItem!);
+  near(box(stack).height - top.height, 10, 'y asoma lo suyo', 1);
+});
+
+test('paper-card-stack en un formulario: se envían los campos de todas sus tarjetas; Tab solo llega a la de arriba', async () => {
+  await mount(`<iron-form><form><paper-card-stack no-animation>
+      <paper-card><paper-input name="a" value="1"></paper-input></paper-card>
+      <paper-card><paper-input name="b" value="2"></paper-input></paper-card>
+    </paper-card-stack></form></iron-form>`);
+  const form = fixture.querySelector('iron-form') as HTMLElement & { serializeForm(): Record<string, unknown> };
+  equal(JSON.stringify(form.serializeForm()), '{"a":"1","b":"2"}', 'todas envían');
+  const [first, second] = all('paper-input');
+  equal(`${first!.closest('[inert]') === null} ${second!.closest('[inert]') !== null}`, 'true true', 'la de debajo, inerte');
+  const stack = $<PaperCardStack>('paper-card-stack');
+  stack.selectNext();
+  await wait(0);
+  equal(`${first!.closest('[inert]') !== null} ${second!.closest('[inert]') === null}`, 'true true', 'al pasar, al revés');
+});
+
+test('paper-card-stack en un diálogo: los puntos no lo cierran; en la última la rueda es del diálogo; Escape lo cierra', async () => {
+  const element = await dialog(`<paper-dialog-scrollable>${STACK}<p style="height:600px">Más</p></paper-dialog-scrollable>`);
+  const stack = $<PaperCardStack>('#mazo');
+  const indicator = stack.querySelector('paper-page-indicator')!;
+  await settle(indicator);
+  dotsOf(indicator)[2]!.click();
+  await wait(30);
+  equal(`${stack.selected} ${element.opened}`, '2 true', 'un punto no lo cierra');
+  await wait(500);
+  equal(wheelOn(stack.selectedItem!, 80), false, 'en la última, la rueda desplaza el diálogo');
+  equal(wheelOn(stack.selectedItem!, -80), true, 'hacia atrás, el mazo');
+  dotsOf(indicator)[1]!.focus();
+  key(dotsOf(indicator)[1]!, 'keydown', 'Escape');
+  await until(() => !element.opened, 'Escape cierra el diálogo');
 });
 
 await run();

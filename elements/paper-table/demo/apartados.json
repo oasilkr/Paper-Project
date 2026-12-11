@@ -1,0 +1,162 @@
+[
+ {
+  "id": 2391,
+  "codigo": "2391",
+  "cliente": "Ana Solís",
+  "cedula": "107410852",
+  "vence": "2026-12-16T23:59",
+  "total": 25000,
+  "saldo": 25000,
+  "estado": "Pronto a vencer"
+ },
+ {
+  "id": 2390,
+  "codigo": "2390",
+  "cliente": "Carlos Ramírez",
+  "cedula": "203690147",
+  "vence": "2026-12-24T23:59",
+  "total": 25000,
+  "saldo": 25000,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 2389,
+  "codigo": "2389",
+  "cliente": "Carlos Ramírez",
+  "cedula": "203690147",
+  "vence": "2027-01-09T23:59",
+  "total": 150000,
+  "saldo": 150000,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 2281,
+  "codigo": "2281",
+  "cliente": "María Fernández",
+  "cedula": "401580369",
+  "vence": "2027-01-09T23:59",
+  "total": 89700,
+  "saldo": 89700,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 2280,
+  "codigo": "2280",
+  "cliente": "Carlos Ramírez",
+  "cedula": "203690147",
+  "vence": "2027-01-09T23:59",
+  "total": 19900,
+  "saldo": 19900,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 2275,
+  "codigo": "2275",
+  "cliente": "José Mora",
+  "cedula": "109870654",
+  "vence": "2027-01-15T23:59",
+  "total": 210000,
+  "saldo": 160000,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 2260,
+  "codigo": "2260",
+  "cliente": "Laura Vargas",
+  "cedula": "401230987",
+  "vence": "2026-12-12T23:59",
+  "total": 75500,
+  "saldo": 75500,
+  "estado": "Pronto a vencer"
+ },
+ {
+  "id": 2244,
+  "codigo": "2244",
+  "cliente": "Diego Rojas",
+  "cedula": "702340156",
+  "vence": "2027-01-20T23:59",
+  "total": 150000,
+  "saldo": 111562,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 2230,
+  "codigo": "2230",
+  "cliente": "Sofía Jiménez",
+  "cedula": "603450278",
+  "vence": "2026-11-28T23:59",
+  "total": 132250,
+  "saldo": 132250,
+  "estado": "Vencido"
+ },
+ {
+  "id": 2201,
+  "codigo": "2201",
+  "cliente": "Andrés Castro",
+  "cedula": "115670389",
+  "vence": "2026-10-30T23:59",
+  "total": 64900,
+  "saldo": 64900,
+  "estado": "Vencido"
+ },
+ {
+  "id": 2188,
+  "codigo": "2188",
+  "cliente": "Valeria Chaves",
+  "cedula": "208760432",
+  "vence": "2027-02-01T23:59",
+  "total": 99990,
+  "saldo": 99990,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 2150,
+  "codigo": "2150",
+  "cliente": "Luis Araya",
+  "cedula": "304560721",
+  "vence": null,
+  "total": 35000,
+  "saldo": 35000,
+  "estado": "Pendiente"
+ },
+ {
+  "id": 1950,
+  "codigo": "1950",
+  "cliente": "Ana Solís",
+  "cedula": "107410852",
+  "vence": "2026-11-15T23:59",
+  "total": 18500,
+  "saldo": 0,
+  "estado": "Pagado"
+ },
+ {
+  "id": 1702,
+  "codigo": "1702",
+  "cliente": "María Fernández",
+  "cedula": "401580369",
+  "vence": "2026-11-02T23:59",
+  "total": 22000,
+  "saldo": 0,
+  "estado": "Pagado"
+ },
+ {
+  "id": 1210,
+  "codigo": "1210",
+  "cliente": "Diego Rojas",
+  "cedula": "702340156",
+  "vence": "2026-10-28T23:59",
+  "total": 40000,
+  "saldo": 0,
+  "estado": "Pagado"
+ },
+ {
+  "id": 1004,
+  "codigo": "1004",
+  "cliente": "Carlos Ramírez",
+  "cedula": "203690147",
+  "vence": "2026-10-24T23:59",
+  "total": 12500.5,
+  "saldo": 0,
+  "estado": "Pagado"
+ }
+]

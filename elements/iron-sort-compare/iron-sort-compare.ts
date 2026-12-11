@@ -94,6 +94,9 @@ function toTime(value: unknown): number | null {
   if (value instanceof Date) return value.getTime();
   if (typeof value === 'number') return value;
   if (typeof value === 'string' && value.trim()) {
+    // Una fecha sin hora es ese día aquí, no la medianoche de Greenwich.
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+    if (day) return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])).getTime();
     const time = Date.parse(value.trim());
     return Number.isNaN(time) ? null : time;
   }

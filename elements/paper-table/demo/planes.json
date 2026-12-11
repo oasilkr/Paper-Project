@@ -1,0 +1,62 @@
+[
+ {
+  "id": "dia",
+  "nombre": "Día",
+  "dias": 1,
+  "precio": 3000,
+  "descripcion": "Plan Día (ilimitado)",
+  "socios": 4,
+  "vencidas": 3,
+  "inicio": "2026-11-26",
+  "vence": "2026-11-27",
+  "restantes": 1
+ },
+ {
+  "id": "tres",
+  "nombre": "3 días",
+  "dias": 3,
+  "precio": 0,
+  "descripcion": "Prueba gratis",
+  "socios": 1,
+  "vencidas": 1,
+  "inicio": "2026-11-26",
+  "vence": "2026-11-29",
+  "restantes": 3
+ },
+ {
+  "id": "semana",
+  "nombre": "Semana",
+  "dias": 7,
+  "precio": 12000,
+  "descripcion": "Plan Semana",
+  "socios": 9,
+  "vencidas": 0,
+  "inicio": "2026-11-26",
+  "vence": "2026-12-03",
+  "restantes": 7
+ },
+ {
+  "id": "mes",
+  "nombre": "Mes",
+  "dias": 30,
+  "precio": 25000,
+  "descripcion": "Plan Mes (ilimitado)",
+  "socios": 58,
+  "vencidas": 6,
+  "inicio": "2026-11-26",
+  "vence": "2026-12-26",
+  "restantes": 30
+ },
+ {
+  "id": "anual",
+  "nombre": "Anual",
+  "dias": 365,
+  "precio": 240000,
+  "descripcion": "Plan Anual",
+  "socios": 21,
+  "vencidas": 0,
+  "inicio": "2026-11-26",
+  "vence": "2027-11-26",
+  "restantes": 365
+ }
+]

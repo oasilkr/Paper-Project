@@ -1,0 +1,118 @@
+/** Pruebas de `paper-chip` en navegador. Se abren con `test/index.html`. */
+import '../paper-chip.js';
+import { parseChipColors, type PaperChip } from '../paper-chip.js';
+import '../../iron-selector/iron-selector.js';
+import '../../paper-item/paper-item.js';
+import '../../paper-listbox/paper-listbox.js';
+import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
+import { count, equal, fixture, key, run, settle, test, until } from '../../test-support/harness.js';
+
+async function mount(markup: string): Promise<PaperChip> {
+  fixture.innerHTML = markup;
+  const chip = fixture.querySelector('paper-chip')!;
+  await settle(chip);
+  return chip;
+}
+
+/** El color que da el navegador a `value`, escrito como lo devuelve `getComputedStyle`. */
+function resolved(value: string): string {
+  const probe = document.createElement('div');
+  probe.style.color = value;
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+}
+
+const look = (chip: PaperChip) => {
+  const style = getComputedStyle(chip);
+  return { height: chip.getBoundingClientRect().height, background: style.backgroundColor, color: style.color };
+};
+const shown = (chip: PaperChip, selector: string) => {
+  const part = chip.shadowRoot!.querySelector(selector);
+  return part ? getComputedStyle(part).display !== 'none' : false;
+};
+
+test('gris de 32px; mini de 20px; el texto se recorta', async () => {
+  const chip = await mount(`<paper-chip>Costa Rica</paper-chip>`);
+  const normal = look(chip);
+  equal(`${normal.height} ${normal.background} ${normal.color}`, '32 rgb(224, 224, 224) rgb(33, 33, 33)', 'normal');
+  chip.mini = true;
+  await settle(chip);
+  equal(look(chip).height, 20, 'mini');
+  equal(chip.label, 'Costa Rica', 'label');
+  chip.style.width = '40px';
+  const label = chip.shadowRoot!.querySelector<HTMLElement>('.label')!;
+  equal(label.scrollWidth > label.clientWidth, true, 'recortado con puntos');
+});
+
+test('color: texto más oscuro y fondo de tinte del mismo color', async () => {
+  const chip = await mount(`<paper-chip color="#3f51b5" style="transition: none">Pendiente</paper-chip>`);
+  const tinted = look(chip);
+  equal(tinted.color, resolved('color-mix(in srgb, #3f51b5 80%, black)'), 'texto');
+  equal(tinted.background, resolved('color-mix(in srgb, #3f51b5 13%, transparent)'), 'fondo');
+  chip.color = null;
+  await settle(chip);
+  equal(look(chip).background, 'rgb(224, 224, 224)', 'sin color, gris');
+});
+
+test('colors: el color según su propio texto, sin tildes ni mayúsculas', async () => {
+  const colors = parseChipColors('Pendiente: #3f51b5, Vencido: rgb(229, 57, 53), Pronto a vencer: orange, mal');
+  equal([...colors].map(([label, color]) => `${label}=${color}`).join(' | '), 'pendiente=#3f51b5 | vencido=rgb(229, 57, 53) | pronto a vencer=orange', 'se lee');
+  const chip = await mount(`<paper-chip mini color="#9e9e9e" colors="Pendiente: #3f51b5, Vencido: rgb(229, 57, 53)">  pendiente </paper-chip>`);
+  equal(chip.effectiveColor, '#3f51b5', 'pendiente');
+  chip.firstChild!.textContent = 'VENCIDO';
+  await until(() => chip.style.getPropertyValue('--paper-chip-own-color') === 'rgb(229, 57, 53)', 'el texto cambia: el color también');
+  chip.firstChild!.textContent = 'Otro';
+  await until(() => chip.style.getPropertyValue('--paper-chip-own-color') === '#9e9e9e', 'sin coincidencia, color');
+});
+
+test('removable: el botón la quita con chip-remove; se puede impedir; Supr también', async () => {
+  const chip = await mount(`<div><paper-chip removable>Costa Rica</paper-chip></div>`);
+  const button = chip.shadowRoot!.querySelector<HTMLElement>('[part="remove"]')!;
+  equal(button.getAttribute('aria-label'), 'Quitar Costa Rica', 'nombre del botón');
+  const clicks = count(fixture, 'click');
+  let keep = true;
+  fixture.addEventListener('chip-remove', (event) => keep && event.preventDefault(), { once: true });
+  button.click();
+  equal(`${chip.isConnected} ${clicks()}`, 'true 0', 'impedido; el clic no sale de la pastilla');
+  keep = false;
+  const removed = count(fixture, 'chip-remove');
+  key(button, 'keydown', 'Delete');
+  equal(`${chip.isConnected} ${removed()}`, 'false 1', 'Supr la quita');
+});
+
+test('icon, avatar y elegida (selected o dentro de un iron-selector)', async () => {
+  const chip = await mount(`<paper-chip icon="paper-chip:check"><span slot="avatar">A</span>Ana</paper-chip>`);
+  equal(`${shown(chip, '.icon')} ${shown(chip, '.check')} ${chip.label}`, 'true false Ana', 'icono; el avatar no es texto');
+  chip.selected = true;
+  await settle(chip);
+  equal(`${shown(chip, '.icon')} ${shown(chip, '.check')}`, 'false true', 'elegida: la marca en lugar del icono');
+  fixture.innerHTML = `<iron-selector multi><paper-chip>Uno</paper-chip><paper-chip>Dos</paper-chip></iron-selector>`;
+  const [one, two] = fixture.querySelectorAll('paper-chip');
+  await settle(two!);
+  two!.click();
+  await until(() => two!.classList.contains('iron-selected'), 'elegida por el selector');
+  equal(`${shown(one!, '.check')} ${shown(two!, '.check')} ${getComputedStyle(two!).backgroundColor}`, 'false true rgb(189, 189, 189)', 'se ve elegida');
+});
+
+test('en una fila de paper-listbox: quitarla no elige la fila', async () => {
+  fixture.innerHTML = `<paper-listbox><paper-item>Uno <paper-chip mini removable>Etiqueta</paper-chip></paper-item><paper-item>Dos</paper-item></paper-listbox>`;
+  const list = fixture.querySelector<PaperListbox>('paper-listbox')!;
+  const chip = fixture.querySelector('paper-chip')!;
+  await settle(list);
+  await settle(chip);
+  chip.shadowRoot!.querySelector<HTMLElement>('[part="remove"]')!.click();
+  equal(`${chip.isConnected} ${String(list.selected)}`, 'false undefined', 'quitada, sin elegir la fila');
+  const item = fixture.querySelector('paper-item')!;
+  equal(item.getBoundingClientRect().height, 48, 'la fila no crece');
+});
+
+test('disabled: sin puntero ni botón', async () => {
+  const chip = await mount(`<paper-chip removable disabled>Costa Rica</paper-chip>`);
+  equal(getComputedStyle(chip).pointerEvents, 'none', 'sin puntero');
+  equal(`${chip.removeChip()} ${chip.isConnected}`, 'false true', 'no se quita');
+  equal(chip.shadowRoot!.querySelector('[part="remove"]')!.hasAttribute('disabled'), true, 'botón deshabilitado');
+});
+
+await run();

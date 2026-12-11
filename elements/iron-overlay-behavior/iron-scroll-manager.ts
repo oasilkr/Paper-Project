@@ -5,6 +5,8 @@
  * Valores originales: Copyright (c) 2017 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
+import { takesWheel } from '../iron-behaviors/wheel-pager.js';
+
 const EVENTS = ['wheel', 'touchstart', 'touchmove'] as const;
 const OPTIONS = { capture: true, passive: false } as const;
 const locking: Element[] = [];
@@ -23,15 +25,15 @@ export function removeScrollLock(element: Element): void {
   if (!locking.length) for (const type of EVENTS) document.removeEventListener(type, onScrollInteraction, OPTIONS);
 }
 
-const scrollables = (path: EventTarget[]): Element[] => {
-  // Solo cuentan los nodos desde el origen hasta el elemento que bloquea.
-  const end = path.indexOf(locking.at(-1)!);
-  return path.slice(0, end + 1).filter((node): node is Element => {
+/** Solo cuentan los nodos desde el origen hasta el elemento que bloquea. */
+const insideLock = (path: EventTarget[]): EventTarget[] => path.slice(0, path.indexOf(locking.at(-1)!) + 1);
+
+const scrollables = (path: EventTarget[]): Element[] =>
+  path.filter((node): node is Element => {
     if (!(node instanceof Element)) return false;
     const { overflowX, overflowY } = getComputedStyle(node);
     return [overflowX, overflowY].some((value) => value === 'auto' || value === 'scroll');
   });
-};
 
 const canScroll = (nodes: Element[], x: number, y: number): boolean => {
   if (!x && !y) return false;
@@ -43,9 +45,11 @@ const canScroll = (nodes: Element[], x: number, y: number): boolean => {
 };
 
 function onScrollInteraction(event: Event): void {
-  const nodes = scrollables(event.composedPath());
+  const path = insideLock(event.composedPath());
+  const nodes = scrollables(path);
   let prevent = !nodes.length;
-  if (event instanceof WheelEvent) prevent ||= !canScroll(nodes, event.deltaX, event.deltaY);
+  // Lo que pasa páginas con la rueda (paper-card-stack wheel) se la queda.
+  if (event instanceof WheelEvent) prevent = !canScroll(nodes, event.deltaX, event.deltaY) && !takesWheel(path, event);
   else {
     const point = (event as TouchEvent).targetTouches[0];
     if (point) {

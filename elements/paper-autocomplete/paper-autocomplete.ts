@@ -8,14 +8,18 @@
  * cierra. El aspecto es el de Paper, con sus piezas: `paper-input`,
  * `iron-dropdown`, `paper-listbox` y `paper-item`.
  */
-import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { isAside, isSeparator } from '../iron-behaviors/composition.js';
+import { LitElement, css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { ASIDE_SELECTOR, isAside, isSeparator } from '../iron-behaviors/composition.js';
+import { dataProperty } from '../iron-behaviors/element-link.js';
+import { readPath } from '../iron-filter-query/iron-filter-query.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
 import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
+import '../paper-item/paper-item.js';
+import '../paper-item/paper-item-body.js';
 import '../paper-listbox/paper-listbox.js';
 import type { PaperListbox } from '../paper-listbox/paper-listbox.js';
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
@@ -63,6 +67,13 @@ export const optionValue = (item: Element): string => item.getAttribute('value')
 /** Lo que se compara al filtrar: todo su texto, también los renglones de abajo. */
 const searchText = (item: Element): string => foldText(`${item.getAttribute('label') ?? ''} ${textOf(item)}`);
 
+/** Rótulos que se prueban, en orden, si no se da `item-label`. */
+const LABEL_KEYS = ['label', 'name', 'nombre', 'title', 'titulo', 'text', 'texto'];
+
+const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+type Source = HTMLElement & Record<string, unknown> & { params?: Record<string, unknown>; auto?: boolean; loading?: boolean; generateRequest?: () => unknown };
+
 type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | null; ariaControlsElements: Element[] | null };
 
 /**
@@ -77,7 +88,28 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  * con un título) encabeza las opciones que lo siguen. Al filtrar, títulos y
  * divisores solo se ven si queda alguna opción en su grupo.
  *
- * Con `slot="empty"`, lo que se ve cuando nada coincide.
+ * Con `slot="empty"`, lo que se ve cuando nada coincide; con
+ * `slot="loading"`, mientras se piden opciones.
+ *
+ * Opciones de un servidor: un `iron-ajax` hijo (o el de `from="id"`; también
+ * vale un `iron-filter`, `iron-sort` o `iron-paginate`) da los datos, y cada
+ * dato se vuelve un `paper-item`:
+ *
+ *     <paper-autocomplete label="Cliente" item-label="nombre" item-value="cedula" item-secondary="cedula">
+ *       <iron-ajax auto url="/api/clientes.json"></iron-ajax>
+ *     </paper-autocomplete>
+ *
+ * - `items-path`: dónde está la lista en la respuesta (`data.items`); sin él,
+ *   la respuesta es la lista.
+ * - `item-label`, `item-value`, `item-secondary`: rutas en cada dato del
+ *   texto, el valor y un segundo renglón. Sin `item-label` prueba `label`,
+ *   `name`, `nombre`, `title`, `text`; sin `item-value`, el texto. Una lista
+ *   de textos también vale.
+ * - Sin `query-param` se carga una vez y se filtra aquí. Con
+ *   `query-param="q"` cada búsqueda va al servidor: lo escrito entra en los
+ *   `params` del `iron-ajax` (con `debounce`, 300 ms) y se pide; lo que
+ *   llega se muestra tal cual, sin volver a filtrar. `min-length` evita pedir
+ *   con poco escrito.
  *
  * - `value`: el valor de la opción elegida; sin elegir, lo escrito (o vacío
  *   con `require-selection`). Escribir el texto exacto de una opción la elige.
@@ -129,6 +161,15 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     minLength: { type: Number, attribute: 'min-length' },
     noFilter: { type: Boolean, attribute: 'no-filter' },
     noEscape: { type: Boolean, attribute: 'no-escape' },
+    from: { type: String },
+    fromProperty: { type: String, attribute: 'from-property' },
+    itemsPath: { type: String, attribute: 'items-path' },
+    itemLabel: { type: String, attribute: 'item-label' },
+    itemValue: { type: String, attribute: 'item-value' },
+    itemSecondary: { type: String, attribute: 'item-secondary' },
+    queryParam: { type: String, attribute: 'query-param' },
+    debounce: { type: Number },
+    _loading: { state: true },
     required: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
@@ -185,7 +226,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     }
 
     /* Títulos de grupo. */
-    ::slotted(:not(paper-item, paper-icon-item, paper-divider, [role='separator'])) {
+    ::slotted(:not(paper-item, paper-icon-item, paper-divider, [role='separator'], ${unsafeCSS(ASIDE_SELECTOR)})) {
       display: block;
       padding: 8px 16px 4px;
       font-size: 12px;
@@ -193,7 +234,8 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
       color: var(--secondary-text-color, #737373);
     }
 
-    .empty {
+    .empty,
+    .loading {
       padding: 8px 16px;
       color: var(--secondary-text-color, #737373);
     }
@@ -206,6 +248,15 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   declare minLength: number;
   declare noFilter: boolean;
   declare noEscape: boolean;
+  declare from: string | undefined;
+  declare fromProperty: string | undefined;
+  declare itemsPath: string | undefined;
+  declare itemLabel: string | undefined;
+  declare itemValue: string | undefined;
+  declare itemSecondary: string | undefined;
+  declare queryParam: string | undefined;
+  declare debounce: number;
+  declare private _loading: boolean;
   declare required: boolean;
   declare readonly: boolean;
   declare disabled: boolean;
@@ -232,6 +283,11 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   private _default: string | null = null;
   /** Lo que ocultó el filtro: solo eso se vuelve a mostrar. */
   private readonly _hidden = new Set<Element>();
+  /** De dónde salen las opciones: un `iron-ajax` u otra pieza con datos. */
+  private _source: Source | null = null;
+  private _sourceProperty = '';
+  private _requestTimer: ReturnType<typeof setTimeout> | undefined;
+  private _requested = false;
   private readonly _internals: ElementInternals;
   private readonly _controlState = new IronControlState(this);
   private readonly _openAnimation = paperMenuOpenAnimation();
@@ -246,6 +302,8 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     this.minLength = 0;
     this.noFilter = false;
     this.noEscape = false;
+    this.debounce = 300;
+    this._loading = false;
     this.required = false;
     this.readonly = false;
     this.disabled = false;
@@ -354,11 +412,12 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     this._filter();
     const visible = this.visibleOptions;
     const empty = visible.length === 0;
-    if (empty && !(this._hasEmpty && this._text)) {
+    const waiting = this._loading && this._hasSlot('loading');
+    if (empty && !waiting && !(this._hasSlot('empty') && this._text)) {
       this.close();
       return;
     }
-    this._empty = empty;
+    this._empty = empty && !waiting;
     if (!this._active || !visible.includes(this._active)) {
       this._setActive(this.autoActiveFirst ? visible[0] ?? null : null);
     }
@@ -398,12 +457,15 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     super.connectedCallback();
     // Antes que las superposiciones, que escuchan Escape en `document`.
     window.addEventListener('keydown', this._onEscape, true);
+    this._connectSource();
     this._default ??= this.getAttribute('value') ?? this.value;
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('keydown', this._onEscape, true);
+    this._disconnectSource();
+    clearTimeout(this._requestTimer);
     if (this._opened) this._setOpened(false);
   }
 
@@ -416,6 +478,8 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   protected override willUpdate(changed: PropertyValues): void {
     if (this._opened && this._blocked) this.close();
     if (changed.has('noFilter') && this.noFilter) this._showAll();
+    if ((['from', 'fromProperty'] as const).some((key) => changed.has(key)) && this.isConnected) this._connectSource();
+    if ((['itemsPath', 'itemLabel', 'itemValue', 'itemSecondary'] as const).some((key) => changed.has(key)) && this._source) this._applyData();
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -478,7 +542,8 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
           >
             <slot @slotchange=${this._onSlotChange}></slot>
           </paper-listbox>
-          <div class="empty" ?hidden=${!this._empty}><slot name="empty" @slotchange=${this._onEmptyChange}></slot></div>
+          <div class="loading" ?hidden=${!this._loading}><slot name="loading"></slot></div>
+          <div class="empty" ?hidden=${!this._empty || this._loading}><slot name="empty" @slotchange=${this._onEmptyChange}></slot></div>
         </div>
       </iron-dropdown>
     `;
@@ -503,8 +568,8 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     return this.errorMessage || this._texts.valueMissing;
   }
 
-  private get _hasEmpty(): boolean {
-    return [...this.children].some((child) => child.getAttribute('slot') === 'empty');
+  private _hasSlot(name: string): boolean {
+    return [...this.children].some((child) => child.getAttribute('slot') === name);
   }
 
   /** Los elementos de la lista, en el orden de la lista. */
@@ -542,7 +607,11 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
 
   /** Oculta lo que no coincide con lo escrito. */
   private _filter(): void {
-    if (this.noFilter) return;
+    // Lo que llega del servidor ya viene filtrado.
+    if (this.noFilter || this._serverSide) {
+      this._showAll();
+      return;
+    }
     const chosenShown = this._chosen && this._text === optionLabel(this._chosen);
     const query = chosenShown ? '' : foldText(this._text);
     const rows = [...this.children].filter((child) => !child.hasAttribute('slot') && !isAside(child));
@@ -731,6 +800,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   }
 
   private _onFieldFocus(): void {
+    if (this._serverSide && !this._requested && this._text.length >= this.minLength) this._request();
     if (!this._opened) this.open();
   }
 
@@ -742,7 +812,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     const next = event.relatedTarget as Node | null;
     if (next && (this.contains(next) || this.shadowRoot!.contains(next) || this._field?.shadowRoot?.contains(next))) return;
     this.close();
-    if (this.requireSelection && !this._chosen && this._text) {
+    if (this.requireSelection && !this._value && this._text) {
       this._text = '';
       const field = this._field;
       if (field) field.value = '';
@@ -764,6 +834,101 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     this.open();
     this.requestUpdate();
     if (this.autoValidate || this.invalid) this.validate();
+    if (this._serverSide) {
+      clearTimeout(this._requestTimer);
+      if (text.length >= this.minLength) this._requestTimer = setTimeout(() => this._request(), Math.max(0, this.debounce));
+    }
+  }
+
+  /* ---------------------------------------------------- opciones de datos */
+
+  /** Las búsquedas van al servidor: hay de dónde pedir y `query-param`. */
+  private get _serverSide(): boolean {
+    return Boolean(this.queryParam && this._source);
+  }
+
+  private _connectSource(): void {
+    this._disconnectSource();
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const found = this.from
+      ? (root.getElementById?.(this.from) as Source | null)
+      : ([...this.children].find((child) => child.localName === 'iron-ajax') as Source | undefined) ?? null;
+    if (!found) return;
+    if (!found.matches(':defined')) {
+      void customElements.whenDefined(found.localName).then(() => this.isConnected && this._connectSource());
+      return;
+    }
+    this._source = found;
+    this._sourceProperty = this.fromProperty || dataProperty(found);
+    found.addEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    found.addEventListener('loading-changed', this._onLoading);
+    this._loading = Boolean(found.loading);
+    if (found[this._sourceProperty] != null) this._applyData();
+  }
+
+  private _disconnectSource(): void {
+    const source = this._source;
+    if (!source) return;
+    source.removeEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    source.removeEventListener('loading-changed', this._onLoading);
+    this._source = null;
+  }
+
+  private readonly _onData = (): void => this._applyData();
+
+  private readonly _onLoading = (): void => {
+    this._loading = Boolean(this._source?.loading);
+    if (this._focused) this.open();
+  };
+
+  /** Pide al servidor lo escrito. */
+  private _request(): void {
+    const source = this._source;
+    if (!source || !this.queryParam) return;
+    this._requested = true;
+    source.params = { ...(source.params ?? {}), [this.queryParam]: this._text };
+    if (!source.auto) source.generateRequest?.();
+  }
+
+  /** Vuelve los datos `paper-item`: quita los de antes y pone los nuevos. */
+  private _applyData(): void {
+    const data = this._source?.[this._sourceProperty];
+    const list = this.itemsPath ? readPath(data, this.itemsPath) : data;
+    for (const old of this.querySelectorAll(':scope > [data-from]')) {
+      this._hidden.delete(old);
+      old.remove();
+    }
+    if (!Array.isArray(list)) return;
+    const items = document.createDocumentFragment();
+    for (const one of list) items.append(this._itemFor(one));
+    this.append(items);
+  }
+
+  private _itemFor(data: unknown): HTMLElement {
+    const plain = data === null || typeof data !== 'object';
+    const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
+    const label = plain
+      ? text(data)
+      : text(this.itemLabel ? readPath(data, this.itemLabel) : LABEL_KEYS.map((key) => readPath(data, key)).find((one) => one !== undefined && one !== null));
+    const own = plain || !this.itemValue ? undefined : readPath(data, this.itemValue);
+    const value = own === undefined || own === null ? label : text(own);
+    const secondary = plain || !this.itemSecondary ? '' : text(readPath(data, this.itemSecondary));
+    const item = document.createElement('paper-item');
+    item.setAttribute('data-from', '');
+    item.setAttribute('value', value);
+    item.setAttribute('label', label);
+    if (secondary) {
+      const body = document.createElement('paper-item-body');
+      body.setAttribute('two-line', '');
+      const first = document.createElement('div');
+      first.textContent = label;
+      const second = document.createElement('div');
+      second.setAttribute('secondary', '');
+      second.textContent = secondary;
+      body.append(first, second);
+      item.append(body);
+    } else item.textContent = label;
+    return item;
   }
 
   private _onKey(event: KeyboardEvent): void {

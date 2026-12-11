@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-table: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 1040px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { display: block; }
+      /* Colocación de la muestra: los filtros en fila. */
+      .filtros { display: flex; flex-wrap: wrap; gap: 0 24px; align-items: end; }
+      .filtros > paper-input { flex: 1 1 240px; }
+      /* El detalle de los planes es contenido de la página, no de la tabla. */
+      .datos { display: flex; gap: 48px; margin: 16px 0; }
+      .datos span { display: block; font-size: 12px; font-weight: 500; color: #737373; text-transform: uppercase; }
+      .datos b { font-size: 18px; }
+      .aviso { color: var(--error-color, #e53935); }
+    </style>
+  </head>
+  <body>
+    <h1>paper-table</h1>
+
+    <h2>Apartados</h2>
+    <p>
+      Los datos llegan de un <code>iron-ajax</code> y pasan por un <code>iron-filter</code> que toma la búsqueda, el estado y las fechas de sus
+      controles, sin script. Casillas para elegir, pastillas por estado, cabecera fija al desplazar y la barra de abajo con el total de lo que se ve.
+    </p>
+    <paper-card>
+      <div class="card-content filtros">
+        <paper-input id="buscar" label="Buscar por código, cliente o cédula"></paper-input>
+        <paper-dropdown-menu label="Estado">
+          <paper-listbox slot="dropdown-content" id="estado" attr-for-selected="value" selected="">
+            <paper-item value="">Todos</paper-item>
+            <paper-item value="Pendiente">Pendiente</paper-item>
+            <paper-item value="Pronto a vencer">Pronto a vencer</paper-item>
+            <paper-item value="Vencido">Vencido</paper-item>
+            <paper-item value="Pagado">Pagado</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu>
+        <paper-date-picker id="desde" label="Vence desde"></paper-date-picker>
+        <paper-date-picker id="hasta" label="Vence hasta"></paper-date-picker>
+      </div>
+      <iron-ajax id="apartados" url="apartados.json" auto></iron-ajax>
+      <iron-filter
+        id="filtro"
+        from="apartados"
+        query-from="buscar"
+        fields="codigo, cliente, cedula"
+        where-from="estado=estado, vence>=desde, vence<=hasta"
+      ></iron-filter>
+      <paper-table from="filtro" multi row-key="id" locale="es-419" style="height: 460px">
+        <paper-column key="codigo" label="Código" prefix="#" mono></paper-column>
+        <paper-column key="cliente" label="Cliente" secondary="cedula" strong sortable></paper-column>
+        <paper-column key="vence" label="Vence" format="datetime:24h" secondary="vence" secondary-format="relative" placeholder="Sin fecha" sortable></paper-column>
+        <paper-column key="total" label="Total" format="number:2" sortable></paper-column>
+        <paper-column key="saldo" label="Saldo" format="number:2" sortable></paper-column>
+        <paper-column key="estado" label="Estado" sortable>
+          <template>
+            <paper-chip mini colors="pendiente: #3f51b5, pronto a vencer: #e65100, vencido: #c62828, pagado: #2e7d32">[[item.estado]]</paper-chip>
+          </template>
+        </paper-column>
+        <paper-progress slot="loading" indeterminate></paper-progress>
+        <div slot="empty">Ningún apartado cumple el filtro.</div>
+        <template slot="summary">
+          <span>[[count]] apartados</span>
+          <span>Saldo por cobrar: <b>[[sum.saldo]]</b></span>
+        </template>
+      </paper-table>
+    </paper-card>
+
+    <h2>Filas que se abren</h2>
+    <p>
+      Sin cabecera, con un icono por columna. Al pulsar una fila (o con Intro, o la flecha derecha) se abre su detalle, una plantilla con los
+      datos de esa fila; <code>[[text.vence]]</code> trae el texto ya formateado de una columna oculta. Una abierta a la vez. El detalle es un
+      <code>paper-card-stack</code>: la rueda del ratón sobre la tarjeta pasa a la siguiente, y los puntos dicen en cuál se está.
+    </p>
+    <iron-ajax id="planes" url="planes.json" auto></iron-ajax>
+    <paper-table from="planes" no-header row-key="id" locale="es-CR" style="--paper-table-background: #fafafa">
+      <paper-column key="nombre" icon="icons:label"></paper-column>
+      <paper-column key="dias" icon="icons:date-range" format="unit:day" align="start"></paper-column>
+      <paper-column key="precio" icon="maps:local-atm" format="currency:CRC" align="start"></paper-column>
+      <paper-column key="descripcion" icon="icons:subject"></paper-column>
+      <paper-column key="socios" icon="social:people">
+        <template>[[item.socios]] <span class="aviso" hidden$="[[!item.vencidas]]">· [[text.vencidas]]</span></template>
+      </paper-column>
+      <paper-column key="vencidas" format="plural:vencida:vencidas" hidden></paper-column>
+      <paper-column key="inicio" format="date" hidden></paper-column>
+      <paper-column key="vence" format="date" hidden></paper-column>
+      <template slot="detail">
+        <paper-card-stack wheel>
+          <paper-card>
+            <div class="card-content">
+              <b>SI SE ASIGNA HOY</b>
+              <div class="datos">
+                <div><span>Inicio</span><b>[[text.inicio]]</b></div>
+                <div><span>Vence</span><b>[[text.vence]]</b></div>
+                <div><span>Días restantes</span><b>[[item.restantes]]</b></div>
+              </div>
+              Para un socio sin plan vigente; si todavía le quedan días, se le suman.
+            </div>
+          </paper-card>
+          <paper-card>
+            <div class="card-content">
+              <b>SOCIOS</b>
+              <div class="datos">
+                <div><span>Con este plan</span><b>[[item.socios]]</b></div>
+                <div><span>Vencidas</span><b>[[text.vencidas]]</b></div>
+              </div>
+            </div>
+          </paper-card>
+          <paper-card>
+            <div class="card-content">
+              <b>PRECIO</b>
+              <div class="datos">
+                <div><span>Por</span><b>[[text.dias]]</b></div>
+                <div><span>Cuesta</span><b>[[text.precio]]</b></div>
+              </div>
+            </div>
+          </paper-card>
+          <paper-page-indicator slot="indicator" vertical></paper-page-indicator>
+        </paper-card-stack>
+      </template>
+    </paper-table>
+
+    <h2>Escrita a mano</h2>
+    <p>
+      Filas y celdas escritas (<code>paper-row</code>, <code>paper-cell</code>), con las cabeceras de sus <code>paper-column</code>. Se ordenan por
+      el texto de la celda; el peso, como número. La fila de Neón trae su detalle escrito.
+    </p>
+    <paper-card>
+      <paper-table>
+        <paper-column label="N.º" format="integer"></paper-column>
+        <paper-column label="Nombre" strong sortable></paper-column>
+        <paper-column label="Peso" format="number" sortable></paper-column>
+        <paper-column label="Símbolo" sortable></paper-column>
+        <paper-row><paper-cell>1</paper-cell><paper-cell>Hidrógeno</paper-cell><paper-cell>1.008</paper-cell><paper-cell>H</paper-cell></paper-row>
+        <paper-row><paper-cell>2</paper-cell><paper-cell>Helio</paper-cell><paper-cell>4.0026</paper-cell><paper-cell>He</paper-cell></paper-row>
+        <paper-row><paper-cell>3</paper-cell><paper-cell>Litio</paper-cell><paper-cell>6.94</paper-cell><paper-cell>Li</paper-cell></paper-row>
+        <paper-row><paper-cell>4</paper-cell><paper-cell>Berilio</paper-cell><paper-cell>9.0122</paper-cell><paper-cell>Be</paper-cell></paper-row>
+        <paper-row>
+          <paper-cell>10</paper-cell><paper-cell>Neón</paper-cell><paper-cell>20.18</paper-cell><paper-cell>Ne</paper-cell>
+          <div slot="detail">Gas noble. Brilla de rojo anaranjado en los tubos de descarga.</div>
+        </paper-row>
+      </paper-table>
+    </paper-card>
+
+    <h2>Ordenar y pasar páginas</h2>
+    <p>
+      Con un <code>iron-sort</code> en la cadena, la cabecera le pide el orden y él ordena todos los datos, no solo la página. El
+      <code>iron-paginate</code> corta las páginas; sus botones e información van en la barra de abajo.
+    </p>
+    <iron-ajax id="elementos" url="elementos.json" auto></iron-ajax>
+    <iron-sort id="orden" from="elementos"></iron-sort>
+    <iron-paginate id="paginas" from="orden" page-size="5" previous-from="anterior" next-from="siguiente" info-to="info" info-format="{from}–{to} de {total}"></iron-paginate>
+    <paper-card>
+      <paper-table from="paginas" sort-by="posicion">
+        <paper-column key="posicion" label="N.º" sortable></paper-column>
+        <paper-column key="nombre" label="Nombre" strong sortable></paper-column>
+        <paper-column key="peso" label="Peso" format="number:3" sortable></paper-column>
+        <paper-column key="simbolo" label="Símbolo" sortable></paper-column>
+        <span slot="summary" id="info"></span>
+        <div slot="summary-end">
+          <paper-icon-button id="anterior" icon="icons:chevron-left" aria-label="Página anterior"></paper-icon-button>
+          <paper-icon-button id="siguiente" icon="icons:chevron-right" aria-label="Página siguiente"></paper-icon-button>
+        </div>
+      </paper-table>
+    </paper-card>
+
+    <h2>Elegir</h2>
+    <p><code>selectable</code>: al pulsar una fila queda elegida. La barra cuenta las elegidas con <code>[[selected]]</code>.</p>
+    <paper-card>
+      <paper-table from="elementos" selectable row-key="posicion" style="height: 260px">
+        <paper-column key="nombre" label="Nombre"></paper-column>
+        <paper-column key="simbolo" label="Símbolo"></paper-column>
+        <paper-column key="estado" label="Estado"></paper-column>
+        <template slot="summary"><span>[[selected]] de [[count]] elegidos</span></template>
+      </paper-table>
+    </paper-card>
+
+    <h2>Elegir varias: con la fila o solo con la casilla</h2>
+    <p>
+      Con <code>multi</code>, por defecto (<code>select-by="row"</code>) se elige pulsando la casilla o la fila. Con
+      <code>select-by="checkbox"</code>, solo la casilla: pulsar la fila no la elige (Espacio con la fila enfocada sí).
+    </p>
+    <paper-card>
+      <div class="card-content"><b>select-by="row"</b>: casilla o fila</div>
+      <paper-table from="elementos" multi row-key="posicion" style="height: 220px">
+        <paper-column key="nombre" label="Nombre"></paper-column>
+        <paper-column key="simbolo" label="Símbolo"></paper-column>
+        <paper-column key="estado" label="Estado"></paper-column>
+        <template slot="summary"><span>[[selected]] de [[count]] elegidos</span></template>
+      </paper-table>
+    </paper-card>
+    <paper-card>
+      <div class="card-content"><b>select-by="checkbox"</b>: solo la casilla</div>
+      <paper-table from="elementos" multi select-by="checkbox" row-key="posicion" style="height: 220px">
+        <paper-column key="nombre" label="Nombre"></paper-column>
+        <paper-column key="simbolo" label="Símbolo"></paper-column>
+        <paper-column key="estado" label="Estado"></paper-column>
+        <template slot="summary"><span>[[selected]] de [[count]] elegidos</span></template>
+      </paper-table>
+    </paper-card>
+
+    <h2>Columnas a elegir</h2>
+    <p><code>columns-from</code> toma las columnas de una lista de elección múltiple, en el orden de la tabla.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-dropdown-menu-multi label="Columnas">
+          <paper-listbox slot="dropdown-content" id="columnas" attr-for-selected="value" selected-values='["nombre", "simbolo", "peso"]'>
+            <paper-item value="posicion">N.º</paper-item>
+            <paper-item value="nombre">Nombre</paper-item>
+            <paper-item value="simbolo">Símbolo</paper-item>
+            <paper-item value="peso">Peso</paper-item>
+            <paper-item value="grupo">Grupo</paper-item>
+            <paper-item value="periodo">Periodo</paper-item>
+          </paper-listbox>
+        </paper-dropdown-menu-multi>
+      </div>
+      <paper-table from="elementos" columns-from="columnas" style="height: 260px">
+        <paper-column key="posicion" label="N.º"></paper-column>
+        <paper-column key="nombre" label="Nombre"></paper-column>
+        <paper-column key="simbolo" label="Símbolo"></paper-column>
+        <paper-column key="peso" label="Peso" format="number:3"></paper-column>
+        <paper-column key="grupo" label="Grupo" format="integer"></paper-column>
+        <paper-column key="periodo" label="Periodo" format="integer"></paper-column>
+      </paper-table>
+    </paper-card>
+
+    <h2>Columnas, cabecera y pie fijos</h2>
+    <p>
+      <code>sticky</code> en una columna la deja fija al desplazar a los lados (<code>sticky="end"</code>, a la derecha). Con altura, la cabecera y
+      el pie (<code>footer</code>, con <code>{sum}</code>, <code>{avg}</code>…) quedan fijos.
+    </p>
+    <paper-card>
+      <paper-table from="elementos" multi row-key="posicion" style="height: 300px">
+        <paper-column key="nombre" label="Nombre" strong sticky width="160px" footer="Total"></paper-column>
+        <paper-column key="posicion" label="N.º" width="120px" footer="{count} elementos"></paper-column>
+        <paper-column key="simbolo" label="Símbolo" width="140px"></paper-column>
+        <paper-column key="peso" label="Peso" format="number:3" width="160px" footer="{sum}"></paper-column>
+        <paper-column key="grupo" label="Grupo" format="integer" width="140px"></paper-column>
+        <paper-column key="periodo" label="Periodo" format="integer" width="140px"></paper-column>
+        <paper-column key="bloque" label="Bloque" width="140px"></paper-column>
+        <paper-column key="estado" label="Estado" sticky="end" width="120px"></paper-column>
+      </paper-table>
+    </paper-card>
+
+    <h2>Lo que ve cada fila</h2>
+    <p>Las plantillas ven <code>[[index]]</code>, <code>[[count]]</code>, <code>[[first]]</code>, <code>[[last]]</code>, <code>[[even]]</code> y <code>[[odd]]</code>.</p>
+    <paper-card>
+      <paper-table from="paginas">
+        <paper-column key="nombre" label="Nombre"></paper-column>
+        <paper-column label="Índice"><template>[[index]] de [[count]]</template></paper-column>
+        <paper-column label="Primera"><template><paper-checkbox disabled checked="[[first]]" aria-label="Primera"></paper-checkbox></template></paper-column>
+        <paper-column label="Última"><template><paper-checkbox disabled checked="[[last]]" aria-label="Última"></paper-checkbox></template></paper-column>
+        <paper-column label="Par"><template><paper-checkbox disabled checked="[[even]]" aria-label="Par"></paper-checkbox></template></paper-column>
+      </paper-table>
+    </paper-card>
+
+    <h2>Cargando y sin datos</h2>
+    <p><code>loading</code> enseña <code>slot="loading"</code> (lo pone solo mientras la cadena de <code>from</code> carga); sin filas, <code>slot="empty"</code>.</p>
+    <paper-card>
+      <paper-table loading>
+        <paper-column label="Nombre"></paper-column>
+        <paper-column label="Símbolo"></paper-column>
+        <paper-progress slot="loading" indeterminate></paper-progress>
+      </paper-table>
+    </paper-card>
+    <br />
+    <paper-card>
+      <paper-table>
+        <paper-column label="Nombre"></paper-column>
+        <paper-column label="Símbolo"></paper-column>
+        <div slot="empty">Todavía no hay elementos.</div>
+      </paper-table>
+    </paper-card>
+
+    <script type="module">
+      import '/dist/elements/paper-table/paper-table.js';
+      import '/dist/elements/paper-chip/paper-chip.js';
+      import '/dist/elements/paper-card-stack/paper-card-stack.js';
+      import '/dist/elements/paper-page-indicator/paper-page-indicator.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu-multi.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-date-picker/paper-date-picker.js';
+      import '/dist/elements/paper-progress/paper-progress.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-filter/iron-filter.js';
+      import '/dist/elements/iron-sort/iron-sort.js';
+      import '/dist/elements/iron-paginate/iron-paginate.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/maps-icons.js';
+      import '/dist/elements/iron-icons/social-icons.js';
+    </script>
+  </body>
+</html>

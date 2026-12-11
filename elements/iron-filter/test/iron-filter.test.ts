@@ -1,6 +1,11 @@
 /** Pruebas de `iron-filter` en navegador. Se abren con `test/index.html`. */
 import '../iron-filter.js';
 import type { IronFilter } from '../iron-filter.js';
+import { filterItems, parseWhereFrom, whereFromCondition, type WhereFromClause } from '../iron-filter.js';
+import '../../paper-checkbox/paper-checkbox.js';
+import type { PaperCheckbox } from '../../paper-checkbox/paper-checkbox.js';
+import '../../paper-date-picker/paper-date-picker.js';
+import type { PaperDatePicker } from '../../paper-date-picker/paper-date-picker.js';
 import '../../paper-input/paper-input.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
 import '../../paper-item/paper-item.js';
@@ -198,6 +203,71 @@ test('Escape en el buscador borra la búsqueda; vacío, deja pasar Escape', asyn
   await until(() => rows[0]!.hidden, 'otra vez');
   key(input.nativeInput!, 'keydown', 'Escape');
   equal(input.value, 'pera', 'no-escape');
+});
+
+test('where-from: cada cláusula según el valor de su control', async () => {
+  const clauses = parseWhereFrom('vence>=desde, vence <= hasta, estado=estados, nombre:buscar, mal escrito');
+  equal(clauses.map((one) => `${one.path}${one.operator}${one.id}`).join(' '), 'vence>=desde vence<=hasta estado=estados nombre:buscar', 'se leen; lo que no se entiende se descarta');
+  const on = (value: unknown, operator: WhereFromClause['operator'] = '=') => whereFromCondition({ path: 'vence', operator, id: 'x' }, value);
+  equal(['', '  ', null, undefined, false, [], Number.NaN].map((value) => on(value)).every((one) => one === null), true, 'vacío, sin elección o sin marcar: no filtra');
+  const whole = on('2026-12-16') as { vence: { $between: Date[] } };
+  const [start, end] = whole.vence.$between;
+  equal(`${start!.getDate()} ${start!.getHours()}:${start!.getMinutes()} ${end!.getDate()} ${end!.getHours()}:${end!.getMinutes()}`, '16 0:0 16 23:59', 'un día entero, aquí');
+  const data = [{ vence: '2026-12-15T23:59:00' }, { vence: '2026-12-16T23:59:00' }, { vence: '2026-12-16' }, { vence: '2026-12-17T00:00:00' }, { vence: null }];
+  const pick = (condition: Record<string, unknown> | null) =>
+    filterItems(data, condition).map((one) => one.vence?.slice(5, 10) ?? '—').join(',');
+  equal(pick(on('2026-12-16', '<=')), '12-15,12-16,12-16', 'hasta el 16 incluye su noche');
+  equal(pick(on('2026-12-16', '>=')), '12-16,12-16,12-17', 'desde el 16, también la fecha sin hora');
+  equal(pick(on('2026-12-16')), '12-16,12-16', 'ese día');
+  equal(pick(on('2026-12-16', '>')), '12-17', 'después del 16');
+  equal(pick(on('2026-12-16', '<')), '12-15', 'antes del 16');
+  equal(pick(on('2026-12-16', '!=')), '12-15,12-17,—', 'otro día');
+  equal(pick(on('2026-12-16/2026-12-17')), '12-16,12-16,12-17', 'un intervalo de paper-date-picker-range');
+  equal(JSON.stringify(on(['a', 'b'])), '{"vence":{"$in":["a","b"]}}', 'una elección múltiple: cualquiera');
+  equal(JSON.stringify(on(['a'], '!=')), '{"vence":{"$nin":["a"]}}', 'ninguno de ellos');
+  equal(JSON.stringify(on(' ana ', ':')), '{"vence":{"$contains":"ana"}}', 'contiene, sin espacios de sobra');
+  equal(JSON.stringify(on(true)), '{"vence":{"$eq":true}}', 'una casilla marcada');
+});
+
+test('where-from: fechas, lista, casilla y campo filtran sin script', async () => {
+  const filter = await mountFilter(
+    'where-from="alta>=desde, alta<=hasta, dirección.ciudad=ciudad, activo=activos, edad>=edad"',
+    `<paper-date-picker id="desde"></paper-date-picker>
+     <paper-date-picker id="hasta"></paper-date-picker>
+     <paper-listbox id="ciudad" attr-for-selected="value">
+       <paper-item value="">Todas</paper-item><paper-item value="Lima">Lima</paper-item><paper-item value="Cusco">Cusco</paper-item>
+     </paper-listbox>
+     <paper-checkbox id="activos">Solo activos</paper-checkbox>
+     <paper-input id="edad"></paper-input>`,
+  );
+  filter.items = PERSONAS;
+  const shows = (expected: string, label: string) => until(() => names(filter.filtered) === expected, `${label}: ${names(filter.filtered)}`);
+  await shows('Ana,Bruno,Carla,Daniel', 'controles vacíos');
+  const desde = fixture.querySelector<PaperDatePicker>('#desde')!;
+  const hasta = fixture.querySelector<PaperDatePicker>('#hasta')!;
+  const ciudad = fixture.querySelector<PaperListbox>('#ciudad')!;
+  const activos = fixture.querySelector<PaperCheckbox>('#activos')!;
+  const edad = fixture.querySelector<PaperInput>('#edad')!;
+  desde.value = '2021-03-10';
+  await shows('Ana,Bruno,Daniel', 'desde el día de alta de Ana, incluido');
+  hasta.value = '2023-07-01';
+  await shows('Ana,Bruno', 'hasta el de Bruno, incluido');
+  ciudad.selected = 'Lima';
+  await shows('Ana', 'Lima');
+  ciudad.selected = '';
+  await shows('Ana,Bruno', '«Todas» no filtra');
+  activos.checked = true;
+  await shows('Ana', 'solo activos');
+  activos.checked = false;
+  await shows('Ana,Bruno', 'casilla sin marcar no filtra');
+  edad.value = '18';
+  edad.dispatchEvent(new Event('input'));
+  await shows('Ana', 'edad escrita, comparada como número');
+  filter.where = '{"nombre": {"$contains": "Bruno"}}';
+  await shows('', 'junto con where');
+  filter.where = null;
+  filter.whereFrom = 'activo=activos';
+  await shows('Ana,Bruno,Carla,Daniel', 'cambiar where-from suelta los otros controles');
 });
 
 run();

@@ -5,7 +5,7 @@
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, html } from 'lit';
+import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PaperCheckedElementBehavior } from '../paper-behaviors/paper-checked-element-behavior.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
@@ -15,8 +15,14 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * Atributos: `checked`, `value` (`on`), `name`, `required`, `invalid`,
  * `disabled`, `noink`. Participa en formularios: se envía solo si está marcada.
  *
+ * `indeterminate` (añadido propio, como en las casillas del navegador): ni
+ * marcada ni sin marcar, con una raya; por ejemplo «todas» cuando solo hay
+ * algunas. Se ve igual esté o no `checked` y pone `aria-checked="mixed"`. Al
+ * pulsarla se quita y la casilla cambia como siempre.
+ *
  * Eventos: `change` (la cambió el usuario), `iron-change` (cambió, por
- * cualquier vía) y `checked-changed` (`detail.value`, no burbujea).
+ * cualquier vía), `checked-changed` e `indeterminate-changed` (`detail.value`,
+ * no burbujean).
  *
  * Variables: `--paper-checkbox-size` (18px), `--paper-checkbox-ink-size` (8/3
  * del tamaño), `--paper-checkbox-checked-color`,
@@ -28,7 +34,8 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * `--paper-checkbox-error-color`, `--paper-checkbox-margin`,
  * `--paper-checkbox-vertical-align`, `--paper-checkbox-animation-duration`.
  *
- * Partes: `checkbox`, `checkmark` y `label`.
+ * Partes: `checkbox`, `checkmark`, `dash` (la raya de `indeterminate`) y
+ * `label`.
  */
 export class PaperCheckbox extends PaperCheckedElementBehavior {
   static override styles = css`
@@ -88,7 +95,8 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       pointer-events: none;
     }
 
-    #ink[checked] {
+    #ink[checked],
+    :host([indeterminate]) #ink {
       color: var(--paper-checkbox-checked-ink-color, var(--primary-color, #3f51b5));
     }
 
@@ -104,9 +112,31 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       transition-duration: var(--paper-checkbox-animation-duration, 140ms);
     }
 
-    #checkbox.checked {
+    #checkbox.checked,
+    #checkbox.indeterminate {
       background-color: var(--paper-checkbox-checked-color, var(--primary-color, #3f51b5));
       border-color: var(--paper-checkbox-checked-color, var(--primary-color, #3f51b5));
+    }
+
+    /* La raya de «ni sí ni no», del mismo grosor que la marca. */
+    #dash {
+      position: absolute;
+      left: 15%;
+      right: 15%;
+      top: calc(50% - 1 / 15 * var(--calculated-paper-checkbox-size));
+      height: calc(2 / 15 * var(--calculated-paper-checkbox-size));
+      background-color: var(--paper-checkbox-checkmark-color, white);
+      animation: dash-expand 140ms ease-out forwards;
+      animation-duration: var(--paper-checkbox-animation-duration, 140ms);
+    }
+
+    @keyframes dash-expand {
+      0% {
+        transform: scaleX(0);
+      }
+      100% {
+        transform: scaleX(1);
+      }
     }
 
     #checkbox.checked #checkmark {
@@ -168,7 +198,8 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       border-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
     }
 
-    :host([disabled][checked]) #checkbox {
+    :host([disabled][checked]) #checkbox,
+    :host([disabled][indeterminate]) #checkbox {
       background-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
       opacity: 0.5;
     }
@@ -182,9 +213,33 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
     }
   `;
 
+  static override properties: PropertyDeclarations = {
+    indeterminate: { type: Boolean, reflect: true },
+  };
+
+  declare indeterminate: boolean;
+
   constructor() {
     super();
     this.ariaActiveAttribute = 'aria-checked';
+    this.indeterminate = false;
+  }
+
+  /** Al pulsarla deja de estar a medias y cambia como siempre. */
+  protected override _canToggle(): boolean {
+    if (this.indeterminate) this.indeterminate = false;
+    return super._canToggle();
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has('indeterminate') || changed.has('checked') || changed.has('active')) {
+      if (this.indeterminate) this.setAttribute('aria-checked', 'mixed');
+      else if (this.toggles) this.setAttribute(this.ariaActiveAttribute, String(this.active));
+    }
+    if (changed.has('indeterminate') && changed.get('indeterminate') !== undefined) {
+      this.dispatchEvent(new CustomEvent('indeterminate-changed', { detail: { value: this.indeterminate } }));
+    }
   }
 
   protected override get _defaultRole(): string {
@@ -196,11 +251,12 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
   }
 
   override render() {
-    const state = `${this.checked ? 'checked' : ''} ${this.invalid ? 'invalid' : ''}`;
+    const state = `${this.checked ? 'checked' : ''} ${this.indeterminate ? 'indeterminate' : ''} ${this.invalid ? 'invalid' : ''}`;
     // Sin espacios entre las dos cajas: contarían como separación.
     return html`<div id="checkboxContainer"
         ><div id="checkbox" part="checkbox" class=${state}><div
-          id="checkmark" part="checkmark" class=${this.checked ? '' : 'hidden'}></div></div></div
+          id="checkmark" part="checkmark" class=${this.checked && !this.indeterminate ? '' : 'hidden'}></div><div
+          id="dash" part="dash" class=${this.indeterminate ? '' : 'hidden'}></div></div></div
       ><div id="checkboxLabel" part="label"><slot></slot></div>`;
   }
 }

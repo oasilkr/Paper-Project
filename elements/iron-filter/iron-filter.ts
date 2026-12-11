@@ -4,7 +4,7 @@
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { isAside, isSeparator } from '../iron-behaviors/composition.js';
-import { ElementLink, dataProperty, notify } from '../iron-behaviors/element-link.js';
+import { ElementLink, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
 import {
   compileFilter,
   defineOperator,
@@ -28,6 +28,83 @@ const splitList = (value: string | null | undefined): string[] =>
     .map((one) => one.trim())
     .filter(Boolean);
 
+/** Una condición de `where-from`: una ruta de los datos, un operador y el `id` del control. */
+export interface WhereFromClause {
+  path: string;
+  operator: '=' | '!=' | '>' | '>=' | '<' | '<=' | ':';
+  id: string;
+}
+
+const CLAUSE = /^([^\s=!<>:]+)\s*(>=|<=|!=|=|>|<|:)\s*(\S+)$/;
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DAYS = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/;
+
+/** Lee `vence>=desde, estado=estados`; lo que no se entiende se descarta con un aviso. */
+export function parseWhereFrom(text: string | null | undefined): WhereFromClause[] {
+  const clauses: WhereFromClause[] = [];
+  for (const part of splitList(text)) {
+    const match = CLAUSE.exec(part);
+    if (match) clauses.push({ path: match[1]!, operator: match[2] as WhereFromClause['operator'], id: match[3]! });
+    else console.warn(`iron-filter: no se entiende «${part}» en where-from`);
+  }
+  return clauses;
+}
+
+/** Un día escrito `AAAA-MM-DD`: su primer o su último instante, aquí. */
+function dayEdge(text: string, end: boolean): Date {
+  const [, year, month, day] = DAY.exec(text)!;
+  return end
+    ? new Date(Number(year), Number(month) - 1, Number(day), 23, 59, 59, 999)
+    : new Date(Number(year), Number(month) - 1, Number(day));
+}
+
+/** `true` si el valor de un control no pide nada: vacío, sin elección o casilla sin marcar. */
+const isBlank = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  value === '' ||
+  value === false ||
+  (typeof value === 'number' && Number.isNaN(value)) ||
+  (Array.isArray(value) && value.length === 0);
+
+/**
+ * La condición de una cláusula de `where-from` con el valor actual de su
+ * control, o `null` si el control está vacío. Una fecha `AAAA-MM-DD` cuenta el
+ * día entero; un intervalo `AAAA-MM-DD/AAAA-MM-DD`, de un día al otro; varios
+ * valores (una elección múltiple), cualquiera de ellos.
+ */
+export function whereFromCondition(clause: WhereFromClause, value: unknown): Record<string, unknown> | null {
+  if (isBlank(value)) return null;
+  const { path, operator } = clause;
+  const text = typeof value === 'string' ? value.trim() : '';
+  const days = DAYS.exec(text);
+  const day = DAY.test(text) ? text : null;
+  if (days || day) {
+    const first = days ? days[1]! : day!;
+    const last = days ? days[2]! : day!;
+    const range = { $between: [dayEdge(first, false), dayEdge(last, true)] };
+    switch (operator) {
+      case '>=':
+        return { [path]: { $gte: dayEdge(first, false) } };
+      case '>':
+        return { [path]: { $gt: dayEdge(last, true) } };
+      case '<=':
+        return { [path]: { $lte: dayEdge(last, true) } };
+      case '<':
+        return { [path]: { $lt: dayEdge(first, false) } };
+      case '!=':
+        return { $not: { [path]: range } };
+      default:
+        return { [path]: range };
+    }
+  }
+  if (Array.isArray(value)) return { [path]: operator === '!=' ? { $nin: value } : { $in: value } };
+  const operand = typeof value === 'string' ? text : value;
+  if (operand === '') return null;
+  const names = { '=': '$eq', '!=': '$ne', '>': '$gt', '>=': '$gte', '<': '$lt', '<=': '$lte', ':': '$contains' } as const;
+  return { [path]: { [names[operator]]: operator === ':' ? String(operand) : operand } };
+}
+
 /**
  * Filtra datos o filas sin dibujar nada. Lo sencillo va con un texto:
  *
@@ -50,6 +127,15 @@ const splitList = (value: string | null | undefined): string[] =>
  *   `{"edad": {"$gte": 18}, "$or": [{"rol": "admin"}, {"etiquetas": "vip"}]}`.
  *   Como propiedad también admite expresiones regulares, fechas y funciones.
  *   Se cumple junto con `query`.
+ * - `where-from`: condiciones con el valor de otros controles, sin script:
+ *   `vence>=desde, vence<=hasta, estado=estados`. Cada una es `ruta operador
+ *   id`, con `=`, `!=`, `>`, `>=`, `<`, `<=` o `:` (contiene). Un control
+ *   vacío (sin texto, sin elección, casilla sin marcar) no filtra. Una fecha
+ *   `AAAA-MM-DD` (`paper-date-picker`) cuenta el día entero y un intervalo
+ *   (`paper-date-picker-range`), de un día al otro; una elección múltiple vale
+ *   si coincide con cualquiera. De una lista se toma `selected` (con
+ *   `attr-for-selected`, su valor; un `value=""` es «todos»). Se cumple junto
+ *   con `where` y `query`.
  * - `case-sensitive`, `diacritic-sensitive`: el texto distingue mayúsculas o
  *   acentos.
  * - `sort` (`-edad, nombre`, con la sintaxis de `iron-sort`) y `limit`: solo
@@ -96,6 +182,7 @@ export class IronFilter extends LitElement {
     fromProperty: { type: String, attribute: 'from-property' },
     toProperty: { type: String, attribute: 'to-property' },
     queryFrom: { type: String, attribute: 'query-from' },
+    whereFrom: { type: String, attribute: 'where-from' },
     noEscape: { type: Boolean, attribute: 'no-escape' },
   };
 
@@ -120,6 +207,7 @@ export class IronFilter extends LitElement {
   declare fromProperty: string | null | undefined;
   declare toProperty: string | null | undefined;
   declare queryFrom: string | null | undefined;
+  declare whereFrom: string | null | undefined;
   declare noEscape: boolean;
 
   private _filtered: unknown[] = [];
@@ -136,6 +224,8 @@ export class IronFilter extends LitElement {
     this.query = value === null || value === undefined ? '' : String(value);
   });
   private _escapeOn: HTMLElement | null = null;
+  /** Un enlace por cada condición de `where-from`. */
+  private _whereLinks: Array<{ clause: WhereFromClause; link: ElementLink }> = [];
 
   constructor() {
     super();
@@ -176,6 +266,7 @@ export class IronFilter extends LitElement {
     clearTimeout(this._timer);
     this._source.disconnect();
     this._queryLink.disconnect();
+    this._disconnectWhere();
     this._watchEscape(null);
     this._rows.disconnect();
     this._showAll();
@@ -183,7 +274,7 @@ export class IronFilter extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if ((['for', 'from', 'fromProperty', 'queryFrom'] as const).some((key) => changed.has(key))) this._connectLinks();
+    if ((['for', 'from', 'fromProperty', 'queryFrom', 'whereFrom'] as const).some((key) => changed.has(key))) this._connectLinks();
     const onlyQuery = [...changed.keys()].every((key) => key === 'query');
     this._schedule(onlyQuery && this.hasUpdated ? this.debounce : 0);
   }
@@ -196,6 +287,7 @@ export class IronFilter extends LitElement {
       if (value !== undefined && value !== null && value !== '') this.query = String(value);
     }
     this._watchEscape(this._queryLink.element);
+    this._connectWhere();
     const root = this.getRootNode() as Document | ShadowRoot;
     const target = this.for ? ((root.getElementById?.(this.for) ?? null) as Linked | null) : null;
     if (target !== this._target) {
@@ -206,6 +298,29 @@ export class IronFilter extends LitElement {
     if (target && !target.matches(':defined')) {
       void customElements.whenDefined(target.localName).then(() => this._schedule(0));
     }
+  }
+
+  private _connectWhere(): void {
+    this._disconnectWhere();
+    for (const clause of parseWhereFrom(this.whereFrom)) {
+      const link = new ElementLink(this, () => this._schedule(0));
+      link.connect(clause.id, null, guessProperty);
+      this._whereLinks.push({ clause, link });
+    }
+  }
+
+  private _disconnectWhere(): void {
+    for (const { link } of this._whereLinks) link.disconnect();
+    this._whereLinks = [];
+  }
+
+  /** Las condiciones de `where-from` con los valores de ahora; `null` si ninguna pide nada. */
+  private _whereFromQuery(): FilterQuery | null {
+    const conditions = this._whereLinks
+      .map(({ clause, link }) => whereFromCondition(clause, link.value))
+      .filter((one): one is Record<string, unknown> => one !== null);
+    if (!conditions.length) return null;
+    return conditions.length === 1 ? conditions[0]! : { $and: conditions };
   }
 
   private _watchEscape(element: HTMLElement | null): void {
@@ -272,8 +387,11 @@ export class IronFilter extends LitElement {
     try {
       const byQuery = compileFilter(this.query?.trim() || null, options);
       const byWhere = compileFilter(this._where(), options);
+      const byControls = compileFilter(this._whereFromQuery(), options);
       const extra = this.filter;
-      result = list.filter((item) => (!rows || this._isRow(item as Element)) && byQuery(item) && byWhere(item) && (!extra || extra(item)));
+      result = list.filter(
+        (item) => (!rows || this._isRow(item as Element)) && byQuery(item) && byWhere(item) && byControls(item) && (!extra || extra(item)),
+      );
       this._error = null;
     } catch (error) {
       // Una consulta a medio escribir no vacía la lista: se queda como estaba.
