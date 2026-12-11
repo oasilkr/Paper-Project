@@ -28,8 +28,8 @@
   <body>
     <h1>paper-carousel</h1>
     <h2>Varios a la vez (multi-browse)</h2>
-    <p>Grandes, uno mediano y uno pequeño, que cambian de tamaño al deslizar. Los puntos son <code>paper-page-indicator for</code>.</p>
-    <paper-carousel id="a">
+    <p>Grandes, uno mediano y uno pequeño, que cambian de tamaño al deslizar. La rueda del ratón pasa de uno en uno (<code>wheel-delay</code> cambia la pausa; <code>wheel-trap</code> no la suelta en los extremos; <code>no-wheel</code> la quita). Los puntos son <code>paper-page-indicator for</code>.</p>
+    <paper-carousel id="a" wheel-trap wheel-delay="300">
       <paper-card><div class="card-content">Uno</div></paper-card>
       <paper-card><div class="card-content">Dos</div></paper-card>
       <paper-card><div class="card-content">Tres</div></paper-card>

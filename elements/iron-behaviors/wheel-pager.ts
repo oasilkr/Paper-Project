@@ -78,7 +78,9 @@ export class WheelPager {
     const direction = directionOf(event);
     if (!direction) return;
     const now = performance.now();
-    const gap = Math.max(0, this.pages.delay?.() ?? GESTURE_GAP);
+    const asked = this.pages.delay?.();
+    // Vacío (`wheel-delay=""` da 0), cero o no numérico: la pausa de siempre.
+    const gap = typeof asked === 'number' && Number.isFinite(asked) && asked > 0 ? asked : GESTURE_GAP;
     const inGesture = now - this._at < gap;
     // Un gesto nuevo que no tiene adónde ir es de la página.
     if (!inGesture && !this.pages.can(direction) && !this.pages.trap?.()) return;

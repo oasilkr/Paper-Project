@@ -31,6 +31,9 @@ let labels = 0;
  * Atributos `justify`, `middle-justify` y `bottom-justify`: `start`, `center`,
  * `end`, `justified`, `around`.
  *
+ * Con `dir="rtl"` (en la barra o en cualquier elemento que la contenga) se
+ * refleja: el título, el botón de menú y las acciones cambian de lado.
+ *
  * `role="toolbar"`; los elementos con clase `title` le dan nombre, salvo que ya
  * traiga `aria-label` o `aria-labelledby`.
  *
@@ -105,8 +108,7 @@ export class PaperToolbar extends LitElement {
     #middleBar {
       position: absolute;
       top: 0;
-      right: 0;
-      left: 0;
+      inset-inline: 0;
     }
 
     :host(.tall) #middleBar,
@@ -116,9 +118,8 @@ export class PaperToolbar extends LitElement {
 
     #bottomBar {
       position: absolute;
-      right: 0;
+      inset-inline: 0;
       bottom: 0;
-      left: 0;
     }
 
     /* Las barras superpuestas no reciben el puntero; su contenido, sí. */
@@ -136,24 +137,23 @@ export class PaperToolbar extends LitElement {
       font-weight: 400;
       line-height: 1;
       pointer-events: none;
-      margin-left: 56px;
+      margin-inline-start: 56px;
     }
 
     .toolbar-tools > ::slotted(.title[data-after-icon-button]) {
-      margin-left: 0;
+      margin-inline-start: 0;
     }
 
     .toolbar-tools > ::slotted(paper-icon-button[icon='menu']),
     .toolbar-tools > ::slotted(paper-icon-button[icon='icons:menu']) {
-      margin-right: 24px;
+      margin-inline-end: 24px;
     }
 
     .toolbar-tools > ::slotted(.fit) {
       position: absolute;
       top: auto;
-      right: 0;
+      inset-inline: 0;
       bottom: 0;
-      left: 0;
       width: auto;
       margin: 0;
     }

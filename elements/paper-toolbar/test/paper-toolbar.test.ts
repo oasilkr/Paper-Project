@@ -237,4 +237,16 @@ test('los controles de la barra quedan separados y fit sigue de lado a lado', as
   equal(getComputedStyle(toolbar.querySelector('paper-progress')!).marginLeft, '0px', 'fit');
 });
 
+test('dir="rtl": el título, el botón de menú y las acciones se reflejan', async () => {
+  const plain = await mount(title(), 'dir="rtl"');
+  equal(box(plain, plain.querySelector('.title')!).right, 72, 'título a 72 px del borde de la derecha');
+  const menu = await mount(button('menu') + title() + button('refresh'), 'dir="rtl"');
+  await until(() => menu.querySelector('.title')!.hasAttribute('data-after-icon-button'), 'marcado');
+  equal(box(menu, menu.querySelector('.title')!).right, 16 + 40 + 24, 'tras el menú, a su izquierda');
+  equal(box(menu, menu.querySelector('[icon=refresh]')!).left, 16, 'acción a la izquierda');
+  equal(box(menu, menu.querySelector('[icon=menu]')!).right, 16, 'menú a la derecha');
+  const tall = await mount(title('Grande', 'bottom'), 'class="tall" dir="rtl"');
+  equal(box(tall, bar(tall, 'bottom')).left + box(tall, bar(tall, 'bottom')).right, 0, 'las barras de abajo ocupan todo el ancho');
+});
+
 run();

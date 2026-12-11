@@ -6,7 +6,7 @@ import { equal, fixture, key, run, settle, test, until, wait } from '../../test-
 
 const cards = (count: number) => Array.from({ length: count }, (_, index) => `<div>Tarjeta ${index + 1}</div>`).join('');
 
-async function mount(attributes = '', count = 8, width = 558) {
+async function mount(attributes = '', count = 8, width = 600) {
   fixture.innerHTML = `<div style="width:${width}px"><paper-carousel id="c" ${attributes}>${cards(count)}</paper-carousel></div>`;
   const carousel = fixture.querySelector<PaperCarousel>('paper-carousel')!;
   await settle(carousel);
@@ -25,7 +25,7 @@ test('multi-browse: grandes, uno mediano y uno pequeño; el resto escondido', as
   equal(e, 0, 'el siguiente, escondido');
   equal(carousel.selected, 0, 'el primero elegido');
   const total = widths(carousel).reduce((sum, w, index) => sum + w + (w > 0 && index ? 8 : 0), 0);
-  equal(total <= 558, true, 'caben en el ancho');
+  equal(total <= 600, true, 'caben en el ancho');
 });
 
 test('al deslizar, el elegido avanza y los tamaños cambian sin saltos', async () => {
@@ -62,7 +62,7 @@ test('elegir desde fuera desliza hasta él; teclado y clic', async () => {
 
 test('hero y hero-center: tamaños', async () => {
   const hero = await mount('layout="hero"');
-  equal(widths(hero).slice(0, 3).join(), '502,48,0', 'uno muy grande y uno pequeño');
+  equal(widths(hero).slice(0, 3).join(), '544,48,0', 'uno muy grande y uno pequeño');
   const center = await mount('layout="hero-center"');
   const [a, b] = widths(center);
   equal(`${a! > 400} ${b}`, 'true 48', 'sin anterior, el grande va primero');
@@ -105,6 +105,49 @@ test('paper-page-indicator for= lo sigue en las dos direcciones; accesibilidad',
   await until(() => dot() === 3, 'el indicador sigue');
   (dots as unknown as { go(i: number): void }).go(1);
   await until(() => carousel.selected === 1, 'el carrusel sigue');
+});
+
+test('la rueda pasa un elemento por gesto; en los extremos es de la página; no-wheel y wheel-trap', async () => {
+  const carousel = await mount('', 4);
+  const spin = (deltaY: number) => {
+    const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+    carousel.items[0]!.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  equal(spin(80), true, 'la toma');
+  await until(() => carousel.selected === 1, 'pasa uno');
+  spin(80);
+  spin(80);
+  await wait(0);
+  equal(carousel.selected, 1, 'el mismo gesto no pasa otro');
+  await wait(500);
+  equal(spin(-80), true, 'otro gesto, hacia atrás');
+  await until(() => carousel.selected === 0, 'vuelve');
+  await wait(500);
+  equal(spin(-80), false, 'en el primero, la rueda es de la página');
+  carousel.wheelTrap = true;
+  await wait(500);
+  equal(spin(-80), true, 'con wheel-trap, no');
+  carousel.wheelTrap = false;
+  carousel.noWheel = true;
+  await settle(carousel);
+  await wait(500);
+  equal(spin(80), false, 'con no-wheel, nada');
+});
+
+test('la zona que recorta sobresale para la sombra: el elemento mide el 100% y nada recorta su borde', async () => {
+  const carousel = await mount();
+  const own = carousel.getBoundingClientRect();
+  const item = carousel.items[0]!.getBoundingClientRect();
+  equal(`${Math.round(item.top - own.top)} ${Math.round(own.bottom - item.bottom)}`, '0 0', 'el elemento ocupa el alto del carrusel');
+  const clip = scroller(carousel).getBoundingClientRect();
+  equal(`${Math.round(own.top - clip.top)} ${Math.round(clip.bottom - own.bottom)}`, '12 12', 'la zona que recorta sobra 12 px arriba y abajo');
+  const stage = carousel.shadowRoot!.querySelector('#stage') as HTMLElement;
+  equal(getComputedStyle(stage).overflow, 'visible', 'el escenario no recorta');
+  carousel.style.setProperty('--paper-carousel-shadow-space', '0px');
+  await wait(80);
+  const flat = scroller(carousel).getBoundingClientRect();
+  equal(`${Math.round(own.top - flat.top)} ${Math.round(flat.bottom - own.bottom)}`, '0 0', 'con 0, sin margen');
 });
 
 run();

@@ -213,4 +213,14 @@ test('wheel-trap: en la última tarjeta la rueda sigue siendo del mazo', async (
   equal(free.defaultPrevented, false, 'sin wheel-trap, sí');
 });
 
+test('wheel-delay vacío o inválido usa la pausa de siempre: un gesto, una tarjeta', async () => {
+  const stack = await mount('wheel no-animation wheel-delay=""');
+  const spin = () => stack.items.find((card) => card.classList.contains('iron-selected'))!.dispatchEvent(new WheelEvent('wheel', { deltaY: 80, bubbles: true, cancelable: true }));
+  spin();
+  spin();
+  spin();
+  await wait(0);
+  equal(stack.selected, 1, 'tres giros seguidos, una sola tarjeta');
+});
+
 run();

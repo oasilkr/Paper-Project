@@ -9,6 +9,7 @@
  */
 import { css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
+import { GESTURE_GAP, WheelPager } from '../iron-behaviors/wheel-pager.js';
 import { IronSelectableElement } from '../iron-selector/iron-selectable.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
@@ -45,10 +46,18 @@ const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
  *   `items`): el elegido es el primero que se ve entero. Elegir uno desliza
  *   hasta él, y pulsar uno que no es el primero lo elige. Por eso un
  *   `paper-page-indicator for="id"` lo sigue sin más.
+ * - Rueda del ratón: sobre el carrusel pasa de un elemento a otro, de uno en
+ *   uno por gesto; en el primero o el último deja seguir a la página. `no-wheel`
+ *   la quita, `wheel-delay` (450 ms) cambia la pausa que separa un gesto de otro
+ *   y `wheel-trap` la deja siempre del carrusel. En `full-screen` la rueda
+ *   desplaza en vertical, como siempre.
  * - Teclado: flechas y Inicio/Fin con el carrusel enfocado.
  *
  * Evento `selected-changed`. Variables: `--paper-carousel-height` (200px, de los
- * elementos), `--paper-carousel-item-radius` (12px). Parte: `scroller`.
+ * elementos), `--paper-carousel-item-radius` (12px) y
+ * `--paper-carousel-shadow-space` (12px: lo que sobresale por arriba y por abajo la
+ * zona que recorta, para que se vea entera la sombra de un elemento que mide el
+ * 100%) y `--paper-carousel-edge-space` (12px: lo mismo a los lados). Parte: `scroller`.
  */
 export class PaperCarousel extends IronSelectableElement {
   /** Deslizar dentro del carrusel es suyo. */
@@ -78,10 +87,20 @@ export class PaperCarousel extends IronSelectableElement {
         outline-offset: 2px;
       }
 
+      /*
+       * La zona que recorta sobresale del carrusel por arriba y abajo
+       * (--paper-carousel-shadow-space) y a los lados (--paper-carousel-edge-space):
+       * los elementos miden justo el alto del carrusel y su sombra se ve entera.
+       */
       #scroller {
         box-sizing: border-box;
-        width: 100%;
-        height: 100%;
+        --_space: var(--paper-carousel-edge-space, 12px);
+        --_shadow: var(--paper-carousel-shadow-space, 12px);
+        position: absolute;
+        inset-block: calc(-1 * var(--_shadow));
+        inset-inline: calc(-1 * var(--_space));
+        padding: var(--_shadow) var(--_space);
+        scroll-padding-inline: var(--_space);
         overflow-x: auto;
         overflow-y: hidden;
         overscroll-behavior-x: contain;
@@ -102,7 +121,6 @@ export class PaperCarousel extends IronSelectableElement {
         position: sticky;
         inset-inline-start: 0;
         height: 100%;
-        overflow: hidden;
       }
 
       .snap {
@@ -115,8 +133,8 @@ export class PaperCarousel extends IronSelectableElement {
 
       #stage ::slotted(:not([slot], ${asides})) {
         position: absolute;
-        top: 0;
         inset-inline-start: 0;
+        top: 0;
         height: 100%;
         margin: 0;
         box-sizing: border-box;
@@ -129,6 +147,7 @@ export class PaperCarousel extends IronSelectableElement {
       :host([layout='uncontained']) #scroller {
         display: flex;
         gap: var(--_paper-carousel-gap, 8px);
+        scroll-padding-inline: var(--_space);
         scroll-snap-type: none;
       }
 
@@ -147,6 +166,8 @@ export class PaperCarousel extends IronSelectableElement {
 
       /* Pantalla completa */
       :host([layout='full-screen']) #scroller {
+        --_space: 0px;
+        --_shadow: 0px;
         display: flex;
         flex-direction: column;
         overflow-x: hidden;
@@ -178,6 +199,9 @@ export class PaperCarousel extends IronSelectableElement {
     smallWidth: { type: Number, attribute: 'small-width' },
     gap: { type: Number },
     snap: { type: Boolean, reflect: true },
+    noWheel: { type: Boolean, attribute: 'no-wheel' },
+    wheelDelay: { type: Number, attribute: 'wheel-delay' },
+    wheelTrap: { type: Boolean, attribute: 'wheel-trap' },
     _view: { state: true },
     _count: { state: true },
   };
@@ -187,9 +211,22 @@ export class PaperCarousel extends IronSelectableElement {
   declare smallWidth: number;
   declare gap: number;
   declare snap: boolean;
+  declare noWheel: boolean;
+  declare wheelDelay: number;
+  declare wheelTrap: boolean;
   declare private _view: number;
   declare private _count: number;
 
+  /** La rueda del ratón pasa de un elemento a otro, de uno en uno por gesto. */
+  private readonly _wheel = new WheelPager({
+    can: (direction) => {
+      const next = this._current() + direction;
+      return next >= 0 && next < this.items.length;
+    },
+    go: (direction) => this.selectIndex(this._current() + direction),
+    delay: () => this.wheelDelay,
+    trap: () => this.wheelTrap,
+  });
   private _frame = 0;
   private _observer: ResizeObserver | null = null;
   private _fromScroll: number | null = null;
@@ -205,11 +242,23 @@ export class PaperCarousel extends IronSelectableElement {
     this.smallWidth = 48;
     this.gap = 8;
     this.snap = false;
+    this.noWheel = false;
+    this.wheelDelay = GESTURE_GAP;
+    this.wheelTrap = false;
     this._view = 0;
     this._count = 0;
     this.addEventListener('keydown', this._onKey);
     this.addEventListener('click', this._onClick);
     this.addEventListener('selected-changed', this._onSelected);
+  }
+
+  private _current(): number {
+    return this.selectedItem ? this.items.indexOf(this.selectedItem as HTMLElement) : 0;
+  }
+
+  /** Con la rueda, salvo en pantalla completa, que ya se desliza sola en vertical. */
+  private _listenWheel(): void {
+    this._wheel.listen(this.isConnected && !this.noWheel && !this.vertical ? this : null);
   }
 
   private get dynamic(): boolean {
@@ -240,12 +289,14 @@ export class PaperCarousel extends IronSelectableElement {
     this.setAttribute('aria-roledescription', 'carrusel');
     this._observer = new ResizeObserver(() => this._measure());
     this._observer.observe(this);
+    this._listenWheel();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._observer?.disconnect();
     this._observer = null;
+    this._wheel.listen(null);
     cancelAnimationFrame(this._frame);
     this._stopHeading();
   }
@@ -257,6 +308,7 @@ export class PaperCarousel extends IronSelectableElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.style.setProperty('--_paper-carousel-gap', `${this.gap}px`);
+    if (changed.has('noWheel' as never) || changed.has('layout' as never)) this._listenWheel();
     if (changed.has('layout' as never)) {
       if (changed.get('layout' as never) !== undefined) this._clearItemStyles();
       this.updateComplete.then(() => this._place());
@@ -292,7 +344,8 @@ export class PaperCarousel extends IronSelectableElement {
   private readonly _onSlot = (): void => this.forceSynchronousItemUpdate();
 
   private _measure(): void {
-    const view = this.scroller?.clientWidth ?? 0;
+    // El ancho útil: sin el margen que se deja a cada lado para la sombra.
+    const view = Math.max(0, (this.scroller?.clientWidth ?? 0) - 2 * this._space());
     if (view && view !== this._view) this._view = view;
     this._schedule();
   }
@@ -321,6 +374,12 @@ export class PaperCarousel extends IronSelectableElement {
     const larges = Math.max(1, Math.floor((view - small - 80 - 3 * gap) / (large + gap)));
     const medium = Math.min(large, Math.max(small, view - larges * large - small - (larges + 1) * gap));
     return { widths: [...Array(larges).fill(large), medium, small], first: 0 };
+  }
+
+  /** El margen que deja libre para la sombra, en píxeles. */
+  private _space(): number {
+    const value = parseFloat(getComputedStyle(this).getPropertyValue('--paper-carousel-edge-space'));
+    return Number.isFinite(value) ? Math.max(0, value) : 12;
   }
 
   /** Coloca cada elemento según lo que se ha deslizado. */

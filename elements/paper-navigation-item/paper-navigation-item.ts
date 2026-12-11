@@ -107,6 +107,23 @@ export class PaperNavigationItem extends PaperRippleBehavior {
         --paper-badge-height: 16px;
       }
 
+      /*
+       * En una fila (cajón, riel abierto) la insignia va al final de la fila,
+       * como un número que acompaña al rótulo, no encima del icono.
+       */
+      paper-badge.trailing {
+        position: static;
+        flex: none;
+        margin-inline: 0;
+        --paper-badge-width: 20px;
+        --paper-badge-height: 20px;
+      }
+
+      :host([layout='horizontal']) #label {
+        flex: 1;
+        min-width: 0;
+      }
+
       paper-badge.dot {
         top: -2px;
         margin-inline-start: -2px;
@@ -163,12 +180,16 @@ export class PaperNavigationItem extends PaperRippleBehavior {
   override render() {
     const showing = (this.selected && this.activeIcon) || this.icon;
     const badge = this.badge;
+    const hasBadge = badge !== null && badge !== undefined;
+    const dot = badge === 'dot';
+    const trailing = hasBadge && !dot && this.layout === 'horizontal';
+    const disc = hasBadge
+      ? html`<paper-badge class=${dot ? 'dot' : trailing ? 'trailing' : ''} label=${dot ? '' : badge}></paper-badge>`
+      : '';
     return html`<span id="icon" part="icon"
         ><slot name="icon">${showing ? html`<iron-icon icon=${showing}></iron-icon>` : ''}</slot
-        >${badge !== null && badge !== undefined
-          ? html`<paper-badge class=${badge === 'dot' ? 'dot' : ''} label=${badge === 'dot' ? '' : badge}></paper-badge>`
-          : ''}</span
-      ><span id="label" part="label"><slot></slot></span>`;
+        >${trailing ? '' : disc}</span
+      ><span id="label" part="label"><slot></slot></span>${trailing ? disc : ''}`;
   }
 }
 
