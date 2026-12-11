@@ -41,9 +41,13 @@
       Los datos llegan de un <code>iron-ajax</code> y pasan por un <code>iron-filter</code> que toma la búsqueda, el estado y las fechas de sus
       controles, sin script. Casillas para elegir, pastillas por estado, cabecera fija al desplazar y la barra de abajo con el total de lo que se ve.
     </p>
+    <style>
+      iron-icon {
+        color: #bcbcbc;
+      }
+    </style>
     <paper-card>
       <div class="card-content filtros">
-        <paper-input id="buscar" label="Buscar por código, cliente o cédula"></paper-input>
         <paper-dropdown-menu label="Estado">
           <paper-listbox slot="dropdown-content" id="estado" attr-for-selected="value" selected="">
             <paper-item value="">Todos</paper-item>
@@ -53,6 +57,9 @@
             <paper-item value="Pagado">Pagado</paper-item>
           </paper-listbox>
         </paper-dropdown-menu>
+        <paper-input id="buscar" label="Buscar por código, cliente o cédula">
+           <iron-icon icon="icons:search" slot="prefix"></iron-icon>
+        </paper-input>
         <paper-date-picker id="desde" label="Vence desde"></paper-date-picker>
         <paper-date-picker id="hasta" label="Vence hasta"></paper-date-picker>
       </div>
@@ -64,7 +71,8 @@
         fields="codigo, cliente, cedula"
         where-from="estado=estado, vence>=desde, vence<=hasta"
       ></iron-filter>
-      <paper-table from="filtro" multi row-key="id" locale="es-419" style="height: 460px">
+      <iron-paginate id="paginate" from="filtro" page-size="5"></iron-paginate>
+      <paper-table from="paginate" multi row-key="id" locale="es-419" style="height: 460px" select-by="checkbox">
         <paper-column key="codigo" label="Código" prefix="#" mono></paper-column>
         <paper-column key="cliente" label="Cliente" secondary="cedula" strong sortable></paper-column>
         <paper-column key="vence" label="Vence" format="datetime:24h" secondary="vence" secondary-format="relative" placeholder="Sin fecha" sortable></paper-column>
@@ -77,6 +85,7 @@
         </paper-column>
         <paper-progress slot="loading" indeterminate></paper-progress>
         <div slot="empty">Ningún apartado cumple el filtro.</div>
+        <paper-paginator slot="summary-end" for="paginate" page-sizes="5, 10, 25" first-last></paper-paginator>
         <template slot="summary">
           <span>[[count]] apartados</span>
           <span>Saldo por cobrar: <b>[[sum.saldo]]</b></span>

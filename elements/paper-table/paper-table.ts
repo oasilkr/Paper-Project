@@ -143,7 +143,9 @@ function parseSortBy(value: string | null | undefined): SortState | null {
  *   `<template slot="summary">`, sus piezas van por orden a la izquierda, al
  *   centro y a la derecha, y ven `[[count]]`, `[[total]]`, `[[selected]]` y
  *   `[[sum.id]]`, `[[avg.id]]`, `[[min.id]]`, `[[max.id]]` de las filas a la
- *   vista, con el formato de cada columna.
+ *   vista, con el formato de cada columna. Cada área ocupa lo que su contenido
+ *   pide; si no caben en una línea (un `paper-paginator` en `summary-end`, por
+ *   ejemplo), las de la derecha bajan a otra.
  * - `no-header`, `locale` (de los formatos), `select-label`,
  *   `select-all-label`.
  *
@@ -351,30 +353,40 @@ export class PaperTable extends LitElement {
     }
 
     #summary {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      column-gap: 16px;
+      gap: 0 16px;
       min-height: 40px;
-      padding: 0 8px 0 16px;
+      padding: 4px 8px 4px 16px;
+      box-sizing: border-box;
       border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
       font-size: 12px;
       color: var(--secondary-text-color, #737373);
     }
 
+    /* Cada área ocupa lo que su contenido pide; si no caben, la de la derecha baja a otra línea. */
     .area {
       display: flex;
+      flex: 0 1 auto;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 0 8px;
       min-width: 0;
+    }
+
+    .area[hidden] {
+      display: none;
     }
 
     .area.center {
       justify-content: center;
+      margin-inline: auto;
     }
 
     .area.end {
       justify-content: flex-end;
+      margin-inline-start: auto;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -465,6 +477,7 @@ export class PaperTable extends LitElement {
   private _allState: 'none' | 'some' | 'all' = 'none';
   private _agg: Array<Record<Aggregate, string>> = [];
   private _hasSummary = false;
+  private _summaryUsed = new Set<string>();
 
   private readonly _rowKeys = new WeakMap<PaperRow, unknown>();
   private readonly _rowPlace = new WeakMap<PaperRow, { index: number; count: number }>();
@@ -666,9 +679,9 @@ export class PaperTable extends LitElement {
         </div>
       </div>
       <div id="summary" part="summary" ?hidden=${!this._hasSummary}>
-        <div class="area"><slot name="summary"></slot></div>
-        <div class="area center"><slot name="summary-center"></slot></div>
-        <div class="area end"><slot name="summary-end"></slot></div>
+        <div class="area" ?hidden=${!this._summaryUsed.has('summary')}><slot name="summary"></slot></div>
+        <div class="area center" ?hidden=${!this._summaryUsed.has('summary-center')}><slot name="summary-center"></slot></div>
+        <div class="area end" ?hidden=${!this._summaryUsed.has('summary-end')}><slot name="summary-end"></slot></div>
       </div>`;
   }
 
@@ -1568,9 +1581,13 @@ export class PaperTable extends LitElement {
         this._summaryBindings = stamped.bindings;
       }
     }
-    this._hasSummary = [...this.children].some(
-      (child) => !(child instanceof HTMLTemplateElement) && SUMMARY_SLOTS.includes(child.getAttribute('slot') ?? ''),
+    this._summaryUsed = new Set(
+      [...this.children]
+        .filter((child) => !(child instanceof HTMLTemplateElement))
+        .map((child) => child.getAttribute('slot') ?? '')
+        .filter((slot) => SUMMARY_SLOTS.includes(slot)),
     );
+    this._hasSummary = this._summaryUsed.size > 0;
   }
 
   /* ------------------------------------------------------------ dibujo */
