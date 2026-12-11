@@ -38,6 +38,8 @@ type AriaReflection = HTMLElement & { ariaControlsElements: Element[] | null };
  * - `wheel-delay`: la pausa, en milisegundos (450 por defecto), sin giros de
  *   rueda que separa un gesto de otro; menos responde antes, más hace que un
  *   gesto largo pase una sola página.
+ * - `wheel-trap`: con `wheel`, la rueda sobre las páginas es siempre suya,
+ *   también en la primera y la última.
  * - Teclado: una sola parada de Tab; flechas, Inicio y Fin cambian de página.
  * - `label`: el nombre de cada punto para los lectores de pantalla, con `{n}`
  *   y `{count}` (`Página {n} de {count}`).
@@ -116,6 +118,7 @@ export class PaperPageIndicator extends LitElement {
     vertical: { type: Boolean, reflect: true },
     wheel: { type: Boolean },
     wheelDelay: { type: Number, attribute: 'wheel-delay' },
+    wheelTrap: { type: Boolean, attribute: 'wheel-trap' },
     label: { type: String },
   };
 
@@ -125,6 +128,7 @@ export class PaperPageIndicator extends LitElement {
   declare vertical: boolean;
   declare wheel: boolean;
   declare wheelDelay: number;
+  declare wheelTrap: boolean;
   declare label: string;
 
   private _target: Pages | null = null;
@@ -136,6 +140,7 @@ export class PaperPageIndicator extends LitElement {
     },
     go: (direction) => this.go(this.selectedIndex + direction),
     delay: () => this.wheelDelay,
+    trap: () => this.wheelTrap,
   });
 
   constructor() {
@@ -146,6 +151,7 @@ export class PaperPageIndicator extends LitElement {
     this.vertical = false;
     this.wheel = false;
     this.wheelDelay = GESTURE_GAP;
+    this.wheelTrap = false;
     this.label = 'Página {n} de {count}';
   }
 

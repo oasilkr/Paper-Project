@@ -196,4 +196,21 @@ void test('wheel-delay: con una pausa corta, giros seguidos pasan más tarjetas;
   equal(stack.selected, 3, 'larga (1000 ms): 600 ms después sigue siendo el mismo gesto');
 });
 
+test('wheel-trap: en la última tarjeta la rueda sigue siendo del mazo', async () => {
+  const stack = await mount('wheel no-animation wheel-trap');
+  stack.selected = 3;
+  await settle(stack);
+  await wait(500);
+  equal(stack.selected, 3, 'en la última');
+  const event = new WheelEvent('wheel', { deltaY: 80, bubbles: true, cancelable: true });
+  stack.items[3]!.dispatchEvent(event);
+  equal(event.defaultPrevented, true, 'no sigue a la página');
+  equal(stack.selected, 3, 'y la selección no se pierde');
+  stack.wheelTrap = false;
+  await wait(500);
+  const free = new WheelEvent('wheel', { deltaY: 80, bubbles: true, cancelable: true });
+  stack.items[3]!.dispatchEvent(free);
+  equal(free.defaultPrevented, false, 'sin wheel-trap, sí');
+});
+
 run();

@@ -16,6 +16,8 @@ export interface WheelPages {
    * más de una página. Más: un gesto largo pasa solo una.
    */
   delay?(): number;
+  /** `true` si la rueda no sigue a la página ni en la primera o la última (`wheel-trap`). */
+  trap?(): boolean;
 }
 
 /** Tras esta pausa sin eventos de rueda, empieza otro gesto (por defecto). */
@@ -40,7 +42,7 @@ function directionOf(event: WheelEvent): 1 | -1 | 0 {
 export function takesWheel(path: readonly EventTarget[], event: WheelEvent): boolean {
   const direction = directionOf(event);
   if (!direction) return false;
-  return path.some((node) => node instanceof Element && [...(owners.get(node) ?? [])].some((pages) => pages.can(direction)));
+  return path.some((node) => node instanceof Element && [...(owners.get(node) ?? [])].some((pages) => pages.can(direction) || pages.trap?.()));
 }
 
 /**
@@ -79,9 +81,9 @@ export class WheelPager {
     const gap = Math.max(0, this.pages.delay?.() ?? GESTURE_GAP);
     const inGesture = now - this._at < gap;
     // Un gesto nuevo que no tiene adónde ir es de la página.
-    if (!inGesture && !this.pages.can(direction)) return;
+    if (!inGesture && !this.pages.can(direction) && !this.pages.trap?.()) return;
     event.preventDefault();
     this._at = now;
-    if (!inGesture) this.pages.go(direction);
+    if (!inGesture && this.pages.can(direction)) this.pages.go(direction);
   };
 }

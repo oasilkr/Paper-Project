@@ -51,6 +51,8 @@ interface Before {
  * - `wheel-delay`: la pausa, en milisegundos (450 por defecto), sin giros de
  *   rueda que separa un gesto de otro. Menos, responde antes a un giro nuevo
  *   (con inercia, puede pasar más de una); más, un gesto largo pasa una sola.
+ * - `wheel-trap`: la rueda sobre el mazo es siempre suya: en la primera o la
+ *   última tarjeta no pasa a la página ni a un menú o diálogo de detrás.
  * - `no-animation`: cambia sin animar (tampoco anima si el sistema pide
  *   menos movimiento).
  * - Todas miden lo que la más alta. La de debajo lleva el atributo `peek`;
@@ -140,11 +142,13 @@ export class PaperCardStack extends IronSelectableElement {
   static override properties: PropertyDeclarations = {
     wheel: { type: Boolean, reflect: true },
     wheelDelay: { type: Number, attribute: 'wheel-delay' },
+    wheelTrap: { type: Boolean, attribute: 'wheel-trap' },
     noAnimation: { type: Boolean, attribute: 'no-animation' },
   };
 
   declare wheel: boolean;
   declare wheelDelay: number;
+  declare wheelTrap: boolean;
   declare noAnimation: boolean;
 
   private _before: Before | null = null;
@@ -160,12 +164,14 @@ export class PaperCardStack extends IronSelectableElement {
     },
     go: (direction) => this.selectIndex(this._index() + direction),
     delay: () => this.wheelDelay,
+    trap: () => this.wheelTrap,
   });
 
   constructor() {
     super();
     this.wheel = false;
     this.wheelDelay = GESTURE_GAP;
+    this.wheelTrap = false;
     this.noAnimation = false;
     this.selectable = PAGES;
     // Pulsar una tarjeta no la elige.
