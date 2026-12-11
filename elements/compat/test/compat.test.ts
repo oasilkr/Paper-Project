@@ -83,6 +83,9 @@ import type { PaperRow } from '../../paper-table/paper-row.js';
 import type { PaperCardStack } from '../../paper-card-stack/paper-card-stack.js';
 import type { IronPages } from '../../iron-pages/iron-pages.js';
 import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
+import '../../paper-paginator/paper-paginator.js';
+import type { PaperPaginator } from '../../paper-paginator/paper-paginator.js';
+import type { IronPaginate } from '../../iron-paginate/iron-paginate.js';
 
 /* Dos piezas anidadas que se disputen el `tabindex` congelan la pestaña: se corta. */
 let writes = 0;
@@ -1732,6 +1735,69 @@ test('paper-card-stack en un diálogo: los puntos no lo cierran; en la última l
   dotsOf(indicator)[1]!.focus();
   key(dotsOf(indicator)[1]!, 'keydown', 'Escape');
   await until(() => !element.opened, 'Escape cierra el diálogo');
+});
+
+
+
+const pageButtons = (paginator: Element) => [...paginator.shadowRoot!.querySelectorAll<HTMLElement>('paper-icon-button')];
+
+test('paper-paginator: en una fila, sus botones y su selector no eligen la fila; con for pasa las páginas', async () => {
+  await mount(`${rows((row) => (row === 1 ? '<paper-paginator slot="item-action" total="50" first-last page-sizes="10, 25"></paper-paginator>' : ''))}
+    <iron-paginate id="paginas" page-size="10"></iron-paginate><paper-paginator id="fuera" for="paginas"></paper-paginator>`);
+  const listbox = $<PaperListbox>('paper-listbox');
+  const inRow = $<PaperPaginator>('paper-listbox paper-paginator');
+  await settle(inRow);
+  pageButtons(inRow)[2]!.click();
+  await settle(inRow);
+  equal(`${inRow.page} ${listbox.selected ?? 'nada'}`, '2 nada', 'pasar de página no elige la fila');
+  const select = inside(inRow, 'paper-listbox');
+  select.setAttribute('selected', '25');
+  await until(() => inRow.pageSize === 25, 'tamaño');
+  equal(listbox.selected ?? 'nada', 'nada', 'cambiar de tamaño tampoco');
+  const source = $<IronPaginate>('#paginas');
+  source.items = Array.from({ length: 35 }, (_, i) => ({ id: i }));
+  const outside = $<PaperPaginator>('#fuera');
+  await until(() => inside(outside, '[part=info]').textContent!.trim() === '1–10 de 35', 'texto');
+  pageButtons(outside)[1]!.click();
+  await until(() => source.info?.page === 2, 'pasa de página');
+});
+
+test('paper-paginator en un diálogo: sus botones y su selector no lo cierran', async () => {
+  const element = await dialog(`<paper-paginator total="40" page-sizes="10, 20"></paper-paginator>`);
+  const paginator = $<PaperPaginator>('paper-paginator');
+  await settle(paginator);
+  pageButtons(paginator)[1]!.click();
+  await settle(paginator);
+  const menu = inside(paginator, 'paper-dropdown-menu') as HTMLElement & { opened: boolean };
+  menu.click();
+  await until(() => menu.opened, 'abre el selector');
+  const option = inside(paginator, 'paper-item[value="20"]');
+  option.click();
+  await until(() => paginator.pageSize === 20 && !menu.opened, 'elige 20 y se cierra');
+  equal(`${element.opened} ${paginator.pageSize}`, 'true 20', 'elegir un tamaño no cierra el diálogo');
+  pageButtons(paginator)[0]!.focus();
+  key(pageButtons(paginator)[0]!, 'keydown', 'Escape');
+  await until(() => !element.opened, 'Escape cierra el diálogo');
+});
+
+test('paper-paginator en la barra de una tabla: pagina sus datos y la tabla sigue entera', async () => {
+  fixture.innerHTML = `<iron-paginate id="trozos" page-size="5"></iron-paginate>
+    <paper-table from="trozos" row-key="id" multi>
+      <paper-column key="nombre" label="Nombre"></paper-column>
+      <paper-paginator slot="summary-end" for="trozos" page-sizes="5, 10"></paper-paginator>
+    </paper-table>`;
+  const source = fixture.querySelector<IronPaginate>('iron-paginate')!;
+  const table = fixture.querySelector<PaperTable>('paper-table')!;
+  const paginator = fixture.querySelector<PaperPaginator>('paper-paginator')!;
+  source.items = Array.from({ length: 12 }, (_, i) => ({ id: i, nombre: `Fila ${i}` }));
+  await until(() => table.rows.length === 5, 'cinco filas');
+  inside(table.rows[0]!, 'paper-checkbox').click();
+  await until(() => table.selectedItems.length === 1, 'elige una');
+  pageButtons(paginator)[1]!.click();
+  await until(() => table.rows[0]?.querySelector('paper-cell')?.textContent?.trim() === 'Fila 5', 'segunda página');
+  equal(`${table.rows.length} ${table.selectedItems.length}`, '5 1', 'la elección de la otra página sigue');
+  inside(paginator, 'paper-listbox').setAttribute('selected', '10');
+  await until(() => table.rows.length === 7 || table.rows.length === 10, 'diez por página');
 });
 
 await run();

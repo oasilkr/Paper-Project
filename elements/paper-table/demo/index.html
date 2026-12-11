@@ -167,18 +167,31 @@
     </p>
     <iron-ajax id="elementos" url="elementos.json" auto></iron-ajax>
     <iron-sort id="orden" from="elementos"></iron-sort>
-    <iron-paginate id="paginas" from="orden" page-size="5" previous-from="anterior" next-from="siguiente" info-to="info" info-format="{from}–{to} de {total}"></iron-paginate>
+    <iron-paginate id="paginas" from="orden" page-size="5"></iron-paginate>
     <paper-card>
       <paper-table from="paginas" sort-by="posicion">
         <paper-column key="posicion" label="N.º" sortable></paper-column>
         <paper-column key="nombre" label="Nombre" strong sortable></paper-column>
         <paper-column key="peso" label="Peso" format="number:3" sortable></paper-column>
         <paper-column key="simbolo" label="Símbolo" sortable></paper-column>
-        <span slot="summary" id="info"></span>
-        <div slot="summary-end">
-          <paper-icon-button id="anterior" icon="icons:chevron-left" aria-label="Página anterior"></paper-icon-button>
-          <paper-icon-button id="siguiente" icon="icons:chevron-right" aria-label="Página siguiente"></paper-icon-button>
-        </div>
+        <paper-paginator slot="summary-end" for="paginas" page-sizes="5, 10, 25" first-last></paper-paginator>
+      </paper-table>
+    </paper-card>
+
+    <h2>Muchos datos: scroll virtual</h2>
+    <p>
+      Con <code>virtual</code>, 10 000 datos y solo se dibujan las filas que se ven (más 5 de cada lado). Elegir, el orden, los totales y la casilla
+      de la cabecera cuentan todos los datos; las flechas, Inicio y Fin recorren todos. <code>scrollToIndex(i)</code> lleva una fila a la vista.
+    </p>
+    <iron-ajax id="grandes" url="grandes.json" auto></iron-ajax>
+    <iron-sort id="orden-grande" from="grandes"></iron-sort>
+    <paper-card>
+      <paper-table from="orden-grande" virtual multi row-key="id" style="--paper-table-max-height: 360px">
+        <paper-column key="codigo" label="Código" prefix="#" mono sortable></paper-column>
+        <paper-column key="cliente" label="Cliente" strong sortable></paper-column>
+        <paper-column key="ciudad" label="Ciudad" sortable></paper-column>
+        <paper-column key="saldo" label="Saldo" format="number:2" sortable footer="{sum}"></paper-column>
+        <template slot="summary"><span>[[count]] datos, [[selected]] elegidos</span></template>
       </paper-table>
     </paper-card>
 
@@ -294,6 +307,7 @@
       import '/dist/elements/paper-table/paper-table.js';
       import '/dist/elements/paper-chip/paper-chip.js';
       import '/dist/elements/paper-card-stack/paper-card-stack.js';
+      import '/dist/elements/paper-paginator/paper-paginator.js';
       import '/dist/elements/paper-page-indicator/paper-page-indicator.js';
       import '/dist/elements/paper-card/paper-card.js';
       import '/dist/elements/paper-input/paper-input.js';

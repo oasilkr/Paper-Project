@@ -177,6 +177,57 @@ test('filas escritas: celdas a mano, orden por su texto y lo escrito manda', asy
   equal(`${(row.cells[1] as PaperCell).align} ${rowsText(table)}`, 'end Helio,Hidrógeno,Neón,Boro,Litio', 'una fila nueva toma lo de sus columnas');
 });
 
+test('virtual: solo hay filas de lo que se ve; elegir, totales y teclado cuentan todos los datos', async () => {
+  const many = Array.from({ length: 10000 }, (_, i) => ({ id: i, nombre: `Dato ${i}`, peso: i }));
+  const table = await mount(
+    `<paper-table virtual multi row-key="id" style="height: 300px">
+       <paper-column key="nombre" label="Nombre" sortable></paper-column>
+       <paper-column key="peso" label="Peso" format="integer" footer="{sum}"></paper-column>
+       <template slot="summary"><span>[[count]] datos, [[selected]] elegidos</span></template>
+     </paper-table>`,
+    many,
+  );
+  await until(() => table.rows.length > 0 && table.rows[0]!.getBoundingClientRect().height > 0, 'filas');
+  await wait(60);
+  const scroller = table.shadowRoot!.querySelector<HTMLElement>('#scroller')!;
+  const first = () => cellText(table.rows[0]!.cells[0]!);
+  const indexes = () => table.rows.map((row) => row.getAttribute('aria-rowindex')).join();
+  equal(table.rows.length > 0 && table.rows.length < 40, true, `pocas filas de 10 000 (${table.rows.length})`);
+  equal(`${first()} ${table.getAttribute('aria-rowcount')}`, 'Dato 0 10001', 'empieza por el primero');
+  equal(scroller.scrollHeight > 10000 * 30, true, 'el hueco da la altura de todos');
+  equal(space(table.querySelector('span[slot=summary]')?.textContent ?? '').startsWith('10000 datos'), true, 'la barra cuenta todos');
+  rowCheckbox(table.rows[2]!).click();
+  await refresh(table);
+  scroller.scrollTop = scroller.scrollHeight / 2;
+  await until(() => table.rows.every((row) => Number(row.getAttribute('aria-rowindex')) > 1000), 'a mitad');
+  equal(table.rows.length < 40, true, 'sigue habiendo pocas');
+  const middle = Number(table.rows[0]!.getAttribute('aria-rowindex')) - 2;
+  equal(first(), `Dato ${middle}`, `la fila es la que toca (${middle})`);
+  equal(table.selectedItems.length, 1, 'la elección sigue aunque su fila no exista');
+  scroller.scrollTop = 0;
+  await until(() => first() === 'Dato 0', 'de vuelta');
+  equal(`${table.rows[2]!.selected} ${rowCheckbox(table.rows[2]!).checked}`, 'true true', 'su fila vuelve elegida');
+  selectAll(table).click();
+  await refresh(table);
+  equal(table.selectedItems.length, 10000, 'todas son todos los datos');
+  selectAll(table).click();
+  await refresh(table);
+  equal(table.selectedItems.length, 0, 'y ninguna');
+  const row = table.scrollToIndex(5000)!;
+  equal(`${cellText(row.cells[0]!)} ${indexes().includes('5002')}`, 'Dato 5000 true', 'scrollToIndex');
+  row.focus();
+  key(row, 'keydown', 'End');
+  await until(() => cellText(table.rows.at(-1)?.cells[0] ?? document.body) === 'Dato 9999', 'End llega al último');
+  equal(document.activeElement === table.rows.at(-1), true, 'End: con el foco en el último dato');
+  key(table.rows.at(-1)!, 'keydown', 'Home');
+  await until(() => first() === 'Dato 0', 'Home vuelve al primero');
+  sortButton(table, 'Nombre').click();
+  await refresh(table);
+  equal(first(), 'Dato 0', 'orden por nombre: 0 primero');
+  sortButton(table, 'Nombre').click();
+  await until(() => first() === 'Dato 9999', 'descendente: el último primero');
+});
+
 test('select-by: con la fila o solo con la casilla', async () => {
   const table = await mount(`<paper-table multi row-key="id"><paper-column key="cliente"></paper-column></paper-table>`, copy());
   table.rows[0]!.click();

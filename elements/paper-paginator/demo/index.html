@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-paginator: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 240px; max-width: 720px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { display: block; }
+      iron-list { height: 240px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-paginator</h1>
+
+    <h2>Con un iron-paginate</h2>
+    <p>
+      <code>for</code> lleva el <code>id</code> de un <code>iron-paginate</code>. Los botones se desactivan en los extremos y el selector de filas por
+      página cambia su <code>page-size</code>; el texto dice qué filas se ven.
+    </p>
+    <iron-ajax id="productos" url="../../iron-paginate/demo/productos.json" auto></iron-ajax>
+    <iron-sort id="orden" from="productos"></iron-sort>
+    <iron-paginate id="paginas" from="orden" page-size="5" for="lista"></iron-paginate>
+    <paper-card>
+      <iron-list id="lista">
+        <template>
+          <paper-item>[[item.nombre]]</paper-item>
+        </template>
+      </iron-list>
+      <div class="card-actions">
+        <paper-paginator for="paginas" page-sizes="5, 10, 25" first-last></paper-paginator>
+      </div>
+    </paper-card>
+
+    <h2>Remoto: cada página es un archivo</h2>
+    <p>Con los datos por páginas de un servidor, <code>{page}</code> se sustituye en la dirección y el total viene en la respuesta.</p>
+    <iron-paginate id="remoto" src="../../iron-paginate/demo/remoto/{page}.json" page-size="8" items-path="data" total-path="meta.total" for="lista-remota"></iron-paginate>
+    <paper-card>
+      <iron-list id="lista-remota">
+        <template>
+          <paper-item>[[item.id]] · [[item.nombre]]</paper-item>
+        </template>
+      </iron-list>
+      <div class="card-actions">
+        <paper-paginator for="remoto" info-format="Página {page} de {pageCount}" first-last></paper-paginator>
+      </div>
+    </paper-card>
+
+    <h2>Sin iron-paginate</h2>
+    <p>
+      Con <code>total</code>, <code>page</code> y <code>page-size</code> propios, pasa de página por su cuenta y avisa con <code>page-changed</code>
+      (<code>detail</code>: <code>{page, pageSize}</code>), para pedir lo que toque. Sin <code>total</code>, no sabe cuántas hay y no ofrece la última.
+    </p>
+    <paper-card>
+      <div class="card-actions">
+        <paper-paginator total="95" page-size="10" page-sizes="10, 50" first-last></paper-paginator>
+      </div>
+    </paper-card>
+    <paper-card>
+      <div class="card-actions">
+        <paper-paginator page-size="20" info-format="Mostrando {from}–{to}" next-label="Siguiente" previous-label="Anterior"></paper-paginator>
+      </div>
+    </paper-card>
+
+    <h2>En la barra de una tabla</h2>
+    <p>Cabe en <code>slot="summary-end"</code> de una <code>paper-table</code>; la elección de otras páginas se conserva.</p>
+    <iron-ajax id="elementos" url="../../paper-table/demo/elementos.json" auto></iron-ajax>
+    <iron-paginate id="trozos" from="elementos" page-size="5"></iron-paginate>
+    <paper-card>
+      <paper-table from="trozos" multi row-key="posicion">
+        <paper-column key="posicion" label="N.º"></paper-column>
+        <paper-column key="nombre" label="Nombre" strong></paper-column>
+        <paper-column key="simbolo" label="Símbolo"></paper-column>
+        <template slot="summary"><span>[[selected]] elegidos</span></template>
+        <paper-paginator slot="summary-end" for="trozos" page-sizes="5, 10"></paper-paginator>
+      </paper-table>
+    </paper-card>
+
+    <script type="module">
+      import '/dist/elements/paper-paginator/paper-paginator.js';
+      import '/dist/elements/paper-table/paper-table.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-sort/iron-sort.js';
+      import '/dist/elements/iron-paginate/iron-paginate.js';
+      import '/dist/elements/iron-list/iron-list.js';
+    </script>
+  </body>
+</html>

@@ -120,6 +120,13 @@ function parseSortBy(value: string | null | undefined): SortState | null {
  *   (con `selected-items-changed`, `selected-changed`). `row-key`: la ruta
  *   que identifica cada dato, para no perder la elección ni lo abierto
  *   cuando llegan datos nuevos.
+ * - `virtual`: con muchos datos, solo se crean las filas que se ven (y
+ *   `overscan` de más a cada lado, 5); el resto es un hueco con la altura que
+ *   tendrían. Todas las filas miden lo mismo (`row-height`, o lo que mida la
+ *   primera). Solo para datos (`items`, `from`); no abre detalles y las filas
+ *   escritas no se virtualizan. La elección, el orden, los totales y la casilla
+ *   de todas cuentan todos los datos, se vean o no. `scrollToIndex(i)` lleva
+ *   una fila a la vista (y la devuelve). El teclado recorre todos los datos.
  * - Filas que se abren: con `<template slot="detail">` (para los datos) o
  *   `<div slot="detail">` dentro de un `paper-row`. Una abierta a la vez;
  *   `multi-expand`, varias. Avisa con `row-toggle`.
@@ -179,6 +186,8 @@ export class PaperTable extends LitElement {
       min-height: 0;
       max-height: var(--paper-table-max-height, none);
       overflow: auto;
+      /* Con \`virtual\` los huecos cambian a la vez que las filas: el navegador no debe «corregirlo». */
+      overflow-anchor: none;
     }
 
     #grid {
@@ -303,7 +312,8 @@ export class PaperTable extends LitElement {
       --paper-checkbox-unchecked-ink-color: var(--paper-table-checkbox-color, var(--secondary-text-color, #737373));
     }
 
-    .state {
+    .state,
+    .spacer {
       grid-column: 1 / -1;
     }
 
@@ -315,6 +325,12 @@ export class PaperTable extends LitElement {
     /* Solo con la casilla: la fila no parece un botón (salvo si se abre o activa). */
     :host([multi][select-by='checkbox']:not([activatable])) ::slotted(paper-row:not([expandable])) {
       cursor: auto;
+    }
+
+    /* Con \`virtual\`, una fila recién creada ya ocupa lo que ocupará dibujada. */
+    :host([virtual]) ::slotted(paper-row[data-from]) {
+      box-sizing: border-box;
+      min-height: var(--_paper-table-virtual-row, 0);
     }
 
     ::slotted(paper-row) {
@@ -382,6 +398,9 @@ export class PaperTable extends LitElement {
     activatable: { type: Boolean, reflect: true },
     multiExpand: { type: Boolean, attribute: 'multi-expand' },
     selectBy: { type: String, attribute: 'select-by', reflect: true },
+    virtual: { type: Boolean, reflect: true },
+    overscan: { type: Number },
+    rowHeight: { type: Number, attribute: 'row-height' },
     sortBy: { type: String, attribute: 'sort-by', reflect: true },
     locale: { type: String },
     loading: { type: Boolean, reflect: true },
@@ -403,6 +422,9 @@ export class PaperTable extends LitElement {
   declare multiExpand: boolean;
   /** Con `multi`: `row` (casilla o fila) o `checkbox` (solo la casilla). */
   declare selectBy: 'row' | 'checkbox';
+  declare virtual: boolean;
+  declare overscan: number;
+  declare rowHeight: number;
   declare sortBy: string | null | undefined;
   declare locale: string | null | undefined;
   declare loading: boolean;
@@ -432,6 +454,14 @@ export class PaperTable extends LitElement {
   private _expanded = new Set<unknown>();
   private _focusRow: PaperRow | null = null;
   private _visibleCount = 0;
+  /** Con `virtual`: todos los datos en su orden, y cuáles tienen fila. */
+  private _all: unknown[] = [];
+  private _start = 0;
+  private _end = 0;
+  private _before = 0;
+  private _after = 0;
+  private _measured = 0;
+  private _frame = 0;
   private _allState: 'none' | 'some' | 'all' = 'none';
   private _agg: Array<Record<Aggregate, string>> = [];
   private _hasSummary = false;
@@ -462,7 +492,10 @@ export class PaperTable extends LitElement {
   private readonly _observer = new MutationObserver((records) => {
     if (records.some((record) => this._relevant(record))) this._schedule();
   });
-  private readonly _resize = new ResizeObserver(() => this._layoutSticky());
+  private readonly _resize = new ResizeObserver(() => {
+    this._layoutSticky();
+    this._onScroll();
+  });
   private readonly _loadingObserver = new MutationObserver(() => this._onLoading());
 
   constructor() {
@@ -473,6 +506,9 @@ export class PaperTable extends LitElement {
     this.activatable = false;
     this.multiExpand = false;
     this.selectBy = 'row';
+    this.virtual = false;
+    this.overscan = 5;
+    this.rowHeight = 0;
     this.loading = false;
     this.selectLabel = 'Elegir fila';
     this.selectAllLabel = 'Elegir todas';
@@ -518,8 +554,14 @@ export class PaperTable extends LitElement {
 
   /** Elige todas las filas a la vista. */
   selectAll(): void {
-    for (const row of this.visibleRows) if (!row.disabled) this._selection.set(this._keyFor(row), this._valueFor(row));
+    for (const [key, value] of this._entries()) this._selection.set(key, value);
     this._selectionChanged();
+  }
+
+  /** Lo que se puede elegir, clave y dato: todos los datos con `virtual`, las filas a la vista si no. */
+  private _entries(): Array<[unknown, unknown]> {
+    if (this.virtual) return this._all.map((item, index) => [this._keyOfItem(item, index), item]);
+    return this.visibleRows.filter((row) => !row.disabled).map((row) => [this._keyFor(row), this._valueFor(row)]);
   }
 
   clearSelection(): void {
@@ -578,6 +620,8 @@ export class PaperTable extends LitElement {
   protected override firstUpdated(): void {
     const grid = this.renderRoot.querySelector('#grid');
     if (grid) this._resize.observe(grid);
+    const scroller = this.renderRoot.querySelector('#scroller');
+    if (scroller) this._resize.observe(scroller);
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -598,9 +642,10 @@ export class PaperTable extends LitElement {
       if (this.loading) this.setAttribute('aria-busy', 'true');
       else this.removeAttribute('aria-busy');
     }
-    const watched = ['items', 'columns', 'rowKey', 'multi', 'selectable', 'activatable', 'multiExpand', 'sortBy', 'locale', 'noHeader', 'selectLabel'];
+    const watched = ['items', 'columns', 'rowKey', 'multi', 'selectable', 'activatable', 'multiExpand', 'sortBy', 'locale', 'noHeader', 'selectLabel', 'virtual', 'overscan', 'rowHeight'];
     if (watched.some((name) => changed.has(name as keyof PaperTable))) this._schedule();
     this._layoutSticky();
+    if (this.virtual) this._measure();
     this._shown = true;
   }
 
@@ -609,11 +654,13 @@ export class PaperTable extends LitElement {
     const header = specs.length > 0 && !this.noHeader;
     const footer = specs.some((spec) => spec.footer);
     const empty = this._visibleCount === 0 && !this.loading;
-    return html`<div id="scroller" part="scroller">
+    return html`<div id="scroller" part="scroller" @scroll=${this._onScroll}>
         <div id="grid" part="grid" style="grid-template-columns: ${this._tracks()}">
           ${header ? this._renderHeader() : nothing}
           <div class="state" part="loading" ?hidden=${!this.loading}><slot name="loading"></slot></div>
+          ${this.virtual ? html`<div id="before" class="spacer" style="height: ${this._before}px"></div>` : nothing}
           <slot></slot>
+          ${this.virtual ? html`<div id="after" class="spacer" style="height: ${this._after}px"></div>` : nothing}
           <div class="state" part="empty" ?hidden=${!empty}><slot name="empty"></slot></div>
           ${footer ? this._renderFooter() : nothing}
         </div>
@@ -1080,12 +1127,21 @@ export class PaperTable extends LitElement {
   }
 
   /** Los datos como filas: reutiliza las de antes por su clave. */
-  private _syncDataRows(): void {
-    const items = this._ordered(this._data());
+  private _syncDataRows(light = false): void {
+    const items = light ? this._all : this._ordered(this._data());
+    this._all = items;
+    const [start, end] = this._window(items.length);
+    this._start = start;
+    this._end = end;
+    const height = this._height();
+    this._before = this.virtual ? start * height : 0;
+    this._after = this.virtual ? (items.length - end) * height : 0;
+    this._applySpacers();
     const old = new Map<unknown, PaperRow>();
     for (const row of this._dataRows()) old.set(this._rowKeys.get(row), row);
     const rows: PaperRow[] = [];
-    items.forEach((item, index) => {
+    for (let index = start; index < end; index++) {
+      const item = items[index];
       const key = this._keyOfItem(item, index);
       let row = old.get(key);
       if (row) old.delete(key);
@@ -1101,7 +1157,7 @@ export class PaperTable extends LitElement {
       this._rowPlace.set(row, { index, count: items.length });
       this._fillRow(row);
       rows.push(row);
-    });
+    }
     // Un `iron-sort` que mueve las filas aquí manda en su orden: solo se suman las nuevas.
     const sorter = this._sorter;
     const keep = sorter !== null && !sorter.items && !sorter.from;
@@ -1121,6 +1177,86 @@ export class PaperTable extends LitElement {
         previous = row;
       }
     });
+  }
+
+  /* ------------------------------------------------------ scroll virtual */
+
+  /** Lo que mide cada fila con `virtual`. */
+  private _height(): number {
+    return this.rowHeight > 0 ? this.rowHeight : this._measured || 42;
+  }
+
+  /** Dónde empieza la primera fila en lo que se desplaza (la cabecera queda antes). */
+  private _origin(scroller: HTMLElement | null): number {
+    const before = this.renderRoot?.querySelector<HTMLElement>('#before');
+    if (!scroller || !before) return 0;
+    return before.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  }
+
+  /** Desde qué dato hasta cuál hay fila. */
+  private _window(total: number): [number, number] {
+    if (!this.virtual) return [0, total];
+    const scroller = this.renderRoot?.querySelector<HTMLElement>('#scroller') ?? null;
+    const height = this._height();
+    const view = scroller?.clientHeight || height * 10;
+    const first = Math.min(total, Math.max(0, Math.floor(((scroller?.scrollTop ?? 0) - this._origin(scroller)) / height)));
+    const over = Math.max(0, Math.floor(this.overscan) || 0);
+    return [Math.max(0, first - over), Math.min(total, first + Math.ceil(view / height) + 1 + over)];
+  }
+
+  /** Pone los huecos ya, sin esperar al dibujo: lo que se desplaza no debe encogerse un instante. */
+  private _applySpacers(): void {
+    const before = this.renderRoot?.querySelector<HTMLElement>('#before');
+    const after = this.renderRoot?.querySelector<HTMLElement>('#after');
+    if (this.virtual) this.style.setProperty('--_paper-table-virtual-row', `${this._height()}px`);
+    else this.style.removeProperty('--_paper-table-virtual-row');
+    if (before) before.style.height = `${this._before}px`;
+    if (after) after.style.height = `${this._after}px`;
+  }
+
+  /** Mide la primera fila, para saber cuánto ocupa el resto. */
+  private _measure(): void {
+    if (this.rowHeight > 0) return;
+    // Una fila recién creada aún no está dibujada: no se mide hasta que lo esté.
+    const row = this._dataRows().find((one) => one.hasUpdated && one.cells.length > 0);
+    const height = row?.getBoundingClientRect().height ?? 0;
+    if (height >= 8 && Math.abs(height - this._measured) > 0.5) {
+      this._measured = height;
+      this._schedule();
+    }
+  }
+
+  private readonly _onScroll = (): void => {
+    if (!this.virtual || this._frame) return;
+    this._frame = requestAnimationFrame(() => {
+      this._frame = 0;
+      const [start, end] = this._window(this._all.length);
+      if (start !== this._start || end !== this._end) this._refresh(true);
+    });
+  };
+
+  /** Lleva el dato `index` a la vista y devuelve su fila. */
+  scrollToIndex(index: number): PaperRow | null {
+    const total = this._all.length;
+    if (!total) return null;
+    const at = Math.min(Math.max(0, Math.round(index)), total - 1);
+    if (!this.virtual) {
+      const row = this.visibleRows[at] ?? null;
+      row?.scrollIntoView({ block: 'nearest' });
+      return row;
+    }
+    const scroller = this.renderRoot.querySelector<HTMLElement>('#scroller');
+    if (!scroller) return null;
+    const height = this._height();
+    const origin = this._origin(scroller);
+    const top = origin + at * height;
+    // Los huecos cambian al cambiar la ventana: se pone el destino otra vez cuando ya miden lo que deben.
+    for (let pass = 0; pass < 2; pass++) {
+      if (top < scroller.scrollTop + origin) scroller.scrollTop = top - origin;
+      else if (top + height > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + height - scroller.clientHeight;
+      this._refresh(true);
+    }
+    return this._dataRows().find((row) => this._rowPlace.get(row)?.index === at) ?? null;
   }
 
   /** Lo que ve cada plantilla de la fila. */
@@ -1225,7 +1361,7 @@ export class PaperTable extends LitElement {
   }
 
   private get _detailTemplate(): HTMLTemplateElement | null {
-    return this._slotTemplate('detail');
+    return this.virtual ? null : this._slotTemplate('detail');
   }
 
   private _slotTemplate(slot: string): HTMLTemplateElement | null {
@@ -1316,6 +1452,8 @@ export class PaperTable extends LitElement {
     for (const row of rows) {
       row.interactive = interactive && !row.disabled;
       this._inherit(row, 'sticky-select', stickySelect);
+      const place = this.virtual ? this._rowPlace.get(row) : undefined;
+      this._inherit(row, 'aria-rowindex', place ? String(place.index + (this.noHeader ? 1 : 2)) : null);
       (row.cells as PaperCell[]).forEach((cell, index) => {
         const spec = this._specs[index];
         this._inherit(cell, 'role', role);
@@ -1339,6 +1477,7 @@ export class PaperTable extends LitElement {
     }
     this._inherit(this, 'role', interactive ? 'grid' : 'table');
     this._inherit(this, 'aria-multiselectable', this.multi ? 'true' : null);
+    this._inherit(this, 'aria-rowcount', this.virtual ? String(this._all.length + (this.noHeader ? 0 : 1)) : null);
     this._tabStops(rows, interactive);
   }
 
@@ -1352,19 +1491,23 @@ export class PaperTable extends LitElement {
   /* ------------------------------------------------------------ cálculo */
 
   /** El valor de una columna en una fila: del dato, o de la celda escrita. */
+  private _valueOfItem(item: unknown, spec: ColumnSpec): unknown {
+    const path = spec.sortKey || spec.key;
+    return path ? readPath(item, path) : isObject(item) ? undefined : item;
+  }
+
   private _valueOf(row: PaperRow, spec: ColumnSpec, index: number): unknown {
-    if (this._isDataRow(row)) {
-      const path = spec.sortKey || spec.key;
-      return path ? readPath(row.item, path) : isObject(row.item) ? undefined : row.item;
-    }
+    if (this._isDataRow(row)) return this._valueOfItem(row.item, spec);
     const cell = row.cells[index] as PaperCell | undefined;
     if (!cell) return undefined;
     const raw = cell.value !== null && cell.value !== undefined && cell.value !== '' ? cell.value : cell.text;
     return isNumericCellFormat(spec.format) ? (toCellNumber(raw) ?? parseCellNumber(raw) ?? raw) : raw;
   }
 
-  private _aggregate(visible: PaperRow[]): void {
-    const records = visible.map((row) => Object.fromEntries(this._specs.map((spec, index) => [`c${index}`, this._valueOf(row, spec, index)])));
+  private _aggregate(count: number, valueAt: (record: number, spec: ColumnSpec, column: number) => unknown): void {
+    const records = Array.from({ length: count }, (_, record) =>
+      Object.fromEntries(this._specs.map((spec, column) => [`c${column}`, valueAt(record, spec, column)])),
+    );
     const fields: Record<string, string> = {};
     this._specs.forEach((_, index) => {
       fields[`sum${index}`] = `sum(c${index})`;
@@ -1382,7 +1525,7 @@ export class PaperTable extends LitElement {
         avg: show(result[`avg${index}`], numeric),
         min: show(result[`min${index}`], spec.format),
         max: show(result[`max${index}`], spec.format),
-        count: formatCellValue(visible.length, 'integer', { locale }),
+        count: formatCellValue(count, 'integer', { locale }),
       };
     });
   }
@@ -1397,7 +1540,7 @@ export class PaperTable extends LitElement {
    * piezas van por orden a la izquierda, al centro y a la derecha, salvo que
    * digan su sitio (`slot="summary-end"`).
    */
-  private _stampSummary(visible: PaperRow[]): void {
+  private _stampSummary(count: number, total: number): void {
     const template = this._slotTemplate('summary');
     if (template !== this._summaryTemplate) {
       for (const piece of this._summaryPieces) piece.remove();
@@ -1406,7 +1549,7 @@ export class PaperTable extends LitElement {
       this._summaryTemplate = template;
     }
     if (template) {
-      const model: TemplateModel = { count: visible.length, total: this.rows.length, selected: this._selection.size };
+      const model: TemplateModel = { count, total, selected: this._selection.size };
       for (const name of AGGREGATES) {
         if (name === 'count') continue;
         model[name] = Object.fromEntries(this._specs.map((spec, index) => [spec.id, this._agg[index]?.[name] ?? '']));
@@ -1441,7 +1584,15 @@ export class PaperTable extends LitElement {
     });
   }
 
-  private _refresh(): void {
+  /** `light`: solo cambia la ventana de filas (el desplazamiento), sin rehacer totales. */
+  private _refresh(light = false): void {
+    if (light) {
+      this._syncDataRows(true);
+      this._decorate(this.rows);
+      this._observer.takeRecords();
+      this.requestUpdate();
+      return;
+    }
     this._specs = this._readColumns();
     this._read = true;
     this._watchSorter(this._findSorter());
@@ -1451,12 +1602,18 @@ export class PaperTable extends LitElement {
     const rows = this.rows;
     this._decorate(rows);
     const visible = rows.filter((row) => !row.hidden);
-    this._visibleCount = visible.length;
-    this._aggregate(visible);
-    this._stampSummary(visible);
-    const selectable = visible.filter((row) => !row.disabled);
-    const chosen = selectable.filter((row) => this._selection.has(this._keyFor(row))).length;
-    this._allState = chosen === 0 ? 'none' : chosen === selectable.length ? 'all' : 'some';
+    if (this.virtual) {
+      this._visibleCount = this._all.length;
+      this._aggregate(this._all.length, (record, spec) => this._valueOfItem(this._all[record], spec));
+      this._stampSummary(this._all.length, this._all.length);
+    } else {
+      this._visibleCount = visible.length;
+      this._aggregate(visible.length, (record, spec, column) => this._valueOf(visible[record]!, spec, column));
+      this._stampSummary(visible.length, rows.length);
+    }
+    const entries = this._entries();
+    const chosen = entries.filter(([key]) => this._selection.has(key)).length;
+    this._allState = chosen === 0 ? 'none' : chosen === entries.length ? 'all' : 'some';
     this._notifySelection();
     this._observer.takeRecords();
     this.requestUpdate();
@@ -1514,10 +1671,8 @@ export class PaperTable extends LitElement {
 
   private _onSelectAll(event: Event): void {
     const checked = (event.target as HTMLElement & { checked: boolean }).checked;
-    for (const row of this.visibleRows) {
-      if (row.disabled) continue;
-      const key = this._keyFor(row);
-      if (checked) this._selection.set(key, this._valueFor(row));
+    for (const [key, value] of this._entries()) {
+      if (checked) this._selection.set(key, value);
       else this._selection.delete(key);
     }
     this._selectionChanged();
@@ -1605,27 +1760,31 @@ export class PaperTable extends LitElement {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const row = this._rowFromEvent(event);
     if (!row || event.composedPath()[0] !== row) return;
-    const rows = this.visibleRows;
-    const index = rows.indexOf(row);
+    // Con `virtual`, se recorren todos los datos y la fila se crea al llegar.
+    const virtual = this.virtual && this._isDataRow(row);
+    const rows = virtual ? [] : this.visibleRows;
+    const total = virtual ? this._all.length : rows.length;
+    const index = virtual ? (this._rowPlace.get(row)?.index ?? 0) : rows.indexOf(row);
+    const pick = (at: number): PaperRow | undefined => (at < 0 || at >= total ? undefined : virtual ? (this.scrollToIndex(at) ?? undefined) : rows[at]);
     let next: PaperRow | undefined;
     switch (event.key) {
       case 'ArrowDown':
-        next = rows[index + 1];
+        next = pick(index + 1);
         break;
       case 'ArrowUp':
-        next = rows[index - 1];
+        next = pick(index - 1);
         break;
       case 'Home':
-        next = rows[0];
+        next = pick(0);
         break;
       case 'End':
-        next = rows[rows.length - 1];
+        next = pick(total - 1);
         break;
       case 'PageDown':
-        next = rows[Math.min(rows.length - 1, index + 10)];
+        next = pick(Math.min(total - 1, index + 10));
         break;
       case 'PageUp':
-        next = rows[Math.max(0, index - 10)];
+        next = pick(Math.max(0, index - 10));
         break;
       case 'ArrowRight':
       case 'ArrowLeft': {
@@ -1654,7 +1813,7 @@ export class PaperTable extends LitElement {
     if (!next) return;
     this._focusRow = next;
     this._tabStops();
-    next.focus();
+    next.focus({ preventScroll: virtual });
   };
 
   private readonly _onFocusIn = (event: FocusEvent): void => {

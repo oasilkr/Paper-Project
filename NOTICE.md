@@ -23,7 +23,11 @@ de Angular Material (MIT, Google LLC).
 `paper-autocomplete`, `paper-chip` y `paper-table` tampoco vienen de Polymer:
 toman el funcionamiento, no el código ni los estilos, de `mat-autocomplete`,
 `mat-chip`, y `mat-table` con `mat-sort`, de Angular Material (MIT, Google
-LLC). `paper-page-indicator` y `paper-card-stack` son propios.
+LLC). `paper-paginator` toma de `mat-paginator` (también de Angular Material)
+las filas por página, «1–10 de 100» y los botones de página; el scroll virtual
+de `paper-table` toma de `cdk-virtual-scroll` (CDK de Angular, MIT) la idea de
+dibujar solo la ventana visible entre dos huecos. En ambos, ni código ni
+estilos. `paper-page-indicator` y `paper-card-stack` son propios.
 
 `font-roboto-local` incluye los archivos de las letras Roboto y Roboto Mono,
 copiados sin cambios de `@polymer/font-roboto-local`. Son de Google
