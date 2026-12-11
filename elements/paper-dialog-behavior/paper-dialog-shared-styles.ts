@@ -11,6 +11,9 @@ import { paperFontBody1, paperFontTitle } from '../paper-styles/typography.js';
 
 const asides = unsafeCSS(ASIDE_SELECTOR);
 
+/* Con relleno propio: la sangría del diálogo les llega como margen, para no pisárselo. */
+const padded = css`paper-button, paper-icon-button, paper-fab, paper-chip`;
+
 /* No ocupan sitio, así que no son el primero ni el último del contenido. */
 const unplaced = css`${asides}, [hidden], .iron-collapse-closed`;
 
@@ -47,7 +50,14 @@ export const paperDialogSharedStyles = css`
    */
   :host > ::slotted(:not(${asides})) {
     margin-top: 20px;
+  }
+
+  :host > ::slotted(:not(${asides}, ${padded})) {
     padding: 0 24px;
+  }
+
+  :host > ::slotted(:is(${padded})) {
+    margin-inline-start: 24px;
   }
 
   :host > ::slotted(.no-padding) {
