@@ -39,11 +39,11 @@
     </paper-card>
 
     <h2>En columnas: <code>columns</code></h2>
-    <p>Una columna de horas y otra de minutos, que empiezan en lo elegido. Elegir la hora pasa a los minutos; las flechas izquierda y derecha cambian de columna.</p>
+    <p>Una columna de horas y otra de minutos, con lo elegido arriba. Elegir la hora pasa a los minutos; las flechas izquierda y derecha cambian de columna. Con <code>infinite</code> (la primera) las columnas no se acaban.</p>
     <paper-card>
       <div class="card-content row">
         <paper-date-picker label="Vence el" value="2026-12-25"></paper-date-picker>
-        <paper-timepicker label="Hora (opcional)" columns value="22:31"></paper-timepicker>
+        <paper-timepicker label="Hora (opcional)" columns infinite value="22:31"></paper-timepicker>
         <paper-timepicker label="Con a. m. y p. m." columns hour-cycle="12" minute-step="5" value="07:45"></paper-timepicker>
         <paper-timepicker label="Sigue abierto (keep-open)" columns keep-open value="12:00"></paper-timepicker>
       </div>

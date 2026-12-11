@@ -7,7 +7,7 @@
  * `max`. El aspecto es el de `paper-date-picker`, con piezas de Paper:
  * `paper-input`, `iron-dropdown`, `paper-listbox` y `paper-item`.
  */
-import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import '../iron-dropdown/iron-dropdown.js';
@@ -23,6 +23,9 @@ import type { PaperListbox } from '../paper-listbox/paper-listbox.js';
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
 import { resolveLocale } from '../paper-date-picker/date-utils.js';
 import { formatTime, fromClock, parseInterval, parseTime, timeOptions, toClock } from './time-utils.js';
+
+/** Una columna con más valores que estos no se acaba al desplazarla. */
+const LOOP_MIN = 7;
 
 export type TimepickerProblem = 'badInput' | 'valueMissing' | 'rangeUnderflow' | 'rangeOverflow';
 
@@ -76,9 +79,10 @@ const PRIVATE_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-c
  * - `interval`: cada cuánto hay una opción (`30` por defecto; también `15m`,
  *   `1h`, `1.5h`, `1h30m`).
  * - `columns`: en vez de una lista de horas, una columna de horas y otra de
- *   minutos (y otra de a. m. y p. m. con `hour-cycle="12"`). Cada columna
- *   empieza en lo elegido y sigue en círculo. Elegir la hora pasa a los
- *   minutos; elegir el último dato cierra. Flechas izquierda y derecha
+ *   minutos (y otra de a. m. y p. m. con `hour-cycle="12"`), con lo elegido
+ *   arriba. Elegir la hora pasa a los minutos; elegir el último dato cierra.
+ *   Con `infinite`, las columnas largas no se acaban: empiezan en lo elegido
+ *   y siguen en círculo, con la rueda y con las flechas. Flechas izquierda y derecha
  *   cambian de columna. `minute-step` (1 por defecto) espacia los minutos.
  * - `keep-open`: elegir no cierra la lista; se cierra con Escape, Tab, un
  *   clic fuera o el botón. Como en `paper-date-picker`.
@@ -119,6 +123,7 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     interval: { type: String },
     options: { type: String },
     columns: { type: Boolean, reflect: true },
+    infinite: { type: Boolean, reflect: true },
     minuteStep: { type: String, attribute: 'minute-step' },
     min: { type: String },
     max: { type: String },
@@ -215,7 +220,8 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
         border-radius: 2px;
       }
 
-      .column paper-item.iron-selected {
+      .column paper-item.iron-selected,
+      .column paper-item[data-chosen] {
         background: var(--paper-timepicker-selected-background, var(--primary-color, #3f51b5));
         color: var(--paper-timepicker-selected-color, #fff);
         font-weight: 500;
@@ -228,6 +234,7 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
   declare interval: string;
   declare options: string | undefined;
   declare columns: boolean;
+  declare infinite: boolean;
   declare minuteStep: string;
   declare min: string | undefined;
   declare max: string | undefined;
@@ -269,6 +276,7 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     this.placeholder = '';
     this.interval = '30';
     this.columns = false;
+    this.infinite = false;
     this.minuteStep = '1';
     this.required = false;
     this.readonly = false;
@@ -541,6 +549,7 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
         .openAnimationConfig=${this._openAnimation}
         .closeAnimationConfig=${this._closeAnimation}
         @opened-changed=${this._onDropdownOpened}
+        @iron-overlay-opened=${this._onOverlayOpened}
         @iron-overlay-canceled=${this._onCanceled}
       >
         <div class="popup ${this.columns ? 'has-columns' : ''}" slot="dropdown-content">
@@ -564,7 +573,9 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     const texts = this._texts;
     const twelve = this._twelve;
     const step = Math.min(59, Math.max(1, Math.round(parseInterval(this.minuteStep) ?? 1)));
+    // Solo en círculo empiezan en lo elegido; si no, van en su orden.
     const rotate = (values: number[], start: number) => {
+      if (!this.infinite) return values;
       const at = Math.max(0, values.findIndex((one) => one >= start));
       return [...values.slice(at), ...values.slice(0, at)];
     };
@@ -608,15 +619,28 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     return html`<div class="columns" @keydown=${this._onColumnsKey}>
       ${this._columnData.map(({ part, label, values, texts, chosen }) => {
         const index = chosen === null ? -1 : values.indexOf(chosen);
+        // Una columna más alta que la vista no se acaba: tres copias, y se mira siempre la del medio.
+        const loop = this.infinite && values.length > LOOP_MIN;
+        const copies = loop ? [0, 1, 2] : [1];
         return html`<paper-listbox
           class="column"
           data-part=${part}
+          ?data-loop=${loop}
           aria-label=${label}
-          .selected=${index >= 0 ? index : undefined}
+          .selected=${index >= 0 ? index + (loop ? values.length : 0) : undefined}
           @iron-activate=${this._onActivate}
           @keydown=${this._onListKey}
+          @focusin=${this._onColumnFocus}
+          @scroll=${this._onColumnScroll}
         >
-          ${values.map((value, i) => html`<paper-item data-value=${value}>${texts[i]}</paper-item>`)}
+          ${copies.map((copy) =>
+            values.map(
+              (value, i) =>
+                html`<paper-item data-value=${value} data-copy=${copy} ?data-chosen=${value === chosen} aria-hidden=${copy === 1 ? nothing : 'true'}
+                  >${texts[i]}</paper-item
+                >`,
+            ),
+          )}
         </paper-listbox>`;
       })}
     </div>`;
@@ -632,7 +656,54 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
   private _focusColumn(index: number): void {
     const column = this._columns[index];
     if (!column) return;
-    ((column.selectedItem ?? column.items[0]) as HTMLElement | undefined)?.focus();
+    const first = column.items.find((item) => (item as HTMLElement).dataset['copy'] === '1');
+    ((column.selectedItem ?? first) as HTMLElement | undefined)?.focus();
+  }
+
+  /** Lo que mide una copia de los valores de una columna circular. */
+  private _copyHeight(column: PaperListbox): number {
+    const items = column.items as HTMLElement[];
+    const next = items.find((item) => item.dataset['copy'] === '1');
+    return next ? next.offsetTop - items[0]!.offsetTop : 0;
+  }
+
+  /** Pone arriba de la vista el primer valor de la copia del medio. */
+  private _centerColumn(column: PaperListbox): void {
+    if (column.hasAttribute('data-loop')) {
+      column.scrollTop = this._copyHeight(column);
+      return;
+    }
+    // Sin círculo: lo elegido, arriba de la vista.
+    const item = column.selectedItem as HTMLElement | null;
+    column.scrollTop = 0;
+    if (item) column.scrollTop = item.getBoundingClientRect().top - column.getBoundingClientRect().top;
+  }
+
+  /* Cerca de un borde, salta una copia entera: lo que se ve no cambia. */
+  private _onColumnScroll(event: Event): void {
+    const column = event.currentTarget as PaperListbox;
+    if (!column.hasAttribute('data-loop')) return;
+    const height = this._copyHeight(column);
+    if (!height) return;
+    if (column.scrollTop < height * 0.5) column.scrollTop += height;
+    else if (column.scrollTop > height * 1.5) column.scrollTop -= height;
+  }
+
+  /* El foco que llega a otra copia pasa a la del medio, en el mismo sitio de la vista. */
+  private _onColumnFocus(event: FocusEvent): void {
+    this._settleColumn(event.currentTarget as PaperListbox, event.target as HTMLElement);
+  }
+
+  private _settleColumn(column: PaperListbox, item: HTMLElement | null): void {
+    if (!item || !column.items.includes(item)) return;
+    const copy = Number(item.dataset['copy'] ?? 1);
+    if (!column.hasAttribute('data-loop') || copy === 1) return;
+    const items = column.items as HTMLElement[];
+    const size = items.length / 3;
+    const twin = items[items.indexOf(item) + (1 - copy) * size];
+    if (!twin) return;
+    column.scrollTop += (1 - copy) * this._copyHeight(column);
+    twin.focus({ preventScroll: true });
   }
 
   private _onColumnsKey(event: KeyboardEvent): void {
@@ -672,7 +743,7 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     if (this.columns) {
       await Promise.all(this._columns.map((column) => column.updateComplete));
       // Cada columna empieza en lo elegido: arriba del todo.
-      for (const column of this._columns) column.scrollTop = 0;
+      for (const column of this._columns) this._centerColumn(column);
     }
     const first = this._columns[0];
     dropdown.positionTarget = field;
@@ -684,6 +755,7 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     dropdown.open();
     // La opción marcada, en el centro de la lista.
     requestAnimationFrame(() => {
+      if (this.columns && this._opened) for (const column of this._columns) this._centerColumn(column);
       if (!item || !this._opened) return;
       popup.scrollTop = item.offsetTop - (popup.clientHeight - item.offsetHeight) / 2;
     });
@@ -700,6 +772,12 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
 
   private _stop(event: Event): void {
     event.stopPropagation();
+  }
+
+  /* Ya abierta y con el foco puesto: cada columna, con lo elegido arriba. */
+  private _onOverlayOpened(event: Event): void {
+    if (event.target !== event.currentTarget || !this.columns) return;
+    for (const column of this._columns) this._centerColumn(column);
   }
 
   private _onDropdownOpened(event: CustomEvent<{ value: boolean }>): void {
@@ -749,6 +827,11 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
 
   private _onListKey(event: KeyboardEvent): void {
     if (event.key === 'Tab') this.close();
+    const column = event.currentTarget as PaperListbox;
+    // Tras moverse con el teclado, el foco vuelve a la copia del medio.
+    if (column.hasAttribute('data-loop') && /^(Arrow(Up|Down)|Home|End|Page(Up|Down))$/.test(event.key)) {
+      queueMicrotask(() => this._settleColumn(column, this.shadowRoot!.activeElement as HTMLElement | null));
+    }
   }
 
   private _onActivate(event: CustomEvent<{ item: HTMLElement }>): void {

@@ -34,9 +34,9 @@
   <body>
     <h1>paper-stepper</h1>
 
-    <h2>Horizontal</h2>
-    <p>Las cabeceras ocupan lo mismo; la raya se colorea en el paso actual y en los hechos. Los botones van con <code>stepper-next</code>, <code>stepper-previous</code> y <code>stepper-reset</code>, sin JavaScript.</p>
-    <paper-stepper>
+    <h2>Horizontal y <code>linear</code></h2>
+    <p>Las cabeceras ocupan lo mismo; la raya se colorea en el paso actual y en los hechos. Los botones van con <code>stepper-next</code>, <code>stepper-previous</code> y <code>stepper-reset</code>, sin JavaScript. No se avanza sin cliente, sin productos, sin fecha ni sin abono: las listas llevan <code>required</code>; la hora es opcional.</p>
+    <paper-stepper linear>
       <paper-step label="Cliente">
         <paper-card>
           <div class="card-content">
@@ -45,7 +45,7 @@
               <iron-icon icon="icons:search" slot="prefix"></iron-icon>
             </paper-input>
             <iron-filter id="filtro-clientes" for="clientes" query-from="buscar-cliente" debounce="150"></iron-filter>
-            <paper-listbox id="clientes" selected="0">
+            <paper-listbox id="clientes" required error-message="Elige un cliente">
               <paper-item><paper-item-body>María Fernández</paper-item-body><span>204560789</span></paper-item>
               <paper-divider></paper-divider>
               <paper-item><paper-item-body>Owen Hernández Angulo</paper-item-body><span>504020455</span></paper-item>
@@ -57,15 +57,21 @@
         </paper-card>
       </paper-step>
       <paper-step label="Productos">
-        <paper-card><div class="card-content"><p>Productos del apartado</p><paper-checkbox>Bolso de cuero</paper-checkbox><br /><paper-checkbox>Cartera</paper-checkbox></div></paper-card>
+        <paper-card><div class="card-content"><p>Productos del apartado</p>
+          <paper-listbox multi required error-message="Agrega al menos un producto">
+            <paper-item checkbox><paper-item-body>Bolso de cuero</paper-item-body><span>45,000.00</span></paper-item>
+            <paper-item checkbox><paper-item-body>Cartera</paper-item-body><span>18,500.00</span></paper-item>
+            <paper-item checkbox><paper-item-body>Cinturón</paper-item-body><span>9,900.00</span></paper-item>
+          </paper-listbox>
+        </div></paper-card>
       </paper-step>
       <paper-step label="Vencimiento">
         <paper-card><div class="card-content"><p>¿Hasta cuándo se guarda?</p>
-          <div class="vence"><paper-date-picker label="Vence el"></paper-date-picker><paper-timepicker label="Hora (opcional)" columns></paper-timepicker></div>
+          <div class="vence"><paper-date-picker label="Vence el" required error-message="Elige la fecha"></paper-date-picker><paper-timepicker label="Hora (opcional)" columns infinite></paper-timepicker></div>
         </div></paper-card>
       </paper-step>
       <paper-step label="Abono inicial">
-        <paper-card><div class="card-content"><p>Primer pago</p><paper-input label="Monto" type="number"></paper-input></div></paper-card>
+        <paper-card><div class="card-content"><p>Primer pago</p><paper-input label="Monto" type="number" min="1" required auto-validate error-message="Indica el abono"></paper-input></div></paper-card>
       </paper-step>
       <paper-step label="Confirmar">
         <paper-card><div class="card-content"><p>Todo listo</p>Revisa los datos y confirma el apartado.</div></paper-card>

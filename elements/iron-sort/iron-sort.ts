@@ -205,7 +205,10 @@ export class IronSort extends LitElement {
       return;
     }
     const result = sortItems(list, compare);
-    if (rows) this._moveRows(list as Element[], result as Element[]);
+    // Sin `for`, o si aún no existe, no hay filas que mover ni que vigilar.
+    if (rows) {
+      if (this._target) this._moveRows(list as Element[], result as Element[]);
+    }
     else if (this._target) this._target[this.toProperty || 'items'] = result;
     this._set(result);
   }

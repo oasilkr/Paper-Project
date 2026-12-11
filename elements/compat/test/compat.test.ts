@@ -2,6 +2,7 @@
 import type { LitElement } from 'lit';
 import '../../app-layout/app-layout.js';
 import '../../iron-collapse/iron-collapse.js';
+import '../../iron-form/iron-form.js';
 import '../../iron-icons/iron-icons.js';
 import '../../iron-filter/iron-filter.js';
 import '../../iron-sort/iron-sort.js';
@@ -1380,6 +1381,31 @@ test('paper-stepper linear: valida los campos de Paper del paso, y elegir en un 
   equal(stepper.next(), true, 'completo avanza');
   await settle(stepper);
   equal(stepper.selected, 1, 'en Fin');
+});
+
+test('paper-listbox required: el stepper linear y el iron-form la validan solo con el marcado', async () => {
+  await mount(`<paper-stepper linear no-animation>
+      <paper-step label="Cliente"><paper-listbox id="cli" required error-message="Elige un cliente"><paper-item>Ana</paper-item><paper-item>Luis</paper-item></paper-listbox></paper-step>
+      <paper-step label="Productos"><paper-listbox id="pro" multi required><paper-item checkbox>Bolso</paper-item><paper-item checkbox>Cartera</paper-item></paper-listbox></paper-step>
+      <paper-step label="Fin">Listo</paper-step>
+    </paper-stepper>
+    <iron-form><form><paper-listbox id="frm" required><paper-item>Uno</paper-item></paper-listbox></form></iron-form>`);
+  const stepper = $<PaperStepper>('paper-stepper');
+  const client = $<PaperListbox>('#cli');
+  equal(`${stepper.next()} ${stepper.selected} ${client.invalid}`, 'false 0 true', 'sin cliente no avanza y la lista se marca');
+  await settle(stepper);
+  equal(stepper.steps[0]!.invalid, true, 'el paso, con error');
+  (client.items[0] as HTMLElement).click();
+  await settle(stepper);
+  await wait(0);
+  equal(`${client.invalid} ${stepper.steps[0]!.invalid} ${stepper.next()}`, 'false false true', 'elegir lo corrige y avanza');
+  await settle(stepper);
+  equal(stepper.next(), false, 'sin productos no avanza');
+  ($<PaperListbox>('#pro').items[1] as HTMLElement).click();
+  await settle(stepper);
+  equal(`${stepper.next()} ${stepper.selected}`, 'true 2', 'con un producto, al final');
+  const form = fixture.querySelector('iron-form') as HTMLElement & { validate(): boolean };
+  equal(`${form.validate()} ${$<PaperListbox>('#frm').invalid}`, 'false true', 'iron-form también la valida');
 });
 
 await run();

@@ -202,12 +202,36 @@ test('en un formulario: envía value con name, valida y se reinicia', async () =
 const columns = (picker: PaperTimepicker) => [...picker.shadowRoot!.querySelectorAll<PaperListbox>('paper-listbox.column')];
 const firsts = (picker: PaperTimepicker) => columns(picker).map((column) => column.items.slice(0, 3).map((item) => item.textContent).join(' ')).join(' | ');
 
-test('columns: horas y minutos en círculo desde lo elegido; la hora pasa a los minutos, el minuto cierra', async () => {
+/** Lo que se ve entero en la columna. */
+const visible = (column: PaperListbox) => {
+  const box = column.getBoundingClientRect();
+  return column.items
+    .filter((item) => {
+      const own = item.getBoundingClientRect();
+      return own.top >= box.top - 1 && own.bottom <= box.bottom + 1;
+    })
+    .map((item) => item.textContent)
+    .join(' ');
+};
+
+test('columns: en orden, con lo elegido arriba; la hora pasa a los minutos, el minuto cierra', async () => {
   const picker = await mount('<paper-timepicker columns value="22:31"></paper-timepicker>');
   picker.shadowRoot!.querySelector<HTMLElement>('.toggle')!.click();
   await dropdownOpen(picker);
+  equal(firsts(picker), '00 01 02 | 00 01 02', 'en su orden');
+  equal(columns(picker).map((column) => `${column.items.length}:${visible(column).split(' ')[0]}`).join(' '), '24:17 60:31', 'tantas como hay; lo elegido arriba o lo más arriba posible');
+  (columns(picker)[1]!.items[40] as HTMLElement).click();
+  await until(() => !picker.opened, 'cierra');
+  equal(picker.value, '22:40', 'minuto');
+});
+
+test('columns infinite: en círculo desde lo elegido; la hora pasa a los minutos, el minuto cierra', async () => {
+  const picker = await mount('<paper-timepicker columns infinite value="22:31"></paper-timepicker>');
+  picker.shadowRoot!.querySelector<HTMLElement>('.toggle')!.click();
+  await dropdownOpen(picker);
   equal(firsts(picker), '22 23 00 | 31 32 33', 'empiezan en lo elegido');
-  equal(columns(picker).map((column) => `${column.items.length}:${column.selectedItem?.textContent}`).join(' '), '24:22 60:31', 'elegidas');
+  equal(columns(picker).map((column) => `${column.items.length}:${column.selectedItem?.textContent}`).join(' '), '72:22 180:31', 'tres copias; elegidas');
+  equal(visible(columns(picker)[0]!).split(' ').slice(0, 3).join(' '), '22 23 00', 'lo elegido arriba');
   const events: string[] = [];
   picker.addEventListener('change', () => events.push(picker.value));
   (columns(picker)[0]!.items[3] as HTMLElement).click();
@@ -218,8 +242,33 @@ test('columns: horas y minutos en círculo desde lo elegido; la hora pasa a los 
   equal(`${picker.value} ${shown(picker)} ${events.join()}`, '01:34 1:34 01:31,01:34', 'hora y minuto');
 });
 
+test('columns infinite: la rueda y las flechas no llegan al final', async () => {
+  const picker = await mount('<paper-timepicker columns infinite value="10:00"></paper-timepicker>');
+  input(picker).focus();
+  input(picker).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));
+  await dropdownOpen(picker);
+  const hours = columns(picker)[0]!;
+  for (let i = 0; i < 8; i++) {
+    hours.scrollTop += 300;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }
+  // 2400 px son 66,7 filas de 36: la primera entera es la 10 + 67 = 77, que en un día son las 5.
+  equal(visible(hours).split(' ')[0], '05', 'la rueda sigue en círculo');
+  const active = () => picker.shadowRoot!.activeElement as HTMLElement;
+  hours.selectedItem!.focus();
+  for (let i = 0; i < 30; i++) {
+    active().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, composed: true }));
+    await wait(0);
+  }
+  equal(`${active().textContent} ${active().dataset['copy']}`, '04 1', 'flecha arriba 30 veces desde las 10; en la copia del medio');
+  active().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+  await until(() => picker.value === '04:00', 'elegida con Intro');
+  picker.close();
+  await until(() => !picker.opened, 'cerrada');
+});
+
 test('columns: flechas izquierda y derecha cambian de columna; 12 horas y minute-step', async () => {
-  const picker = await mount('<paper-timepicker columns hour-cycle="12" minute-step="15" value="19:40"></paper-timepicker>');
+  const picker = await mount('<paper-timepicker columns infinite hour-cycle="12" minute-step="15" value="19:40"></paper-timepicker>');
   input(picker).focus();
   input(picker).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));
   await dropdownOpen(picker);
@@ -252,6 +301,7 @@ test('keep-open: elegir no cierra, en lista y en columnas; Escape sí', async ()
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await until(() => !picker.opened, 'Escape cierra');
   picker.columns = true;
+  picker.infinite = true;
   picker.value = '08:15';
   await settle(picker);
   picker.open();

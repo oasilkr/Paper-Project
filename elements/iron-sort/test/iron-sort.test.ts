@@ -133,4 +133,15 @@ test('filas: by-from y reverse-from, sin script', async () => {
   equal(toggle.checked, true, 'interruptor');
 });
 
+test('sin for, o con un for que no existe, no falla', async () => {
+  const errors: string[] = [];
+  const onError = (event: ErrorEvent) => errors.push(event.message);
+  window.addEventListener('error', onError);
+  fixture.innerHTML = '<iron-sort by="text"></iron-sort><iron-sort for="no-existe" by="text"></iron-sort>';
+  await wait(50);
+  window.removeEventListener('error', onError);
+  const sorts = [...fixture.querySelectorAll('iron-sort')] as Array<HTMLElement & { sorted: unknown[] }>;
+  equal(`${errors.length} ${sorts.map((one) => one.sorted.length).join()}`, '0 0,0', 'sin errores; nada ordenado');
+});
+
 run();

@@ -410,4 +410,38 @@ test('al filtrar, un elemento oculto deja el orden de tabulación y no se recorr
   equal(element.items.filter((item) => item.getAttribute('tabindex') === '0').length, 1, 'uno tabulable');
 });
 
+test('required: sin elección no vale, enseña el mensaje y elegir lo corrige', async () => {
+  const list = await mountElement<PaperListbox>(
+    'paper-listbox',
+    '<paper-listbox required error-message="Elige un cliente"><paper-item>Ana</paper-item><paper-item>Luis</paper-item></paper-listbox>',
+  );
+  const message = () => list.shadowRoot!.querySelector('.error')?.textContent ?? '';
+  equal(`${list.invalid} ${message()}`, 'false ', 'al principio no se marca');
+  equal(list.validate(), false, 'vacía no vale');
+  await settle(list);
+  equal(`${list.invalid} ${list.getAttribute('aria-invalid')} ${list.getAttribute('aria-required')} ${message()}`, 'true true true Elige un cliente', 'marcada');
+  equal(getComputedStyle(list.shadowRoot!.querySelector('.error')!).color, 'rgb(221, 44, 0)', 'en rojo');
+  (list.items[1] as HTMLElement).click();
+  await settle(list);
+  equal(`${list.invalid} ${list.hasAttribute('aria-invalid')} ${message()}`, 'false false ', 'elegir corrige');
+  list.required = false;
+  list.selected = undefined;
+  await settle(list);
+  equal(list.validate(), true, 'sin required, vacía vale');
+});
+
+test('required con multi: al menos uno; quitar el último vuelve a marcarla', async () => {
+  const list = await mountElement<PaperListbox>(
+    'paper-listbox',
+    '<paper-listbox multi required><paper-item checkbox>Bolso</paper-item><paper-item checkbox>Cartera</paper-item></paper-listbox>',
+  );
+  equal(list.validate(), false, 'ninguno');
+  (list.items[0] as HTMLElement).click();
+  await settle(list);
+  equal(`${list.invalid} ${list.selectedItems.length}`, 'false 1', 'uno basta');
+  (list.items[0] as HTMLElement).click();
+  await settle(list);
+  equal(`${list.validate()} ${list.invalid}`, 'false true', 'otra vez vacía');
+});
+
 await run();

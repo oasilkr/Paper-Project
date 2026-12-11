@@ -46,7 +46,7 @@ DESCRIPTIONS = {
     "paper-checkbox": "Casilla de verificación con onda",
     "paper-icon-button": "Botón redondo con icono, y su versión ligera",
     "paper-item": "Filas de lista, con icono, casilla y varias líneas",
-    "paper-listbox": "Lista con selección y teclado",
+    "paper-listbox": "Lista con selección, teclado y elección obligatoria",
     "paper-input": "Campo y área de texto con etiqueta flotante y validación",
     "paper-progress": "Barra de progreso, determinada o indeterminada",
     "paper-radio-button": "Botón de opción con onda",
