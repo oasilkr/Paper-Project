@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-snackbar: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module" src="/dist/elements/paper-snackbar/paper-snackbar.js"></script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
+    <script type="module" src="/dist/elements/paper-card/paper-card.js"></script>
+    <script type="module" src="/dist/elements/paper-toast/paper-toast.js"></script>
+    <script type="module" src="/dist/elements/paper-dialog/paper-dialog.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-snackbar</h1>
+    <h2>Un aviso con acción</h2>
+    <p>Texto, una acción («Deshacer») que emite <code>snackbar-action</code> y cierra, y un botón de cerrar. Desaparece solo a los 4 segundos (<code>duration</code>).</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-button raised id="uno">Archivar mensaje</paper-button>
+        <span id="estado">—</span>
+      </div>
+    </paper-card>
+    <paper-snackbar id="aviso" text="Mensaje archivado" action="Deshacer" closeable></paper-snackbar>
+
+    <h2>Varios a la vez: van en cola</h2>
+    <p>Si salen varios, se muestran de uno en uno: cada uno espera a que se cierre el de delante.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-button raised id="cola">Lanzar tres avisos</paper-button>
+      </div>
+    </paper-card>
+    <paper-snackbar id="a1" text="Primero: guardando…" duration="1200"></paper-snackbar>
+    <paper-snackbar id="a2" text="Segundo: sincronizando…" duration="1200"></paper-snackbar>
+    <paper-snackbar id="a3" text="Tercero: listo" action="Ver" duration="2500"></paper-snackbar>
+
+    <h2>Sin tiempo</h2>
+    <p>Con <code>duration="0"</code> se queda hasta cerrarlo.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-button raised id="fijo">Aviso fijo</paper-button>
+      </div>
+    </paper-card>
+    <paper-snackbar id="aviso-fijo" text="Sin conexión. Reintentando…" action="Reintentar" closeable duration="0"></paper-snackbar>
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      $('uno').addEventListener('click', () => $('aviso').show());
+      $('aviso').addEventListener('snackbar-action', () => { $('estado').textContent = 'Deshecho'; });
+      $('cola').addEventListener('click', () => { $('a1').show(); $('a2').show(); $('a3').show(); });
+      $('fijo').addEventListener('click', () => $('aviso-fijo').show());
+    </script>
+
+  </body>
+</html>

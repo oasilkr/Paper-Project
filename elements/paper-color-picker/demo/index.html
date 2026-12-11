@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-color-picker: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module" src="/dist/elements/paper-color-picker/paper-color-picker.js"></script>
+    <script type="module" src="/dist/elements/paper-swatch-picker/paper-swatch-picker.js"></script>
+    <script type="module" src="/dist/elements/paper-card/paper-card.js"></script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
+    <script type="module" src="/dist/elements/paper-dialog/paper-dialog.js"></script>
+    <script type="module" src="/dist/elements/paper-tabs/paper-tabs.js"></script>
+    <script type="module" src="/dist/elements/paper-tabs/paper-tab.js"></script>
+    <script type="module" src="/dist/elements/iron-pages/iron-pages.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .fila { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+      .muestra { width: 48px; height: 48px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+    </style>
+  </head>
+  <body>
+    <h1>paper-color-picker</h1>
+    <h2>Cualquier color</h2>
+    <p>Saturación y brillo en el área (también con las flechas del teclado), tono en la franja y un campo hexadecimal (<code>#rgb</code>, <code>#rrggbb</code>). <code>value-changed</code> avisa mientras se arrastra y <code>change</code> al soltar.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-color-picker id="uno" value="#3f51b5"></paper-color-picker>
+        <div class="muestra" id="muestra" style="background:#3f51b5"></div>
+      </div>
+    </paper-card>
+
+    <h2>Con transparencia y colores hechos</h2>
+    <p><code>alpha</code> añade la franja de transparencia (el valor sale como <code>#rrggbbaa</code>). Debajo, el contenido propio: un <code>paper-swatch-picker</code>.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-color-picker id="dos" value="#e91e63cc" alpha>
+          <paper-swatch-picker id="paleta" color="#e91e63"></paper-swatch-picker>
+        </paper-color-picker>
+      </div>
+    </paper-card>
+
+    <h2>En un diálogo</h2>
+    <paper-card>
+      <div class="card-content fila"><paper-button raised id="abrir">Elegir color</paper-button><span id="resultado">#009688</span></div>
+    </paper-card>
+    <paper-dialog id="dialogo" modal>
+      <h2>Color del grupo</h2>
+      <paper-color-picker id="en-dialogo" value="#009688"></paper-color-picker>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm autofocus>Aceptar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <h2>En unas pestañas</h2>
+    <paper-card>
+      <paper-tabs selected="0" id="pestanas"><paper-tab>Fondo</paper-tab><paper-tab>Texto</paper-tab></paper-tabs>
+      <iron-pages selected="0" id="paginas">
+        <div class="card-content"><paper-color-picker value="#fafafa"></paper-color-picker></div>
+        <div class="card-content"><paper-color-picker value="#212121"></paper-color-picker></div>
+      </iron-pages>
+    </paper-card>
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      $('uno').addEventListener('value-changed', (e) => { $('muestra').style.background = e.detail.value; });
+      $('paleta').addEventListener('color-changed', (e) => { $('dos').value = e.detail.value; });
+      $('abrir').addEventListener('click', () => $('dialogo').open());
+      $('dialogo').addEventListener('iron-overlay-closed', (e) => { if (e.detail.confirmed) $('resultado').textContent = $('en-dialogo').value; });
+      $('pestanas').addEventListener('selected-changed', (e) => { $('paginas').selected = e.currentTarget.selected; });
+    </script>
+
+  </body>
+</html>

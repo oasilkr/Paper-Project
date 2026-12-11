@@ -1,0 +1,178 @@
+/** Pruebas de `paper-menu` en navegador. Se abren con `test/index.html`. */
+import '../paper-menu.js';
+import type { PaperMenu } from '../paper-menu.js';
+import '../../paper-button/paper-button.js';
+import { count, equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+const MARKUP = `<paper-button id="b">Archivo</paper-button>
+  <div id="zona" style="width:200px;height:100px">zona</div>
+  <paper-menu id="m" for="b">
+    <paper-item value="nuevo">Nuevo</paper-item>
+    <paper-item value="abrir">Abrir</paper-item>
+    <paper-divider></paper-divider>
+    <paper-item id="exp">Exportar
+      <paper-menu id="sub">
+        <paper-item value="pdf">PDF</paper-item>
+        <paper-item id="img">Imagen
+          <paper-menu id="sub2"><paper-item value="png">PNG</paper-item></paper-menu>
+        </paper-item>
+      </paper-menu>
+    </paper-item>
+    <paper-item value="borrar" disabled>Borrar</paper-item>
+  </paper-menu>`;
+
+async function mount(markup = MARKUP) {
+  fixture.innerHTML = markup;
+  const menus = [...fixture.querySelectorAll<PaperMenu>('paper-menu')];
+  for (const menu of menus) await settle(menu);
+  const $ = <T extends HTMLElement>(id: string) => fixture.querySelector<T>(`#${id}`)!;
+  await until(() => $<PaperMenu>('m').items.length > 0, 'elementos');
+  return { menu: $<PaperMenu>('m'), button: $('b'), sub: menus.find((m) => m.id === 'sub'), sub2: menus.find((m) => m.id === 'sub2'), $ };
+}
+const esc = () => key(document.documentElement, 'keydown', 'Escape');
+
+test('cerrado de serie, no se ve; for lo abre al pulsar y lo cierra al volver a pulsar', async () => {
+  const { menu, button } = await mount();
+  equal(`${menu.opened} ${getComputedStyle(menu).display}`, 'false none', 'cerrado');
+  equal(`${button.getAttribute('aria-haspopup')} ${button.getAttribute('aria-expanded')}`, 'menu false', 'aria del botón');
+  const opens = count(menu, 'opened-changed');
+  button.click();
+  await settle(menu);
+  equal(`${menu.opened} ${button.getAttribute('aria-expanded')} ${opens()}`, 'true true 1', 'abierto');
+  button.click();
+  await settle(menu);
+  equal(`${menu.opened} ${button.getAttribute('aria-expanded')}`, 'false false', 'cerrado otra vez');
+});
+
+test('se coloca debajo del botón y el foco va al primer elemento; al cerrar vuelve', async () => {
+  const { menu, button } = await mount();
+  button.focus();
+  button.click();
+  await settle(menu);
+  const own = menu.getBoundingClientRect();
+  const anchor = button.getBoundingClientRect();
+  equal(`${Math.round(own.left - anchor.left)} ${Math.round(own.top - anchor.bottom)}`, '0 0', 'debajo, al inicio');
+  equal(document.activeElement, menu.items[0], 'foco en el primero');
+  esc();
+  await until(() => !menu.opened, 'cerrado con Escape');
+  equal(document.activeElement, button, 'el foco vuelve al botón');
+});
+
+test('la flecha abajo en el botón lo abre; roles de menú', async () => {
+  const { menu, button } = await mount();
+  key(button, 'keydown', 'ArrowDown');
+  await settle(menu);
+  equal(menu.opened, true, 'abierto');
+  equal(`${menu.getAttribute('role')} ${menu.items[0]!.getAttribute('role')}`, 'menu menuitem', 'roles');
+});
+
+test('flechas recorren (sin los separadores ni lo deshabilitado) y escribir busca', async () => {
+  const { menu, button } = await mount();
+  button.click();
+  await settle(menu);
+  key(menu.items[0]!, 'keydown', 'ArrowDown');
+  equal(document.activeElement, menu.items[1], 'abajo');
+  key(menu.items[1]!, 'keydown', 'ArrowDown');
+  equal(document.activeElement, menu.items[2], 'salta el separador');
+  key(menu.items[2]!, 'keydown', 'ArrowDown');
+  equal(document.activeElement, menu.items[0], 'salta lo deshabilitado y da la vuelta');
+  key(menu.items[0]!, 'keydown', 'e');
+  equal(document.activeElement, menu.items[2], 'buscar por texto');
+});
+
+test('elegir emite menu-select con su valor, cierra y no deja nada seleccionado', async () => {
+  const { menu, button } = await mount();
+  const picks: string[] = [];
+  menu.addEventListener('menu-select', (event) => picks.push((event as CustomEvent).detail.value));
+  button.click();
+  await settle(menu);
+  menu.items[1]!.click();
+  await until(() => !menu.opened, 'cerrado');
+  equal(picks.join(), 'abrir', 'valor');
+  equal(menu.items.some((item) => item.hasAttribute('aria-selected') && item.getAttribute('aria-selected') === 'true'), false, 'nada seleccionado');
+  equal(menu.selected == null, true, 'sin selected');
+});
+
+test('menu-select cancelable: el menú sigue abierto; un elemento deshabilitado no elige', async () => {
+  const { menu, button } = await mount();
+  const picks = count(menu, 'menu-select');
+  menu.addEventListener('menu-select', (event) => event.preventDefault());
+  button.click();
+  await settle(menu);
+  menu.items[0]!.click();
+  await wait(60);
+  equal(`${menu.opened} ${picks()}`, 'true 1', 'sigue abierto');
+  menu.items[3]!.click();
+  await wait(60);
+  equal(picks(), 1, 'el deshabilitado no avisa');
+});
+
+test('submenú: la flecha de lado lo abre y entra; la contraria lo cierra; Escape cierra solo el de encima', async () => {
+  const { menu, button, sub, sub2, $ } = await mount();
+  button.click();
+  await settle(menu);
+  const exp = $('exp');
+  exp.focus();
+  equal(`${exp.getAttribute('aria-haspopup')} ${exp.getAttribute('aria-expanded')}`, 'menu false', 'aria del elemento');
+  key(exp, 'keydown', 'ArrowRight');
+  await until(() => sub!.opened, 'submenú abierto');
+  equal(exp.getAttribute('aria-expanded'), 'true', 'expandido');
+  const right = exp.getBoundingClientRect().right;
+  equal(Math.abs(sub!.getBoundingClientRect().left - right) < 2, true, 'a su lado');
+  equal(document.activeElement, sub!.items[0], 'foco en su primer elemento');
+  key(sub!.items[1]!, 'keydown', 'ArrowRight');
+  await until(() => sub2!.opened, 'tercer nivel');
+  esc();
+  await until(() => !sub2!.opened, 'cierra el de encima');
+  equal(`${menu.opened} ${sub!.opened}`, 'true true', 'los de abajo siguen');
+  key(sub!.items[0]!, 'keydown', 'ArrowLeft');
+  await until(() => !sub!.opened, 'la flecha contraria cierra');
+  equal(`${menu.opened} ${exp.getAttribute('aria-expanded')}`, 'true false', 'el padre sigue');
+});
+
+test('elegir en un submenú cierra toda la cadena; un clic fuera también', async () => {
+  const { menu, button, sub, $ } = await mount();
+  const picks: string[] = [];
+  menu.addEventListener('menu-select', (event) => picks.push((event as CustomEvent).detail.value));
+  button.click();
+  await settle(menu);
+  $('exp').click();
+  await until(() => sub!.opened, 'submenú');
+  sub!.items[0]!.click();
+  await until(() => !menu.opened && !sub!.opened, 'todo cerrado');
+  equal(picks.join(), 'pdf', 'una sola elección, la del submenú');
+  button.click();
+  await settle(menu);
+  document.body.click();
+  await until(() => !menu.opened, 'clic fuera');
+});
+
+test('botón derecho: se abre donde se pulsa y dentro de la ventana', async () => {
+  const { $ } = await mount(`<div id="zona" style="width:200px;height:100px">zona</div><paper-menu id="m" for="zona" trigger="contextmenu"><paper-item>Uno</paper-item><paper-item>Dos</paper-item></paper-menu>`);
+  const menu = $<PaperMenu>('m');
+  $('zona').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: 120, clientY: 140 }));
+  await settle(menu);
+  const own = menu.getBoundingClientRect();
+  equal(`${menu.opened} ${Math.round(own.left)} ${Math.round(own.top)}`, 'true 120 140', 'en el puntero');
+  document.body.click();
+  await until(() => !menu.opened, 'cerrado');
+  const wide = window.innerWidth;
+  $('zona').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: wide - 5, clientY: 140 }));
+  await settle(menu);
+  const edge = menu.getBoundingClientRect();
+  equal(edge.right <= wide, true, 'no se sale por la derecha');
+});
+
+test('trigger solo contextmenu: el clic no lo abre; Tab lo cierra', async () => {
+  const { $ } = await mount(`<paper-button id="b">B</paper-button><paper-menu id="m" for="b" trigger="contextmenu"><paper-item>Uno</paper-item></paper-menu>`);
+  const menu = $<PaperMenu>('m');
+  $('b').click();
+  await wait(60);
+  equal(menu.opened, false, 'el clic no abre');
+  menu.openFor($('b'));
+  await settle(menu);
+  key(menu.items[0]!, 'keydown', 'Tab');
+  await until(() => !menu.opened, 'Tab lo cierra');
+});
+
+await run();

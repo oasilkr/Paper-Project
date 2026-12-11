@@ -1,0 +1,98 @@
+/** Pruebas de `paper-segmented-button` en navegador. Se abren con `test/index.html`. */
+import '../paper-segmented-button.js';
+import type { PaperSegmentedButton } from '../paper-segmented-button.js';
+import '../../paper-segment/paper-segment.js';
+import type { PaperSegment } from '../../paper-segment/paper-segment.js';
+import { count, equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+const SEGMENTS =
+  '<paper-segment value="a">A</paper-segment><paper-segment value="b">B</paper-segment><paper-segment value="c" disabled>C</paper-segment><paper-segment value="d">D</paper-segment>';
+
+async function mount(attributes = '', segments = SEGMENTS) {
+  fixture.innerHTML = `<paper-segmented-button ${attributes}>${segments}</paper-segmented-button>`;
+  const group = fixture.querySelector<PaperSegmentedButton>('paper-segmented-button')!;
+  await settle(group);
+  const items = [...group.querySelectorAll<PaperSegment>('paper-segment')];
+  for (const item of items) await settle(item);
+  await until(() => group.items.length === items.length, 'segmentos');
+  return { group, items };
+}
+const chosen = (items: PaperSegment[]) => items.map((item) => (item.selected ? 'X' : '.')).join('');
+
+test('una opción: selected por value, clic cambia y avisa', async () => {
+  const { group, items } = await mount('selected="b"');
+  equal(chosen(items), '.X..', 'elegida de serie');
+  const changes = count(group, 'selected-changed');
+  items[3]!.click();
+  await settle(group);
+  equal(`${group.selected} ${chosen(items)} ${changes()}`, 'd ...X 1', 'elige otra');
+  items[3]!.click();
+  await settle(group);
+  equal(`${group.selected} ${changes()}`, 'd 1', 'volver a pulsar la elegida no la quita');
+});
+
+test('roles: grupo de opciones y opciones con aria-checked', async () => {
+  const { group, items } = await mount('selected="a"');
+  equal(`${group.getAttribute('role')} ${items[0]!.getAttribute('role')} ${items[0]!.getAttribute('aria-checked')} ${items[1]!.getAttribute('aria-checked')}`, 'radiogroup radio true false', 'una');
+  group.multi = true;
+  await settle(group);
+  await until(() => items[0]!.getAttribute('role') === 'checkbox', 'roles de varias');
+  equal(`${group.getAttribute('role')} ${group.getAttribute('aria-multiselectable')}`, 'group true', 'varias');
+});
+
+test('multi: cada clic la elige o la quita', async () => {
+  const { group, items } = await mount('multi');
+  items[0]!.click();
+  items[3]!.click();
+  await settle(group);
+  equal(`${chosen(items)} ${JSON.stringify(group.selectedValues)}`, 'X..X ["a","d"]', 'dos');
+  items[0]!.click();
+  await settle(group);
+  equal(`${chosen(items)} ${JSON.stringify(group.selectedValues)}`, '...X ["d"]', 'quita una');
+});
+
+test('la marca sustituye al icono cuando está elegida', async () => {
+  const { items } = await mount('selected="a"', '<paper-segment value="a" icon="icons:star">A</paper-segment><paper-segment value="b" icon="icons:star">B</paper-segment>');
+  const icon = (item: PaperSegment) => item.shadowRoot!.querySelector('iron-icon')!.getAttribute('icon');
+  equal(`${icon(items[0]!)} ${icon(items[1]!)}`, 'paper-segment:check icons:star', 'marca / icono');
+});
+
+test('teclado: flechas, Inicio y Fin saltan lo deshabilitado; Intro elige', async () => {
+  const { group, items } = await mount('selected="a"');
+  items[0]!.focus();
+  key(items[0]!, 'keydown', 'ArrowRight');
+  equal(document.activeElement, items[1], 'derecha');
+  key(items[1]!, 'keydown', 'ArrowRight');
+  equal(document.activeElement, items[3], 'salta la deshabilitada');
+  key(items[3]!, 'keydown', 'ArrowRight');
+  equal(document.activeElement, items[0], 'da la vuelta');
+  key(items[0]!, 'keydown', 'End');
+  equal(document.activeElement, items[3], 'Fin');
+  key(items[3]!, 'keydown', 'Home');
+  equal(document.activeElement, items[0], 'Inicio');
+  key(items[0]!, 'keydown', 'ArrowRight');
+  key(items[1]!, 'keydown', 'Enter');
+  await settle(group);
+  equal(group.selected, 'b', 'Intro elige');
+});
+
+test('una opción deshabilitada no se elige; el grupo deshabilitado tampoco', async () => {
+  const { group, items } = await mount('selected="a"');
+  items[2]!.click();
+  await settle(group);
+  equal(group.selected, 'a', 'segmento deshabilitado');
+  group.disabled = true;
+  await settle(group);
+  equal(getComputedStyle(group).pointerEvents, 'none', 'grupo deshabilitado no recibe clics');
+});
+
+test('derecha a izquierda: la flecha izquierda va al siguiente', async () => {
+  const { group, items } = await mount('selected="a"');
+  group.dir = 'rtl';
+  await wait(30);
+  items[0]!.focus();
+  key(items[0]!, 'keydown', 'ArrowLeft');
+  equal(document.activeElement, items[1], 'izquierda = siguiente');
+});
+
+await run();

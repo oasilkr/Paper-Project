@@ -315,4 +315,35 @@ test('las partes percentage y text se estilizan desde fuera', async () => {
   }
 });
 
+test('circular: un anillo con el mismo value, y el porcentaje y el texto en el centro', async () => {
+  const element = await mount('circular value="25" show-percentage');
+  const ring = (name: string) => element.shadowRoot!.querySelector(`circle.${name}`) as SVGCircleElement;
+  equal(`${element.hasAttribute('circular')} ${!element.shadowRoot!.getElementById('progressContainer')}`, 'true true', 'sin barra');
+  equal(ring('primary').getAttribute('stroke-dasharray'), '25 100', 'un cuarto');
+  equal(part(element, 'percentage').textContent!.replace(/\s/g, ''), '25%', 'porcentaje en el centro');
+  const box = element.getBoundingClientRect();
+  equal(`${Math.round(box.width)} ${Math.round(box.height)}`, '48 48', '48 px');
+  element.value = 80;
+  element.secondaryProgress = 90;
+  await settle(element);
+  equal(`${ring('primary').getAttribute('stroke-dasharray')} ${ring('secondary').getAttribute('stroke-dasharray')}`, '80 100 90 100', 'principal y secundario');
+  element.value = 0;
+  await settle(element);
+  equal(ring('primary').hasAttribute('hidden'), true, 'con 0 no hay arco');
+});
+
+test('circular: indeterminado gira, deshabilitado no; aria igual que la barra', async () => {
+  const element = await mount('circular indeterminate aria-label="Cargando"');
+  equal(element.shadowRoot!.querySelector('svg')!.classList.contains('indeterminate'), true, 'gira');
+  equal(`${element.getAttribute('role')} ${element.hasAttribute('aria-valuenow')}`, 'progressbar false', 'sin valuenow');
+  element.indeterminate = false;
+  element.disabled = true;
+  element.value = 40;
+  await settle(element);
+  equal(`${element.getAttribute('aria-valuenow')} ${element.getAttribute('aria-disabled')} ${getComputedStyle(element.shadowRoot!.querySelector('svg')!).animationName}`, '40 true none', 'estático y deshabilitado');
+  element.circular = false;
+  await settle(element);
+  equal(!!element.shadowRoot!.getElementById('progressContainer'), true, 'vuelve a la barra');
+});
+
 await run();

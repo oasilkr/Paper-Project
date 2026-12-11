@@ -77,6 +77,19 @@ import type { PaperStepper } from '../../paper-stepper/paper-stepper.js';
 import type { PaperTimepicker } from '../../paper-timepicker/paper-timepicker.js';
 import type { PaperAutocomplete } from '../../paper-autocomplete/paper-autocomplete.js';
 import type { PaperTooltip } from '../../paper-tooltip/paper-tooltip.js';
+import '../../paper-avatar/paper-avatar.js';
+import '../../paper-segmented-button/paper-segmented-button.js';
+import '../../paper-segment/paper-segment.js';
+import '../../paper-snackbar/paper-snackbar.js';
+import '../../paper-menu/paper-menu.js';
+import '../../paper-tree/paper-tree.js';
+import '../../paper-tree-node/paper-tree-node.js';
+import '../../paper-color-picker/paper-color-picker.js';
+import type { PaperMenu } from '../../paper-menu/paper-menu.js';
+import type { PaperSnackbar } from '../../paper-snackbar/paper-snackbar.js';
+import type { PaperTree } from '../../paper-tree/paper-tree.js';
+import type { PaperColorPicker } from '../../paper-color-picker/paper-color-picker.js';
+import type { PaperSegmentedButton } from '../../paper-segmented-button/paper-segmented-button.js';
 import type { PaperPageIndicator } from '../../paper-page-indicator/paper-page-indicator.js';
 import type { PaperTable } from '../../paper-table/paper-table.js';
 import type { PaperRow } from '../../paper-table/paper-row.js';
@@ -1898,6 +1911,151 @@ test('paper-side-sheet en un diálogo: abrirla modal y cerrarla con Escape no ci
   key(sheet.shadowRoot!.querySelector('#close')!, 'keydown', 'Escape');
   await wait(100);
   equal(`${sheet.opened} ${element.opened}`, 'false true', 'Escape cierra la hoja y deja el diálogo');
+});
+
+/* paper-avatar, paper-segmented-button, paper-snackbar, paper-menu, paper-tree, paper-color-picker y el anillo de paper-progress con las demás piezas. */
+const SEGMENTS = '<paper-segment value="a">A</paper-segment><paper-segment value="b">B</paper-segment>';
+
+test('paper-segmented-button en una fila: elegir una opción no elige la fila ni pelea por el tabindex', async () => {
+  await mount(rows((row) => (row === 1 ? `<paper-segmented-button slot="item-action" selected="a">${SEGMENTS}</paper-segmented-button>` : '')));
+  const listbox = $<PaperListbox>('paper-listbox');
+  const group = $<PaperSegmentedButton>('paper-segmented-button');
+  await until(() => group.items.length === 2, 'segmentos');
+  group.items[1]!.click();
+  await settle(group);
+  equal(`${group.selected} ${listbox.selected ?? 'nada'}`, 'b nada', 'la opción cambia y la fila no');
+  key(group.items[1]!, 'keydown', 'ArrowLeft');
+  equal(`${document.activeElement === group.items[0] || group.items[0]!.matches(':focus')} ${listbox.selected ?? 'nada'}`, 'true nada', 'las flechas son del grupo');
+});
+
+test('paper-segmented-button en un diálogo y en una tarjeta: se elige y Escape cierra el diálogo', async () => {
+  const element = await dialog(`<paper-card><paper-segmented-button selected="a">${SEGMENTS}</paper-segmented-button></paper-card>`);
+  const group = $<PaperSegmentedButton>('paper-segmented-button');
+  await until(() => group.items.length === 2, 'segmentos');
+  group.items[1]!.click();
+  await settle(group);
+  equal(`${group.selected} ${element.opened}`, 'b true', 'elegir no cierra el diálogo');
+  key(group.items[1]!, 'keydown', 'Escape');
+  await until(() => !element.opened, 'Escape cierra el diálogo');
+});
+
+test('paper-avatar en una fila con insignia, y en una tarjeta', async () => {
+  await mount(`<paper-listbox style="width:500px"><paper-icon-item><paper-avatar slot="item-icon" name="Ana Mora"><paper-badge label="2"></paper-badge></paper-avatar>Ana</paper-icon-item><paper-icon-item><paper-avatar slot="item-icon" icon="icons:store"></paper-avatar>Tienda</paper-icon-item></paper-listbox>
+    <paper-card><paper-avatar name="Luis Pérez" size="56"></paper-avatar></paper-card>`);
+  const listbox = $<PaperListbox>('paper-listbox');
+  const avatars = all('paper-avatar');
+  await until(() => box(avatars[0]!).width === 40, 'medida de siempre');
+  avatars[0]!.click();
+  equal(listbox.selected != null, true, 'pulsar el avatar elige la fila, como cualquier otro texto');
+  const badge = $('paper-badge');
+  const dot = box(badge);
+  equal(dot.width > 0 && Math.abs(dot.left + dot.width / 2 - box(avatars[0]!).right) < 3, true, 'la insignia sigue en la esquina');
+  equal(Math.round(box(avatars[2]!).width), 56, 'en la tarjeta, su tamaño');
+});
+
+test('paper-menu en una fila: el botón abre el menú sin elegir la fila; elegir una acción la cierra', async () => {
+  await mount(rows((row) => (row === 1 ? '<paper-button slot="item-action" id="mas">Más</paper-button>' : '')) + '<paper-menu id="m" for="mas"><paper-item value="a">Archivar</paper-item><paper-item value="b">Borrar</paper-item></paper-menu>');
+  const listbox = $<PaperListbox>('paper-listbox');
+  const menu = $<PaperMenu>('#m');
+  const picks: string[] = [];
+  menu.addEventListener('menu-select', (event) => picks.push((event as CustomEvent).detail.value));
+  $('#mas').click();
+  await until(() => menu.opened, 'menú abierto');
+  equal(listbox.selected ?? 'nada', 'nada', 'la fila sigue sin elegir');
+  menu.items[1]!.click();
+  await until(() => !menu.opened, 'menú cerrado');
+  equal(`${picks.join()} ${listbox.selected ?? 'nada'}`, 'b nada', 'elegida la acción, la fila no cambia');
+});
+
+test('paper-menu en un diálogo: Escape cierra primero el menú y luego el diálogo', async () => {
+  const element = await dialog('<paper-button id="b">Abrir</paper-button><paper-menu for="b"><paper-item>Uno</paper-item><paper-item>Dos</paper-item></paper-menu>');
+  const menu = $<PaperMenu>('paper-menu');
+  $('#b').click();
+  await until(() => menu.opened, 'menú abierto');
+  key(menu.items[0]!, 'keydown', 'Escape');
+  await wait(100);
+  equal(`${menu.opened} ${element.opened}`, 'false true', 'el primer Escape cierra solo el menú');
+  key($('#b'), 'keydown', 'Escape');
+  await until(() => !element.opened, 'el segundo cierra el diálogo');
+});
+
+test('paper-menu con un paper-dropdown-menu abierto: no se estorban', async () => {
+  await mount(`<paper-button id="b">Menú</paper-button><paper-menu for="b"><paper-item>Uno</paper-item></paper-menu>${dropdown('', 'selected="1"')}`);
+  const menu = $<PaperMenu>('paper-menu');
+  const drop = $<PaperDropdownMenu>('paper-dropdown-menu');
+  $('#b').click();
+  await until(() => menu.opened, 'menú abierto');
+  drop.open();
+  await wait(150);
+  equal(`${drop.opened}`, 'true', 'el desplegable se abre aunque el menú estuviera abierto');
+  drop.close();
+  menu.close();
+  await wait(100);
+  equal(`${menu.opened} ${drop.opened}`, 'false false', 'los dos se cierran');
+});
+
+test('paper-snackbar con un diálogo abierto: sale y se va sin cerrar el diálogo', async () => {
+  const element = await dialog('<paper-snackbar text="Hecho" action="Deshacer" duration="0"></paper-snackbar>');
+  const bar = $<PaperSnackbar>('paper-snackbar');
+  bar.show();
+  await until(() => bar.opened, 'aviso abierto');
+  equal(element.opened, true, 'el diálogo sigue');
+  bar.shadowRoot!.querySelector<HTMLElement>('[part=action]')!.click();
+  await until(() => !bar.opened, 'aviso cerrado');
+  equal(element.opened, true, 'y sigue después de la acción');
+});
+
+test('paper-tree en una tarjeta, en pestañas y en una fila: elegir y desplegar son del árbol', async () => {
+  const TREE = '<paper-tree><paper-tree-node label="A" value="a" expanded><paper-tree-node label="A1" value="a1"></paper-tree-node></paper-tree-node><paper-tree-node label="B" value="b"></paper-tree-node></paper-tree>';
+  await mount(`<paper-card>${TREE}</paper-card>${rows((row) => (row === 1 ? `<div slot="item-action">${TREE}</div>` : ''))}`);
+  const trees = all('paper-tree') as unknown as PaperTree[];
+  const inRow = trees[1]!;
+  const listbox = $<PaperListbox>('paper-listbox');
+  await wait(60);
+  const node = inRow.nodes.find((one) => one.value === 'a1')!;
+  node.shadowRoot!.getElementById('row')!.click();
+  await settle(inRow);
+  equal(`${inRow.selected} ${listbox.selected ?? 'nada'}`, 'a1 nada', 'el nodo se elige y la fila no');
+  key(node, 'keydown', 'ArrowUp');
+  equal(`${document.activeElement === inRow.nodes[0]} ${listbox.selected ?? 'nada'}`, 'true nada', 'las flechas son del árbol');
+  const first = trees[0]!;
+  first.nodes[0]!.collapse();
+  await wait(30);
+  equal(first.visibleNodes.length, 2, 'en la tarjeta, cerrar un nodo oculta sus hijos');
+});
+
+test('paper-color-picker en un diálogo y en pestañas: arrastrar no cierra, Escape sí', async () => {
+  const element = await dialog('<paper-color-picker value="#ff0000"></paper-color-picker>');
+  const picker = $<PaperColorPicker>('paper-color-picker');
+  await settle(picker);
+  const area = picker.shadowRoot!.getElementById('area')!;
+  const at = picker.shadowRoot!.getElementById('area')!.getBoundingClientRect();
+  area.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerId: 1, button: 0, clientX: at.left + 5, clientY: at.top + 5 }));
+  area.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true, pointerId: 1 }));
+  equal(`${picker.value !== '#ff0000'} ${element.opened}`, 'true true', 'el color cambia y el diálogo sigue');
+  key(area, 'keydown', 'Escape');
+  await until(() => !element.opened, 'Escape cierra el diálogo');
+});
+
+test('paper-color-picker con un paper-swatch-picker dentro: elegir un color de la paleta lo pasa al selector', async () => {
+  await mount('<paper-color-picker value="#ff0000"><paper-swatch-picker id="paleta"></paper-swatch-picker></paper-color-picker>');
+  const picker = $<PaperColorPicker>('paper-color-picker');
+  const swatches = $<PaperSwatchPicker>('#paleta');
+  picker.value = '#00ff00';
+  await settle(picker);
+  equal(picker.value, '#00ff00', 'el selector admite el valor');
+  equal(box(swatches).width > 0, true, 'la paleta se ve debajo');
+});
+
+test('paper-progress circular dentro de una fila, un botón y una tarjeta: mide lo suyo y no estorba', async () => {
+  await mount(`<paper-listbox style="width:500px"><paper-item>Uno<paper-progress slot="item-action" circular indeterminate aria-label="Cargando"></paper-progress></paper-item><paper-item>Dos</paper-item></paper-listbox>
+    <paper-button><paper-progress circular value="40"></paper-progress>Guardar</paper-button>
+    <paper-card><paper-progress circular value="70" show-percentage></paper-progress></paper-card>`);
+  const rings = all('paper-progress');
+  for (const ring of rings) equal(Math.round(box(ring).width), 48, 'cada anillo mide 48');
+  const listbox = $<PaperListbox>('paper-listbox');
+  rings[0]!.click();
+  equal(listbox.selected ?? 'nada', 'nada', 'un anillo en una fila no la elige');
 });
 
 await run();

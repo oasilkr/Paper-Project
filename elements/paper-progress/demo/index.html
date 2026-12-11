@@ -20,13 +20,14 @@
     <style>
       body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 550px; background: #fff; color: #212121; }
       h2 { font-size: 16px; margin: 32px 0 8px; }
-      paper-progress { width: 100%; margin: 20px 0; }
+      paper-progress:not([circular]) { width: 100%; margin: 20px 0; }
       .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
       .slow { --paper-progress-indeterminate-cycle-duration: 20s; }
       .red { --paper-progress-active-color: #f44336; --paper-progress-secondary-color: #ffcdd2; }
       .green { --paper-progress-active-color: #8bc34a; --paper-progress-secondary-color: #dcedc8; }
       .blue { --paper-progress-active-color: #03a9f4; --paper-progress-secondary-color: #b3e5fc; }
       .tall { --paper-progress-height: 12px; --paper-progress-transition-duration: 0.4s; }
+      .anillos { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin: 8px 0; }
     </style>
   </head>
   <body>
@@ -56,6 +57,17 @@
 
     <h2>Solo un tramo: value-start</h2>
     <paper-progress value-start="20" value="60" aria-label="Del 20 al 60">del 20 al 60</paper-progress>
+
+    <h2>Circular</h2>
+    <p><code>circular</code> la dibuja como un anillo (48px; <code>--paper-progress-circular-size</code>). Mismos <code>value</code>, <code>secondary-progress</code>, <code>indeterminate</code>, <code>disabled</code>; con <code>show-percentage</code> el porcentaje va en el centro.</p>
+    <div class="anillos">
+      <paper-progress circular value="25" aria-label="Un cuarto"></paper-progress>
+      <paper-progress circular value="70" secondary-progress="90" show-percentage aria-label="Setenta"></paper-progress>
+      <paper-progress circular value="3" max="12" aria-label="Archivos">3/12</paper-progress>
+      <paper-progress circular indeterminate aria-label="Cargando"></paper-progress>
+      <paper-progress circular value="60" disabled aria-label="Deshabilitado"></paper-progress>
+      <paper-progress circular value="60" show-percentage style="--paper-progress-circular-size: 96px" aria-label="Grande"></paper-progress>
+    </div>
 
     <h2>Con transición, más alta</h2>
     <paper-progress id="manual" value="30" secondary-progress="45" class="transiting tall" show-percentage aria-label="Manual"></paper-progress>

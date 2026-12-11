@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-menu: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module" src="/dist/elements/paper-menu/paper-menu.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-item.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-icon-item.js"></script>
+    <script type="module" src="/dist/elements/paper-divider/paper-divider.js"></script>
+    <script type="module" src="/dist/elements/paper-button/paper-button.js"></script>
+    <script type="module" src="/dist/elements/paper-icon-button/paper-icon-button.js"></script>
+    <script type="module" src="/dist/elements/paper-card/paper-card.js"></script>
+    <script type="module" src="/dist/elements/paper-dialog/paper-dialog.js"></script>
+    <script type="module" src="/dist/elements/paper-listbox/paper-listbox.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-item-body.js"></script>
+    <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .fila { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+      .zona { padding: 32px 16px; text-align: center; color: #616161; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-menu</h1>
+    <h2>Desde un botón</h2>
+    <p>Con <code>for</code>, pulsar el botón lo abre debajo (la flecha abajo también). Exportar lleva un submenú: se abre con el puntero, un clic o la flecha de lado, y se cierra con la contraria. Escape cierra el de encima.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-button raised id="archivo">Archivo</paper-button>
+        <span id="elegido">—</span>
+      </div>
+    </paper-card>
+    <paper-menu for="archivo" id="menu">
+      <paper-item value="nuevo">Nuevo</paper-item>
+      <paper-item value="abrir">Abrir…</paper-item>
+      <paper-divider></paper-divider>
+      <paper-item>Exportar
+        <paper-menu>
+          <paper-item value="pdf">PDF</paper-item>
+          <paper-item value="csv">CSV</paper-item>
+          <paper-item>Imagen
+            <paper-menu>
+              <paper-item value="png">PNG</paper-item>
+              <paper-item value="svg">SVG</paper-item>
+            </paper-menu>
+          </paper-item>
+        </paper-menu>
+      </paper-item>
+      <paper-item value="borrar" disabled>Borrar</paper-item>
+    </paper-menu>
+
+    <h2>Con el botón derecho</h2>
+    <p><code>trigger="contextmenu"</code>: se abre donde se pulsa y se queda dentro de la ventana.</p>
+    <paper-card>
+      <div class="card-content zona" id="zona">Pulsa aquí con el botón derecho</div>
+    </paper-card>
+    <paper-menu for="zona" trigger="contextmenu">
+      <paper-icon-item><iron-icon slot="item-icon" icon="icons:content-copy"></iron-icon>Copiar</paper-icon-item>
+      <paper-icon-item><iron-icon slot="item-icon" icon="icons:content-paste"></iron-icon>Pegar</paper-icon-item>
+      <paper-divider></paper-divider>
+      <paper-icon-item><iron-icon slot="item-icon" icon="icons:delete"></iron-icon>Eliminar</paper-icon-item>
+    </paper-menu>
+
+    <h2>Las dos cosas, en una lista</h2>
+    <p>Cada fila abre su menú con un botón de tres puntos y con el botón derecho (<code>trigger="click contextmenu"</code>).</p>
+    <paper-card>
+      <paper-listbox>
+        <paper-icon-item id="f1">
+          <paper-item-body>Informe de ventas</paper-item-body>
+          <paper-icon-button slot="item-action" id="m1" icon="icons:more-vert" alt="Más acciones"></paper-icon-button>
+        </paper-icon-item>
+      </paper-listbox>
+    </paper-card>
+    <paper-menu for="m1" trigger="click">
+      <paper-item value="renombrar">Renombrar</paper-item>
+      <paper-item value="duplicar">Duplicar</paper-item>
+    </paper-menu>
+
+    <h2>Dentro de un diálogo</h2>
+    <p>Escape cierra primero el menú; el segundo, el diálogo.</p>
+    <paper-card>
+      <div class="card-content fila"><paper-button raised id="abrir-dialogo">Abrir diálogo</paper-button></div>
+    </paper-card>
+    <paper-dialog id="dialogo" modal>
+      <h2>Opciones</h2>
+      <paper-button id="en-dialogo" raised>Menú</paper-button>
+      <paper-menu for="en-dialogo">
+        <paper-item value="a">Opción A</paper-item>
+        <paper-item value="b">Opción B</paper-item>
+      </paper-menu>
+      <div class="buttons"><paper-button dialog-dismiss>Cerrar</paper-button></div>
+    </paper-dialog>
+    <script type="module">
+      document.addEventListener('menu-select', (e) => { document.getElementById('elegido').textContent = e.detail.value; });
+      document.getElementById('abrir-dialogo').addEventListener('click', () => document.getElementById('dialogo').open());
+    </script>
+
+  </body>
+</html>

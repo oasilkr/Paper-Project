@@ -1,0 +1,79 @@
+/** Pruebas de `paper-avatar` en navegador. Se abren con `test/index.html`. */
+import '../paper-avatar.js';
+import { colorOf, initialsOf, type PaperAvatar } from '../paper-avatar.js';
+import '../../paper-badge/paper-badge.js';
+import '../../paper-item/paper-icon-item.js';
+import '../../iron-icons/iron-icons.js';
+import { equal, fixture, mountElement, run, test, until, wait } from '../../test-support/harness.js';
+
+const mount = (markup: string) => mountElement<PaperAvatar>('paper-avatar', markup);
+const disc = (avatar: PaperAvatar) => avatar.shadowRoot!.querySelector('.disc') as HTMLElement;
+
+test('iniciales y color de un nombre: siempre los mismos', async () => {
+  equal(initialsOf('Ana Mora'), 'AM', 'dos palabras');
+  equal(initialsOf('  diego   soto vargas '), 'DV', 'primera y última');
+  equal(initialsOf('marta'), 'M', 'una');
+  equal(initialsOf(''), '', 'vacío');
+  equal(initialsOf(null), '', 'nulo');
+  equal(colorOf('Ana Mora'), colorOf(' ana mora '), 'sin importar mayúsculas ni espacios');
+  equal(/^#[0-9a-f]{6}$/.test(colorOf('Luis')), true, 'un color');
+});
+
+test('muestra las iniciales con el nombre, y el nombre es el accesible', async () => {
+  const avatar = await mount('<paper-avatar name="Ana Mora"></paper-avatar>');
+  equal(avatar.shadowRoot!.querySelector('.initials')!.textContent, 'AM', 'iniciales');
+  equal(`${avatar.getAttribute('role')} ${avatar.getAttribute('aria-label')}`, 'img Ana Mora', 'role y nombre');
+  equal(getComputedStyle(disc(avatar)).backgroundColor !== 'rgba(0, 0, 0, 0)', true, 'con color');
+  avatar.name = 'Luis Pérez';
+  await avatar.updateComplete;
+  equal(`${avatar.shadowRoot!.querySelector('.initials')!.textContent} ${avatar.getAttribute('aria-label')}`, 'LP Luis Pérez', 'cambia');
+});
+
+test('tamaño, forma y color propios', async () => {
+  const avatar = await mount('<paper-avatar name="Ana Mora" size="64" square color="rgb(0, 0, 0)"></paper-avatar>');
+  const box = avatar.getBoundingClientRect();
+  equal(`${Math.round(box.width)} ${Math.round(box.height)}`, '64 64', 'lado');
+  equal(getComputedStyle(disc(avatar)).backgroundColor, 'rgb(0, 0, 0)', 'color propio');
+  equal(getComputedStyle(disc(avatar)).borderRadius === '50%', false, 'cuadrado: no es un círculo');
+  avatar.square = false;
+  await avatar.updateComplete;
+  equal(getComputedStyle(disc(avatar)).borderRadius, '50%', 'círculo');
+});
+
+test('foto, y si no carga vuelve a las iniciales', async () => {
+  const avatar = await mount('<paper-avatar name="Ana Mora" src="/no-existe-404.png"></paper-avatar>');
+  await until(() => !avatar.shadowRoot!.querySelector('img') && !!avatar.shadowRoot!.querySelector('.initials'), 'iniciales tras el error');
+  avatar.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
+  await avatar.updateComplete;
+  equal(!!avatar.shadowRoot!.querySelector('img'), true, 'con otra foto, la intenta de nuevo');
+});
+
+test('icono sin nombre; sin nada, solo el círculo', async () => {
+  const avatar = await mount('<paper-avatar icon="icons:store"></paper-avatar>');
+  equal(!!avatar.shadowRoot!.querySelector('iron-icon'), true, 'icono');
+  const empty = await mount('<paper-avatar></paper-avatar>');
+  equal(`${!!empty.shadowRoot!.querySelector('iron-icon')} ${!!empty.shadowRoot!.querySelector('.initials')}`, 'false false', 'vacío');
+});
+
+test('una insignia no es contenido; el contenido propio sustituye a todo', async () => {
+  const avatar = await mount('<paper-avatar name="Ana Mora"><paper-badge label="3"></paper-badge></paper-avatar>');
+  await wait(60);
+  equal(!!avatar.shadowRoot!.querySelector('.initials'), true, 'las iniciales siguen');
+  const badge = avatar.querySelector('paper-badge')!;
+  await until(() => badge.getBoundingClientRect().width > 0, 'insignia a la vista');
+  const own = avatar.getBoundingClientRect();
+  const dot = badge.getBoundingClientRect();
+  equal(Math.abs(dot.left + dot.width / 2 - own.right) < 3, true, 'sobre la esquina derecha');
+  const custom = await mount('<paper-avatar name="Ana Mora"><span id="mio">X</span></paper-avatar>');
+  await until(() => !custom.shadowRoot!.querySelector('.initials'), 'sin iniciales');
+  equal(custom.querySelector('#mio')!.getBoundingClientRect().width > 0, true, 'su contenido se ve');
+});
+
+test('en una fila de lista, en el hueco del icono', async () => {
+  fixture.innerHTML = '<paper-icon-item><paper-avatar slot="item-icon" name="Ana Mora"></paper-avatar>Ana</paper-icon-item>';
+  const avatar = fixture.querySelector('paper-avatar')!;
+  await until(() => avatar.getBoundingClientRect().width === 40, 'tamaño de siempre');
+  equal(Math.round(avatar.getBoundingClientRect().height), 40, 'alto');
+});
+
+await run();

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-avatar: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module" src="/dist/elements/paper-avatar/paper-avatar.js"></script>
+    <script type="module" src="/dist/elements/paper-card/paper-card.js"></script>
+    <script type="module" src="/dist/elements/paper-badge/paper-badge.js"></script>
+    <script type="module" src="/dist/elements/paper-chip/paper-chip.js"></script>
+    <script type="module" src="/dist/elements/paper-listbox/paper-listbox.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-item.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-icon-item.js"></script>
+    <script type="module" src="/dist/elements/paper-item/paper-item-body.js"></script>
+    <script type="module" src="/dist/elements/iron-icons/iron-icons.js"></script>
+    <script type="module" src="/dist/elements/paper-tooltip/paper-tooltip.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .fila { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-avatar</h1>
+    <h2>Foto, iniciales e icono</h2>
+    <p>Con <code>src</code> se ve la foto; si no carga, o no hay, las iniciales de <code>name</code> sobre un color que es siempre el mismo para ese nombre. Sin nombre, un <code>icon</code>.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-avatar name="Ana Mora" src="no-existe.jpg"></paper-avatar>
+        <paper-avatar name="Luis Pérez"></paper-avatar>
+        <paper-avatar name="Marta"></paper-avatar>
+        <paper-avatar name="Diego Soto Vargas"></paper-avatar>
+        <paper-avatar icon="icons:account-circle"></paper-avatar>
+        <paper-avatar></paper-avatar>
+      </div>
+    </paper-card>
+
+    <h2>Tamaño, forma y color</h2>
+    <p><code>size</code> en píxeles, <code>square</code> para esquinas redondeadas y <code>color</code> para otro fondo.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-avatar name="Ana Mora" size="24"></paper-avatar>
+        <paper-avatar name="Ana Mora" size="40"></paper-avatar>
+        <paper-avatar name="Ana Mora" size="64"></paper-avatar>
+        <paper-avatar name="Ana Mora" size="96"></paper-avatar>
+        <paper-avatar name="Ana Mora" size="64" square></paper-avatar>
+        <paper-avatar name="Ana Mora" size="64" color="#212121"></paper-avatar>
+      </div>
+    </paper-card>
+
+    <h2>Con insignia</h2>
+    <p>Un <code>paper-badge</code> dentro se coloca sobre la esquina y no cuenta como contenido; un <code>paper-tooltip</code> también cabe.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-avatar name="Ana Mora" size="56"><paper-badge label="3"></paper-badge><paper-tooltip>Ana Mora, 3 mensajes</paper-tooltip></paper-avatar>
+        <paper-avatar name="Luis Pérez" size="56"><paper-badge></paper-badge></paper-avatar>
+      </div>
+    </paper-card>
+
+    <h2>En una lista</h2>
+    <p>En <code>slot="item-icon"</code> de <code>paper-icon-item</code>, con <code>paper-item-body two-line</code>.</p>
+    <paper-card>
+      <paper-listbox>
+        <paper-icon-item>
+          <paper-avatar slot="item-icon" name="Ana Mora"></paper-avatar>
+          <paper-item-body two-line><div>Ana Mora</div><div secondary>Diseño</div></paper-item-body>
+        </paper-icon-item>
+        <paper-icon-item>
+          <paper-avatar slot="item-icon" name="Luis Pérez"></paper-avatar>
+          <paper-item-body two-line><div>Luis Pérez</div><div secondary>Ventas</div></paper-item-body>
+        </paper-icon-item>
+        <paper-icon-item>
+          <paper-avatar slot="item-icon" icon="icons:store"></paper-avatar>
+          <paper-item-body two-line><div>Cliente sin nombre</div><div secondary>Sin contacto</div></paper-item-body>
+        </paper-icon-item>
+      </paper-listbox>
+    </paper-card>
+
+    <h2>En una pastilla</h2>
+    <p>En <code>slot="avatar"</code> de <code>paper-chip</code>.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-chip removable><paper-avatar slot="avatar" name="Ana Mora" size="24"></paper-avatar>Ana Mora</paper-chip>
+        <paper-chip><paper-avatar slot="avatar" name="Luis Pérez" size="24"></paper-avatar>Luis Pérez</paper-chip>
+      </div>
+    </paper-card>
+
+  </body>
+</html>

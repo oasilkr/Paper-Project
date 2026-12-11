@@ -25,6 +25,13 @@ import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js'
  * `value-start` a `value` (no desde `min`; `startRatio` da dónde empieza): así
  * dibuja `paper-slider-range` el suyo.
  *
+ * `circular` la dibuja como un anillo en vez de una barra (48px): mismos
+ * `value`, `min`, `max`, `secondary-progress`, `indeterminate`, `disabled` y
+ * `show-percentage`, que aquí va en el centro con el contenido. Variables:
+ * `--paper-progress-circular-size` (48px) y `--paper-progress-circular-width`
+ * (4, en unidades de un dibujo de 48: crece con el tamaño). Partes: `container`
+ * (el anillo), `primary`, `secondary`, `center`.
+ *
  * Variables: `--paper-progress-height` (4px), `--paper-progress-container-color`,
  * `--paper-progress-active-color`, `--paper-progress-secondary-color`,
  * `--paper-progress-disabled-active-color`,
@@ -129,6 +136,104 @@ export class PaperProgress extends IronRangeElement {
       animation: indeterminate-splitter var(--paper-progress-indeterminate-cycle-duration, 2s) linear infinite;
     }
 
+    /* Anillo */
+    :host([circular]) {
+      display: inline-block;
+      width: var(--paper-progress-circular-size, 48px);
+      height: var(--paper-progress-circular-size, 48px);
+      overflow: visible;
+      vertical-align: middle;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring circle {
+      fill: none;
+      stroke-width: var(--paper-progress-circular-width, 4px);
+    }
+
+    .ring .track {
+      stroke: var(--paper-progress-container-color, var(--google-grey-300, #e0e0e0));
+    }
+
+    .ring .secondary {
+      stroke: var(--paper-progress-secondary-color, var(--paper-indigo-100, #c5cae9));
+    }
+
+    .ring .primary {
+      stroke: var(--paper-progress-active-color, var(--paper-indigo-500, #3f51b5));
+      stroke-linecap: round;
+    }
+
+    :host([disabled]) .ring .primary {
+      stroke: var(--paper-progress-disabled-active-color, var(--google-grey-500, #9e9e9e));
+    }
+
+    :host([disabled]) .ring .secondary {
+      stroke: var(--paper-progress-disabled-secondary-color, var(--google-grey-300, #e0e0e0));
+    }
+
+    :host(.transiting) .ring .primary,
+    :host(.transiting) .ring .secondary {
+      transition: stroke-dasharray var(--paper-progress-transition-duration, 0.08s) var(--paper-progress-transition-timing-function, ease);
+    }
+
+    :host(:not([disabled])) .ring.indeterminate {
+      transform-origin: center;
+      animation: indeterminate-ring-turn var(--paper-progress-indeterminate-cycle-duration, 2s) linear infinite;
+    }
+
+    :host(:not([disabled])) .ring.indeterminate .primary {
+      animation: indeterminate-ring-arc var(--paper-progress-indeterminate-cycle-duration, 2s) ease-in-out infinite;
+    }
+
+    :host([circular]) #center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    :host([circular]) #percentage {
+      min-width: 0;
+      margin: 0;
+    }
+
+    @keyframes indeterminate-ring-turn {
+      from {
+        transform: rotate(-90deg);
+      }
+      to {
+        transform: rotate(270deg);
+      }
+    }
+
+    @keyframes indeterminate-ring-arc {
+      0% {
+        stroke-dasharray: 2 98;
+        stroke-dashoffset: 0;
+      }
+      50% {
+        stroke-dasharray: 70 30;
+        stroke-dashoffset: -15;
+      }
+      100% {
+        stroke-dasharray: 2 98;
+        stroke-dashoffset: -98;
+      }
+    }
+
     @keyframes indeterminate-bar {
       0% {
         transform: scaleX(1) translateX(-100%);
@@ -166,6 +271,7 @@ export class PaperProgress extends IronRangeElement {
     secondaryProgress: { type: Number, attribute: 'secondary-progress', noAccessor: true },
     valueStart: { type: Number, attribute: 'value-start' },
     indeterminate: { type: Boolean, reflect: true },
+    circular: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     showPercentage: { type: Boolean, attribute: 'show-percentage', reflect: true },
   };
@@ -173,6 +279,8 @@ export class PaperProgress extends IronRangeElement {
   /** Inicio del tramo de la barra principal; sin él, empieza en `min`. */
   declare valueStart: number | null | undefined;
   declare indeterminate: boolean;
+  /** Se dibuja como un anillo, no como una barra. */
+  declare circular: boolean;
   declare disabled: boolean;
   declare showPercentage: boolean;
 
@@ -185,6 +293,7 @@ export class PaperProgress extends IronRangeElement {
   constructor() {
     super();
     this.indeterminate = false;
+    this.circular = false;
     this.disabled = false;
     this.showPercentage = false;
   }
@@ -239,7 +348,41 @@ export class PaperProgress extends IronRangeElement {
     this._applyValueText();
   }
 
+  private _renderRing() {
+    const dash = (ratio: number) => `${Math.max(0, Math.min(100, ratio))} 100`;
+    return html`<svg class="ring ${this.indeterminate ? 'indeterminate' : ''}" part="container" viewBox="0 0 48 48" aria-hidden="true">
+        <circle class="track" cx="24" cy="24" r="22" pathLength="100"></circle>
+        <circle
+          class="secondary"
+          part="secondary"
+          cx="24"
+          cy="24"
+          r="22"
+          pathLength="100"
+          ?hidden=${this.secondaryRatio === 0 || this.indeterminate}
+          stroke-dasharray=${dash(this.secondaryRatio)}
+        ></circle>
+        <circle
+          class="primary"
+          part="primary"
+          cx="24"
+          cy="24"
+          r="22"
+          pathLength="100"
+          ?hidden=${!this.indeterminate && this.ratio <= 0}
+          stroke-dasharray=${this.indeterminate ? '2 98' : dash(this.ratio)}
+        ></circle>
+      </svg>
+      <div id="center" part="center">
+        ${this.showPercentage && !this.indeterminate
+          ? html`<span id="percentage" part="percentage">${this._percentage}</span>`
+          : nothing}
+        <div id="text" part="text"><slot></slot></div>
+      </div>`;
+  }
+
   override render() {
+    if (this.circular) return this._renderRing();
     const start = this.indeterminate ? null : this.startRatio;
     const primary =
       start === null

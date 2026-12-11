@@ -39,6 +39,15 @@ m3.material.io). El aspecto es el de Paper; los iconos que traen
 (`paper-side-sheet`, `paper-search`, `paper-app-bar`) son de `@polymer/iron-icons`
 (BSD, Copyright (c) 2015 The Polymer Project Authors).
 
+`paper-avatar`, `paper-segmented-button` (con `paper-segment`), `paper-snackbar`,
+`paper-menu`, `paper-tree` (con `paper-tree-node`) y `paper-color-picker`
+tampoco vienen de Polymer: toman el funcionamiento, no el código ni los
+estilos, de las especificaciones de Material Design 3 (guías públicas de
+m3.material.io) y, en el árbol, del patrón «tree view» de WAI-ARIA Authoring
+Practices (W3C). El anillo de `paper-progress` (`circular`) es igual. El aspecto
+es el de Paper; los iconos que traen son de `@polymer/iron-icons` (BSD,
+Copyright (c) 2015 The Polymer Project Authors).
+
 `font-roboto-local` incluye los archivos de las letras Roboto y Roboto Mono,
 copiados sin cambios de `@polymer/font-roboto-local`. Son de Google
 (Copyright 2011 Google Inc.) y se distribuyen con la licencia Apache 2.0, cuyo
