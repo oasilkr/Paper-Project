@@ -1463,6 +1463,25 @@ test('paper-autocomplete en un diálogo: elegir con clic no lo cierra; Escape ci
   await until(() => !auto.opened, 'Escape las cierra');
   await wait(30);
   equal(dialog.opened, true, 'el diálogo sigue abierto');
+  key(native, 'keydown', 'Escape');
+  await wait(30);
+  equal(`${auto.text}|${auto.value}|${dialog.opened}`, '||true', 'la segunda borra; el diálogo sigue');
+  key(native, 'keydown', 'Escape');
+  await until(() => !dialog.opened, 'vacío: Escape cierra el diálogo');
+});
+
+test('paper-autocomplete no-escape en un diálogo: Escape va directo al diálogo', async () => {
+  await mount(`<paper-dialog opened no-animations><paper-autocomplete label="Cliente" no-escape no-animations>
+      <paper-item value="a">Ana</paper-item><paper-item value="l">Luis</paper-item></paper-autocomplete></paper-dialog>`);
+  const dialog = $<PaperDialog>('paper-dialog');
+  await until(() => getComputedStyle(dialog).display !== 'none', 'diálogo abierto');
+  const auto = $<PaperAutocomplete>('paper-autocomplete');
+  const native = typeIn(auto, 'lu');
+  native.focus();
+  await until(() => auto.opened, 'sugerencias abiertas');
+  key(native, 'keydown', 'Escape');
+  await until(() => !dialog.opened && !auto.opened, 'se cierran el diálogo y las sugerencias');
+  equal(auto.text, 'lu', 'no borra');
 });
 
 test('paper-autocomplete required: el stepper linear y el iron-form lo validan solo con el marcado', async () => {

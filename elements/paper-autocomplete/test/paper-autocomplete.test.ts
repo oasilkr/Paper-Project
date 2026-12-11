@@ -93,7 +93,42 @@ test('teclado: abre, marca con vuelta, Intro elige, Escape cierra; el foco no sa
   equal(box.visibleOptions.length, 3, 'con lo elegido escrito, se ven todas');
   press(box, 'Escape');
   await until(() => !box.opened, 'Escape cierra');
+  equal(box.text, 'Carlos Ramírez', 'cerrar no borra');
   equal(box.value, '118230456', 'Escape no cambia el valor');
+});
+
+test('Escape: abiertas, cierra; cerradas, borra; vacío, sigue su camino', async () => {
+  const box = await mount(`<paper-autocomplete label="Cliente">${CLIENTS}</paper-autocomplete>`);
+  const inputs = count(box, 'input');
+  const changes = count(box, 'change');
+  input(box).focus();
+  box.value = '204560789';
+  await type(box, 'mar');
+  await dropdownOpen(box);
+  const first = press(box, 'Escape');
+  await until(() => !box.opened, 'cerradas');
+  equal(`${first.defaultPrevented} ${box.text}`, 'true mar', 'la primera cierra y no borra');
+  const second = press(box, 'Escape');
+  await settle(box);
+  equal(`${second.defaultPrevented}|${box.text}|${input(box).value}|${box.value}|${box.opened}`, 'true||||false', 'la segunda borra y no abre');
+  equal(`${inputs()} ${changes()}`, '2 1', 'input al borrar; change porque cambió value');
+  const third = press(box, 'Escape');
+  equal(third.defaultPrevented, false, 'vacío: Escape sigue su camino');
+});
+
+test('no-escape: Escape no cierra ni borra', async () => {
+  const box = await mount(`<paper-autocomplete label="Cliente" no-escape>${CLIENTS}</paper-autocomplete>`);
+  input(box).focus();
+  await type(box, 'mar');
+  await dropdownOpen(box);
+  const open = press(box, 'Escape');
+  await wait(50);
+  equal(`${open.defaultPrevented} ${box.opened}`, 'false true', 'sigue abierta');
+  box.close();
+  await until(() => !box.opened, 'cerrada');
+  const closed = press(box, 'Escape');
+  await settle(box);
+  equal(`${closed.defaultPrevented} ${box.text}`, 'false mar', 'no borra');
 });
 
 test('un clic elige sin sacar el foco del campo', async () => {

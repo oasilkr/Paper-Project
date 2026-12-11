@@ -107,7 +107,7 @@
     </paper-card>
 
     <h2>En un diálogo</h2>
-    <p>Las sugerencias quedan delante del diálogo; Escape cierra solo las sugerencias.</p>
+    <p>Las sugerencias quedan delante del diálogo. Escape cierra primero las sugerencias, luego borra lo escrito y, con el campo vacío, cierra el diálogo. Con <code>no-escape</code> (el segundo campo) Escape va directo al diálogo.</p>
     <paper-button raised id="abrir">Abrir diálogo</paper-button>
     <paper-dialog for="abrir">
       <h2>Asignar vendedor</h2>
@@ -115,6 +115,11 @@
         <paper-item>Andrea Castro</paper-item>
         <paper-item>Bernardo Vega</paper-item>
         <paper-item>Daniela Rojas</paper-item>
+      </paper-autocomplete>
+      <paper-autocomplete label="Sucursal (no-escape)" no-escape>
+        <paper-item>Centro</paper-item>
+        <paper-item>Escazú</paper-item>
+        <paper-item>Heredia</paper-item>
       </paper-autocomplete>
       <div class="buttons"><paper-button dialog-dismiss>Cancelar</paper-button><paper-button dialog-confirm>Guardar</paper-button></div>
     </paper-dialog>

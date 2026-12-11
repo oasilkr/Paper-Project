@@ -97,7 +97,11 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  * `iron-form`, `paper-step` o un diálogo cuenta como un campo más.
  *
  * Teclado: flechas abajo y arriba abren y marcan opciones (dan la vuelta),
- * Intro elige la marcada, Escape cierra, Tab sale.
+ * Intro elige la marcada, Tab sale. Escape, como en `iron-filter`: con las
+ * sugerencias abiertas las cierra; cerradas, borra lo escrito; con el campo
+ * vacío sigue su camino (cierra un diálogo, por ejemplo). Con `no-escape`,
+ * Escape no es del campo: no cierra ni borra, y va directo al diálogo u hoja
+ * que lo contenga.
  *
  * Eventos: `input` al escribir; `change` al cambiar `value` quien lo usa;
  * `autocomplete-select` (`detail.value`, `detail.item`; burbujea) al elegir
@@ -124,6 +128,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     autoActiveFirst: { type: Boolean, attribute: 'auto-active-first' },
     minLength: { type: Number, attribute: 'min-length' },
     noFilter: { type: Boolean, attribute: 'no-filter' },
+    noEscape: { type: Boolean, attribute: 'no-escape' },
     required: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
@@ -200,6 +205,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   declare autoActiveFirst: boolean;
   declare minLength: number;
   declare noFilter: boolean;
+  declare noEscape: boolean;
   declare required: boolean;
   declare readonly: boolean;
   declare disabled: boolean;
@@ -239,6 +245,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     this.autoActiveFirst = false;
     this.minLength = 0;
     this.noFilter = false;
+    this.noEscape = false;
     this.required = false;
     this.readonly = false;
     this.disabled = false;
@@ -389,11 +396,14 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   override connectedCallback(): void {
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
     super.connectedCallback();
+    // Antes que las superposiciones, que escuchan Escape en `document`.
+    window.addEventListener('keydown', this._onEscape, true);
     this._default ??= this.getAttribute('value') ?? this.value;
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener('keydown', this._onEscape, true);
     if (this._opened) this._setOpened(false);
   }
 
@@ -648,6 +658,8 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     popup.style.minWidth = `${field.getBoundingClientRect().width}px`;
     dropdown.positionTarget = field;
     dropdown.noAutoFocus = true;
+    // Escape lo decide el campo (`_onEscape`).
+    dropdown.noCancelOnEscKey = true;
     dropdown.noOverlap = true;
     dropdown.verticalAlign = 'top';
     dropdown.horizontalAlign = 'left';
@@ -780,17 +792,50 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
           this._pick(this._active);
         }
         return;
-      case 'Escape':
-        if (this._opened) {
-          event.preventDefault();
-          event.stopPropagation();
-          this.close();
-        }
-        return;
       case 'Tab':
         this.close();
         return;
     }
+  }
+
+  /** Escape en el campo: cierra, borra o, con `no-escape`, pasa al contenedor. */
+  private readonly _onEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    const input = this._field?.nativeInput;
+    if (!input || !event.composedPath().includes(input)) return;
+    if (this.noEscape) {
+      if (!this._opened) return;
+      // Las sugerencias están encima: Escape va a quien contiene el campo.
+      const holder = this._escapeHolder;
+      if (!holder) return;
+      this.close();
+      event.stopPropagation();
+      holder.handleEsc(event);
+      return;
+    }
+    if (this._opened) {
+      this.close();
+    } else if (this._text) {
+      this._chosen = null;
+      this._text = '';
+      input.value = '';
+      this._setValue('');
+      this.requestUpdate();
+      this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      this.close();
+      this._userDone();
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  /** El diálogo u hoja abiertos que contienen el campo. */
+  private get _escapeHolder(): (HTMLElement & { handleEsc(event: KeyboardEvent): void }) | null {
+    for (let node: Node | null = this.parentNode; node; node = node instanceof ShadowRoot ? node.host : node.parentNode) {
+      const one = node as HTMLElement & { handleEsc?: (event: KeyboardEvent) => void; opened?: boolean };
+      if (typeof one.handleEsc === 'function' && one.opened) return one as HTMLElement & { handleEsc(event: KeyboardEvent): void };
+    }
+    return null;
   }
 
   private _onActivate(event: CustomEvent<{ item: HTMLElement }>): void {
