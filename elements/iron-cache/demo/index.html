@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iron-cache: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/iron-cache/iron-cache.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-paginate/iron-paginate.js';
+      import '/dist/elements/iron-sort/iron-sort.js';
+      import '/dist/elements/iron-list/iron-list.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-progress/paper-progress.js';
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 600px; background: #fff; color: #212121; }
+      h2 { font-size: 16px; margin: 32px 0 8px; }
+      paper-card { width: 100%; }
+      code { font-size: 13px; color: #3f51b5; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+      .controls .info { flex: 1; text-align: center; color: #616161; }
+      .stats { color: #616161; padding-top: 0; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } }
+      paper-progress { width: 100%; visibility: hidden; }
+      paper-card:has(iron-paginate[loading]) paper-progress { visibility: visible; }
+      #lista-paginas, #lista-acotada { height: 288px; }
+      #lista-vendidos, #lista-baratos { height: 288px; }
+    </style>
+  </head>
+  <body>
+    <h1>iron-cache sobre Lit</h1>
+    <p>
+      Una caché compartida, sin dibujo propio. Las demás piezas la usan con su atributo <code>cache</code>: no
+      vuelven a pedir lo que ya tienen, y si varias piden lo mismo a la vez se hace una sola petición. Ninguna de
+      estas demos lleva script.
+    </p>
+
+    <h2>Páginas guardadas, también al recargar</h2>
+    <iron-cache
+      id="cache-paginas"
+      ttl="15s"
+      stale="10m"
+      persist="session"
+      version="1"
+      stats-to="estado-cache"
+      stats-format="{entries} en memoria · {hits} aciertos ({staleHits} caducados) · {misses} fallos · {refreshes} renovadas · {hitRate} %"
+      invalidate-from="caducar"
+      clear-from="vaciar"
+    ></iron-cache>
+    <paper-card>
+      <paper-progress indeterminate></paper-progress>
+      <iron-paginate
+        src="productos/{page}.json"
+        page-size="6"
+        items-path="data"
+        total-path="meta.total"
+        cache="cache-paginas"
+        for="lista-paginas"
+        previous-from="anterior"
+        next-from="siguiente"
+        info-to="estado-paginas"
+      ></iron-paginate>
+      <iron-list id="lista-paginas">
+        <template>
+          <paper-item>
+            <paper-item-body two-line>
+              <div>[[item.nombre]]</div>
+              <div secondary>Producto [[item.id]] · [[item.precio]] €</div>
+            </paper-item-body>
+          </paper-item>
+        </template>
+      </iron-list>
+      <div class="card-actions controls">
+        <paper-button id="anterior">Anterior</paper-button>
+        <span class="info" id="estado-paginas"></span>
+        <paper-button id="siguiente">Siguiente</paper-button>
+      </div>
+      <div class="card-content stats" id="estado-cache"></div>
+      <div class="card-actions">
+        <paper-button id="caducar">Caducar todo</paper-button>
+        <paper-button id="vaciar">Vaciar</paper-button>
+      </div>
+    </paper-card>
+    <p>
+      Volver a una página no la pide otra vez. Pasados 15 s (<code>ttl</code>), la página guardada sale al momento y
+      se renueva detrás (<code>stale</code>): la lista se actualiza sola. Con <code>persist="session"</code>,
+      al recargar la pestaña las páginas vistas salen de <code>sessionStorage</code>, sin pedirlas.
+    </p>
+
+    <h2>Una sola petición para varias piezas</h2>
+    <iron-cache id="cache-api" ttl="1m" stats-to="estado-api" stats-format="{loads} petición · {coalesced} compartida · {hits} aciertos"></iron-cache>
+    <iron-ajax id="ajax-vendidos" auto url="destacados.json" cache="cache-api"></iron-ajax>
+    <iron-ajax id="ajax-baratos" auto url="destacados.json" cache="cache-api"></iron-ajax>
+    <iron-sort from="ajax-vendidos" for="lista-vendidos" by="-ventas"></iron-sort>
+    <iron-sort from="ajax-baratos" for="lista-baratos" by="precio"></iron-sort>
+    <div class="pair">
+      <paper-card heading="Más vendidos">
+        <iron-list id="lista-vendidos">
+          <template>
+            <paper-item>
+              <paper-item-body two-line>
+                <div>[[item.nombre]]</div>
+                <div secondary>[[item.ventas]] vendidos</div>
+              </paper-item-body>
+            </paper-item>
+          </template>
+        </iron-list>
+      </paper-card>
+      <paper-card heading="Más baratos">
+        <iron-list id="lista-baratos">
+          <template>
+            <paper-item>
+              <paper-item-body two-line>
+                <div>[[item.nombre]]</div>
+                <div secondary>[[item.precio]] €</div>
+              </paper-item-body>
+            </paper-item>
+          </template>
+        </iron-list>
+      </paper-card>
+    </div>
+    <p class="stats" id="estado-api"></p>
+    <p>Dos <code>iron-ajax</code> con la misma dirección y <code>cache="cache-api"</code>: una sola petición.</p>
+
+    <h2>Memoria acotada</h2>
+    <iron-cache
+      id="cache-acotada"
+      max-entries="3"
+      policy="lru"
+      stats-to="estado-acotada"
+      stats-format="{entries} de 3 páginas en memoria · {evictions} expulsadas · {hits} aciertos · {misses} fallos"
+    ></iron-cache>
+    <paper-card>
+      <paper-progress indeterminate></paper-progress>
+      <iron-paginate
+        src="productos/{page}.json"
+        page-size="6"
+        items-path="data"
+        total-path="meta.total"
+        cache="cache-acotada"
+        for="lista-acotada"
+        previous-from="anterior-acotada"
+        next-from="siguiente-acotada"
+        info-to="info-acotada"
+      ></iron-paginate>
+      <iron-list id="lista-acotada">
+        <template>
+          <paper-item>[[item.id]] · [[item.nombre]]</paper-item>
+        </template>
+      </iron-list>
+      <div class="card-actions controls">
+        <paper-button id="anterior-acotada">Anterior</paper-button>
+        <span class="info" id="info-acotada"></span>
+        <paper-button id="siguiente-acotada">Siguiente</paper-button>
+      </div>
+      <div class="card-content stats" id="estado-acotada"></div>
+    </paper-card>
+    <p>
+      Con <code>max-entries="3"</code> caben tres páginas; al llegar la cuarta sale la menos usada
+      (<code>policy="lru"</code>). También hay <code>lfu</code>, <code>fifo</code>, <code>sieve</code> y
+      <code>none</code> (no expulsa: rechaza lo nuevo).
+    </p>
+  </body>
+</html>

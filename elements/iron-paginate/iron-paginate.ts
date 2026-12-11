@@ -4,13 +4,29 @@
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ElementLink, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
-import { Paginator, fetchSource, type PageInfo, type PageSource, type PageState } from '../iron-paginator/iron-paginator.js';
+import { Paginator, fetchSource, type PageInfo, type PageResult, type PageSource, type PageState } from '../iron-paginator/iron-paginator.js';
 
 export { Paginator, arraySource, fetchSource, iterableSource, pageWindow, paginate } from '../iron-paginator/iron-paginator.js';
 export type { FetchSourceOptions, PageInfo, PageRequest, PageResult, PageSource, PageState, PaginatorOptions } from '../iron-paginator/iron-paginator.js';
 
 type Linked = HTMLElement & Record<string, unknown>;
 type Action = 'next' | 'previous' | 'first' | 'last' | 'more';
+
+/** Lo que `iron-paginate` necesita de una caché (un `iron-cache`). */
+interface CacheProvider extends HTMLElement {
+  load(key: unknown, loader: (context: CacheLoadContext) => unknown, options?: { signal?: AbortSignal; persist?: boolean; revalidate?: boolean }): Promise<unknown>;
+  keyOf(key: unknown): string;
+  delete(target: unknown): number;
+}
+
+interface CacheLoadContext {
+  readonly signal: AbortSignal;
+  cacheable: boolean;
+  persist: boolean;
+}
+
+/** Cabeceras que no dicen quién pide: con otras (o con credenciales), las páginas solo se guardan en memoria. */
+const PUBLIC_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'content-language']);
 
 const ids = (value: string | null | undefined): string[] =>
   (value ?? '')
@@ -46,9 +62,15 @@ const ids = (value: string | null | undefined): string[] =>
  * el texto de `info-format`: `{from}–{to} de {total}` (también `{page}`,
  * `{pageCount}`, `{pageSize}`, `{count}`).
  *
+ * Con `cache` (el `id` de un `iron-cache`), las páginas de `src` se guardan
+ * allí con sus reglas (`ttl`, `stale`, `persist`…): volver a una página no
+ * la pide otra vez mientras esté fresca y, si se renueva en segundo plano, la
+ * lista se actualiza sola. Las respuestas `no-store`/`no-cache` no se
+ * guardan; con credenciales, cabeceras propias o `private`, solo en memoria.
+ *
  * Atributos: `page`, `page-size` (10), `cursor`, `append`, `keep-page` (no
  * vuelve a la primera página cuando cambian los datos), `no-cache`,
- * `prefetch` (trae la siguiente por adelantado), `src`, `items-path`,
+ * `prefetch` (trae la siguiente por adelantado), `src`, `cache`, `items-path`,
  * `total-path`, `next-cursor-path`, `previous-cursor-path`, `has-next-path`,
  * `for`, `from`, `from-property`, `to-property`. Refleja `loading`, `empty`,
  * `at-start` y `at-end`, para el estilo (`:has(iron-paginate[loading])`).
@@ -92,6 +114,7 @@ export class IronPaginate extends LitElement {
     nextCursorPath: { type: String, attribute: 'next-cursor-path' },
     previousCursorPath: { type: String, attribute: 'previous-cursor-path' },
     hasNextPath: { type: String, attribute: 'has-next-path' },
+    cache: { type: String },
     for: { type: String },
     from: { type: String },
     fromProperty: { type: String, attribute: 'from-property' },
@@ -125,6 +148,8 @@ export class IronPaginate extends LitElement {
   declare nextCursorPath: string | null | undefined;
   declare previousCursorPath: string | null | undefined;
   declare hasNextPath: string | null | undefined;
+  /** `id` de un `iron-cache` para las páginas de `src`. */
+  declare cache: string | null | undefined;
   declare for: string | null | undefined;
   declare from: string | null | undefined;
   declare fromProperty: string | null | undefined;
@@ -147,6 +172,10 @@ export class IronPaginate extends LitElement {
   private _dataChanged = false;
   private _target: Linked | null = null;
   private _controls: Array<{ element: HTMLElement; action: Action; type: string; handler: EventListener }> = [];
+  private _cacheElement: CacheProvider | null = null;
+  /** Principio de las claves de estas páginas en la caché. */
+  private _cachePrefix: unknown[] | null = null;
+  private _refreshing = false;
   private readonly _source = new ElementLink(this, () => {
     this._dataChanged = true;
     this._schedule();
@@ -236,7 +265,10 @@ export class IronPaginate extends LitElement {
     return this._go((pager) => pager.loadPrevious());
   }
 
+  /** Vuelve a pedir lo que se ve, sin usar lo recordado (tampoco lo de la caché). */
   reload(): Promise<unknown> {
+    this._ensure();
+    if (this._cacheElement && this._cachePrefix) this._cacheElement.delete({ prefix: this._cachePrefix });
     return this._go((pager) => pager.reload());
   }
 
@@ -262,6 +294,8 @@ export class IronPaginate extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this._connectLinks();
+    // De vuelta en la página: otra vez atenta a lo que renueve la caché.
+    if (this._cachePrefix) this._watchCache(this._cacheProvider());
   }
 
   override disconnectedCallback(): void {
@@ -272,12 +306,13 @@ export class IronPaginate extends LitElement {
     this._unbindControls();
     this._pager?.abort();
     this._target = null;
+    this._watchCache(null);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     const links = ['for', 'from', 'fromProperty', 'pageFrom', 'pageSizeFrom', 'nextFrom', 'previousFrom', 'firstFrom', 'lastFrom', 'moreFrom', 'infoTo'] as const;
     if (links.some((key) => changed.has(key))) this._connectLinks();
-    const rebuild = ['source', 'src', 'params', 'fetchOptions', 'cursor', 'appendMode', 'noCache', 'prefetch', 'itemsPath', 'totalPath', 'nextCursorPath', 'previousCursorPath', 'hasNextPath', 'from', 'fromProperty'] as const;
+    const rebuild = ['source', 'src', 'cache', 'params', 'fetchOptions', 'cursor', 'appendMode', 'noCache', 'prefetch', 'itemsPath', 'totalPath', 'nextCursorPath', 'previousCursorPath', 'hasNextPath', 'from', 'fromProperty'] as const;
     if (rebuild.some((key) => changed.has(key))) this._rebuild = true;
     if (changed.has('items')) this._dataChanged = true;
     if (changed.has('pageSize') && this._pager && !this._rebuild) void this._pager.setPageSize(this.pageSize).catch((error: unknown) => this._error(error));
@@ -371,9 +406,14 @@ export class IronPaginate extends LitElement {
   }
 
   private _currentSource(): PageSource<unknown> | unknown[] | null {
+    this._cachePrefix = null;
     if (this.source) return this.source;
     if (this.src) {
-      return fetchSource({
+      const provider = this._cacheProvider();
+      this._watchCache(provider);
+      // Lo que dice el servidor de guardar cada respuesta llega a su carga en la caché.
+      const contexts = new WeakMap<AbortSignal, CacheLoadContext>();
+      const base = fetchSource<unknown>({
         url: this.src,
         params: this.params ?? undefined,
         items: this.itemsPath || undefined,
@@ -382,7 +422,45 @@ export class IronPaginate extends LitElement {
         previousCursor: this.previousCursorPath || undefined,
         hasNext: this.hasNextPath || undefined,
         init: this.fetchOptions ?? undefined,
+        fetch: provider
+          ? (input, init) =>
+              fetch(input, init).then((response) => {
+                const context = init?.signal ? contexts.get(init.signal) : undefined;
+                const control = (response.headers.get('cache-control') ?? '').toLowerCase();
+                if (context && /\b(no-store|no-cache)\b/.test(control)) context.cacheable = false;
+                if (context && /\bprivate\b/.test(control)) context.persist = false;
+                return response;
+              })
+          : undefined,
       });
+      if (!provider) return base;
+      const init = this.fetchOptions ?? {};
+      const headers: Record<string, string> = {};
+      new Headers(init.headers ?? {}).forEach((value, name) => (headers[name] = value));
+      const memoryOnly = init.credentials === 'include' || Object.keys(headers).some((name) => !PUBLIC_HEADERS.has(name));
+      const prefix: unknown[] = [
+        'iron-paginate',
+        this.src,
+        this.params ?? null,
+        this.itemsPath ?? null,
+        this.totalPath ?? null,
+        this.nextCursorPath ?? null,
+        this.previousCursorPath ?? null,
+        this.hasNextPath ?? null,
+        headers,
+        init.credentials ?? 'same-origin',
+      ];
+      this._cachePrefix = prefix;
+      const cursor = this.cursor;
+      return (request) =>
+        provider.load(
+          [...prefix, cursor ? request.cursor : request.page, request.pageSize],
+          (context) => {
+            contexts.set(context.signal, context);
+            return base({ ...request, signal: context.signal });
+          },
+          { signal: request.signal, persist: !memoryOnly, revalidate: !this._refreshing },
+        ) as Promise<PageResult<unknown>>;
     }
     if (this.items) return Array.from(this.items);
     if (this.from) {
@@ -391,6 +469,44 @@ export class IronPaginate extends LitElement {
     }
     return null;
   }
+
+  private _cacheProvider(): CacheProvider | null {
+    if (!this.cache || !this.isConnected) return null;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const found = (root.getElementById?.(this.cache) ?? null) as (HTMLElement & Partial<CacheProvider>) | null;
+    if (!found) return null;
+    if (typeof found.load !== 'function') {
+      // Aún sin definir: se rehace la fuente cuando lo esté.
+      if (!found.matches(':defined')) {
+        void customElements.whenDefined(found.localName).then(() => {
+          this._rebuild = true;
+          this._schedule();
+        });
+      }
+      return null;
+    }
+    return found as CacheProvider;
+  }
+
+  private _watchCache(provider: CacheProvider | null): void {
+    if (provider === this._cacheElement) return;
+    this._cacheElement?.removeEventListener('iron-cache-refresh', this._onCacheRefresh);
+    this._cacheElement = provider;
+    provider?.addEventListener('iron-cache-refresh', this._onCacheRefresh);
+  }
+
+  /** La caché renovó en segundo plano una de estas páginas: se vuelve a leer lo que se ve (sin renovar otra vez). */
+  private readonly _onCacheRefresh = (event: Event): void => {
+    const provider = this._cacheElement;
+    if (!provider || !this._cachePrefix || !this._pager || this._refreshing) return;
+    const key = (event as CustomEvent<{ key: string }>).detail.key;
+    if (!key.startsWith(provider.keyOf(this._cachePrefix).slice(0, -1) + ',')) return;
+    this._refreshing = true;
+    void this._pager
+      .reload()
+      .catch((error: unknown) => this._error(error))
+      .finally(() => (this._refreshing = false));
+  };
 
   /**
    * Crea el paginador si cambió la forma de paginar; si solo cambiaron los
@@ -418,7 +534,8 @@ export class IronPaginate extends LitElement {
         pageSize: this.pageSize,
         cursor: this.cursor,
         append: this.appendMode,
-        cache: !this.noCache,
+        // Con `iron-cache`, ella decide qué sigue fresco.
+        cache: !this.noCache && !this._cachePrefix,
         prefetch: this.prefetch,
       });
       this._pager = pager;

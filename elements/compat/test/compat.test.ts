@@ -7,6 +7,8 @@ import '../../iron-filter/iron-filter.js';
 import '../../iron-sort/iron-sort.js';
 import '../../iron-group/iron-group.js';
 import '../../iron-paginate/iron-paginate.js';
+import '../../iron-cache/iron-cache.js';
+import '../../iron-ajax/iron-ajax.js';
 import '../../iron-image/iron-image.js';
 import '../../iron-swipeable-container/iron-swipeable-container.js';
 import '../../neon-animation/neon-animated-pages.js';
@@ -1223,6 +1225,25 @@ test('iron-paginate dentro de una lista no es una fila; los botones de Paper se 
   (fixture.querySelector('#sig') as HTMLElement).click();
   await until(() => target.items?.join() === 'c', 'siguiente');
   equal(`${list.items.length} ${(fixture.querySelector('#sig') as HTMLElement & { disabled: boolean }).disabled}`, '1 true', 'fila y botón');
+});
+
+test('iron-cache dentro de una lista no es una fila; iron-paginate e iron-ajax la usan solo con el marcado', async () => {
+  const folder = new URL('../../iron-cache/test/', import.meta.url).href.replace('/dist/', '/');
+  fixture.innerHTML = `<paper-listbox id="lc"><iron-cache id="cc" stats-to="ec" stats-format="{entries} {coalesced}" clear-from="vc"></iron-cache><paper-item>Uno</paper-item></paper-listbox>
+    <iron-paginate src="${folder}paginas/{page}.json" items-path="data" total-path="meta.total" cache="cc" for="lcl"></iron-paginate>
+    <iron-list id="lcl"><template><paper-item>[[item.n]]</paper-item></template></iron-list>
+    <iron-ajax id="a1" url="${folder}datos.json" cache="cc"></iron-ajax><iron-ajax id="a2" url="${folder}datos.json" cache="cc"></iron-ajax>
+    <paper-button id="vc">Vaciar</paper-button><span id="ec"></span>`;
+  const list = fixture.querySelector('paper-listbox') as HTMLElement & { items: Element[] };
+  const cache = fixture.querySelector('iron-cache')!;
+  const target = fixture.querySelector('#lcl') as HTMLElement & { items?: Array<{ n: number }> };
+  await until(() => target.items?.length === 10, 'primera página por la caché');
+  const [a1, a2] = [...fixture.querySelectorAll('iron-ajax')];
+  await Promise.all([a1!.generateRequest().completes, a2!.generateRequest().completes]);
+  equal(`${list.items.length} ${cache.size} ${a2!.lastRequest?.fromCache}`, '1 2 true', 'no es fila; una página y una respuesta guardadas, compartida');
+  await until(() => fixture.querySelector('#ec')!.textContent === '2 1', 'estadísticas en el texto');
+  (fixture.querySelector('#vc') as HTMLElement).click();
+  equal(`${cache.size} ${getComputedStyle(cache).display}`, '0 none', 'paper-button la vacía; no ocupa sitio');
 });
 
 await run();

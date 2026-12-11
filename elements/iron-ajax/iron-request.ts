@@ -43,8 +43,11 @@ type Xhr = XMLHttpRequest & { _responseType?: string; _jsonPrefix?: string };
  * mano y llamar a `send(opciones)`, que devuelve la promesa `completes`.
  *
  * Propiedades de solo lectura: `xhr`, `response`, `status`, `statusText`,
- * `progress`, `aborted`, `errored`, `timedOut`, `succeeded`, `url`.
- * Evento `iron-request-progress-changed` (`detail.value`).
+ * `progress`, `aborted`, `errored`, `timedOut`, `succeeded`, `url` y (propia)
+ * `fromCache`. Evento `iron-request-progress-changed` (`detail.value`).
+ *
+ * Propio: `respondWith()` y `failWith()` la terminan sin red, con lo que dio
+ * la caché u otra petición igual (las usa `iron-ajax` con `cache`).
  */
 export class IronRequest extends LitElement {
   static override styles = css`
@@ -62,6 +65,11 @@ export class IronRequest extends LitElement {
   errored = false;
   timedOut = false;
   url = '';
+  /** La respuesta no vino de la red para esta petición: la dio la caché o la compartió otra igual. */
+  fromCache = false;
+  /** Lo que hace `abort()` además de cancelar `xhr` (en las que termina la caché). */
+  abortHandler: (() => void) | null = null;
+  private _settled = false;
   resolveCompletes!: (request: IronRequest) => void;
   rejectCompletes!: (reason: unknown) => void;
   readonly completes: Promise<IronRequest> = new Promise((resolve, reject) => {
@@ -71,7 +79,8 @@ export class IronRequest extends LitElement {
 
   get succeeded(): boolean {
     if (this.errored || this.aborted || this.timedOut) return false;
-    const status = this.xhr.status || 0;
+    // Las que terminó la caché no usaron su `xhr`.
+    const status = (this._settled ? this.status : this.xhr.status) || 0;
     return status === 0 || (status >= 200 && status < 300);
   }
 
@@ -169,6 +178,43 @@ export class IronRequest extends LitElement {
   abort(): void {
     this.aborted = true;
     this.xhr.abort();
+    this.abortHandler?.();
+  }
+
+  /** Ya terminó con `respondWith()` o `failWith()`. */
+  get settled(): boolean {
+    return this._settled;
+  }
+
+  /**
+   * Termina sin red con `response`. Si viene de otra petición (`from`), copia
+   * su estado; si no, es de la caché: `fromCache`, 200.
+   */
+  respondWith(response: unknown, from: IronRequest | null = null): void {
+    if (this._settled) return;
+    this._settled = true;
+    this.response = response;
+    this.status = from ? from.status : 200;
+    this.statusText = from ? from.statusText : 'OK';
+    this.fromCache = !from;
+    this.resolveCompletes(this);
+  }
+
+  /** Termina sin red con un fallo; si es el de otra petición (`from`), copia su estado. */
+  failWith(reason: unknown, from: IronRequest | null = null): void {
+    if (this._settled) return;
+    this._settled = true;
+    if (from) {
+      this.status = from.status;
+      this.statusText = from.statusText;
+      this.response = from.response;
+      this.errored = from.errored;
+      this.timedOut = from.timedOut;
+    } else this.errored = !this.aborted;
+    // Con `reject-with-request`, el error lleva la petición: la de esta pieza, no la de verdad.
+    const own =
+      reason && typeof reason === 'object' && (reason as { request?: unknown }).request instanceof IronRequest ? { ...(reason as object), request: this } : reason;
+    this.rejectCompletes(own);
   }
 
   private _updateStatus(): void {

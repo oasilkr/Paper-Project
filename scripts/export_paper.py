@@ -105,6 +105,9 @@ DESCRIPTIONS = {
     "iron-group": "Agrupa datos por claves, rangos o fechas y calcula estadísticas de cada grupo",
     "iron-group-by": "Motor de iron-group: agrupa colecciones por claves, rangos y fechas, en cualquier proyecto",
     "iron-aggregate": "Cálculos estadísticos sobre colecciones, sin dependencias: sirve en cualquier proyecto",
+    "iron-cache": "Caché compartida para iron-ajax, iron-paginate y tu código: caducidad, renovación en segundo plano y almacenamiento persistente",
+    "iron-cache-core": "Motor de caché sin dependencias: LRU, LFU, FIFO y SIEVE, caducidad, stale-while-revalidate y cargas compartidas",
+    "iron-cache-adapters": "Almacenamientos para iron-cache-core: Web Storage, IndexedDB y Map, con códec JSON seguro",
     "iron-sort-compare": "Motor de orden de iron-sort, sin dependencias: sirve en cualquier proyecto",
     "iron-localstorage": "Un valor guardado en el almacenamiento del navegador",
     "iron-location": "La dirección de la página y sus parámetros, en las dos direcciones",
@@ -263,7 +266,7 @@ for (const [name, element] of elements) {
   writeFileSync(join(target, 'package.json'), `${JSON.stringify({
     name: `${scope}/${name}`,
     version: manifest.version,
-    description: usesLit ? `${name} sobre Lit (Paper).` : `${name}, sin dependencias (Paper).`,
+    description: usesLit ? `${name} sobre Lit (Paper).` : internal.size ? `${name}, sin dependencias externas (Paper).` : `${name}, sin dependencias (Paper).`,
     type: 'module',
     main: `./${main}`,
     types: `./${types}`,

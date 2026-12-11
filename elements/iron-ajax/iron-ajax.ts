@@ -22,6 +22,21 @@ const REQUEST_OPTIONS = [
   'url', 'method', 'params', 'headers', 'contentType', 'body', 'sync', 'handleAs', 'jsonPrefix', 'withCredentials', 'timeout', 'auto',
 ] as const;
 
+/** Lo que `iron-ajax` necesita de una caché (un `iron-cache`). */
+interface CacheProvider extends HTMLElement {
+  load(key: unknown, loader: (context: CacheLoadContext) => unknown, options?: { signal?: AbortSignal; persist?: boolean }): Promise<unknown>;
+  keyOf(key: unknown): string;
+}
+
+interface CacheLoadContext {
+  readonly signal: AbortSignal;
+  cacheable: boolean;
+  persist: boolean;
+}
+
+/** Cabeceras que no dicen quién pide: con otras, la respuesta solo se guarda en memoria. */
+const PUBLIC_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'content-language']);
+
 /**
  * Pide datos a un servidor desde el marcado.
  *
@@ -45,6 +60,16 @@ const REQUEST_OPTIONS = [
  * `response`/`iron-ajax-response` (`detail`: la petición), `error` /
  * `iron-ajax-error` (`detail.request` y `error`), y `*-changed` de las de solo
  * lectura y de `debounce-duration`.
+ *
+ * Añadido propio, `cache`: el `id` de un `iron-cache`. Las peticiones `GET`
+ * (`handle-as` `json` o `text`) se sirven desde ella mientras estén frescas;
+ * si caducaron dentro de su `stale`, llega lo guardado al momento y después
+ * lo nuevo (dos `response`); varias piezas que piden lo mismo a la vez hacen
+ * una sola petición (la que no la hizo recibe `fromCache`). Nunca se guarda
+ * una respuesta `no-store` o `no-cache`, ni una que no sea 2xx; las
+ * `private`, las pedidas con `with-credentials` y las que llevan cabeceras
+ * propias (salvo `accept`, `accept-language`, `content-type` y
+ * `content-language`) solo se guardan en memoria.
  */
 export class IronAjax extends LitElement {
   static override styles = css`
@@ -70,6 +95,7 @@ export class IronAjax extends LitElement {
     jsonPrefix: { type: String, attribute: 'json-prefix' },
     bubbles: { type: Boolean },
     rejectWithRequest: { type: Boolean, attribute: 'reject-with-request' },
+    cache: { type: String },
   };
 
   declare url: string | undefined | null;
@@ -88,6 +114,8 @@ export class IronAjax extends LitElement {
   declare jsonPrefix: string;
   declare bubbles: boolean;
   declare rejectWithRequest: boolean;
+  /** Propio: `id` de un `iron-cache`. */
+  declare cache: string | null | undefined;
 
   lastRequest: IronRequest | undefined;
   lastResponse: unknown;
@@ -97,6 +125,9 @@ export class IronAjax extends LitElement {
   activeRequests: IronRequest[] = [];
 
   private _debounce = 0;
+  /** Clave en la caché de la última petición que pasó por ella. */
+  private _cacheKey: string | null = null;
+  private _cacheElement: HTMLElement | null = null;
 
   constructor() {
     super();
@@ -180,7 +211,9 @@ export class IronAjax extends LitElement {
     }
     this.lastRequest?.removeEventListener('iron-request-progress-changed', this._onProgress);
     request.addEventListener('iron-request-progress-changed', this._onProgress);
-    request.send(options);
+    this._cacheKey = null;
+    if (this.cache && this._cacheable(options)) this._sendCached(request, options);
+    else request.send(options);
     this._setReadOnly('lastProgress', null);
     this._setReadOnly('lastRequest', request);
     this._setReadOnly('loading', true);
@@ -199,7 +232,91 @@ export class IronAjax extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearTimeout(this._debounce);
+    this._cacheElement?.removeEventListener('iron-cache-refresh', this._onCacheRefresh);
+    this._cacheElement = null;
   }
+
+  /* ---------- Caché (propio) ---------- */
+
+  private _cacheable(options: IronRequestOptions): boolean {
+    return (options.method || 'GET').toUpperCase() === 'GET' && options.async !== false && ['json', 'text', ''].includes(options.handleAs ?? '');
+  }
+
+  private _sendCached(request: IronRequest, options: IronRequestOptions): void {
+    request.url = options.url;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const found = (root.getElementById?.(this.cache!) ?? null) as (HTMLElement & Partial<CacheProvider>) | null;
+    if (found && typeof found.load !== 'function' && !found.matches(':defined')) {
+      // Mientras se define, abortar también la termina.
+      request.abortHandler = () => request.failWith(new Error('Request aborted.'));
+      void customElements.whenDefined(found.localName).then(() => {
+        if (!request.aborted) this._sendCached(request, options);
+      });
+      return;
+    }
+    if (!found || typeof found.load !== 'function' || typeof found.keyOf !== 'function') {
+      request.send(options);
+      return;
+    }
+    const provider = found as CacheProvider;
+    const headers: Record<string, string> = {};
+    for (const [name, value] of Object.entries(options.headers ?? {})) headers[name.toLowerCase()] = value;
+    const memoryOnly = Boolean(options.withCredentials) || Object.keys(headers).some((name) => !PUBLIC_HEADERS.has(name));
+    // Con credenciales la respuesta puede ser de quien pide: otra clave.
+    const key = ['iron-ajax', options.url, options.handleAs ?? '', options.jsonPrefix ?? '', headers, Boolean(options.withCredentials)];
+    this._cacheKey = provider.keyOf(key);
+    if (this._cacheElement !== provider) {
+      this._cacheElement?.removeEventListener('iron-cache-refresh', this._onCacheRefresh);
+      this._cacheElement = provider;
+      provider.addEventListener('iron-cache-refresh', this._onCacheRefresh);
+    }
+    const controller = new AbortController();
+    request.abortHandler = () => controller.abort(new DOMException('Request aborted.', 'AbortError'));
+    // La petición de verdad, si la hizo esta pieza: su estado (200, 404…) pasa a la de esta pieza.
+    let ran: IronRequest | null = null;
+    let failed: IronRequest | null = null;
+    const loader = (context: CacheLoadContext) => {
+      // La petición de verdad; la de esta pieza termina con su resultado.
+      const network = document.createElement('iron-request');
+      context.signal.addEventListener('abort', () => network.abort(), { once: true });
+      network.addEventListener('iron-request-progress-changed', (event) => {
+        if (request.settled) return;
+        request.progress = network.progress;
+        request.dispatchEvent(new CustomEvent('iron-request-progress-changed', { detail: (event as CustomEvent).detail }));
+      });
+      network.send(options);
+      return network.completes.then(
+        (done) => {
+          const control = (done.xhr.getResponseHeader('cache-control') ?? '').toLowerCase();
+          if (/\b(no-store|no-cache)\b/.test(control) || done.status < 200 || done.status >= 300 || done.response == null) context.cacheable = false;
+          if (memoryOnly || /\bprivate\b/.test(control)) context.persist = false;
+          ran = done;
+          return done.response;
+        },
+        (error: unknown) => {
+          failed = network;
+          throw error;
+        },
+      );
+    };
+    // Se responde cuando la caché ya lo tiene: quien reaccione a `response` y pida lo mismo, lo encuentra.
+    provider.load(key, loader, { signal: controller.signal, persist: !memoryOnly }).then(
+      (value) => request.respondWith(value, ran),
+      (error: unknown) => request.failWith(request.aborted ? new Error('Request aborted.') : error, failed),
+    );
+  }
+
+  /** La caché renovó en segundo plano la respuesta que se ve: llega como otra `response`. */
+  private readonly _onCacheRefresh = (event: Event): void => {
+    const { key, value } = (event as CustomEvent<{ key: string; value: unknown }>).detail;
+    if (!this._cacheKey || key !== this._cacheKey || !this.isConnected) return;
+    const request = document.createElement('iron-request');
+    request.url = this.lastRequest?.url ?? '';
+    request.respondWith(value);
+    request.fromCache = false;
+    this._setReadOnly('lastRequest', request);
+    this._handleResponse(request);
+  };
 
   private _requestOptionsChanged(): void {
     clearTimeout(this._debounce);
@@ -226,12 +343,14 @@ export class IronAjax extends LitElement {
   private _handleError(request: IronRequest, error: unknown): void {
     if (this.verbose) console.error(error);
     if (request === this.lastRequest) {
+      // Las que terminó la caché no usaron su `xhr`: su estado está en la petición.
+      const sent = request.xhr.readyState > 0;
       this._setReadOnly('lastError', {
         request,
         error,
-        status: request.xhr.status,
-        statusText: request.xhr.statusText,
-        response: request.xhr.response,
+        status: sent ? request.xhr.status : request.status,
+        statusText: sent ? request.xhr.statusText : request.statusText,
+        response: sent ? request.xhr.response : request.response,
       });
       this._setReadOnly('lastResponse', null);
       this._setReadOnly('loading', false);

@@ -1,0 +1,32 @@
+[
+  {
+    "nombre": "Café de Colombia",
+    "precio": 8.5,
+    "ventas": 412
+  },
+  {
+    "nombre": "Aceite de oliva",
+    "precio": 9.9,
+    "ventas": 388
+  },
+  {
+    "nombre": "Chocolate negro",
+    "precio": 2.9,
+    "ventas": 351
+  },
+  {
+    "nombre": "Pan integral",
+    "precio": 2.5,
+    "ventas": 297
+  },
+  {
+    "nombre": "Yogur natural",
+    "precio": 1.1,
+    "ventas": 264
+  },
+  {
+    "nombre": "Almendras",
+    "precio": 7.8,
+    "ventas": 198
+  }
+]
