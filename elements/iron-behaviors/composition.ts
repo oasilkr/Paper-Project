@@ -55,7 +55,7 @@ const INVISIBLES =
   'iron-iconset, iron-iconset-svg, app-location, app-route, app-route-converter, app-localstorage-document, app-indexeddb-mirror, ' +
   'app-media-devices, app-media-stream, app-media-audio, app-media-recorder, app-media-image-capture, paper-column';
 const HELPERS = `paper-tooltip, paper-badge, ${INVISIBLES}`;
-const ASIDES = `${HELPERS}, paper-dialog, paper-bottom-sheet, paper-toast, iron-dropdown`;
+const ASIDES = `${HELPERS}, paper-dialog, paper-bottom-sheet, paper-toast, paper-snackbar, paper-menu, iron-dropdown`;
 
 /** Lo que no es contenido, para usar en CSS: `${unsafeCSS(ASIDE_SELECTOR)}`. */
 export const ASIDE_SELECTOR = ASIDES;

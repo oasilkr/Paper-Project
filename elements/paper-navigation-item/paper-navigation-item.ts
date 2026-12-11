@@ -184,7 +184,7 @@ export class PaperNavigationItem extends PaperRippleBehavior {
     const dot = badge === 'dot';
     const trailing = hasBadge && !dot && this.layout === 'horizontal';
     const disc = hasBadge
-      ? html`<paper-badge class=${dot ? 'dot' : trailing ? 'trailing' : ''} label=${dot ? '' : badge}></paper-badge>`
+      ? html`<paper-badge class=${dot ? 'dot' : trailing ? 'trailing' : ''} ?dot=${dot} label=${dot ? '' : badge}></paper-badge>`
       : '';
     return html`<span id="icon" part="icon"
         ><slot name="icon">${showing ? html`<iron-icon icon=${showing}></iron-icon>` : ''}</slot

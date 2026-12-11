@@ -2058,4 +2058,15 @@ test('paper-progress circular dentro de una fila, un botón y una tarjeta: mide 
   equal(listbox.selected ?? 'nada', 'nada', 'un anillo en una fila no la elige');
 });
 
+test('paper-menu en un diálogo: no toma los márgenes del diálogo y sale pegado al botón', async () => {
+  await dialog('<paper-button id="b">Abrir</paper-button><paper-menu for="b"><paper-item>Uno</paper-item></paper-menu>');
+  const menu = $<PaperMenu>('paper-menu');
+  $('#b').click();
+  await until(() => menu.opened, 'menú abierto');
+  const gap = box(menu).top - box($('#b')).bottom;
+  const style = getComputedStyle(menu);
+  equal(`${style.marginTop} ${style.paddingLeft}`, '0px 0px', 'sin márgenes ni relleno del diálogo');
+  near(gap, 0, 'sin hueco con el botón', 1.5);
+});
+
 await run();

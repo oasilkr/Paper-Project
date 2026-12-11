@@ -193,4 +193,34 @@ test('for sin elemento no falla', async () => {
   equal(badge.style.left, '', 'sin colocar');
 });
 
+test('sin texto, con 0 o en blanco no se pinta; con dot o icon sí; al llegar un texto aparece', async () => {
+  fixture.innerHTML = '<div style="position:relative;width:60px;height:60px"><paper-badge></paper-badge></div>';
+  const badge = fixture.querySelector('paper-badge') as PaperBadge;
+  await settle(badge);
+  const shown = () => getComputedStyle(badge).display !== 'none';
+  equal(`${badge.blank} ${shown()}`, 'true false', 'vacía');
+  for (const empty of ['0', ' 0 ', '00', '  ']) {
+    badge.label = empty;
+    await settle(badge);
+    equal(shown(), false, `«${empty}» no se pinta`);
+  }
+  badge.label = '3';
+  await settle(badge);
+  await until(() => badge.getBoundingClientRect().width > 0, 'a la vista');
+  equal(`${badge.blank} ${shown()}`, 'false true', 'con texto');
+  badge.label = '';
+  badge.dot = true;
+  await settle(badge);
+  equal(shown(), true, 'dot la pinta sin texto');
+  badge.dot = false;
+  badge.icon = 'social:person';
+  await settle(badge);
+  equal(shown(), true, 'un icono la pinta');
+  badge.icon = '';
+  badge.label = '0';
+  badge.showZero = true;
+  await settle(badge);
+  equal(shown(), true, 'con show-zero, el 0 sí se pinta');
+});
+
 await run();

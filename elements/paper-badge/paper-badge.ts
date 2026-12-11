@@ -15,8 +15,10 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  * `for="id"` (en el mismo árbol) o, sin él, su padre (o el host, si cuelga de un
  * shadow root).
  *
- * Atributos: `for`, `label` (también es su nombre accesible) e `icon`
- * (`conjunto:nombre`, en lugar del texto; el conjunto se importa aparte).
+ * Atributos: `for`, `label` (también es su nombre accesible), `icon` y `dot`
+ * (un punto sin texto) y `show-zero`. Sin texto, o con 0 (salvo `show-zero`), y
+ * sin `icon` ni `dot`, no se pinta (`blank` lo refleja). `icon` es `conjunto:nombre`, en lugar del texto; el
+ * conjunto se importa aparte.
  *
  * Se recoloca sola cuando cambia el tamaño del elemento, de la insignia o de la
  * caja que la contiene, y al cambiar la ventana. Si algo solo cambia de sitio,
@@ -42,6 +44,7 @@ export class PaperBadge extends LitElement {
       }
 
       :host([hidden]),
+      :host([blank]),
       [hidden] {
         display: none !important;
       }
@@ -74,11 +77,26 @@ export class PaperBadge extends LitElement {
     for: { type: String },
     label: { type: String },
     icon: { type: String },
+    dot: { type: Boolean, reflect: true },
+    showZero: { type: Boolean, attribute: 'show-zero' },
+    blank: { type: Boolean, reflect: true },
   };
 
   declare for: string | null | undefined;
   declare label: string | null | undefined;
   declare icon: string | null | undefined;
+  declare dot: boolean;
+  /** Pinta también el 0 (por defecto, un 0 no se pinta). */
+  declare showZero: boolean;
+  /** Sin nada que mostrar (sin texto, o 0, y sin icono ni `dot`): no se pinta. */
+  declare blank: boolean;
+
+  constructor() {
+    super();
+    this.dot = false;
+    this.showZero = false;
+    this.blank = false;
+  }
 
   private _target: Element | null = null;
   /** Caja respecto a la que se coloca, ya observada. */
@@ -136,7 +154,15 @@ export class PaperBadge extends LitElement {
     this.style.top = `${box.top - originY - own.height / 2}px`;
   }
 
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('label') || changed.has('icon') || changed.has('dot') || changed.has('showZero')) {
+      const text = String(this.label ?? '').trim();
+      this.blank = !this.dot && !this.icon && (text === '' || (!this.showZero && Number.isFinite(Number(text)) && Number(text) === 0));
+    }
+  }
+
   protected override updated(changed: PropertyValues): void {
+    if (changed.has('blank') && !this.blank) this._scheduleTarget();
     if (changed.has('for')) this._scheduleTarget();
     if (changed.has('label')) {
       if (this.label != null) this.setAttribute('aria-label', this.label);
