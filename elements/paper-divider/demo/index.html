@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-divider: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-divider</h1>
+
+    <h2>En una lista</h2>
+    <p>Separa grupos de filas. No es una fila: las flechas lo saltan y no se puede elegir.</p>
+    <paper-card>
+      <paper-listbox>
+        <paper-item>Nuevo</paper-item>
+        <paper-item>Abrir…</paper-item>
+        <paper-divider></paper-divider>
+        <paper-item>Guardar</paper-item>
+        <paper-item>Guardar como…</paper-item>
+        <paper-divider></paper-divider>
+        <paper-item>Salir</paper-item>
+      </paper-listbox>
+    </paper-card>
+
+    <h2>Con sangría: <code>inset</code></h2>
+    <p>Empieza donde el texto de las filas con icono.</p>
+    <paper-card>
+      <paper-listbox>
+        <paper-icon-item><iron-icon slot="item-icon" icon="icons:inbox"></iron-icon>Recibidos</paper-icon-item>
+        <paper-divider inset></paper-divider>
+        <paper-icon-item><iron-icon slot="item-icon" icon="icons:send"></iron-icon>Enviados</paper-icon-item>
+        <paper-divider inset></paper-divider>
+        <paper-icon-item><iron-icon slot="item-icon" icon="icons:drafts"></iron-icon>Borradores</paper-icon-item>
+      </paper-listbox>
+    </paper-card>
+
+    <h2>Vertical: <code>vertical</code></h2>
+    <p>Entre botones de una barra o palabras de una línea; toma el alto de lo que lo rodea.</p>
+    <paper-card>
+      <div class="card-actions">
+        <paper-icon-button icon="icons:content-cut" alt="Cortar"></paper-icon-button>
+        <paper-icon-button icon="icons:content-copy" alt="Copiar"></paper-icon-button>
+        <paper-divider vertical></paper-divider>
+        <paper-icon-button icon="icons:undo" alt="Deshacer"></paper-icon-button>
+        <paper-icon-button icon="icons:redo" alt="Rehacer"></paper-icon-button>
+      </div>
+    </paper-card>
+    <p>Inicio <paper-divider vertical></paper-divider> Productos <paper-divider vertical></paper-divider> Contacto</p>
+
+    <h2>En una tarjeta</h2>
+    <paper-card heading="Pedido 1042">
+      <div class="card-content">Tres artículos, entrega el jueves.</div>
+      <paper-divider></paper-divider>
+      <div class="card-actions">
+        <paper-button>Ver detalle</paper-button>
+        <paper-button>Cancelar pedido</paper-button>
+      </div>
+    </paper-card>
+
+    <h2>Otro color y grosor</h2>
+    <p>Con <code>--paper-divider-color</code> y <code>--paper-divider-width</code>.</p>
+    <paper-divider style="--paper-divider-color: var(--primary-color, #3f51b5); --paper-divider-width: 2px"></paper-divider>
+
+    <script type="module">
+      import '/dist/elements/paper-divider/paper-divider.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-icon-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+    </script>
+  </body>
+</html>

@@ -55,7 +55,7 @@ const INVISIBLES =
   'iron-iconset, iron-iconset-svg, app-location, app-route, app-route-converter, app-localstorage-document, app-indexeddb-mirror, ' +
   'app-media-devices, app-media-stream, app-media-audio, app-media-recorder, app-media-image-capture';
 const HELPERS = `paper-tooltip, paper-badge, ${INVISIBLES}`;
-const ASIDES = `${HELPERS}, paper-dialog, paper-toast, iron-dropdown`;
+const ASIDES = `${HELPERS}, paper-dialog, paper-bottom-sheet, paper-toast, iron-dropdown`;
 
 /** Lo que no es contenido, para usar en CSS: `${unsafeCSS(ASIDE_SELECTOR)}`. */
 export const ASIDE_SELECTOR = ASIDES;
@@ -65,6 +65,10 @@ export const ASIDE_SELECTOR = ASIDES;
  * es un control ni parte de su texto.
  */
 export const isHelper = (element: Element): boolean => element.matches(HELPERS);
+
+/** `true` si `element` es una línea que separa (`paper-divider`, `role="separator"`): ni fila ni opción. */
+export const isSeparator = (element: Element): boolean =>
+  element.localName === 'paper-divider' || element.getAttribute('role') === 'separator';
 
 /**
  * `true` si `element` no cuenta como contenido de lo que lo rodea: un

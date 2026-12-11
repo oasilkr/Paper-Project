@@ -1,0 +1,247 @@
+import { LitElement } from 'lit';
+import '../paper-stepper.js';
+import '../../paper-button/paper-button.js';
+import '../../paper-input/paper-input.js';
+import '../../paper-dialog/paper-dialog.js';
+import '../../paper-card/paper-card.js';
+import type { PaperStepper, StepperChangeDetail } from '../paper-stepper.js';
+import type { PaperInput } from '../../paper-input/paper-input.js';
+import type { PaperDialog } from '../../paper-dialog/paper-dialog.js';
+import { equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+async function mount(markup: string): Promise<PaperStepper> {
+  fixture.innerHTML = markup;
+  for (const one of fixture.querySelectorAll('*')) if (one instanceof LitElement) await settle(one);
+  const stepper = fixture.querySelector('paper-stepper')!;
+  await settle(stepper);
+  for (const step of stepper.steps) await settle(step);
+  return stepper;
+}
+
+const THREE = `<paper-step label="Uno">Contenido 1 <paper-button stepper-next>Sig</paper-button></paper-step>
+  <paper-step label="Dos">Contenido 2 <paper-button stepper-previous>Atrás</paper-button><paper-button stepper-next>Sig</paper-button></paper-step>
+  <paper-step label="Tres">Contenido 3 <paper-button stepper-reset>Reiniciar</paper-button></paper-step>`;
+
+/** Cabeceras, estén en el `paper-stepper` (horizontal) o en cada paso (vertical). */
+const headers = (stepper: PaperStepper): HTMLElement[] =>
+  stepper.vertical
+    ? stepper.steps.map((step) => step.renderRoot.querySelector<HTMLElement>('.step-header')!)
+    : [...stepper.renderRoot.querySelectorAll<HTMLElement>('.step-header')];
+const states = (stepper: PaperStepper) => headers(stepper).map((header) => header.classList[1]).join(' ');
+const visible = (stepper: PaperStepper) => stepper.steps.map((step) => (step.getClientRects().length ? 1 : 0)).join('');
+const update = async (stepper: PaperStepper) => {
+  await settle(stepper);
+  for (const step of stepper.steps) await settle(step);
+};
+const press = (stepper: PaperStepper, attribute: string) =>
+  (stepper.selectedStep!.querySelector(`[${attribute}]`) ?? stepper.querySelector(`:scope > * [${attribute}]`)) as HTMLElement;
+
+test('horizontal: cabeceras con número y nombre, solo se ve el paso elegido', async () => {
+  const stepper = await mount(`<paper-stepper style="width:700px">${THREE}</paper-stepper>`);
+  const [first] = headers(stepper);
+  equal(headers(stepper).map((header) => header.textContent!.replace(/\s+/g, ' ').trim()).join('|'), '1 Uno|2 Dos|3 Tres', 'cabeceras');
+  equal(states(stepper), 'current idle idle', 'estados');
+  equal(visible(stepper), '100', 'contenido');
+  equal(getComputedStyle(first!).borderBottomWidth, '3px', 'raya');
+  equal(getComputedStyle(first!).borderBottomColor, 'rgb(63, 81, 181)', 'raya del actual');
+  const widths = headers(stepper).map((header) => Math.round(header.getBoundingClientRect().width));
+  equal(new Set(widths).size, 1, 'todas del mismo ancho');
+  const number = first!.querySelector('.step-number')!;
+  equal(`${number.getBoundingClientRect().width} ${getComputedStyle(number).backgroundColor}`, '24 rgb(63, 81, 181)', 'círculo');
+});
+
+test('botones stepper-next, stepper-previous y stepper-reset, sin script', async () => {
+  const stepper = await mount(`<paper-stepper>${THREE}</paper-stepper>`);
+  const changes: string[] = [];
+  stepper.addEventListener('paper-stepper-change', (event) => {
+    const { selected, previous } = (event as CustomEvent<StepperChangeDetail>).detail;
+    changes.push(`${previous}>${selected}`);
+  });
+  press(stepper, 'stepper-next').click();
+  await update(stepper);
+  equal(`${stepper.selected} ${states(stepper)} ${visible(stepper)}`, '1 done current idle 010', 'siguiente');
+  press(stepper, 'stepper-previous').click();
+  await update(stepper);
+  equal(stepper.selected, 0, 'atrás');
+  stepper.next();
+  stepper.next();
+  await update(stepper);
+  equal(`${stepper.selected} ${states(stepper)}`, '2 done done current', 'al final');
+  press(stepper, 'stepper-reset').click();
+  await update(stepper);
+  equal(`${stepper.selected} ${states(stepper)}`, '0 current idle idle', 'reinicio');
+  equal(changes.join(' '), '0>1 1>0 0>1 1>2 2>0', 'eventos');
+});
+
+test('un clic en una cabecera va a ese paso; selected-changed avisa', async () => {
+  const stepper = await mount(`<paper-stepper>${THREE}</paper-stepper>`);
+  let notified = -1;
+  stepper.addEventListener('selected-changed', (event) => (notified = (event as CustomEvent<{ value: number }>).detail.value));
+  headers(stepper)[2]!.click();
+  await update(stepper);
+  equal(`${stepper.selected} ${notified} ${stepper.getAttribute('selected')}`, '2 2 2', 'elegido');
+});
+
+test('linear: no avanza con campos no válidos, marca el error y lo quita al corregir', async () => {
+  const stepper = await mount(`<paper-stepper linear>
+    <paper-step label="Datos" error-message="Faltan datos"><paper-input label="Nombre" required></paper-input><paper-button stepper-next>Sig</paper-button></paper-step>
+    <paper-step label="Fin">Fin</paper-step>
+  </paper-stepper>`);
+  equal(headers(stepper)[1]!.getAttribute('aria-disabled'), 'true', 'el siguiente no se alcanza');
+  press(stepper, 'stepper-next').click();
+  await update(stepper);
+  const input = stepper.querySelector<PaperInput>('paper-input')!;
+  equal(`${stepper.selected} ${states(stepper)} ${input.invalid}`, '0 error idle true', 'bloqueado');
+  equal(headers(stepper)[0]!.querySelector('.step-note')?.textContent, 'Faltan datos', 'mensaje');
+  headers(stepper)[1]!.click();
+  await update(stepper);
+  equal(stepper.selected, 0, 'la cabecera tampoco deja');
+  input.value = 'Ana';
+  input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  await wait(0);
+  await update(stepper);
+  equal(states(stepper), 'current idle', 'error quitado al corregir');
+  press(stepper, 'stepper-next').click();
+  await update(stepper);
+  equal(`${stepper.selected} ${states(stepper)}`, '1 done current', 'avanza');
+});
+
+test('linear: optional deja pasar y dice «Opcional»; optional-label lo cambia', async () => {
+  const stepper = await mount(`<paper-stepper linear optional-label="Optional">
+    <paper-step label="A" optional><paper-input required></paper-input></paper-step>
+    <paper-step label="B">B</paper-step>
+  </paper-stepper>`);
+  equal(headers(stepper)[0]!.querySelector('.step-note')?.textContent, 'Optional', 'nota');
+  equal(stepper.next(), true, 'pasa');
+  await update(stepper);
+  equal(states(stepper), 'idle current', 'el opcional no válido no queda hecho ni en rojo');
+});
+
+test('linear: no se salta pasos sin hacer con un clic en la cabecera', async () => {
+  const stepper = await mount(`<paper-stepper linear>${THREE}</paper-stepper>`);
+  headers(stepper)[2]!.click();
+  await update(stepper);
+  equal(stepper.selected, 0, 'el tercero no, el segundo no está hecho');
+  headers(stepper)[1]!.click();
+  await update(stepper);
+  equal(stepper.selected, 1, 'el segundo sí');
+});
+
+test('no-edit: hecho, ya no se vuelve a él', async () => {
+  const stepper = await mount(`<paper-stepper><paper-step label="Pago" no-edit>P</paper-step><paper-step label="Fin">F</paper-step></paper-stepper>`);
+  stepper.next();
+  await update(stepper);
+  equal(stepper.previous(), false, 'no vuelve');
+  equal(headers(stepper)[0]!.getAttribute('aria-disabled'), 'true', 'cabecera inactiva');
+});
+
+test('completed, error e icon puestos a mano; las cabeceras siguen a los atributos', async () => {
+  const stepper = await mount(`<paper-stepper selected="1">
+    <paper-step label="A" completed>A</paper-step><paper-step label="B">B</paper-step><paper-step label="C" icon="icons:star">C</paper-step>
+  </paper-stepper>`);
+  equal(states(stepper), 'done current idle', 'estados');
+  equal(headers(stepper)[2]!.querySelector('iron-icon')?.getAttribute('icon'), 'icons:star', 'icono propio');
+  stepper.steps[2]!.setAttribute('error', '');
+  stepper.steps[0]!.setAttribute('label', 'Primero');
+  await wait(0);
+  await update(stepper);
+  equal(states(stepper), 'done current error', 'error');
+  equal(headers(stepper)[0]!.querySelector('.step-label')?.textContent, 'Primero', 'nombre nuevo');
+});
+
+test('teclado: flechas, Inicio y Fin mueven el foco; Intro elige; tabindex itinerante', async () => {
+  const stepper = await mount(`<paper-stepper>${THREE}</paper-stepper>`);
+  const list = headers(stepper);
+  equal(list.map((header) => header.getAttribute('tabindex')).join(''), '0-1-1', 'una sola parada');
+  list[0]!.focus();
+  const key = (name: string) =>
+    (stepper.shadowRoot!.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, composed: true }));
+  key('ArrowRight');
+  equal(stepper.shadowRoot!.activeElement, list[1], 'derecha');
+  key('ArrowLeft');
+  key('ArrowLeft');
+  equal(stepper.shadowRoot!.activeElement, list[2], 'da la vuelta');
+  key('Home');
+  equal(stepper.shadowRoot!.activeElement, list[0], 'inicio');
+  key('End');
+  equal(stepper.shadowRoot!.activeElement, list[2], 'fin');
+  (stepper.shadowRoot!.activeElement as HTMLElement).click();
+  await update(stepper);
+  equal(`${stepper.selected} ${headers(stepper)[2]!.getAttribute('aria-selected')}`, '2 true', 'elegido');
+  equal(stepper.shadowRoot!.activeElement, headers(stepper)[2], 'el foco sigue en la cabecera');
+});
+
+test('accesibilidad: tablist, tab y tabpanel', async () => {
+  const stepper = await mount(`<paper-stepper>${THREE}</paper-stepper>`);
+  const bar = stepper.renderRoot.querySelector('[role="tablist"]')!;
+  const [first] = headers(stepper);
+  const step = stepper.steps[0]!;
+  equal(`${bar.getAttribute('aria-orientation')} ${first!.getAttribute('role')} ${first!.getAttribute('aria-selected')}`, 'horizontal tab true', 'cabeceras');
+  equal(`${step.getAttribute('role')} ${step.getAttribute('aria-label')} ${first!.getAttribute('aria-controls') === step.id}`, 'tabpanel Uno true', 'panel');
+});
+
+test('vertical: cabecera de cada paso con su contenido debajo, flechas arriba y abajo', async () => {
+  const stepper = await mount(`<paper-stepper vertical>${THREE}</paper-stepper>`);
+  equal(`${stepper.getAttribute('role')} ${stepper.getAttribute('aria-orientation')}`, 'tablist vertical', 'rol');
+  const [one, two] = stepper.steps;
+  const header = headers(stepper)[0]!;
+  const body = one!.renderRoot.querySelector('iron-collapse')!;
+  equal(header.getBoundingClientRect().bottom <= body.getBoundingClientRect().top + 1, true, 'contenido bajo su cabecera');
+  equal(`${getComputedStyle(two!).display} ${two!.renderRoot.querySelector('iron-collapse')!.opened}`, 'block false', 'el resto, cerrado');
+  header.focus();
+  header.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));
+  equal(two!.shadowRoot!.activeElement, headers(stepper)[1], 'abajo');
+  press(stepper, 'stepper-next').click();
+  await update(stepper);
+  await until(() => !one!.renderRoot.querySelector('iron-collapse')!.opened, 'cerrado');
+  equal(`${stepper.selected} ${states(stepper)}`, '1 done current idle', 'avanza');
+  const line = getComputedStyle(one!.renderRoot.querySelector('.track')!);
+  equal(`${line.borderLeftWidth} ${line.borderLeftStyle}`, '1px solid', 'línea entre círculos');
+});
+
+test('label-position bottom y header-position bottom', async () => {
+  const stepper = await mount(`<paper-stepper label-position="bottom" header-position="bottom">${THREE}</paper-stepper>`);
+  const header = headers(stepper)[0]!;
+  const number = header.querySelector('.step-number')!.getBoundingClientRect();
+  const label = header.querySelector('.step-label')!.getBoundingClientRect();
+  equal(label.top >= number.bottom, true, 'nombre bajo el círculo');
+  equal(header.getBoundingClientRect().top >= stepper.steps[0]!.getBoundingClientRect().bottom, true, 'cabeceras abajo');
+});
+
+test('poco ancho: solo el paso actual muestra su nombre', async () => {
+  const stepper = await mount(`<paper-stepper style="width:360px">${THREE}</paper-stepper>`);
+  const shown = headers(stepper).map((header) => (header.querySelector('.step-text')!.getClientRects().length ? 1 : 0)).join('');
+  equal(shown, '100', 'nombres');
+  const [current, other] = headers(stepper);
+  equal(current!.getBoundingClientRect().width > other!.getBoundingClientRect().width * 2, true, 'el actual, más ancho');
+});
+
+test('lego: un paper-stepper dentro de otro tiene sus propios botones', async () => {
+  const stepper = await mount(`<paper-stepper>
+    <paper-step label="Fuera">
+      <paper-stepper><paper-step label="a"><paper-button stepper-next id="inner">x</paper-button></paper-step><paper-step label="b">b</paper-step></paper-stepper>
+    </paper-step>
+    <paper-step label="Fuera 2">2</paper-step>
+  </paper-stepper>`);
+  const inner = stepper.querySelector<PaperStepper>('paper-stepper paper-stepper')!;
+  fixture.querySelector<HTMLElement>('#inner')!.click();
+  await update(stepper);
+  equal(`${stepper.selected} ${inner.selected}`, '0 1', 'solo el de dentro');
+});
+
+test('lego: dentro de un paper-dialog, con dialog-dismiss junto a los botones', async () => {
+  fixture.innerHTML = `<paper-dialog opened no-cancel-on-outside-click><paper-stepper>${THREE}
+    <div><paper-button dialog-dismiss id="close">Cerrar</paper-button><paper-button stepper-next id="go">Sig</paper-button></div></paper-stepper></paper-dialog>`;
+  const dialog = fixture.querySelector<PaperDialog>('paper-dialog')!;
+  const stepper = dialog.querySelector('paper-stepper')!;
+  await settle(dialog);
+  await update(stepper);
+  await until(() => getComputedStyle(dialog).display !== 'none', 'abierto');
+  fixture.querySelector<HTMLElement>('#go')!.click();
+  await update(stepper);
+  equal(`${stepper.selected} ${dialog.opened}`, '1 true', 'el botón del paso no cierra');
+  fixture.querySelector<HTMLElement>('#close')!.click();
+  equal(dialog.opened, false, 'dialog-dismiss cierra');
+});
+
+run();

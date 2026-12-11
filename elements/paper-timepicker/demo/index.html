@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-timepicker: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 320px; max-width: 640px; background: #eee; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .row { display: flex; gap: 16px; }
+      .row > * { flex: 1; }
+      paper-dialog { width: 360px; max-width: calc(100% - 32px); }
+    </style>
+  </head>
+  <body>
+    <h1>paper-timepicker</h1>
+
+    <h2>Básico</h2>
+    <p>Se escribe la hora (<code>14:30</code>, <code>2:30 pm</code>, <code>1430</code>) o se elige de la lista, cada 30 minutos. Las flechas abren la lista.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-timepicker label="Hora de inicio" value="09:30"></paper-timepicker>
+      </div>
+    </paper-card>
+
+    <h2>En columnas: <code>columns</code></h2>
+    <p>Una columna de horas y otra de minutos, que empiezan en lo elegido. Elegir la hora pasa a los minutos; las flechas izquierda y derecha cambian de columna.</p>
+    <paper-card>
+      <div class="card-content row">
+        <paper-date-picker label="Vence el" value="2026-12-25"></paper-date-picker>
+        <paper-timepicker label="Hora (opcional)" columns value="22:31"></paper-timepicker>
+        <paper-timepicker label="Con a. m. y p. m." columns hour-cycle="12" minute-step="5" value="07:45"></paper-timepicker>
+        <paper-timepicker label="Sigue abierto (keep-open)" columns keep-open value="12:00"></paper-timepicker>
+      </div>
+    </paper-card>
+
+    <h2>Horario de atención: <code>min</code>, <code>max</code>, <code>interval</code></h2>
+    <p>De 8:00 a 18:00 cada 15 minutos; fuera de ese horario, el campo se marca.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-timepicker label="Cita" min="08:00" max="18:00" interval="15m" auto-validate></paper-timepicker>
+      </div>
+    </paper-card>
+
+    <h2>Horas a mano: <code>options</code></h2>
+    <paper-card>
+      <div class="card-content">
+        <paper-timepicker label="Turno" options="07:00, 15:00, 23:00" value="15:00"></paper-timepicker>
+      </div>
+    </paper-card>
+
+    <h2>Con a. m. y p. m.: <code>hour-cycle="12"</code></h2>
+    <paper-card>
+      <div class="card-content">
+        <paper-timepicker label="Recordatorio" hour-cycle="12" interval="1h" value="19:00"></paper-timepicker>
+      </div>
+    </paper-card>
+
+    <h2>Junto a una fecha, en un formulario</h2>
+    <p>Obligatorio: al enviar sin hora, se marca.</p>
+    <paper-card>
+      <iron-form class="card-content">
+        <form method="get" action="reserva.json">
+          <div class="row">
+            <paper-date-picker label="Día" name="dia" required></paper-date-picker>
+            <paper-timepicker label="Hora" name="hora" required></paper-timepicker>
+          </div>
+          <paper-button type="submit" raised>Reservar</paper-button>
+        </form>
+      </iron-form>
+    </paper-card>
+
+    <h2>En un diálogo</h2>
+    <paper-button id="open" raised>Programar envío</paper-button>
+    <paper-dialog for="open">
+      <h2>Programar envío</h2>
+      <paper-timepicker label="Enviar a las" value="08:00"></paper-timepicker>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm>Programar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <h2>Deshabilitado y solo lectura</h2>
+    <div class="row">
+      <paper-timepicker label="Deshabilitado" value="12:00" disabled></paper-timepicker>
+      <paper-timepicker label="Solo lectura" value="12:00" readonly></paper-timepicker>
+    </div>
+
+    <script type="module">
+      import '/dist/elements/paper-timepicker/paper-timepicker.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-date-picker/paper-date-picker.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/iron-form/iron-form.js';
+    </script>
+  </body>
+</html>

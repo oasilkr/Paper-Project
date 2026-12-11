@@ -5,6 +5,7 @@ import '../../paper-input/paper-input.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-listbox/paper-listbox.js';
+import '../../paper-divider/paper-divider.js';
 import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
 import '../../iron-list/iron-list.js';
 import { count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
@@ -130,6 +131,29 @@ test('filas: oculta las que no cumplen; las flechas las saltan', async () => {
   await wait(0);
   filter.remove();
   equal(rows.map((row) => Number(row.hidden)).join(''), '0001', 'al quitar el filtro vuelven');
+});
+
+test('filas con divisores: no cuentan; solo se ven entre dos filas visibles', async () => {
+  const filter = await mountFilter(
+    'for="lista"',
+    `<paper-listbox id="lista"><paper-divider></paper-divider><paper-item>Uva</paper-item><paper-divider></paper-divider><paper-item>Pera</paper-item>
+      <paper-divider></paper-divider><paper-divider></paper-divider><paper-item>Piña</paper-item><paper-divider></paper-divider></paper-listbox>`,
+  );
+  const list = fixture.querySelector('paper-listbox')!;
+  const shape = () => [...list.children].map((one) => (one.localName === 'paper-divider' ? '-' : one.textContent![0]) + (one.hasAttribute('hidden') ? '.' : '')).join('');
+  const query = async (text: string) => {
+    filter.query = text;
+    await settle(filter);
+    await wait(0);
+  };
+  await query('');
+  equal(`${shape()} ${filter.count}`, '-U-P--P- 3', 'sin búsqueda, todo; tres filas');
+  await query('p');
+  equal(`${shape()} ${filter.count}`, '-.U.-.P--.P-. 2', 'uno entre Pera y Piña; ni sueltos ni dobles');
+  await query('uva');
+  equal(shape(), '-.U-.P.-.-.P.-.', 'una fila, ninguno');
+  await query('');
+  equal(shape(), '-U-P--P-', 'vuelven todos');
 });
 
 test('filas: query-from sigue lo que se escribe, con debounce', async () => {

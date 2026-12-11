@@ -36,10 +36,12 @@ DESCRIPTIONS = {
     "paper-badge": "Insignia circular sobre otro elemento",
     "paper-button": "Botón plano o elevado, con efecto de onda",
     "paper-card": "Tarjeta con sombra, título e imagen",
+    "paper-bottom-sheet": "Hoja que sube desde abajo con opciones o un formulario corto",
     "paper-date-picker": "Calendario y selectores de fecha y de intervalo",
     "paper-dialog": "Cuadro de diálogo con animaciones",
     "paper-dialog-behavior": "Base y estilos de los diálogos, compartidos",
     "paper-dialog-scrollable": "Zona con desplazamiento dentro de un diálogo",
+    "paper-divider": "Línea que separa, horizontal o vertical, con sangría",
     "paper-expansion-panel": "Panel que se abre y se cierra, y acordeón",
     "paper-checkbox": "Casilla de verificación con onda",
     "paper-icon-button": "Botón redondo con icono, y su versión ligera",
@@ -53,8 +55,10 @@ DESCRIPTIONS = {
     "paper-slider": "Deslizadores de un valor o de un tramo, con marcas, globo y campo editable",
     "paper-spinner": "Indicadores de espera de varias formas, de cuatro colores o de uno",
     "paper-swatch-picker": "Selector de color con cuadrícula, lista, rueda y paletas propias",
+    "paper-stepper": "Pasos numerados, horizontales o verticales, con validación por paso",
     "paper-styles": "Sombras de elevación y tipografías compartidas",
     "paper-tabs": "Pestañas con barra de selección, desplazables y enlazables con páginas",
+    "paper-timepicker": "Campo de hora con lista o columnas de horas y minutos, límites e intervalo",
     "paper-toolbar": "Barra de herramientas con título y acciones, en una, dos o tres alturas",
     "paper-tooltip": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco",
     "iron-image": "Imagen con carga controlada y fundido",
@@ -579,7 +583,7 @@ def index_html(names):
       aside {{ flex: 0 1 270px; }}
       aside paper-card {{ width: 100%; }}
       .logo {{ display: grid; place-items: center; height: 200px; background: #eceef0; }}
-      .logo b {{ display: grid; place-items: center; width: 150px; height: 150px; border-radius: 50%; background: #fff; font-size: 64px; color: #3f51b5; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); }}
+      .logo img {{ height: 160px; }}
     </style>
   </head>
   <body>
@@ -593,7 +597,7 @@ def index_html(names):
       </section>
       <aside>
         <paper-card>
-          <div class="logo" aria-hidden="true"><b>P</b></div>
+          <div class="logo"><img src="assets/paper-logo.svg" alt="" /></div>
           <div class="card-content">
             <h3>Paper</h3>
             <p>{counted(total)} sobre Lit</p>
@@ -630,6 +634,7 @@ def main(destination):
     shutil.copy(ELEMENTS / "test-support/harness.ts", out / "test-support/harness.ts")
     shutil.copytree(ELEMENTS / "demo-assets", out / "demo-assets", ignore=shutil.ignore_patterns(".*"))
     (out / "assets/collections").mkdir(parents=True)
+    shutil.copy(ROOT / "scripts/paper-logo.svg", out / "assets/paper-logo.svg")
 
     groups = collections(names)
     for family, folders in catalog(names):

@@ -1,0 +1,826 @@
+/**
+ * `paper-timepicker` sobre Lit: un campo de hora con una lista de horas.
+ *
+ * Propio de Paper: Polymer no tiene selector de hora. El funcionamiento se
+ * adapta de `mat-timepicker` de Angular Material (MIT, Google LLC): se
+ * escribe la hora o se elige de una lista cada `interval`, entre `min` y
+ * `max`. El aspecto es el de `paper-date-picker`, con piezas de Paper:
+ * `paper-input`, `iron-dropdown`, `paper-listbox` y `paper-item`.
+ */
+import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import '../iron-dropdown/iron-dropdown.js';
+import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
+import '../iron-icons/iron-icons.js';
+import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
+import '../paper-icon-button/paper-icon-button.js';
+import '../paper-input/paper-input.js';
+import type { PaperInput } from '../paper-input/paper-input.js';
+import '../paper-item/paper-item.js';
+import '../paper-listbox/paper-listbox.js';
+import type { PaperListbox } from '../paper-listbox/paper-listbox.js';
+import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
+import { resolveLocale } from '../paper-date-picker/date-utils.js';
+import { formatTime, fromClock, parseInterval, parseTime, timeOptions, toClock } from './time-utils.js';
+
+export type TimepickerProblem = 'badInput' | 'valueMissing' | 'rangeUnderflow' | 'rangeOverflow';
+
+export interface TimepickerLabels {
+  open: string;
+  choose: string;
+  hours: string;
+  minutes: string;
+  period: string;
+  badInput: string;
+  valueMissing: string;
+  rangeUnderflow: string;
+  rangeOverflow: string;
+}
+
+const LABELS: Record<string, TimepickerLabels> = {
+  es: {
+    open: 'Elegir hora',
+    choose: 'Horas',
+    hours: 'Hora',
+    minutes: 'Minutos',
+    period: 'a. m. o p. m.',
+    badInput: 'Hora no válida',
+    valueMissing: 'Escribe una hora',
+    rangeUnderflow: 'No antes de las {time}',
+    rangeOverflow: 'No después de las {time}',
+  },
+  en: {
+    open: 'Choose time',
+    choose: 'Times',
+    hours: 'Hour',
+    minutes: 'Minutes',
+    period: 'AM or PM',
+    badInput: 'Invalid time',
+    valueMissing: 'Enter a time',
+    rangeUnderflow: 'Not before {time}',
+    rangeOverflow: 'Not after {time}',
+  },
+};
+
+/** Avisos de las piezas de dentro que no deben salir del selector. */
+const PRIVATE_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-closed', 'iron-overlay-canceled', 'iron-select', 'iron-deselect', 'iron-activate', 'iron-items-changed', 'selected-changed'];
+
+/**
+ * `<paper-timepicker label="Hora" value="14:30"></paper-timepicker>`
+ *
+ * `value` es `HH:MM` de 24 horas, vacío sin hora. Se escribe la hora (`14:30`,
+ * `2:30 pm`, `1430`, `9`) o se elige de la lista, que se abre con el botón,
+ * con un clic en el campo (`no-open-on-click` lo evita) o con las flechas.
+ *
+ * - `interval`: cada cuánto hay una opción (`30` por defecto; también `15m`,
+ *   `1h`, `1.5h`, `1h30m`).
+ * - `columns`: en vez de una lista de horas, una columna de horas y otra de
+ *   minutos (y otra de a. m. y p. m. con `hour-cycle="12"`). Cada columna
+ *   empieza en lo elegido y sigue en círculo. Elegir la hora pasa a los
+ *   minutos; elegir el último dato cierra. Flechas izquierda y derecha
+ *   cambian de columna. `minute-step` (1 por defecto) espacia los minutos.
+ * - `keep-open`: elegir no cierra la lista; se cierra con Escape, Tab, un
+ *   clic fuera o el botón. Como en `paper-date-picker`.
+ * - `options`: las horas de la lista, a mano (`"08:00, 12:30, 18:00"`);
+ *   reemplaza a `interval`.
+ * - `min` y `max` (`HH:MM`): acotan la lista y la validación.
+ * - `locale` y `hour-cycle` (`12` o `24`): cómo se escribe; por defecto, el
+ *   del idioma de la página.
+ * - De `paper-input`: `label`, `placeholder`, `error-message`,
+ *   `auto-validate`, `no-label-float`, `always-float-label`, `required`,
+ *   `readonly`, `disabled`, `name`.
+ *
+ * En un `<form>` envía `value` con `name` y participa en la validación:
+ * `problem` dice qué falla (`badInput`, `valueMissing`, `rangeUnderflow`,
+ * `rangeOverflow`).
+ *
+ * Teclado en el campo: flecha abajo o arriba (o Alt+abajo) abre la lista con
+ * el foco en la hora elegida o en la siguiente a la escrita; en la lista,
+ * flechas, Intro elige, Escape cierra y devuelve el foco al campo.
+ *
+ * Eventos: `input` y `change` cuando cambia quien lo usa; `value-changed` y
+ * `opened-changed` (`detail.value`, no burbujean).
+ *
+ * Variables: las de `paper-input`; `--paper-timepicker-max-height` (alto de
+ * la lista, 256 px) y `--paper-timepicker-icon-color`.
+ *
+ * @slot prefix - Contenido antes del campo.
+ * @slot suffix - Contenido después del campo, antes del botón.
+ */
+export class PaperTimepicker extends IronValidatableMixin(LitElement) implements IronValidatable {
+  static formAssociated = true;
+  static readonly keepsOwnChoices: boolean = true;
+
+  static override properties: PropertyDeclarations = {
+    value: { type: String, noAccessor: true },
+    label: { type: String },
+    placeholder: { type: String },
+    interval: { type: String },
+    options: { type: String },
+    columns: { type: Boolean, reflect: true },
+    minuteStep: { type: String, attribute: 'minute-step' },
+    min: { type: String },
+    max: { type: String },
+    locale: { type: String },
+    hourCycle: { type: String, attribute: 'hour-cycle' },
+    required: { type: Boolean, reflect: true },
+    readonly: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    name: { type: String, reflect: true },
+    errorMessage: { type: String, attribute: 'error-message' },
+    autoValidate: { type: Boolean, attribute: 'auto-validate' },
+    noLabelFloat: { type: Boolean, attribute: 'no-label-float' },
+    alwaysFloatLabel: { type: Boolean, attribute: 'always-float-label' },
+    noOpenOnClick: { type: Boolean, attribute: 'no-open-on-click' },
+    keepOpen: { type: Boolean, attribute: 'keep-open' },
+    noAnimations: { type: Boolean, attribute: 'no-animations' },
+    labels: { attribute: false },
+    _opened: { state: true },
+    _used: { state: true },
+    _formDisabled: { state: true },
+  };
+
+  static override styles = [
+    helperSlotStyles,
+    css`
+      :host {
+        display: block;
+        outline: none;
+      }
+
+      :host([hidden]),
+      [hidden] {
+        display: none !important;
+      }
+
+      .toggle {
+        margin-block: -8px;
+        margin-inline: 4px -8px;
+        color: var(--paper-timepicker-icon-color, var(--secondary-text-color, #737373));
+      }
+
+      .toggle[aria-expanded='true'] {
+        color: var(--primary-color, #3f51b5);
+      }
+
+      .toggle[disabled] {
+        color: var(--disabled-text-color, #9b9b9b);
+      }
+
+      .popup {
+        max-height: var(--paper-timepicker-max-height, 256px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 2px;
+        background: var(--paper-timepicker-background, var(--primary-background-color, #fff));
+        box-shadow: var(
+          --shadow-elevation-4dp,
+          0 4px 5px 0 rgba(0, 0, 0, 0.14),
+          0 1px 10px 0 rgba(0, 0, 0, 0.12),
+          0 2px 4px -1px rgba(0, 0, 0, 0.4)
+        );
+      }
+
+      paper-item {
+        min-height: 40px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* En columnas: cada una se desplaza sola, y lo elegido va relleno. */
+      .popup.has-columns {
+        max-height: none;
+        overflow: hidden;
+      }
+
+      .columns {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+      }
+
+      .column {
+        max-height: var(--paper-timepicker-max-height, 256px);
+        min-width: 52px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        padding: 0;
+      }
+
+      .column paper-item {
+        min-height: 36px;
+        justify-content: center;
+        padding: 0 8px;
+        border-radius: 2px;
+      }
+
+      .column paper-item.iron-selected {
+        background: var(--paper-timepicker-selected-background, var(--primary-color, #3f51b5));
+        color: var(--paper-timepicker-selected-color, #fff);
+        font-weight: 500;
+      }
+    `,
+  ];
+
+  declare label: string | undefined;
+  declare placeholder: string;
+  declare interval: string;
+  declare options: string | undefined;
+  declare columns: boolean;
+  declare minuteStep: string;
+  declare min: string | undefined;
+  declare max: string | undefined;
+  declare locale: string | undefined;
+  declare hourCycle: '12' | '24' | undefined;
+  declare required: boolean;
+  declare readonly: boolean;
+  declare disabled: boolean;
+  declare name: string | undefined;
+  declare errorMessage: string | undefined;
+  declare autoValidate: boolean;
+  declare noLabelFloat: boolean;
+  declare alwaysFloatLabel: boolean;
+  declare noOpenOnClick: boolean;
+  declare keepOpen: boolean;
+  declare noAnimations: boolean;
+  declare labels: Partial<TimepickerLabels> | undefined;
+  declare private _opened: boolean;
+  declare private _used: boolean;
+  declare private _formDisabled: boolean;
+
+  private _time: number | null = null;
+  /** Lo escrito que no se entiende, o `null`. */
+  private _bad: string | null = null;
+  private _committed = '';
+  private _default: string | null = null;
+  /** La lista se abrió con el teclado: el foco va a ella. */
+  private _byKeyboard = false;
+  /** Donde empiezan las columnas: lo elegido al abrir, o la hora de ahora. */
+  private _anchor = 0;
+  private readonly _internals: ElementInternals;
+  private readonly _controlState = new IronControlState(this);
+  private readonly _openAnimation = paperMenuOpenAnimation();
+  private readonly _closeAnimation = paperMenuCloseAnimation();
+
+  constructor() {
+    super();
+    this._internals = this.attachInternals();
+    this.placeholder = '';
+    this.interval = '30';
+    this.columns = false;
+    this.minuteStep = '1';
+    this.required = false;
+    this.readonly = false;
+    this.disabled = false;
+    this.autoValidate = false;
+    this.noLabelFloat = false;
+    this.alwaysFloatLabel = false;
+    this.noOpenOnClick = false;
+    this.keepOpen = false;
+    this.noAnimations = false;
+    this._opened = false;
+    this._used = false;
+    this._formDisabled = false;
+    this.addEventListener('invalid', () => (this.invalid = true));
+  }
+
+  /* ------------------------------------------------------------- valor */
+
+  get value(): string {
+    return this._time === null ? '' : toClock(this._time);
+  }
+
+  set value(value: string | null | undefined) {
+    this._setTime(fromClock(value));
+    this._committed = this.value;
+  }
+
+  get opened(): boolean {
+    return this._opened;
+  }
+
+  set opened(value: boolean) {
+    if (value) this.open();
+    else this.close();
+  }
+
+  get form(): HTMLFormElement | null {
+    return this._internals.form;
+  }
+
+  get validity(): ValidityState {
+    return this._internals.validity;
+  }
+
+  get validationMessage(): string {
+    return this._internals.validationMessage;
+  }
+
+  override get _announcesInvalid(): boolean {
+    return false;
+  }
+
+  /** Por qué no vale lo que hay, o `null`. */
+  get problem(): TimepickerProblem | null {
+    if (this._bad !== null) return 'badInput';
+    if (this._time === null) return this.required ? 'valueMissing' : null;
+    const min = fromClock(this.min);
+    const max = fromClock(this.max);
+    if (min !== null && this._time < min) return 'rangeUnderflow';
+    if (max !== null && this._time > max) return 'rangeOverflow';
+    return null;
+  }
+
+  override _getValidity(_value: unknown): boolean {
+    return this.problem === null && this._passesValidator(this.value);
+  }
+
+  checkValidity(): boolean {
+    this._syncForm();
+    return this._internals.checkValidity();
+  }
+
+  reportValidity(): boolean {
+    this._syncForm();
+    return this._internals.reportValidity();
+  }
+
+  /** Las horas de la lista, como `HH:MM`. */
+  get times(): string[] {
+    return this._times.map(toClock);
+  }
+
+  /* ------------------------------------------------------------ órdenes */
+
+  open(): void {
+    if (this._opened || this._blocked) return;
+    this._used = true;
+    const now = new Date();
+    this._anchor = this._time ?? now.getHours() * 60 + now.getMinutes();
+    this._setOpened(true);
+    void this._show();
+  }
+
+  close(): void {
+    if (!this._opened) return;
+    this._dropdown?.close();
+    this._setOpened(false);
+  }
+
+  toggle(): void {
+    if (this._opened) this.close();
+    else this.open();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this._field?.focus(options);
+  }
+
+  formResetCallback(): void {
+    this.value = this._default;
+    this.invalid = false;
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this._formDisabled = disabled;
+  }
+
+  formStateRestoreCallback(state: unknown): void {
+    if (typeof state === 'string') this.value = state;
+  }
+
+  /* ------------------------------------------------------ ciclo de vida */
+
+  override connectedCallback(): void {
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
+    super.connectedCallback();
+    this._default ??= this.getAttribute('value') ?? this.value;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this._opened) this._setOpened(false);
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (this._opened && this._blocked) this.close();
+    if (changed.has('_opened') && !this._opened) this._byKeyboard = false;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has('disabled') || changed.has('_formDisabled')) this._controlState.applyDisabled(this._isDisabled);
+    this._syncForm();
+  }
+
+  /* --------------------------------------------------------------- datos */
+
+  private get _isDisabled(): boolean {
+    return this.disabled || this._formDisabled;
+  }
+
+  private get _blocked(): boolean {
+    return this._isDisabled || this.readonly;
+  }
+
+  private get _locale(): string {
+    return resolveLocale(this.locale, this);
+  }
+
+  private get _texts(): TimepickerLabels {
+    return { ...(LABELS[this._locale.split('-')[0]!] ?? LABELS['es']!), ...this.labels };
+  }
+
+  private get _times(): number[] {
+    const listed = this.options
+      ?.split(',')
+      .map((one) => fromClock(one))
+      .filter((one): one is number => one !== null);
+    return timeOptions(parseInterval(this.interval) ?? 30, fromClock(this.min), fromClock(this.max), listed);
+  }
+
+  private _write(minutes: number | null): string {
+    return minutes === null ? '' : formatTime(minutes, this._locale, this.hourCycle);
+  }
+
+  private get _shown(): string {
+    return this._bad ?? this._write(this._time);
+  }
+
+  private get _errorText(): string {
+    const problem = this.problem;
+    if (this.errorMessage || !problem) return this.errorMessage ?? '';
+    const limit = problem === 'rangeUnderflow' ? this.min : problem === 'rangeOverflow' ? this.max : undefined;
+    return this._texts[problem].replace('{time}', this._write(fromClock(limit)));
+  }
+
+  private _setTime(time: number | null): void {
+    if (time === this._time && this._bad === null) return;
+    const old = this.value;
+    this._time = time;
+    this._bad = null;
+    this.requestUpdate('value', old);
+    this._syncForm();
+    if (this.value !== old) this._notify('value-changed', this.value);
+  }
+
+  /** Avisa con `input` y `change` de un cambio hecho a mano, y valida si toca. */
+  private _userDone(): void {
+    if (this.value !== this._committed) {
+      this._committed = this.value;
+      for (const type of ['input', 'change']) this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+    }
+    if (this.autoValidate || this.invalid) this.validate();
+    this.requestUpdate();
+  }
+
+  private _syncForm(): void {
+    this._internals.setFormValue(this.value);
+    const problem = this.problem;
+    if (!problem && this._passesValidator(this.value)) {
+      this._internals.setValidity({});
+      return;
+    }
+    const flags: ValidityStateFlags = problem ? { [problem]: true } : { customError: true };
+    this._internals.setValidity(flags, this._errorText || this._texts.badInput, this._field ?? undefined);
+  }
+
+  /** La opción que se marca al abrir: la elegida o la primera que no queda antes. */
+  private get _startIndex(): number {
+    const times = this._times;
+    const exact = this._time === null ? -1 : times.indexOf(this._time);
+    if (exact >= 0) return exact;
+    const now = new Date();
+    const reference = this._time ?? now.getHours() * 60 + now.getMinutes();
+    const next = times.findIndex((time) => time >= reference);
+    return next >= 0 ? next : 0;
+  }
+
+  /* ------------------------------------------------------------- dibujo */
+
+  override render() {
+    const texts = this._texts;
+    const times = this._used ? this._times : [];
+    const chosen = this._time === null ? -1 : times.indexOf(this._time);
+    return html`
+      <paper-input
+        class="field"
+        part="field"
+        .label=${this.label}
+        .placeholder=${this.placeholder}
+        .noLabelFloat=${this.noLabelFloat}
+        .alwaysFloatLabel=${this.alwaysFloatLabel}
+        .disabled=${this._isDisabled}
+        .readonly=${this.readonly}
+        .invalid=${this.invalid}
+        .errorMessage=${this.invalid ? this._errorText : this.errorMessage}
+        .value=${this._shown}
+        @change=${this._onFieldChange}
+        @input=${this._stop}
+        @keydown=${this._onFieldKey}
+        @click=${this._onFieldClick}
+      >
+        <slot name="prefix" slot="prefix"></slot>
+        <slot name="suffix" slot="suffix"></slot>
+        <paper-icon-button
+          class="toggle"
+          slot="suffix"
+          icon="icons:schedule"
+          .alt=${texts.open}
+          .disabled=${this._blocked}
+          aria-haspopup="listbox"
+          aria-expanded=${this._opened ? 'true' : 'false'}
+          @click=${this._onToggle}
+        ></paper-icon-button>
+      </paper-input>
+      <iron-dropdown
+        class="surface"
+        restore-focus-on-close
+        .dynamicAlign=${true}
+        .noAnimations=${this.noAnimations}
+        .openAnimationConfig=${this._openAnimation}
+        .closeAnimationConfig=${this._closeAnimation}
+        @opened-changed=${this._onDropdownOpened}
+        @iron-overlay-canceled=${this._onCanceled}
+      >
+        <div class="popup ${this.columns ? 'has-columns' : ''}" slot="dropdown-content">
+          ${this.columns ? this._renderColumns() : html`<paper-listbox
+            class="list"
+            aria-label=${this.label || texts.choose}
+            .selected=${chosen >= 0 ? chosen : undefined}
+            @iron-activate=${this._onActivate}
+            @keydown=${this._onListKey}
+          >
+            ${times.map((time) => html`<paper-item data-time=${toClock(time)}>${this._write(time)}</paper-item>`)}
+          </paper-listbox>`}
+        </div>
+      </iron-dropdown>
+      ${helperSlot}
+    `;
+  }
+
+  /** Las columnas: horas, minutos y, en 12 horas, a. m. y p. m. */
+  private get _columnData(): Array<{ part: 'h' | 'm' | 'p'; label: string; values: number[]; texts: string[]; chosen: number | null }> {
+    const texts = this._texts;
+    const twelve = this._twelve;
+    const step = Math.min(59, Math.max(1, Math.round(parseInterval(this.minuteStep) ?? 1)));
+    const rotate = (values: number[], start: number) => {
+      const at = Math.max(0, values.findIndex((one) => one >= start));
+      return [...values.slice(at), ...values.slice(0, at)];
+    };
+    const time = this._time;
+    const anchorHour = Math.floor(this._anchor / 60);
+    const hours = rotate([...Array(twelve ? 12 : 24).keys()], twelve ? anchorHour % 12 : anchorHour);
+    const minutes = rotate(
+      [...Array(Math.ceil(60 / step)).keys()].map((one) => one * step),
+      this._anchor % 60,
+    );
+    const two = (value: number) => String(value).padStart(2, '0');
+    const columns: Array<{ part: 'h' | 'm' | 'p'; label: string; values: number[]; texts: string[]; chosen: number | null }> = [
+      {
+        part: 'h',
+        label: texts.hours,
+        values: hours,
+        texts: hours.map((hour) => (twelve ? String(hour || 12) : two(hour))),
+        chosen: time === null ? null : twelve ? Math.floor(time / 60) % 12 : Math.floor(time / 60),
+      },
+      { part: 'm', label: texts.minutes, values: minutes, texts: minutes.map(two), chosen: time === null ? null : time % 60 },
+    ];
+    if (twelve) {
+      columns.push({ part: 'p', label: texts.period, values: [0, 1], texts: this._periods, chosen: time === null ? null : Number(time >= 720) });
+    }
+    return columns;
+  }
+
+  /** Con `hour-cycle="12"` o un idioma de 12 horas. */
+  private get _twelve(): boolean {
+    if (this.hourCycle) return this.hourCycle === '12';
+    return new Intl.DateTimeFormat(this._locale, { hour: 'numeric' }).resolvedOptions().hour12 === true;
+  }
+
+  /** Los nombres de a. m. y p. m. en el idioma. */
+  private get _periods(): string[] {
+    const format = new Intl.DateTimeFormat(this._locale, { hour: 'numeric', hourCycle: 'h12' });
+    return [1, 13].map((hour) => format.formatToParts(new Date(2000, 0, 1, hour)).find((part) => part.type === 'dayPeriod')?.value ?? (hour < 12 ? 'AM' : 'PM'));
+  }
+
+  private _renderColumns() {
+    return html`<div class="columns" @keydown=${this._onColumnsKey}>
+      ${this._columnData.map(({ part, label, values, texts, chosen }) => {
+        const index = chosen === null ? -1 : values.indexOf(chosen);
+        return html`<paper-listbox
+          class="column"
+          data-part=${part}
+          aria-label=${label}
+          .selected=${index >= 0 ? index : undefined}
+          @iron-activate=${this._onActivate}
+          @keydown=${this._onListKey}
+        >
+          ${values.map((value, i) => html`<paper-item data-value=${value}>${texts[i]}</paper-item>`)}
+        </paper-listbox>`;
+      })}
+    </div>`;
+  }
+
+  /* -------------------------------------------------------------- manejo */
+
+  private get _columns(): PaperListbox[] {
+    return [...(this.renderRoot?.querySelectorAll<PaperListbox>('paper-listbox.column') ?? [])];
+  }
+
+  /** Lleva el foco a la columna `index`: a lo elegido en ella, o a lo primero. */
+  private _focusColumn(index: number): void {
+    const column = this._columns[index];
+    if (!column) return;
+    ((column.selectedItem ?? column.items[0]) as HTMLElement | undefined)?.focus();
+  }
+
+  private _onColumnsKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const columns = this._columns;
+    const at = columns.findIndex((column) => event.composedPath().includes(column));
+    if (at < 0) return;
+    event.preventDefault();
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const forward = (event.key === 'ArrowRight') !== rtl;
+    this._focusColumn((at + (forward ? 1 : -1) + columns.length) % columns.length);
+  }
+
+  private get _field(): PaperInput | null {
+    return this.renderRoot?.querySelector<PaperInput>('paper-input.field') ?? null;
+  }
+
+  private get _dropdown(): IronDropdown | null {
+    return this.renderRoot?.querySelector<IronDropdown>('iron-dropdown') ?? null;
+  }
+
+  private get _list(): PaperListbox | null {
+    return this.renderRoot?.querySelector<PaperListbox>('paper-listbox') ?? null;
+  }
+
+  private async _show(): Promise<void> {
+    await this.updateComplete;
+    const dropdown = this._dropdown;
+    const list = this._list;
+    if (!this._opened || !dropdown || !list) return;
+    await list.updateComplete;
+    for (const type of PRIVATE_EVENTS) dropdown.addEventListener(type, this._contain);
+    const field = this._field!;
+    const item = this.columns ? undefined : (list.items[this._startIndex] as HTMLElement | undefined);
+    const popup = dropdown.querySelector<HTMLElement>('.popup')!;
+    popup.style.minWidth = this.columns ? '' : `${field.getBoundingClientRect().width}px`;
+    if (this.columns) {
+      await Promise.all(this._columns.map((column) => column.updateComplete));
+      // Cada columna empieza en lo elegido: arriba del todo.
+      for (const column of this._columns) column.scrollTop = 0;
+    }
+    const first = this._columns[0];
+    dropdown.positionTarget = field;
+    dropdown.noOverlap = true;
+    dropdown.verticalAlign = 'top';
+    dropdown.horizontalAlign = 'left';
+    dropdown.noAutoFocus = !this._byKeyboard;
+    dropdown.focusTarget = (this.columns ? ((first?.selectedItem ?? first?.items[0]) as HTMLElement | undefined) : item) ?? list;
+    dropdown.open();
+    // La opción marcada, en el centro de la lista.
+    requestAnimationFrame(() => {
+      if (!item || !this._opened) return;
+      popup.scrollTop = item.offsetTop - (popup.clientHeight - item.offsetHeight) / 2;
+    });
+  }
+
+  private _setOpened(value: boolean): void {
+    this._opened = value;
+    this._notify('opened-changed', value);
+  }
+
+  private readonly _contain = (event: Event): void => {
+    event.stopPropagation();
+  };
+
+  private _stop(event: Event): void {
+    event.stopPropagation();
+  }
+
+  private _onDropdownOpened(event: CustomEvent<{ value: boolean }>): void {
+    if (event.target === event.currentTarget && !event.detail.value && this._opened) this._setOpened(false);
+  }
+
+  /** Pulsar lo que la abre no la cierra por clic fuera: ya lo hace él. */
+  private _onCanceled(event: CustomEvent<Event | undefined>): void {
+    const path = event.detail?.composedPath() ?? [];
+    const field = this._field;
+    if (field && path.includes(field)) event.preventDefault();
+  }
+
+  private _onToggle(event: Event): void {
+    event.stopPropagation();
+    this._byKeyboard = (event as MouseEvent).detail === 0;
+    this.toggle();
+  }
+
+  private _onFieldClick(event: Event): void {
+    if (this.noOpenOnClick || this._opened) return;
+    if (event.composedPath().some((node) => node instanceof Element && node.localName === 'input')) {
+      this._byKeyboard = false;
+      this.open();
+    }
+  }
+
+  private _onFieldKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return;
+    if ((event.composedPath()[0] as Element).localName !== 'input') return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this._byKeyboard = true;
+      if (this._opened) this._focusList();
+      else this.open();
+    } else if (event.key === 'Escape' && this._opened) {
+      event.preventDefault();
+      this.close();
+    } else if (event.key === 'Enter') this._commitTyped();
+  }
+
+  private _focusList(): void {
+    const list = this._list;
+    const item = (list?.selectedItem ?? list?.items[this._startIndex]) as HTMLElement | undefined;
+    item?.focus();
+  }
+
+  private _onListKey(event: KeyboardEvent): void {
+    if (event.key === 'Tab') this.close();
+  }
+
+  private _onActivate(event: CustomEvent<{ item: HTMLElement }>): void {
+    const part = (event.currentTarget as HTMLElement).dataset['part'];
+    if (part) {
+      this._pickPart(part as 'h' | 'm' | 'p', Number(event.detail.item.dataset['value']), event.currentTarget as PaperListbox);
+      return;
+    }
+    const time = fromClock(event.detail.item.dataset['time']);
+    this._setTime(time);
+    const field = this._field;
+    if (field) field.value = this._shown;
+    this._userDone();
+    if (this.keepOpen) return;
+    this.close();
+    field?.focus();
+  }
+
+  /** Cambia una parte de la hora; pasa a la columna siguiente o, en la última, cierra. */
+  private _pickPart(part: 'h' | 'm' | 'p', value: number, column: PaperListbox): void {
+    const base = this._time ?? Math.floor(this._anchor / 60) * 60;
+    let hours = Math.floor(base / 60);
+    let minutes = base % 60;
+    if (part === 'm') minutes = value;
+    else if (part === 'p') hours = (hours % 12) + value * 12;
+    else hours = this._twelve ? value + (hours >= 12 ? 12 : 0) : value;
+    this._setTime(hours * 60 + minutes);
+    const field = this._field;
+    if (field) field.value = this._shown;
+    this._userDone();
+    const columns = this._columns;
+    const at = columns.indexOf(column);
+    if (at < columns.length - 1) {
+      void this.updateComplete.then(() => this._focusColumn(at + 1));
+      return;
+    }
+    if (this.keepOpen) return;
+    this.close();
+    field?.focus();
+  }
+
+  private _commitTyped(): void {
+    const field = this._field;
+    if (!field) return;
+    const text = String(field.value ?? '');
+    if (text === this._shown) return;
+    const time = text.trim() ? parseTime(text) : null;
+    if (time !== null || !text.trim()) this._setTime(time);
+    else {
+      this._setTime(null);
+      this._bad = text;
+      this._syncForm();
+    }
+    field.value = this._shown;
+    this._userDone();
+  }
+
+  private _onFieldChange(event: Event): void {
+    event.stopPropagation();
+    this._commitTyped();
+  }
+
+  private _notify(type: string, value: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail: { value } }));
+  }
+}
+
+if (!customElements.get('paper-timepicker')) customElements.define('paper-timepicker', PaperTimepicker);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'paper-timepicker': PaperTimepicker;
+  }
+}
+

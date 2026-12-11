@@ -3,7 +3,7 @@
  * Polymer.
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { isAside } from '../iron-behaviors/composition.js';
+import { isAside, isSeparator } from '../iron-behaviors/composition.js';
 import { ElementLink, dataProperty, notify } from '../iron-behaviors/element-link.js';
 import {
   compileFilter,
@@ -311,13 +311,18 @@ export class IronFilter extends LitElement {
 
   /** Una fila que este filtro decide: ni ignorada ni oculta por otro. */
   private _isRow(element: Element): boolean {
-    return !this._ignored(element) && (!element.hasAttribute('hidden') || this._hidden.has(element));
+    return !this._ignored(element) && !isSeparator(element) && (!element.hasAttribute('hidden') || this._hidden.has(element));
   }
 
   private _applyRows(list: Element[], keep: Set<Element>): void {
     this._rows.disconnect();
+    const lines: Element[] = [];
     for (const row of list) {
       if (this._ignored(row)) continue;
+      if (isSeparator(row)) {
+        lines.push(row);
+        continue;
+      }
       if (keep.has(row)) {
         if (this._hidden.delete(row)) row.removeAttribute('hidden');
       } else if (!row.hasAttribute('hidden')) {
@@ -325,9 +330,43 @@ export class IronFilter extends LitElement {
         this._hidden.add(row);
       }
     }
+    this._applyLines(list, lines);
     for (const row of [...this._hidden]) if (!row.isConnected || row.parentElement !== this._target) this._hidden.delete(row);
     // Filas nuevas o con otro texto: se vuelve a filtrar.
     if (this._target) this._rows.observe(this._target, { childList: true, subtree: true, characterData: true });
+  }
+
+  /**
+   * Mientras filtra, un divisor se ve solo entre dos filas que se ven, y de
+   * varios seguidos solo el primero: no quedan líneas sueltas ni dobles.
+   */
+  private _applyLines(list: Element[], lines: Element[]): void {
+    if (!lines.length) return;
+    const shown = (row: Element) => !this._ignored(row) && !isSeparator(row) && !row.hasAttribute('hidden');
+    let before = false;
+    let pending: Element | null = null;
+    const keep = new Set<Element>();
+    // Sin filas ocultas por el filtro, las líneas quedan como las puso la página.
+    const filtering = list.some((row) => !isSeparator(row) && this._hidden.has(row));
+    for (const row of list) {
+      if (!filtering) {
+        if (isSeparator(row)) keep.add(row);
+      } else if (isSeparator(row)) {
+        if (before && !pending) pending = row;
+      } else if (shown(row)) {
+        if (pending) keep.add(pending);
+        pending = null;
+        before = true;
+      }
+    }
+    for (const line of lines) {
+      if (keep.has(line)) {
+        if (this._hidden.delete(line)) line.removeAttribute('hidden');
+      } else if (!line.hasAttribute('hidden')) {
+        line.setAttribute('hidden', '');
+        this._hidden.add(line);
+      }
+    }
   }
 
   private _showAll(): void {

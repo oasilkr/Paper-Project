@@ -20,6 +20,10 @@ import '../../paper-checkbox/paper-checkbox.js';
 import '../../paper-date-picker/paper-date-picker.js';
 import '../../paper-date-picker/paper-date-picker-range.js';
 import '../../paper-dialog/paper-dialog.js';
+import '../../paper-bottom-sheet/paper-bottom-sheet.js';
+import '../../paper-divider/paper-divider.js';
+import '../../paper-stepper/paper-stepper.js';
+import '../../paper-timepicker/paper-timepicker.js';
 import '../../paper-dialog-scrollable/paper-dialog-scrollable.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
@@ -61,6 +65,9 @@ import type { PaperMenuButton } from '../../paper-menu-button/paper-menu-button.
 import type { PaperSlider } from '../../paper-slider/paper-slider.js';
 import type { PaperSliderRange } from '../../paper-slider/paper-slider-range.js';
 import type { PaperToast } from '../../paper-toast/paper-toast.js';
+import type { PaperBottomSheet } from '../../paper-bottom-sheet/paper-bottom-sheet.js';
+import type { PaperStepper } from '../../paper-stepper/paper-stepper.js';
+import type { PaperTimepicker } from '../../paper-timepicker/paper-timepicker.js';
 import type { PaperTooltip } from '../../paper-tooltip/paper-tooltip.js';
 import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
 
@@ -1244,6 +1251,135 @@ test('iron-cache dentro de una lista no es una fila; iron-paginate e iron-ajax l
   await until(() => fixture.querySelector('#ec')!.textContent === '2 1', 'estadísticas en el texto');
   (fixture.querySelector('#vc') as HTMLElement).click();
   equal(`${cache.size} ${getComputedStyle(cache).display}`, '0 none', 'paper-button la vacía; no ocupa sitio');
+});
+
+/* ------------------------------------------- divisor, pasos, hoja y hora */
+
+/** `true` si lo de delante en el centro de `element` es él o algo suyo. */
+const ownsFront = (element: Element) => {
+  const hit = front(element);
+  return hit !== null && (hit === element || element.contains(hit) || Boolean(element.shadowRoot?.contains(hit)));
+};
+
+test('paper-divider: entre las opciones de un menú no es una opción; en una tarjeta ocupa el ancho', async () => {
+  await mount(`<paper-dropdown-menu label="Orden" no-animations>
+      <paper-listbox slot="dropdown-content" selected="1"><paper-item>Nombre</paper-item><paper-divider></paper-divider><paper-item>Fecha</paper-item></paper-listbox>
+    </paper-dropdown-menu>
+    <paper-card style="width:300px"><div class="card-content">Arriba</div><paper-divider></paper-divider><div class="card-actions"><paper-button>Uno</paper-button><paper-divider vertical></paper-divider><paper-button>Dos</paper-button></div></paper-card>`);
+  const menu = $<PaperDropdownMenu>('paper-dropdown-menu');
+  const listbox = $<PaperListbox>('paper-listbox');
+  equal(`${listbox.items.length} ${menu.selectedItemLabel}`, '2 Fecha', 'dos opciones; la segunda es Fecha');
+  const card = $('paper-card');
+  const line = card.querySelector('paper-card > paper-divider')!;
+  near(box(line).width, box(card).width, 'de lado a lado');
+  const upright = card.querySelector('paper-divider[vertical]')!;
+  const button = card.querySelector('paper-button')!;
+  near(box(upright).top + box(upright).height / 2, box(button).top + box(button).height / 2, 'vertical, centrado con los botones');
+  equal(box(upright).height >= 20 && box(upright).width === 1, true, 'con alto propio aunque la fila no sea flex');
+});
+
+test('paper-timepicker en una fila: abrir, moverse y elegir no tocan la lista', async () => {
+  await mount(
+    '<paper-listbox style="width:500px"><paper-item>Uno<paper-timepicker slot="item-action" label="Hora" value="10:00" no-animations></paper-timepicker></paper-item><paper-item>Dos</paper-item></paper-listbox>',
+  );
+  const picker = $<PaperTimepicker>('paper-timepicker');
+  const listbox = $<PaperListbox>('paper-listbox');
+  inside(picker, '.toggle').click();
+  const hours = inside(picker, 'paper-listbox') as unknown as PaperListbox;
+  await until(() => picker.opened && box(inside(picker, '.popup')).height > 0 && hours.focusedItem !== null, 'lista abierta');
+  await wait(30);
+  const row = listbox.focusedItem;
+  key(hours.focusedItem!, 'keydown', 'ArrowDown');
+  await wait(30);
+  equal(`${hours.focusedItem?.textContent} ${listbox.focusedItem === row}`, '10:30 true', 'la flecha es de la lista de horas');
+  (hours.focusedItem as HTMLElement).click();
+  await until(() => !picker.opened, 'cerrada');
+  equal(`${picker.value} ${listbox.selected ?? 'nada'}`, '10:30 nada', 'la lista no se entera');
+});
+
+test('paper-timepicker en un diálogo: elegir una hora no cierra el diálogo', async () => {
+  await mount('<paper-dialog opened no-animations><paper-timepicker label="Hora" value="08:00" no-animations></paper-timepicker></paper-dialog>');
+  const dialog = $<PaperDialog>('paper-dialog');
+  await until(() => getComputedStyle(dialog).display !== 'none', 'diálogo abierto');
+  const picker = $<PaperTimepicker>('paper-timepicker');
+  picker.open();
+  const hours = inside(picker, 'paper-listbox') as unknown as PaperListbox;
+  await until(() => box(inside(picker, '.popup')).height > 0 && hours.items.length > 0, 'lista abierta');
+  await wait(60);
+  const item = hours.items[20] as HTMLElement;
+  item.scrollIntoView({ block: 'nearest' });
+  equal(ownsFront(item), true, 'la lista, delante del diálogo');
+  item.click();
+  await until(() => !picker.opened, 'lista cerrada');
+  equal(`${picker.value} ${dialog.opened}`, '10:00 true', 'elegida; el diálogo sigue');
+});
+
+test('paper-bottom-sheet: dentro de una lista no es una fila; sus opciones cierran con su valor', async () => {
+  await mount(`<paper-listbox><paper-item>Uno</paper-item>
+      <paper-bottom-sheet no-animation><paper-listbox><paper-icon-item dialog-confirm value="copiar">Copiar</paper-icon-item><paper-divider></paper-divider><paper-icon-item dialog-confirm value="borrar">Borrar</paper-icon-item></paper-listbox></paper-bottom-sheet>
+      <paper-item>Dos</paper-item></paper-listbox>`);
+  const outer = $<PaperListbox>('paper-listbox');
+  const sheet = $<PaperBottomSheet>('paper-bottom-sheet');
+  const inner = sheet.querySelector('paper-listbox') as unknown as PaperListbox;
+  equal(`${outer.items.length} ${inner.items.length}`, '2 2', 'ni la hoja ni el divisor son filas');
+  let reason: { confirmed?: boolean; value?: unknown } = {};
+  sheet.addEventListener('iron-overlay-closed', (event) => (reason = (event as CustomEvent).detail));
+  sheet.open();
+  await until(() => getComputedStyle(sheet).display !== 'none' && box(sheet).height > 0, 'abierta');
+  near(box(sheet).bottom, window.innerHeight, 'pegada abajo');
+  (inner.items[1] as HTMLElement).click();
+  await until(() => !sheet.opened && reason.confirmed !== undefined, 'cerrada');
+  equal(`${reason.confirmed} ${reason.value} ${outer.selected ?? 'nada'}`, 'true borrar nada', 'su valor; la lista de fuera no se entera');
+});
+
+test('paper-bottom-sheet con un selector de hora: la lista de horas se abre delante de la hoja', async () => {
+  await mount('<paper-bottom-sheet no-animation><h2>Recordar</h2><div style="padding:0 24px 24px"><paper-timepicker label="Hora" value="09:00" no-animations></paper-timepicker></div></paper-bottom-sheet>');
+  const sheet = $<PaperBottomSheet>('paper-bottom-sheet');
+  sheet.open();
+  await until(() => getComputedStyle(sheet).display !== 'none' && box(sheet).height > 0, 'abierta');
+  const picker = $<PaperTimepicker>('paper-timepicker');
+  picker.open();
+  const hours = inside(picker, 'paper-listbox') as unknown as PaperListbox;
+  await until(() => box(inside(picker, '.popup')).height > 0 && hours.items.length > 0, 'lista abierta');
+  await wait(60);
+  const popup = box(inside(picker, '.popup'));
+  equal(popup.top >= 0 && popup.bottom <= window.innerHeight + 1, true, 'cabe en la pantalla');
+  const item = hours.selectedItem as HTMLElement;
+  equal(ownsFront(item), true, 'delante de la hoja');
+  item.click();
+  await until(() => !picker.opened, 'lista cerrada');
+  equal(`${picker.value} ${sheet.opened}`, '09:00 true', 'la hoja sigue abierta');
+  sheet.close();
+});
+
+test('paper-stepper linear: valida los campos de Paper del paso, y elegir en un menú no cambia de paso', async () => {
+  await mount(`<paper-card style="width:600px"><div class="card-content"><paper-stepper linear no-animation>
+      <paper-step label="Datos">
+        <paper-input label="Nombre" required></paper-input>
+        <paper-date-picker label="Día" required></paper-date-picker>
+        <paper-timepicker label="Hora" required no-animations></paper-timepicker>
+        <paper-dropdown-menu label="Sala" no-animations><paper-listbox slot="dropdown-content"><paper-item>A</paper-item><paper-item>B</paper-item></paper-listbox></paper-dropdown-menu>
+      </paper-step>
+      <paper-step label="Fin">Listo</paper-step>
+    </paper-stepper></div></paper-card>`);
+  const stepper = $<PaperStepper>('paper-stepper');
+  equal(stepper.next(), false, 'vacío no avanza');
+  await settle(stepper);
+  equal(all('paper-input[required], paper-date-picker, paper-timepicker').map((one) => String((one as HTMLElement & { invalid: boolean }).invalid)).join(), 'true,true,true', 'los tres marcados');
+  const menu = $<PaperDropdownMenu>('paper-dropdown-menu');
+  menu.open();
+  const room = menu.querySelector('paper-item:last-child') as HTMLElement;
+  await until(() => box(room).height > 0, 'menú abierto');
+  room.click();
+  await until(() => !menu.opened, 'menú cerrado');
+  equal(`${menu.selectedItemLabel} ${stepper.selected}`, 'B 0', 'el menú elige; el paso no cambia');
+  ($('paper-input') as HTMLElement & { value: string }).value = 'Ana';
+  $<PaperDatePicker>('paper-date-picker').value = '2026-12-11';
+  $<PaperTimepicker>('paper-timepicker').value = '10:00';
+  await settle(stepper);
+  equal(stepper.next(), true, 'completo avanza');
+  await settle(stepper);
+  equal(stepper.selected, 1, 'en Fin');
 });
 
 await run();

@@ -6,13 +6,14 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, html, type PropertyDeclarations } from 'lit';
-import { isAside } from '../iron-behaviors/composition.js';
+import { isAside, isSeparator } from '../iron-behaviors/composition.js';
 import { fromRowAction } from '../iron-behaviors/row-action.js';
 
 /** Índice del elemento, o el valor de su atributo `attrForSelected`. */
 export type IronSelectableValue = string | number;
 
 const EXCLUDED = new Set(['template', 'style', 'script']);
+
 
 /**
  * Base de las listas con selección sobre sus hijos.
@@ -259,7 +260,7 @@ export abstract class IronSelectableElement extends LitElement {
       child instanceof HTMLSlotElement ? child.assignedElements({ flatten: true }) : [child],
     ) as HTMLElement[];
     const items = nodes.filter(
-      (node) => !EXCLUDED.has(node.localName) && (this.selectable ? node.matches(this.selectable) : !isAside(node)),
+      (node) => !EXCLUDED.has(node.localName) && !isSeparator(node) && (this.selectable ? node.matches(this.selectable) : !isAside(node)),
     );
     const added = items.filter((item) => !this._items.includes(item));
     const removed = this._items.filter((item) => !items.includes(item));

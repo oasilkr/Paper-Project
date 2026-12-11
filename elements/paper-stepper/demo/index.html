@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-stepper: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 120px; max-width: 720px; background: #f5f5f5; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .card-content > p:first-child { margin-top: 0; font-weight: 500; }
+      .footer { display: flex; justify-content: space-between; margin-top: 16px; }
+      paper-dialog { width: 560px; max-width: calc(100% - 32px); }
+          .sin-resultados { display: none; color: var(--secondary-text-color, #737373); }
+      .card-content:has(iron-filter[empty]) .sin-resultados { display: block; }
+          .vence { display: flex; gap: 16px; }
+      .vence > * { flex: 1; max-width: 200px; }
+    </style>
+  </head>
+  <body>
+    <h1>paper-stepper</h1>
+
+    <h2>Horizontal</h2>
+    <p>Las cabeceras ocupan lo mismo; la raya se colorea en el paso actual y en los hechos. Los botones van con <code>stepper-next</code>, <code>stepper-previous</code> y <code>stepper-reset</code>, sin JavaScript.</p>
+    <paper-stepper>
+      <paper-step label="Cliente">
+        <paper-card>
+          <div class="card-content">
+            <p>¿Para quién es el apartado?</p>
+            <paper-input id="buscar-cliente" label="Buscar cliente por identificación o nombre" no-label-float>
+              <iron-icon icon="icons:search" slot="prefix"></iron-icon>
+            </paper-input>
+            <iron-filter id="filtro-clientes" for="clientes" query-from="buscar-cliente" debounce="150"></iron-filter>
+            <paper-listbox id="clientes" selected="0">
+              <paper-item><paper-item-body>María Fernández</paper-item-body><span>204560789</span></paper-item>
+              <paper-divider></paper-divider>
+              <paper-item><paper-item-body>Owen Hernández Angulo</paper-item-body><span>504020455</span></paper-item>
+              <paper-divider></paper-divider>
+              <paper-item><paper-item-body>Carlos Ramírez</paper-item-body><span>118230456</span></paper-item>
+            </paper-listbox>
+            <p class="sin-resultados">Ningún cliente coincide con la búsqueda.</p>
+          </div>
+        </paper-card>
+      </paper-step>
+      <paper-step label="Productos">
+        <paper-card><div class="card-content"><p>Productos del apartado</p><paper-checkbox>Bolso de cuero</paper-checkbox><br /><paper-checkbox>Cartera</paper-checkbox></div></paper-card>
+      </paper-step>
+      <paper-step label="Vencimiento">
+        <paper-card><div class="card-content"><p>¿Hasta cuándo se guarda?</p>
+          <div class="vence"><paper-date-picker label="Vence el"></paper-date-picker><paper-timepicker label="Hora (opcional)" columns></paper-timepicker></div>
+        </div></paper-card>
+      </paper-step>
+      <paper-step label="Abono inicial">
+        <paper-card><div class="card-content"><p>Primer pago</p><paper-input label="Monto" type="number"></paper-input></div></paper-card>
+      </paper-step>
+      <paper-step label="Confirmar">
+        <paper-card><div class="card-content"><p>Todo listo</p>Revisa los datos y confirma el apartado.</div></paper-card>
+      </paper-step>
+      <div class="footer">
+        <paper-button stepper-reset>Cancelar</paper-button>
+        <span>
+          <paper-button stepper-previous>Atrás</paper-button>
+          <paper-button raised stepper-next>Siguiente</paper-button>
+        </span>
+      </div>
+    </paper-stepper>
+
+    <h2>Lineal: <code>linear</code></h2>
+    <p>No deja avanzar mientras los campos del paso no sean válidos; la cabecera se marca con error y se limpia al corregir.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-stepper linear>
+          <paper-step label="Datos" error-message="Faltan datos">
+            <paper-input label="Nombre" required error-message="Escribe el nombre"></paper-input>
+            <paper-input label="Correo" type="email" required error-message="Escribe un correo válido"></paper-input>
+            <div class="footer"><span></span><paper-button stepper-next>Siguiente</paper-button></div>
+          </paper-step>
+          <paper-step label="Notas" optional>
+            <paper-textarea label="Algo más (se puede dejar vacío)"></paper-textarea>
+            <div class="footer"><paper-button stepper-previous>Atrás</paper-button><paper-button stepper-next>Siguiente</paper-button></div>
+          </paper-step>
+          <paper-step label="Listo">
+            Hecho. <paper-button stepper-reset>Empezar de nuevo</paper-button>
+          </paper-step>
+        </paper-stepper>
+      </div>
+    </paper-card>
+
+    <h2>Vertical: <code>vertical</code></h2>
+    <p>Cada paso se abre bajo su cabecera.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-stepper vertical linear>
+          <paper-step label="Cuenta">
+            <paper-input label="Usuario" required></paper-input>
+            <paper-button stepper-next>Siguiente</paper-button>
+          </paper-step>
+          <paper-step label="Plan" optional>
+            <paper-radio-group selected="basico">
+              <paper-radio-button name="basico">Básico</paper-radio-button>
+              <paper-radio-button name="pro">Profesional</paper-radio-button>
+            </paper-radio-group>
+            <div><paper-button stepper-previous>Atrás</paper-button><paper-button stepper-next>Siguiente</paper-button></div>
+          </paper-step>
+          <paper-step label="Pago" no-edit>
+            <paper-input label="Tarjeta (de prueba)"></paper-input>
+            <div><paper-button stepper-previous>Atrás</paper-button><paper-button stepper-next>Pagar</paper-button></div>
+          </paper-step>
+          <paper-step label="Fin">
+            Pagado: el paso «Pago» ya no se puede editar (<code>no-edit</code>).
+            <div><paper-button stepper-reset>Otra vez</paper-button></div>
+          </paper-step>
+        </paper-stepper>
+      </div>
+    </paper-card>
+
+    <h2>Nombre bajo el número: <code>label-position="bottom"</code></h2>
+    <paper-stepper label-position="bottom" selected="2">
+      <paper-step label="Pedido" completed>Pedido recibido.</paper-step>
+      <paper-step label="Pago" completed>Pago aprobado.</paper-step>
+      <paper-step label="Envío">En camino.</paper-step>
+      <paper-step label="Entrega" error error-message="Dirección incompleta">Revisa la dirección.</paper-step>
+    </paper-stepper>
+
+    <h2>Cabeceras abajo: <code>header-position="bottom"</code></h2>
+    <paper-stepper header-position="bottom">
+      <paper-step label="Uno">Primer paso. <paper-button stepper-next>Siguiente</paper-button></paper-step>
+      <paper-step label="Dos">Segundo paso. <paper-button stepper-next>Siguiente</paper-button></paper-step>
+      <paper-step label="Tres">Último paso. <paper-button stepper-reset>Volver</paper-button></paper-step>
+    </paper-stepper>
+
+    <h2>En un diálogo</h2>
+    <paper-button id="open" raised>Nuevo pedido</paper-button>
+    <paper-dialog for="open">
+      <h2>Nuevo pedido</h2>
+      <paper-stepper>
+        <paper-step label="Producto"><paper-input label="Producto"></paper-input></paper-step>
+        <paper-step label="Cantidad"><paper-input label="Cantidad" type="number"></paper-input></paper-step>
+        <paper-step label="Confirmar">¿Todo bien?</paper-step>
+        <div class="footer">
+          <paper-button dialog-dismiss>Cerrar</paper-button>
+          <span><paper-button stepper-previous>Atrás</paper-button><paper-button stepper-next>Siguiente</paper-button></span>
+        </div>
+      </paper-stepper>
+    </paper-dialog>
+
+    <script type="module">
+      import '/dist/elements/paper-stepper/paper-stepper.js';
+      import '/dist/elements/paper-timepicker/paper-timepicker.js';
+      import '/dist/elements/iron-filter/iron-filter.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-checkbox/paper-checkbox.js';
+      import '/dist/elements/paper-date-picker/paper-date-picker.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-divider/paper-divider.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/paper-input/paper-textarea.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-radio-button/paper-radio-button.js';
+      import '/dist/elements/paper-radio-group/paper-radio-group.js';
+    </script>
+  </body>
+</html>
