@@ -388,26 +388,18 @@ test('foco: refleja focused y al perderlo suelta el espacio sin clic', async () 
   equal(clicks(), 0, 'clics');
 });
 
-test('foco por teclado: contorno interior con --primary-color, negrita y sombra', async () => {
+test('foco por teclado: como en el original, negrita y sombra, sin contorno', async () => {
   const b = await mount('<paper-button raised>x</paper-button>');
   const style = getComputedStyle(b);
-  equal(style.outlineStyle, 'none', 'sin foco no hay contorno');
   b.focus({ focusVisible: true } as FocusOptions);
   await settle(b);
   equal(b.matches(':focus-visible'), true, 'precondición :focus-visible (recargue sin hacer clic antes)');
-  equal(style.outlineStyle, 'solid', 'estilo');
-  equal(style.outlineWidth, '2px', 'grosor');
-  equal(style.outlineOffset, '-2px', 'por dentro del borde');
-  equal(style.outlineColor, 'rgb(63, 81, 181)', 'índigo por defecto');
-  equal(style.fontWeight, '700', 'negrita original');
-  equal(b.getAttribute('elevation'), '3', 'sombra original');
-  b.style.setProperty('--primary-color', 'rgb(255, 0, 0)');
-  equal(style.outlineColor, 'rgb(255, 0, 0)', 'color del tema');
-  b.style.color = 'rgb(255, 255, 255)';
-  b.style.outlineColor = 'currentColor';
-  equal(style.outlineColor, 'rgb(255, 255, 255)', 'se puede cambiar desde fuera');
+  equal(style.outlineWidth, '0px', 'sin contorno');
+  equal(style.fontWeight, '700', 'negrita');
+  equal(b.getAttribute('elevation'), '3', 'sombra');
   b.blur();
-  equal(style.outlineStyle, 'none', 'al perder el foco');
+  await settle(b);
+  equal(style.fontWeight, '400', 'al perder el foco');
 });
 
 test('deshabilitar mientras tiene foco y está pulsado lo suelta', async () => {

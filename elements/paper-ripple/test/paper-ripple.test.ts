@@ -208,4 +208,22 @@ test('la clase circle recorta en círculo', async () => {
   equal(getComputedStyle(ripple).borderRadius, '50%', 'border-radius');
 });
 
+test('varias ondas comparten un solo fondo, el de la más nueva: no se apilan', async () => {
+  const { ripple } = await mount();
+  const backgrounds = () => [...ripple.shadowRoot!.querySelectorAll<HTMLElement>('.background')];
+  const at = (element: HTMLElement) => Number(getComputedStyle(element).opacity);
+  for (let i = 0; i < 3; i++) {
+    ripple.downAction();
+    ripple.upAction();
+    await wait(30);
+  }
+  equal(`${ripple.ripples.length} ${backgrounds().length}`, '3 1', 'tres ondas, un fondo');
+  equal(at(backgrounds()[0]!) <= 0.07, true, 'no más oscuro que con una sola');
+  ripple.downAction();
+  equal(at(backgrounds()[0]!), 0, 'con la más nueva pulsada no hay fondo');
+  ripple.upAction();
+  await until(() => ripple.ripples.length === 0, 'se desvanecen');
+  equal(backgrounds().length, 0, 'sin ondas no queda fondo');
+});
+
 await run();

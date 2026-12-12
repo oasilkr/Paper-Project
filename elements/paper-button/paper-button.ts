@@ -38,8 +38,7 @@ export type PaperButtonChangedEvent = CustomEvent<{ value: boolean }>;
  * listener de captura en el botón o en un ancestro).
  *
  * Estilo: se aplica desde fuera sobre `paper-button`, `paper-button[disabled]`
- * o `paper-button:focus-visible`. Variables: `--primary-color` (contorno del
- * foco por teclado), `--paper-button-ink-color`,
+ * o `paper-button:focus-visible`. Variables: `--paper-button-ink-color`,
  * `--paper-material-elevation-1..5`, `--shadow-elevation-{2,4,6,8,16}dp`.
  *
  * @slot - Contenido del botón.
@@ -72,15 +71,9 @@ export class PaperButton extends IronButtonStateElement {
       transition: box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /*
-     * El contorno no está en el original: hace visible el foco por teclado.
-     * Va por dentro del borde. En botones de fondo oscuro hay que cambiar su
-     * color desde fuera, por ejemplo con "outline-color: currentColor".
-     */
+    /* Como en el original, el foco por teclado solo pone el texto en negrita. */
     :host(:focus-visible) {
       font-weight: bold;
-      outline: 2px solid var(--primary-color, #3f51b5);
-      outline-offset: -2px;
     }
 
     :host([disabled]) {

@@ -21,7 +21,6 @@ export interface RipplePoint {
 
 interface Wave {
   node: HTMLElement;
-  background: HTMLElement;
   released: boolean;
 }
 
@@ -109,6 +108,8 @@ export class PaperRipple extends LitElement {
 
   private _holdDown = false;
   private readonly _waves = new Set<Wave>();
+  /** Fondo común a todas las ondas, como en el original: varias no oscurecen más. */
+  private _background: HTMLElement | null = null;
   /** `undefined`: automático (padre o host). `null`: sin escucha. */
   private _explicitTarget: EventTarget | null | undefined;
   private _boundTarget: EventTarget | null = null;
@@ -205,8 +206,13 @@ export class PaperRipple extends LitElement {
     const seconds = (1.1 - 0.2 * (radius / MAX_RADIUS)) / speed;
     const size = Math.max(box.width, box.height);
 
-    const background = document.createElement('div');
-    background.className = 'background';
+    // El fondo sigue a la onda más nueva: mientras esté pulsada, no se ve.
+    if (!this._background) {
+      this._background = document.createElement('div');
+      this._background.className = 'background';
+      root.append(this._background);
+    }
+    for (const animation of this._background.getAnimations()) animation.cancel();
 
     const node = document.createElement('div');
     node.className = 'wave';
@@ -215,8 +221,8 @@ export class PaperRipple extends LitElement {
     node.style.width = node.style.height = `${radius * 2}px`;
     node.style.opacity = String(this.initialOpacity);
 
-    root.append(background, node);
-    this._waves.add({ node, background, released: false });
+    root.append(node);
+    this._waves.add({ node, released: false });
     this.toggleAttribute('animating', true);
 
     const frames: Keyframe[] = [];
@@ -240,13 +246,11 @@ export class PaperRipple extends LitElement {
     if (!(decay > 0)) return;
     const duration = (opacity / decay) * 1000;
 
-    for (const wave of this._waves) {
-      if (wave.released) continue;
-      wave.released = true;
-
+    const newest = [...this._waves].at(-1);
+    if (newest && !newest.released) {
       // El fondo sube mientras la onda baja y se cruzan en `peak` segundos.
       const peak = opacity / (OUTER_OPACITY_PER_SECOND + decay);
-      wave.background.animate(
+      this._background?.animate(
         [
           { opacity: 0 },
           { opacity: peak * OUTER_OPACITY_PER_SECOND, offset: decay / (OUTER_OPACITY_PER_SECOND + decay) },
@@ -254,6 +258,12 @@ export class PaperRipple extends LitElement {
         ],
         { duration, fill: 'forwards' },
       );
+    }
+
+    for (const wave of this._waves) {
+      if (wave.released) continue;
+      wave.released = true;
+
       const fade = wave.node.animate([{ opacity }, { opacity: 0 }], { duration, fill: 'forwards' });
       fade.finished.then(
         () => {
@@ -281,8 +291,11 @@ export class PaperRipple extends LitElement {
 
   private _remove(wave: Wave): void {
     wave.node.remove();
-    wave.background.remove();
     this._waves.delete(wave);
+    if (this._waves.size === 0) {
+      this._background?.remove();
+      this._background = null;
+    }
     this.toggleAttribute('animating', this._waves.size > 0);
   }
 
