@@ -34,17 +34,21 @@ import './paper-search-icons.js';
  *   lugar. Detrás, un botón para borrar lo escrito (`clear-label`), y lo que
  *   lleve `slot="suffix"` (voz, un avatar, un menú), como mucho dos cosas.
  * - `placeholder`: la ayuda («Buscar» por defecto); empieza por «Buscar».
- * - Con foco y sugerencias abiertas, una capa tapa el contenido (`no-scrim` la
- *   quita). Escape las cierra, y con el campo vacío, suelta el foco.
+ * - Con foco y sugerencias abiertas, la lista queda unida a la barra (mismo
+ *   color, sin hueco) y una capa transparente cubre el contenido, de modo que
+ *   pulsar fuera cierra (`no-scrim` la quita; `--paper-search-scrim-background`
+ *   le da color). Escape las cierra, y con el campo vacío, suelta el foco.
  * - `fullscreen-below="600"`: en ventanas más estrechas que esos píxeles, la
  *   búsqueda con foco ocupa toda la pantalla, con un botón de volver delante
  *   que la cierra (`back-label`); vale 0 para no hacerlo nunca.
- * - La barra mantiene su forma con y sin foco; el icono de lupa y los
+ * - La barra mantiene su forma con y sin foco (salvo las esquinas de abajo con la
+ *   lista abierta); el icono de lupa y los
  *   márgenes los pone el contenedor.
  *
  * Eventos: los de `paper-autocomplete`, y `search-back` al pulsar volver.
  * Variables: `--paper-search-background-color`, `--paper-search-height` (56px),
- * `--paper-search-scrim-background`, `--paper-search-z-index`.
+ * `--paper-search-scrim-background` (transparente),
+ * `--paper-search-divider-color`, `--paper-search-list-shadow`, `--paper-search-z-index`.
  */
 export class PaperSearch extends PaperAutocomplete {
   static override styles = css`
@@ -73,7 +77,32 @@ export class PaperSearch extends PaperAutocomplete {
         position: fixed;
         inset: 0;
         z-index: var(--paper-search-z-index, 100);
-        background: var(--paper-search-scrim-background, rgba(0, 0, 0, 0.32));
+        background: var(--paper-search-scrim-background, transparent);
+      }
+
+      /*
+       * Con la lista abierta, la barra y la lista son una sola pieza: mismo
+       * color, sin hueco, la barra con las esquinas de abajo rectas y la lista
+       * con las suyas redondeadas, separadas por una línea fina.
+       */
+      :host([list-open]) .field {
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+
+      .popup {
+        box-sizing: border-box;
+        background: var(--paper-search-background-color, var(--secondary-background-color, #f2f2f2));
+        border-radius: 0 0 calc(var(--paper-search-height, 56px) / 2) calc(var(--paper-search-height, 56px) / 2);
+        border-top: 1px solid var(--paper-search-divider-color, rgba(0, 0, 0, 0.12));
+        padding-bottom: 8px;
+        box-shadow: var(--paper-search-list-shadow, 0 6px 8px -2px rgba(0, 0, 0, 0.2));
+      }
+
+      /* Con la capa puesta, la barra queda por encima: si no, el clic que le da el foco acaba en la capa. */
+      :host([scrimmed]) paper-input {
+        position: relative;
+        z-index: calc(var(--paper-search-z-index, 100) + 1);
       }
 
       :host([fullscreen-active]) {
@@ -200,6 +229,8 @@ export class PaperSearch extends PaperAutocomplete {
 
   private readonly _onOpened = (event: Event): void => {
     this._scrim = Boolean((event as CustomEvent<{ value: boolean }>).detail?.value);
+    this.toggleAttribute('scrimmed', this._scrim && !this.noScrim);
+    this.toggleAttribute('list-open', this._scrim);
   };
 
   private get _narrow(): boolean {
@@ -247,6 +278,8 @@ export class PaperSearch extends PaperAutocomplete {
   /** Suelta el foco y cierra las sugerencias. */
   private _dismiss = (): void => {
     this._scrim = false;
+    this.removeAttribute('scrimmed');
+    this.removeAttribute('list-open');
     (this.shadowRoot?.activeElement as HTMLElement | null)?.blur?.();
     (document.activeElement as HTMLElement | null)?.blur?.();
     this._leaveFullscreen();

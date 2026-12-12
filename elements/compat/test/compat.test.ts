@@ -2069,4 +2069,28 @@ test('paper-menu en un diálogo: no toma los márgenes del diálogo y sale pegad
   near(gap, 0, 'sin hueco con el botón', 1.5);
 });
 
+test('controles de tamaño propio como hijos directos de un diálogo: miden lo mismo que fuera y entran con la sangría', async () => {
+  const controls = [
+    '<paper-checkbox></paper-checkbox>',
+    '<paper-toggle-button></paper-toggle-button>',
+    '<paper-avatar name="Ana Mora"></paper-avatar>',
+    '<paper-segmented-button><paper-segment value="a">A</paper-segment></paper-segmented-button>',
+    '<paper-page-indicator count="3"></paper-page-indicator>',
+    '<paper-progress circular value="40"></paper-progress>',
+    '<paper-button raised>Uno</paper-button>',
+  ];
+  await mount(`<div id="fuera" style="width:460px">${controls.join('')}</div>`);
+  const outside = [...$('#fuera').children].map((one) => box(one));
+  const element = await dialog(controls.join(''));
+  await wait(60);
+  const inside = [...element.children].filter((one) => one.tagName !== 'H2');
+  const edge = box(element).left;
+  inside.forEach((one, index) => {
+    const name = one.tagName.toLowerCase();
+    if (name !== 'paper-button') near(box(one).width, outside[index]!.width, `${name}: ancho`, 3);
+    near(box(one).height, outside[index]!.height, `${name}: alto`, 3);
+  });
+  near(box(inside[0]!).left - edge, 24, 'el primero entra con la sangría del diálogo', 3);
+});
+
 await run();

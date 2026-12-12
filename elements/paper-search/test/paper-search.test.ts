@@ -90,4 +90,20 @@ test('pantalla completa en ventanas estrechas: ocupa la ventana, volver la cierr
   equal(wide.hasAttribute('fullscreen-active'), false, 'ancha: acoplada');
 });
 
+test('con la capa puesta, la barra queda por encima: el clic que da el foco no cae en la capa', async () => {
+  const search = await mount();
+  input(search).focus();
+  search.open();
+  await until(() => search.opened && !!search.shadowRoot!.getElementById('scrim'), 'capa puesta');
+  await wait(30);
+  const box = search.shadowRoot!.querySelector('paper-input')!.getBoundingClientRect();
+  const root = search.shadowRoot!;
+  const scrim = root.getElementById('scrim')!;
+  const hit = root.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  equal(!!hit && hit !== scrim && root.querySelector('paper-input')!.contains(hit), true, 'bajo el puntero está la barra, no la capa');
+  const bar = root.querySelector('paper-input')!;
+  equal(Number(getComputedStyle(bar).zIndex) > Number(getComputedStyle(scrim).zIndex), true, 'la barra tiene más z-index que la capa');
+  equal(getComputedStyle(scrim).position, 'fixed', 'la capa sigue cubriendo la ventana');
+});
+
 run();
