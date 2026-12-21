@@ -82,4 +82,33 @@ test('duration 0 se queda abierto', async () => {
   await until(() => !bar!.opened, 'cerrado');
 });
 
+test('cola: si se quita el abierto de la página, sale el siguiente', async () => {
+  const [a, b] = await mount('<paper-snackbar text="1" duration="0"></paper-snackbar><paper-snackbar text="2" duration="0"></paper-snackbar>');
+  a!.show();
+  await until(() => a!.opened, 'abierto');
+  b!.show();
+  equal(PaperSnackbar.pending, 1, 'espera');
+  a!.remove();
+  await until(() => b!.opened, 'sale el segundo');
+  equal(PaperSnackbar.pending, 0, 'cola vacía');
+  b!.hide();
+  await until(() => !b!.opened, 'cerrado');
+});
+
+test('cola: si se quitan todos a la vez, no queda nada pendiente ni se abre ninguno', async () => {
+  const [a, b, c] = await mount('<paper-snackbar text="1" duration="0"></paper-snackbar><paper-snackbar text="2" duration="0"></paper-snackbar><paper-snackbar text="3" duration="0"></paper-snackbar>');
+  a!.show();
+  await until(() => a!.opened, 'abierto');
+  b!.show();
+  c!.show();
+  fixture.innerHTML = '';
+  await wait(50);
+  equal(`${PaperSnackbar.pending} ${b!.opened} ${c!.opened}`, '0 false false', 'limpio');
+  const [d] = await mount('<paper-snackbar text="4" duration="0"></paper-snackbar>');
+  d!.show();
+  await until(() => d!.opened, 'uno nuevo sale');
+  d!.hide();
+  await until(() => !d!.opened, 'cerrado');
+});
+
 await run();

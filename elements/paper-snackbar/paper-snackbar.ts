@@ -15,6 +15,14 @@ import './paper-snackbar-icons.js';
 let active: PaperSnackbar | null = null;
 const waiting: Array<{ snackbar: PaperSnackbar; options: string | PaperToastOptions | undefined }> = [];
 
+/** El abierto terminó: sale el siguiente que siga en la página. */
+function showNext(): void {
+  active = null;
+  let next = waiting.shift();
+  while (next && !next.snackbar.isConnected) next = waiting.shift();
+  if (next) next.snackbar.show(next.options);
+}
+
 /**
  * ```html
  * <paper-snackbar id="aviso" text="Mensaje archivado" action="Deshacer" closeable></paper-snackbar>
@@ -129,8 +137,8 @@ export class PaperSnackbar extends PaperToast {
   override disconnectedCallback(): void {
     const index = waiting.findIndex((entry) => entry.snackbar === this);
     if (index >= 0) waiting.splice(index, 1);
-    if (active === this) active = null;
     super.disconnectedCallback();
+    if (active === this) showNext();
   }
 
   override render() {
@@ -148,9 +156,7 @@ export class PaperSnackbar extends PaperToast {
 
   private readonly _onClosed = (event: Event): void => {
     if (event.target !== this || active !== this) return;
-    active = null;
-    const next = waiting.shift();
-    if (next) next.snackbar.show(next.options);
+    showNext();
   };
 }
 

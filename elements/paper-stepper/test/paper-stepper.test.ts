@@ -7,7 +7,7 @@ import '../../paper-card/paper-card.js';
 import type { PaperStepper, StepperChangeDetail } from '../paper-stepper.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
 import type { PaperDialog } from '../../paper-dialog/paper-dialog.js';
-import { equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
+import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 async function mount(markup: string): Promise<PaperStepper> {
   fixture.innerHTML = markup;
@@ -242,6 +242,16 @@ test('lego: dentro de un paper-dialog, con dialog-dismiss junto a los botones', 
   equal(`${stepper.selected} ${dialog.opened}`, '1 true', 'el botón del paso no cierra');
   fixture.querySelector<HTMLElement>('#close')!.click();
   equal(dialog.opened, false, 'dialog-dismiss cierra');
+});
+
+test('las flechas siguen la dirección heredada de un padre con dir="rtl"', async () => {
+  const stepper = await mount(`<div dir="rtl"><paper-stepper style="width:700px">${THREE}</paper-stepper></div>`);
+  const [first] = headers(stepper);
+  first!.focus();
+  key(first!, 'keydown', 'ArrowLeft');
+  equal((stepper.renderRoot as ShadowRoot).activeElement?.getAttribute('data-index'), '1', 'la izquierda avanza');
+  key((stepper.renderRoot as ShadowRoot).activeElement!, 'keydown', 'ArrowRight');
+  equal((stepper.renderRoot as ShadowRoot).activeElement?.getAttribute('data-index'), '0', 'la derecha retrocede');
 });
 
 run();

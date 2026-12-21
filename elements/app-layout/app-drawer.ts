@@ -26,6 +26,7 @@
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { fromNestedPopup, fromOwnDrag } from '../iron-behaviors/composition.js';
 import { notify } from '../iron-behaviors/element-link.js';
+import { getTabbableNodes, keepTabInside } from '../iron-overlay-behavior/iron-focusables-helper.js';
 
 const enum DrawerState {
   INIT,
@@ -42,18 +43,6 @@ const FLING_TIMING_FUNCTION = 'cubic-bezier(0.667, 1, 0.667, 1)';
 const FLING_INITIAL_SLOPE = 1.5;
 /** Lo que hay que mover el puntero para empezar a arrastrar (como el gesto `track`). */
 const TRACK_DISTANCE = 5;
-
-const FOCUSABLE = [
-  'a[href]:not([tabindex="-1"])',
-  'area[href]:not([tabindex="-1"])',
-  'input:not([disabled]):not([tabindex="-1"])',
-  'select:not([disabled]):not([tabindex="-1"])',
-  'textarea:not([disabled]):not([tabindex="-1"])',
-  'button:not([disabled]):not([tabindex="-1"])',
-  'iframe:not([tabindex="-1"])',
-  '[tabindex]:not([tabindex="-1"])',
-  '[contentEditable=true]:not([tabindex="-1"])',
-].join(',');
 
 /** Pulsaciones de `drawer-toggle` ya atendidas (por `app-drawer-layout`). */
 export const handledToggles = new WeakSet<Event>();
@@ -183,8 +172,6 @@ export class AppDrawer extends LitElement {
   _translateOffset = 0;
   _trackDetails: Array<{ dx: number; timeStamp: number }> | null = null;
   _savedWidth: number | null = null;
-  _firstTabStop: HTMLElement | null = null;
-  _lastTabStop: HTMLElement | null = null;
   _resetTimer = 0;
   _track: Track | null = null;
 
@@ -519,25 +506,13 @@ export class AppDrawer extends LitElement {
 
   _setKeyboardFocusTrap(): void {
     if (this.noFocusTrap) return;
-    const focusable = [...this.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    this._firstTabStop = focusable[0] ?? null;
-    this._lastTabStop = focusable[focusable.length - 1] ?? null;
     const tabindex = this.getAttribute('tabindex');
     if (tabindex && parseInt(tabindex, 10) > -1) this.focus();
-    else this._firstTabStop?.focus();
+    else getTabbableNodes(this).find((node) => node !== this)?.focus();
   }
 
   readonly _tabKeydownHandler = (event: KeyboardEvent): void => {
-    if (this.noFocusTrap || this._drawerState !== DrawerState.OPENED || event.key !== 'Tab') return;
-    if (event.shiftKey) {
-      if (this._firstTabStop && event.target === this._firstTabStop) {
-        event.preventDefault();
-        this._lastTabStop?.focus();
-      }
-    } else if (this._lastTabStop && event.target === this._lastTabStop) {
-      event.preventDefault();
-      this._firstTabStop?.focus();
-    }
+    if (!this.noFocusTrap && this._drawerState === DrawerState.OPENED) keepTabInside(event, this);
   };
 
   _openedPersistentChanged(): void {

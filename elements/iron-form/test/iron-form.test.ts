@@ -147,4 +147,42 @@ test('un <form> añadido después también se atiende', async () => {
   equal(`${element.form?.localName} ${JSON.stringify(element.serializeForm())}`, 'form {"tarde":"si"}', 'atendido');
 });
 
+/** Lo que sale por la red: tipo y cuerpo, sin llegar a enviarlo. */
+async function capture(element: IronForm): Promise<{ type: string | undefined; body: unknown }> {
+  const { send, setRequestHeader } = XMLHttpRequest.prototype;
+  let type: string | undefined;
+  let body: unknown;
+  XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+    if (name.toLowerCase() === 'content-type') type = value;
+    setRequestHeader.call(this, name, value);
+  };
+  XMLHttpRequest.prototype.send = (sent) => void (body = sent);
+  try {
+    element.submit();
+  } finally {
+    Object.assign(XMLHttpRequest.prototype, { send, setRequestHeader });
+  }
+  return { type, body };
+}
+
+test('POST: un nombre repetido se envía una vez por valor', async () => {
+  const element = await form('<paper-checkbox name="c" value="a" checked>A</paper-checkbox><paper-checkbox name="c" value="b" checked>B</paper-checkbox>', '', `action="${ACTION}" method="post"`);
+  const { type, body } = await capture(element);
+  equal(`${type} ${String(body)}`, 'application/x-www-form-urlencoded c=a&c=b', 'dos parejas');
+});
+
+test('POST multipart/form-data: FormData con archivos y campos nuestros; el navegador pone el tipo', async () => {
+  const element = await form('<paper-input name="n" value="Ana"></paper-input><input type="file" name="f"><fields-inside></fields-inside>', '', `action="${ACTION}" method="post" enctype="multipart/form-data"`);
+  const files = new DataTransfer();
+  files.items.add(new File(['hola'], 'nota.txt', { type: 'text/plain' }));
+  $<HTMLInputElement>('input[type=file]').files = files.files;
+  const inside = element.serializeForm();
+  const { type, body } = await capture(element);
+  equal(body instanceof FormData, true, 'FormData');
+  const data = body as FormData;
+  equal(`${type} ${String(data.get('n'))} ${(data.get('f') as File).name}`, 'undefined Ana nota.txt', 'campo y archivo, sin tipo a mano');
+  equal([...data.keys()].filter((name) => name !== 'f').join(), Object.keys(inside).join(), 'los mismos campos que serializeForm');
+  equal('f' in inside, false, 'serializeForm sigue sin archivos');
+});
+
 await run();

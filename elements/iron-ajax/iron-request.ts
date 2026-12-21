@@ -231,7 +231,7 @@ function encodeBody(body: unknown, contentType: string | undefined): unknown {
     const piece = (value: unknown) =>
       value == null ? '' : encodeURIComponent(String(value).replace(/\r?\n/g, '\r\n')).replace(/%20/g, '+');
     return Object.entries(body as Record<string, unknown>)
-      .map(([key, value]) => `${piece(key)}=${piece(value)}`)
+      .flatMap(([key, value]) => (Array.isArray(value) ? value : [value]).map((one) => `${piece(key)}=${piece(one)}`))
       .join('&');
   }
   return body ?? null;

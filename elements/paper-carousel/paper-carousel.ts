@@ -19,6 +19,9 @@ export type PaperCarouselLayout = 'multi-browse' | 'hero' | 'hero-center' | 'unc
 
 const DYNAMIC: readonly PaperCarouselLayout[] = ['multi-browse', 'hero', 'hero-center'];
 
+/** La etiqueta que puso el carrusel a cada elemento, para no tocar las del autor. */
+const ownLabels = new WeakMap<HTMLElement, string>();
+
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /**
@@ -325,7 +328,11 @@ export class PaperCarousel extends IronSelectableElement {
     this.items.forEach((item, index) => {
       item.setAttribute('role', 'group');
       item.setAttribute('aria-roledescription', 'elemento');
-      if (!item.hasAttribute('aria-label')) item.setAttribute('aria-label', `${index + 1} de ${total}`);
+      const label = item.getAttribute('aria-label');
+      if (label !== null && label !== ownLabels.get(item)) return;
+      const position = `${index + 1} de ${total}`;
+      ownLabels.set(item, position);
+      item.setAttribute('aria-label', position);
     });
     if (total && (this.selected === undefined || this.selected === null || !this.selectedItem)) this.selectIndex(0);
     this._schedule();

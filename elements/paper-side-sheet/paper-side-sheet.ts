@@ -9,6 +9,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../paper-icon-button/paper-icon-button.js';
+import { getTabbableNodes, keepTabInside } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { IronOverlayManager, type ManagedOverlay } from '../iron-overlay-behavior/iron-overlay-manager.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 import './paper-side-sheet-icons.js';
@@ -62,6 +63,8 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
         flex: none;
         position: relative;
         box-sizing: border-box;
+        /* El navegador toma el atributo align como alineación del texto. */
+        text-align: inherit;
         width: 0;
         overflow: hidden;
         transition: width 0.25s ease;
@@ -88,6 +91,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
       }
 
       #sheet {
+        outline: none;
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
@@ -344,6 +348,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
         id="sheet"
         part="sheet"
         role=${modal ? 'dialog' : 'complementary'}
+        tabindex=${modal ? '-1' : nothing}
         aria-modal=${modal ? 'true' : nothing}
         aria-labelledby="headline"
         ?inert=${!this.opened}
@@ -391,16 +396,15 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     if (path.some((node) => node instanceof Element && (node.hasAttribute('dialog-dismiss') || node.hasAttribute('dialog-confirm')))) this.close();
   };
 
-  private _focusables(): HTMLElement[] {
-    const inside = [...this.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')];
-    const own = [...this.shadowRoot!.querySelectorAll<HTMLElement>('paper-icon-button')];
-    const header = own.filter((node) => node.id !== 'close');
-    const close = own.filter((node) => node.id === 'close');
-    return [...header, ...inside, ...close].filter((node) => !node.hasAttribute('disabled'));
+  private get _sheet(): HTMLElement {
+    return this.shadowRoot!.querySelector<HTMLElement>('#sheet')!;
   }
 
+  /** Al primero que no sea el botón de cerrar; si no hay más, a ese o a la hoja. */
   private _focusFirst(): void {
-    (this._focusables()[0] ?? this.shadowRoot!.querySelector<HTMLElement>('#sheet'))?.focus();
+    const stops = getTabbableNodes(this._sheet);
+    const close = this.shadowRoot!.querySelector('#close');
+    (stops.find((node) => node !== close) ?? stops[0] ?? this._sheet).focus();
   }
 
   private readonly _onKeyDown = (event: KeyboardEvent): void => {
@@ -410,19 +414,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
       this.close();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const stops = this._focusables();
-    if (!stops.length) return;
-    const first = stops[0]!;
-    const last = stops[stops.length - 1]!;
-    const path = event.composedPath();
-    if (event.shiftKey && path.includes(first)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && path.includes(last)) {
-      event.preventDefault();
-      first.focus();
-    }
+    keepTabInside(event, this._sheet);
   };
 }
 

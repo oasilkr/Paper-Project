@@ -150,4 +150,22 @@ test('la zona que recorta sobresale para la sombra: el elemento mide el 100% y n
   equal(`${Math.round(own.top - flat.top)} ${Math.round(flat.bottom - own.bottom)}`, '0 0', 'con 0, sin margen');
 });
 
+test('las etiquetas «n de total» se ponen al día al añadir, quitar o reordenar; la del autor se respeta', async () => {
+  const carousel = await mount('', 2);
+  const labels = () => carousel.items.map((item) => item.getAttribute('aria-label')).join(' | ');
+  carousel.insertAdjacentHTML('beforeend', '<div aria-label="Oferta">Tarjeta 3</div>');
+  await until(() => carousel.items.length === 3, 'añadida');
+  equal(labels(), '1 de 3 | 2 de 3 | Oferta', 'al añadir');
+  carousel.append(carousel.items[0]!);
+  await until(() => carousel.items[2]!.textContent === 'Tarjeta 1', 'reordenada');
+  equal(labels(), '1 de 3 | Oferta | 3 de 3', 'al reordenar');
+  carousel.items[0]!.remove();
+  await until(() => carousel.items.length === 2, 'quitada');
+  equal(labels(), 'Oferta | 2 de 2', 'al quitar');
+  carousel.items[1]!.setAttribute('aria-label', 'Portada');
+  carousel.insertAdjacentHTML('beforeend', '<div>Tarjeta 4</div>');
+  await until(() => carousel.items.length === 3, 'otra más');
+  equal(labels(), 'Oferta | Portada | 3 de 3', 'la que cambia el autor');
+});
+
 run();

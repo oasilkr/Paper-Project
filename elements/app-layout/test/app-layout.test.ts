@@ -5,6 +5,7 @@ import '../../paper-listbox/paper-listbox.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-slider/paper-slider.js';
 import '../../paper-icon-button/paper-icon-button.js';
+import '../../paper-input/paper-input.js';
 import type { AppBox } from '../app-box.js';
 import type { AppDrawer } from '../app-drawer.js';
 import type { AppDrawerLayout } from '../app-drawer-layout.js';
@@ -299,6 +300,32 @@ test('app-grid-style: columnas iguales y piezas que ocupan dos', async () => {
       <div id="a">a</div><div id="b" expandible style="--app-grid-expandible-item-columns: 2">b</div><div>c</div>
     </div>`);
   equal(`${Math.round(byId('a').offsetWidth)} ${Math.round(byId('b').offsetWidth)}`, '100 200', 'una y dos columnas');
+});
+
+test('app-drawer: Tab no sale desde un paper-input al final, ni con lo añadido después de abrir', async () => {
+  await mount('<app-drawer id="d"><button id="b1">uno</button><paper-input id="campo" label="Nombre"></paper-input></app-drawer>');
+  const drawer = byId<AppDrawer>('d');
+  await wait(250);
+  const transitioned = count(drawer, 'app-drawer-transitioned');
+  drawer.open();
+  await until(() => transitioned() === 1, 'abierto');
+  const tab = (shiftKey = false) => {
+    let active = document.activeElement!;
+    while (active.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    return key(active, 'keydown', 'Tab', { shiftKey });
+  };
+  byId('campo').focus();
+  equal(tab().defaultPrevented, true, 'retenido');
+  equal(document.activeElement?.id, 'b1', 'vuelve al primero');
+  tab(true);
+  equal(document.activeElement?.id, 'campo', 'Mayús+Tab desde el primero va al último');
+  drawer.insertAdjacentHTML('beforeend', '<button id="b3">tres</button>');
+  equal(tab().defaultPrevented, false, 'el campo ya no es el último');
+  byId('b3').focus();
+  tab();
+  equal(document.activeElement?.id, 'b1', 'lo añadido cuenta');
+  drawer.close();
+  await until(() => transitioned() === 2, 'cerrado');
 });
 
 await run();

@@ -2,6 +2,7 @@
 import '../paper-side-sheet.js';
 import type { PaperSideSheet } from '../paper-side-sheet.js';
 import '../../paper-button/paper-button.js';
+import '../../paper-input/paper-input.js';
 import { equal, fixture, key, run, settle, test, wait } from '../../test-support/harness.js';
 
 const page = (attributes = '', content = '<p>Contenido</p>') => `<div id="fila" style="display:flex;width:900px;height:400px">
@@ -101,6 +102,58 @@ test('align start: modal pegada al borde del inicio; el contenido se desplaza po
   equal(Math.round(part(sheet, '#sheet').getBoundingClientRect().left), 0, 'a la izquierda');
   const content = part(sheet, '#content');
   equal(content.scrollHeight > content.clientHeight && content.scrollWidth <= content.clientWidth, true, 'solo vertical');
+});
+
+const deepActive = (): Element => {
+  let active = document.activeElement!;
+  while (active.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+};
+const tab = (shiftKey = false) => key(deepActive(), 'keydown', 'Tab', { shiftKey });
+
+test('modal: Tab da la vuelta desde el último, aunque no sea el botón de cerrar', async () => {
+  const sheet = await mount('modal', '<button id="uno">Uno</button><button id="dos" slot="actions">Dos</button>');
+  sheet.open();
+  await wait(400);
+  equal(document.activeElement?.id, 'uno', 'al abrir, el foco va al contenido y no a cerrar');
+  fixture.querySelector<HTMLElement>('#dos')!.focus();
+  equal(tab().defaultPrevented, true, 'retenido');
+  equal(deepActive().id, 'close', 'vuelve al primero de la hoja');
+  tab(true);
+  equal(document.activeElement?.id, 'dos', 'Mayús+Tab desde el primero va al último');
+});
+
+test('modal: Tab no sale desde un paper-input al final', async () => {
+  const sheet = await mount('modal no-close-button', '<button id="uno">Uno</button><paper-input id="campo" label="Nombre"></paper-input>');
+  sheet.open();
+  await wait(400);
+  fixture.querySelector<HTMLElement>('#campo')!.focus();
+  equal(tab().defaultPrevented, true, 'retenido');
+  equal(document.activeElement?.id, 'uno', 'vuelve al primero');
+});
+
+test('modal: Tab no sale si detrás solo hay contenido inert', async () => {
+  const sheet = await mount('modal no-close-button', '<button id="uno">Uno</button><button id="dos">Dos</button><div inert><button>No</button></div>');
+  sheet.open();
+  await wait(400);
+  fixture.querySelector<HTMLElement>('#dos')!.focus();
+  equal(tab().defaultPrevented, true, 'retenido');
+  equal(document.activeElement?.id, 'uno', 'vuelve al primero');
+});
+
+test('modal: Tab no sale de una hoja sin nada que enfocar', async () => {
+  const sheet = await mount('modal no-close-button', '<p>Texto</p>');
+  sheet.open();
+  await wait(400);
+  equal(deepActive().id, 'sheet', 'el foco está en la hoja');
+  equal(tab().defaultPrevented, true, 'retenido');
+});
+
+test('align elige el borde de la hoja, no la alineación del texto', async () => {
+  for (const attributes of ['opened', 'opened align="start"', 'modal opened']) {
+    const sheet = await mount(attributes);
+    equal(getComputedStyle(sheet.querySelector('p')!).textAlign, 'start', attributes);
+  }
 });
 
 run();

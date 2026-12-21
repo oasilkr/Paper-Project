@@ -88,4 +88,9 @@ test('align center y teclado vertical', async () => {
   equal(document.activeElement === items(rail)[0], true, 'arriba');
 });
 
+test('align="center" centra los destinos en la columna, no su texto', async () => {
+  const rail = await mount('align="center" expanded');
+  equal(getComputedStyle(items(rail)[0]!).textAlign, 'start', 'texto');
+});
+
 run();

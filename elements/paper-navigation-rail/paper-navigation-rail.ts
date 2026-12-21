@@ -52,6 +52,8 @@ export class PaperNavigationRail extends NavigationBase {
         flex: none;
         position: relative;
         box-sizing: border-box;
+        /* El navegador toma el atributo align como alineación del texto. */
+        text-align: inherit;
         width: var(--paper-navigation-rail-width, 72px);
       }
 

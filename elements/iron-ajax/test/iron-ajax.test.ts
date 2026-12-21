@@ -87,10 +87,11 @@ test('iron-request: codifica el cuerpo según el tipo', async () => {
     newRequest().send({ url: DATA, method: 'POST', body: { a: 'x y', b: 'l1\nl2' }, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
     newRequest().send({ url: DATA, method: 'POST', body: { a: 1 }, headers: { 'content-type': 'application/json' } });
     newRequest().send({ url: DATA, method: 'POST', body: 'tal cual' });
+    newRequest().send({ url: DATA, method: 'POST', body: { c: ['a', 'b y'], d: [] }, headers: { 'content-type': 'application/x-www-form-urlencoded' } });
   } finally {
     XMLHttpRequest.prototype.send = original;
   }
-  equal(sent.join(' | '), 'a=x+y&b=l1%0D%0Al2 | {"a":1} | tal cual', 'cuerpos');
+  equal(sent.join(' | '), 'a=x+y&b=l1%0D%0Al2 | {"a":1} | tal cual | c=a&c=b+y', 'cuerpos');
   const request = newRequest();
   equal(request.send({ url: DATA, handleAs: 'json' }) instanceof Promise, true, 'primera vez');
   equal(request.send({ url: DATA }), null, 'segunda vez');

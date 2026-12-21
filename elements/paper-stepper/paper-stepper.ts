@@ -395,7 +395,7 @@ export class PaperStepper extends LitElement implements StepOwner {
     const from = this._headerIn(event);
     if (from === null) return;
     const count = this.steps.length;
-    const back = this.vertical ? 'ArrowUp' : this.getAttribute('dir') === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    const back = this.vertical ? 'ArrowUp' : getComputedStyle(this).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
     const forward = this.vertical ? 'ArrowDown' : back === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
     const target =
       event.key === forward ? (from + 1) % count : event.key === back ? (from - 1 + count) % count : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : null;

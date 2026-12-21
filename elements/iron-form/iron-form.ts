@@ -52,7 +52,9 @@ interface Defaults {
  * que así muestra su error. Al pulsar un botón de enviar con campos nuestros
  * inválidos no sale el globo del navegador (añadido propio): cada uno muestra
  * su error, el primero recibe el foco y llega `iron-form-invalid`. `serializeForm()` da `{ nombre: valor }`; un
- * nombre repetido da una lista. `saveResetValues()` guarda los valores
+ * nombre repetido da una lista. Por POST, un nombre repetido se envía una vez
+ * por valor, y con `enctype="multipart/form-data"` van también los archivos.
+ * `saveResetValues()` guarda los valores
  * actuales como los que vuelven al restablecer.
  *
  * Eventos (burbujean): `iron-form-invalid`, `iron-form-presubmit`
@@ -196,24 +198,27 @@ export class IronForm extends LitElement {
 
   /** `{ nombre: valor }`, con lista si el nombre se repite. */
   serializeForm(): SerializedForm {
-    const form = this._form;
     const json: SerializedForm = {};
-    if (!form) return json;
-    const add = (name: string, value: string) => {
+    if (!this._form) return json;
+    for (const [name, value] of this._formData(this._form)) {
+      if (typeof value !== 'string') continue;
       const before = json[name];
       if (before === undefined) json[name] = value;
       else if (Array.isArray(before)) before.push(value);
       else json[name] = [before, value];
-    };
-    for (const [name, value] of new FormData(form)) {
-      if (typeof value === 'string') add(name, value);
     }
+    return json;
+  }
+
+  /** Lo que envía el formulario, con sus archivos, y los campos en raíces de sombra. */
+  private _formData(form: HTMLFormElement): FormData {
+    const data = new FormData(form);
     const associated = new Set<Element>(form.elements);
     for (const field of this._fields(false)) {
       if (associated.has(field)) continue;
-      for (const value of serializeValues(field)) add(String(field.name), value);
+      for (const value of serializeValues(field)) data.append(String(field.name), value);
     }
-    return json;
+    return data;
   }
 
   private _init(form: HTMLFormElement): void {
@@ -274,7 +279,10 @@ export class IronForm extends LitElement {
     request.withCredentials = this.withCredentials;
     request.headers = this.headers;
     if (form.method.toUpperCase() === 'POST') {
-      request.body = json;
+      const multipart = form.enctype === 'multipart/form-data';
+      // El tipo lo pone el navegador, con el separador que use.
+      if (multipart) request.contentType = null;
+      request.body = multipart ? this._formData(form) : json;
       request.params = {};
     } else {
       request.params = json;
