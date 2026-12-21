@@ -22,11 +22,14 @@ import { AppLayoutMixin } from './app-layout-behavior.js';
 import { handledToggles, type AppDrawer } from './app-drawer.js';
 
 /* Oculta los botones del cajón mientras el cajón está a la vista. */
-const hideToggles = new CSSStyleSheet();
-hideToggles.replaceSync(':where(app-drawer-layout:not([narrow])) :where([drawer-toggle=""]) { display: none; }');
+let hideToggles: CSSStyleSheet | undefined;
 
 function adoptHideToggles(root: Node): void {
   if (!(root instanceof Document || root instanceof ShadowRoot)) return;
+  if (!hideToggles) {
+    hideToggles = new CSSStyleSheet();
+    hideToggles.replaceSync(':where(app-drawer-layout:not([narrow])) :where([drawer-toggle=""]) { display: none; }');
+  }
   if (!root.adoptedStyleSheets.includes(hideToggles)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, hideToggles];
 }
 

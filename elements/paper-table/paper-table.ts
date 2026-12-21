@@ -82,6 +82,18 @@ function parseSortBy(value: string | null | undefined): SortState | null {
   return text.startsWith('-') ? { id: text.slice(1).trim(), desc: true } : { id: text.replace(/^\+/, '').trim(), desc: false };
 }
 
+/** Copia de una fecha, que se puede cambiar por dentro; lo demás, tal cual. */
+const snapshot = (value: unknown): unknown => (value instanceof Date ? new Date(value) : value);
+
+/** Si dos columnas valen lo mismo. Una lista puede haber cambiado por dentro: nunca es igual. */
+const sameValues = (a: unknown[], b: unknown[]): boolean =>
+  a.length === b.length &&
+  a.every((one, i) => {
+    const other = b[i];
+    if (one instanceof Date && other instanceof Date) return Object.is(one.getTime(), other.getTime());
+    return Object.is(one, other) && !Array.isArray(one);
+  });
+
 /**
  * Una tabla con columnas alineadas, para datos (`from`, `items`) o para filas
  * escritas (`paper-row`), o las dos a la vez.
@@ -476,6 +488,8 @@ export class PaperTable extends LitElement {
   private _frame = 0;
   private _allState: 'none' | 'some' | 'all' = 'none';
   private _agg: Array<Record<Aggregate, string>> = [];
+  /** Los últimos valores calculados, por columna, y su resultado sin formato. */
+  private _totals: { values: unknown[][]; result: Record<string, unknown> } | null = null;
   private _hasSummary = false;
   private _summaryUsed = new Set<string>();
 
@@ -1517,18 +1531,23 @@ export class PaperTable extends LitElement {
     return isNumericCellFormat(spec.format) ? (toCellNumber(raw) ?? parseCellNumber(raw) ?? raw) : raw;
   }
 
+  /** Los totales de cada columna; recorre todos los datos, así que solo si algo los enseña. */
   private _aggregate(count: number, valueAt: (record: number, spec: ColumnSpec, column: number) => unknown): void {
-    const records = Array.from({ length: count }, (_, record) =>
-      Object.fromEntries(this._specs.map((spec, column) => [`c${column}`, valueAt(record, spec, column)])),
+    const summary = this._slotTemplate('summary') !== null;
+    if (!summary && !this._specs.some((spec) => spec.footer)) {
+      this._agg = [];
+      this._totals = null;
+      return;
+    }
+    // La barra puede enseñar cualquier columna; el pie, solo la suya.
+    const values = this._specs.map((spec, column) =>
+      Array.from({ length: summary || spec.footer ? count : 0 }, (_, record) => snapshot(valueAt(record, spec, column))),
     );
-    const fields: Record<string, string> = {};
-    this._specs.forEach((_, index) => {
-      fields[`sum${index}`] = `sum(c${index})`;
-      fields[`avg${index}`] = `avg(c${index})`;
-      fields[`min${index}`] = `min(c${index})`;
-      fields[`max${index}`] = `max(c${index})`;
-    });
-    const result = this._specs.length ? aggregate(records, fields) : {};
+    // Elegir una fila no cambia los datos: leerlos y compararlos cuesta mucho menos que calcular.
+    const before = this._totals?.values;
+    const same = before?.length === values.length && values.every((column, i) => sameValues(column, before[i]!));
+    if (!same) this._totals = { values, result: this._calculate(values, count) };
+    const result = this._totals!.result;
     this._agg = this._specs.map((spec, index) => {
       const locale = this._localeOf(spec);
       const numeric = spec.format && isNumericCellFormat(spec.format) ? spec.format : 'number';
@@ -1541,6 +1560,19 @@ export class PaperTable extends LitElement {
         count: formatCellValue(count, 'integer', { locale }),
       };
     });
+  }
+
+  private _calculate(values: unknown[][], count: number): Record<string, unknown> {
+    if (!values.length) return {};
+    const records = Array.from({ length: count }, (_, record) => Object.fromEntries(values.map((column, index) => [`c${index}`, column[record]])));
+    const fields: Record<string, string> = {};
+    values.forEach((_, index) => {
+      fields[`sum${index}`] = `sum(c${index})`;
+      fields[`avg${index}`] = `avg(c${index})`;
+      fields[`min${index}`] = `min(c${index})`;
+      fields[`max${index}`] = `max(c${index})`;
+    });
+    return aggregate(records, fields);
   }
 
   private _footerText(spec: ColumnSpec, index: number): string {

@@ -61,4 +61,4 @@ export function useAppGrid(root: Document | ShadowRoot = document): void {
   if (sheet && !root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
 }
 
-useAppGrid();
+if (typeof document !== 'undefined') useAppGrid();

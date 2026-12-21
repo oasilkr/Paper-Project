@@ -576,4 +576,90 @@ test('sin paper-column: una columna por campo; filas escritas ya elegidas o abie
   equal(`${table.selectedItems[0] === one} ${two.expanded} ${three.expanded} ${three.expandable}`, 'true true false false', 'lo escrito cuenta; sin detalle no se abre');
 });
 
+/** Datos que cuentan cuántas veces se lee su `saldo`. */
+function counted(total: number): { items: object[]; reads: () => number } {
+  let reads = 0;
+  const items = Array.from({ length: total }, (_, id) => ({
+    id,
+    get saldo() {
+      reads++;
+      return id;
+    },
+  }));
+  return { items, reads: () => reads };
+}
+
+test('sin pie ni barra no se calculan totales: elegir una fila no recorre los datos', async () => {
+  const { items, reads } = counted(2000);
+  fixture.innerHTML = '<paper-table virtual selectable style="--paper-table-max-height: 200px"><paper-column key="saldo" format="integer"></paper-column></paper-table>';
+  const table = fixture.querySelector<PaperTable>('paper-table')!;
+  table.items = items;
+  await settle(table);
+  await wait(100);
+  const drawn = table.rows.length;
+  const before = reads();
+  table.rows[0]!.click();
+  await wait(100);
+  equal(table.selectedItems.length, 1, 'elegida');
+  const extra = reads() - before;
+  equal(drawn < 100 && extra <= drawn * 2, true, `lee solo lo dibujado (${drawn} filas, ${extra} lecturas)`);
+});
+
+test('los totales aparecen al poner el pie o la barra después', async () => {
+  const { items } = counted(5);
+  fixture.innerHTML = '<paper-table><paper-column key="saldo" format="integer"></paper-column></paper-table>';
+  const table = fixture.querySelector<PaperTable>('paper-table')!;
+  table.items = items;
+  await settle(table);
+  await wait(50);
+  fixture.querySelector('paper-column')!.setAttribute('footer', '{sum}');
+  await wait(50);
+  await settle(table);
+  equal(space(table.renderRoot.querySelector('[part=footer-cell]')?.textContent ?? ''), '10', 'pie');
+  fixture.querySelector('paper-column')!.removeAttribute('footer');
+  table.insertAdjacentHTML('beforeend', '<template slot="summary"><span>[[max.saldo]]</span></template>');
+  await wait(50);
+  equal(space(table.querySelector('span[slot=summary]')?.textContent ?? ''), '4', 'barra');
+});
+
+test('con pie, elegir una fila no vuelve a calcular los totales si los datos son los mismos', async () => {
+  let compared = 0;
+  // Valores que cuentan cada vez que se convierten en texto para ordenarlos.
+  const items = Array.from({ length: 500 }, (_, id) => ({ id, nombre: { toString: () => (compared++, `n${String(id).padStart(3, '0')}`) } }));
+  fixture.innerHTML = '<paper-table virtual selectable style="--paper-table-max-height: 200px"><paper-column key="nombre" footer="{max}"></paper-column></paper-table>';
+  const table = fixture.querySelector<PaperTable>('paper-table')!;
+  table.items = items;
+  await settle(table);
+  await wait(100);
+  const total = () => space(table.renderRoot.querySelector('[part=footer-cell]')?.textContent ?? '');
+  equal(total(), 'n499', 'total');
+  const drawn = table.rows.length;
+  const before = compared;
+  table.rows[0]!.click();
+  await wait(100);
+  equal(`${table.selectedItems.length} ${total()}`, '1 n499', 'elegida, con su total');
+  equal(drawn < 100 && compared - before < 500, true, `sin ordenar otra vez (${drawn} filas, ${compared - before} conversiones)`);
+});
+
+test('un dato cambiado por dentro corrige los totales al actualizar, también una fecha', async () => {
+  const items = [
+    { saldo: 1, vence: new Date(2026, 0, 1) },
+    { saldo: 2, vence: new Date(2026, 0, 2) },
+  ];
+  fixture.innerHTML = '<paper-table selectable><paper-column key="saldo" format="integer" footer="{sum}"></paper-column><paper-column key="vence" footer="{max}"></paper-column></paper-table>';
+  const table = fixture.querySelector<PaperTable>('paper-table')!;
+  table.items = items;
+  await settle(table);
+  await wait(50);
+  const cells = () => [...table.renderRoot.querySelectorAll('[part=footer-cell]')].map((cell) => space(cell.textContent ?? ''));
+  const [sum, latest] = cells();
+  items[0]!.saldo = 10;
+  items[1]!.vence.setFullYear(2030);
+  table.rows[0]!.click();
+  await wait(50);
+  await settle(table);
+  equal(`${sum} ${cells()[0]}`, '3 12', 'suma');
+  equal(cells()[1] !== latest && cells()[1]!.includes('2030'), true, `fecha (${latest} → ${cells()[1]})`);
+});
+
 void run();

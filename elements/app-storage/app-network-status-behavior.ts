@@ -22,8 +22,10 @@ type Lifecycle = HTMLElement & { connectedCallback?(): void; disconnectedCallbac
 
 const subscribers = new Set<AppNetworkStatus>();
 const refreshAll = () => subscribers.forEach((subscriber) => subscriber.refreshNetworkStatus());
-window.addEventListener('online', refreshAll);
-window.addEventListener('offline', refreshAll);
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', refreshAll);
+  window.addEventListener('offline', refreshAll);
+}
 
 /** Añade `online` a cualquier elemento. */
 export function AppNetworkStatusMixin<T extends Constructor<HTMLElement>>(Base: T): T & Constructor<AppNetworkStatus> {

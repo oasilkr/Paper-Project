@@ -38,4 +38,4 @@ export function loadRoboto(target: Document = document): HTMLLinkElement {
   return link;
 }
 
-if (!window.polymerSkipLoadingFontRoboto) loadRoboto();
+if (typeof document !== 'undefined' && !window.polymerSkipLoadingFontRoboto) loadRoboto();

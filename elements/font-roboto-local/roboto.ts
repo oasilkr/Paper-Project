@@ -53,7 +53,7 @@ export const robotoFontFaces =
  * El navegador solo descarga las caras que se usan. `font-display: swap` (no
  * está en el original) muestra el texto con otra letra mientras llega.
  */
-if (!document.head.querySelector('style[data-font-roboto-local]')) {
+if (typeof document !== 'undefined' && !document.head.querySelector('style[data-font-roboto-local]')) {
   const style = document.createElement('style');
   style.dataset['fontRobotoLocal'] = '';
   style.textContent = robotoFontFaces;

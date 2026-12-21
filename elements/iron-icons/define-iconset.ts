@@ -24,9 +24,11 @@ function iconsetStorage(): ShadowRoot {
 
 /**
  * Registra los iconos indicados (marcado SVG con un `id` por icono) con el
- * nombre `name`. El marcado se interpreta: no pase datos ajenos.
+ * nombre `name`. El marcado se interpreta: no pase datos ajenos. Sin página
+ * (al importarlo en un servidor) no hace nada.
  */
 export function defineIconset(name: string, icons: string, size = 24): void {
+  if (typeof document === 'undefined') return;
   const template = document.createElement('template');
   template.innerHTML = `<iron-iconset-svg name="${name}" size="${size}"><svg><defs>${icons}</defs></svg></iron-iconset-svg>`;
   iconsetStorage().append(template.content);

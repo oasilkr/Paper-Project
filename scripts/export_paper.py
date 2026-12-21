@@ -207,6 +207,7 @@ TSCONFIG = {
         "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [], "strict": True,
         "noImplicitReturns": True, "noImplicitOverride": True, "noUnusedLocals": True,
         "noUnusedParameters": True, "noFallthroughCasesInSwitch": True,
+        "noUncheckedIndexedAccess": True,
         "exactOptionalPropertyTypes": True, "declaration": True, "rootDir": ".",
         "outDir": "dist", "skipLibCheck": True,
     },

@@ -28,6 +28,7 @@ export class IronOverlayManagerClass {
   private _backdrop: IronOverlayBackdrop | null = null;
 
   constructor() {
+    if (typeof document === 'undefined') return;
     // En captura, para que un `stopPropagation()` de la página no evite el cierre.
     document.addEventListener('click', this._onClick, true);
     document.addEventListener('focus', this._onFocus, true);

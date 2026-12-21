@@ -78,7 +78,7 @@ export const isAside = (element: Element): boolean => element.matches(ASIDES) ||
 
 /* Camino de la última pulsación del puntero. */
 let press: EventTarget[] = [];
-document.addEventListener('pointerdown', (event) => (press = event.composedPath()), true);
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', (event) => (press = event.composedPath()), true);
 
 /**
  * Por dónde cuenta un evento. Al soltar el puntero fuera de un control (un

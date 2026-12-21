@@ -42,12 +42,15 @@ export interface SharedElementOwner {
 
 export type NeonEffect = KeyframeEffect | KeyframeEffect[] | null;
 
+/** Sin página (al importarlo en un servidor) no hay `HTMLElement`: basta con que el módulo cargue. */
+const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
+
 /**
  * `configure(config)` devuelve el efecto; `complete(config)` deshace lo que se
  * haya tocado en el nodo. Duración 500 ms, `cubic-bezier(0.4, 0, 0.2, 1)` y
  * `fill: both` si la configuración no dice otra cosa.
  */
-export abstract class NeonAnimationElement extends HTMLElement {
+export abstract class NeonAnimationElement extends Base {
   readonly isNeonAnimation = true;
   animationTiming: OptionalEffectTiming = { duration: 500, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' };
 
@@ -71,5 +74,5 @@ export abstract class NeonAnimationElement extends HTMLElement {
 }
 
 export function defineNeonAnimation(name: string, type: CustomElementConstructor): void {
-  if (!customElements.get(name)) customElements.define(name, type);
+  if (typeof customElements !== 'undefined' && !customElements.get(name)) customElements.define(name, type);
 }
