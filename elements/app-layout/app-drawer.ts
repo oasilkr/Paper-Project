@@ -69,6 +69,10 @@ interface Track {
 export class AppDrawer extends LitElement {
   /** Arrastrar dentro es suyo: quien lo contenga no se desliza con ese arrastre. */
   static readonly keepsOwnDrag: boolean = true;
+  /* Declarado dentro de otra pieza, lo que pasa en él es suyo. */
+  static readonly keepsOwnFocus: boolean = true;
+  static readonly keepsOwnChoices: boolean = true;
+  static readonly isPopup: boolean = true;
 
   static override properties: PropertyDeclarations = {
     opened: { type: Boolean, reflect: true, noAccessor: true },

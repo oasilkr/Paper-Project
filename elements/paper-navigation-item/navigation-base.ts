@@ -25,6 +25,9 @@ type Pages = HTMLElement & { selected?: unknown };
  * foco, Inicio y Fin van a los extremos, Intro y Espacio activan.
  */
 export abstract class NavigationBase extends IronMenuElement {
+  /** Ir a un destino no es elegir en el menú que la contenga. */
+  static readonly choosesForItself: boolean = true;
+
   static override properties: PropertyDeclarations = {
     for: { type: String },
     reselectScroll: { type: String, attribute: 'reselect-scroll' },

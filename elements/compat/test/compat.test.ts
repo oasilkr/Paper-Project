@@ -108,6 +108,9 @@ import '../../paper-carousel/paper-carousel.js';
 import type { PaperCarousel } from '../../paper-carousel/paper-carousel.js';
 import '../../paper-app-bar/paper-app-bar.js';
 import '../../paper-search/paper-search.js';
+import '../../iron-autogrow-textarea/iron-autogrow-textarea.js';
+import '../../iron-input/iron-input.js';
+import '../../paper-input/paper-input-container.js';
 import type { PaperSearch } from '../../paper-search/paper-search.js';
 
 /* Dos piezas anidadas que se disputen el `tabindex` congelan la pestaña: se corta. */
@@ -2091,6 +2094,113 @@ test('controles de tamaño propio como hijos directos de un diálogo: miden lo m
     near(box(one).height, outside[index]!.height, `${name}: alto`, 3);
   });
   near(box(inside[0]!).left - edge, 24, 'el primero entra con la sangría del diálogo', 3);
+});
+
+/* Hallado al cruzar cada pieza con cada contenedor. */
+const tap = (element: Element) => {
+  const area = box(element);
+  const init = { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: area.left + area.width / 2, clientY: area.top + area.height / 2 };
+  for (const type of ['pointerdown', 'pointerup', 'click']) element.dispatchEvent(new PointerEvent(type, init));
+};
+const DESTINATIONS = '<paper-navigation-item icon="home">A</paper-navigation-item><paper-navigation-item icon="search">B</paper-navigation-item>';
+
+for (const [name, markup, second] of [
+  ['paper-navigation-bar', `<paper-navigation-bar selected="0">${DESTINATIONS}</paper-navigation-bar>`, 'paper-navigation-item:nth-child(2)'],
+  ['paper-navigation-rail', `<paper-navigation-rail selected="0">${DESTINATIONS}</paper-navigation-rail>`, 'paper-navigation-item:nth-child(2)'],
+  ['paper-navigation-drawer', `<paper-navigation-drawer selected="0">${DESTINATIONS}</paper-navigation-drawer>`, 'paper-navigation-item:nth-child(2)'],
+  ['paper-carousel', '<paper-carousel selected="0"><paper-card>1</paper-card><paper-card>2</paper-card></paper-carousel>', 'paper-card:nth-child(2)'],
+] as const) {
+  test(`${name} en un menú: elegir en ella no lo cierra`, async () => {
+    await mount(
+      `<paper-menu-button no-animations close-on-activate><paper-button slot="dropdown-trigger">m</paper-button><div slot="dropdown-content" style="width:300px">${markup}</div></paper-menu-button>`,
+    );
+    const menu = $<PaperMenuButton>('paper-menu-button');
+    menu.open();
+    await settle(menu);
+    await wait(60);
+    tap($(second));
+    await until(() => String($<HTMLElement & { selected: unknown }>(name).selected) === '1', 'elige lo suyo');
+    await wait(60);
+    equal(menu.opened, true, 'el menú sigue abierto');
+  });
+}
+
+for (const [name, markup] of [
+  ['paper-side-sheet', '<paper-side-sheet id="encima" modal headline="H"><p>Texto</p></paper-side-sheet>'],
+  ['app-drawer', '<app-drawer id="encima"><p>Texto</p></app-drawer>'],
+] as const) {
+  const show = async () => {
+    const sheet = $<HTMLElement & { open(): void; opened: boolean }>('#encima');
+    sheet.open();
+    await until(() => sheet.opened, 'abierta');
+    await wait(300);
+    tap($('#encima p'));
+    await wait(60);
+  };
+
+  test(`${name} declarado en una fila, un botón o una cabecera: pulsar dentro es suyo`, async () => {
+    await mount(`<paper-listbox selected="0"><paper-item>Uno</paper-item><paper-item>Dos${markup}</paper-item></paper-listbox>`);
+    await show();
+    equal(String($<PaperListbox>('paper-listbox').selected), '0', 'la fila no se elige');
+    await mount(`<paper-button toggles>B${markup}</paper-button>`);
+    await show();
+    equal($<HTMLElement & { active: boolean }>('paper-button').active, false, 'el botón no se activa');
+    await mount(`<paper-expansion-panel><span slot="heading">T${markup}</span>x</paper-expansion-panel>`);
+    await show();
+    equal($<PaperExpansionPanel>('paper-expansion-panel').opened, false, 'el panel no se abre');
+  });
+
+  test(`${name} entre los elementos de una lista, unas páginas o un carrusel no es uno más`, async () => {
+    for (const [tag, child] of [['paper-listbox', 'paper-item'], ['iron-pages', 'div'], ['paper-carousel', 'paper-card'], ['paper-card-stack', 'paper-card']]) {
+      await mount(`<${tag} selected="0"><${child}>1</${child}>${markup}<${child}>2</${child}></${tag}>`);
+      equal($<IronPages>(tag!).items.length, 2, tag!);
+    }
+    await mount(`<iron-pages selected="0"><div>1</div>${markup}<div>2</div></iron-pages>`);
+    await show();
+    equal(box($('#encima p')).height > 0, true, 'entre páginas se ve');
+  });
+}
+
+test('al inicio de una fila, un stepper, un mazo, una tabla o un área de texto son controles', async () => {
+  for (const [selector, markup] of [
+    ['paper-stepper', '<paper-stepper slot="item-icon"><paper-step label="A">A</paper-step><paper-step label="B">B</paper-step></paper-stepper>'],
+    ['paper-card-stack', '<paper-card-stack slot="item-icon"><paper-card>1</paper-card><paper-card>2</paper-card></paper-card-stack>'],
+    ['paper-table', '<paper-table slot="item-icon"><paper-column path="n" header="N"></paper-column></paper-table>'],
+    ['iron-autogrow-textarea', '<iron-autogrow-textarea slot="item-icon"></iron-autogrow-textarea>'],
+  ] as const) {
+    await mount(`<paper-listbox selected="0" style="width:600px"><paper-item>Uno</paper-item><paper-item>${markup}Dos</paper-item></paper-listbox>`);
+    tap($(selector));
+    await wait(30);
+    equal(String($<PaperListbox>('paper-listbox').selected), '0', selector);
+  }
+});
+
+test('en un diálogo, el calendario, el riel, los destinos, el mazo y el contenedor de campo no se aplastan ni se salen', async () => {
+  for (const [selector, markup, wide] of [
+    ['paper-calendar', '<paper-calendar></paper-calendar>', false],
+    ['paper-navigation-rail', `<paper-navigation-rail>${DESTINATIONS}</paper-navigation-rail>`, false],
+    ['paper-navigation-drawer', `<paper-navigation-drawer>${DESTINATIONS}</paper-navigation-drawer>`, true],
+    ['paper-card-stack', '<paper-card-stack><paper-card>1</paper-card><paper-card>2</paper-card></paper-card-stack>', true],
+    ['paper-input-container', '<paper-input-container><label slot="label">L</label><iron-input slot="input"><input></iron-input></paper-input-container>', true],
+  ] as const) {
+    await mount(`<div style="width:432px">${markup}</div>`);
+    const { paddingTop, paddingLeft, width } = getComputedStyle($(selector));
+    await mount(`<paper-dialog no-animations style="width:480px;margin:0"><h2>T</h2>${markup}</paper-dialog>`);
+    const element = $<PaperDialog>('paper-dialog');
+    element.open();
+    await settle(element);
+    await wait(100);
+    const now = getComputedStyle($(selector));
+    equal(`${now.paddingTop} ${now.paddingLeft} ${now.width}`, `${paddingTop} ${paddingLeft} ${width}`, `${selector}: relleno y ancho`);
+    near(box($(selector)).left - box(element).left, 24, `${selector}: sangría`);
+    if (wide) near(box(element).right - box($(selector)).right, 24, `${selector}: sangría final`);
+  }
+});
+
+test('iron-autogrow-textarea cabe en una tarjeta estrecha', async () => {
+  await mount('<paper-card style="width:300px"><div class="card-content"><iron-autogrow-textarea></iron-autogrow-textarea></div></paper-card>');
+  const content = box($('.card-content'));
+  near(box($('iron-autogrow-textarea')).right, content.right - 16, 'llega al relleno de la tarjeta');
 });
 
 await run();

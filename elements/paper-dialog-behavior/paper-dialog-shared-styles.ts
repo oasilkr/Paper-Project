@@ -15,7 +15,10 @@ const asides = unsafeCSS(ASIDE_SELECTOR);
 const padded = css`paper-button, paper-icon-button, paper-fab, paper-chip, paper-checkbox, paper-toggle-button,
   paper-radio-button, paper-swatch-picker, paper-spinner, paper-spinner-lite, paper-avatar,
   paper-segmented-button, paper-page-indicator, paper-paginator, paper-card-stack, paper-color-picker,
-  paper-progress[circular]`;
+  paper-progress[circular], paper-calendar, paper-navigation-rail, paper-navigation-drawer, paper-input-container`;
+
+/* De los anteriores, los que ocupan el ancho: también dejan la sangría al final. */
+const paddedWide = css`paper-card-stack, paper-navigation-drawer, paper-input-container`;
 
 /* No ocupan sitio, así que no son el primero ni el último del contenido. */
 const unplaced = css`${asides}, [hidden], .iron-collapse-closed`;
@@ -61,6 +64,10 @@ export const paperDialogSharedStyles = css`
 
   :host > ::slotted(:where(${padded})) {
     margin-inline-start: 24px;
+  }
+
+  :host > ::slotted(:where(${paddedWide})) {
+    margin-inline-end: 24px;
   }
 
   :host > ::slotted(.no-padding) {

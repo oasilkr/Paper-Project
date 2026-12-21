@@ -49,6 +49,11 @@ import './paper-side-sheet-icons.js';
  * `actions`, `scrim`.
  */
 export class PaperSideSheet extends LitElement implements ManagedOverlay {
+  /* Declarada dentro de otra pieza, lo que pasa en ella es suyo. */
+  static readonly keepsOwnFocus: boolean = true;
+  static readonly keepsOwnChoices: boolean = true;
+  static readonly isPopup: boolean = true;
+
   static override styles = [
     paperFontCommonBase,
     css`

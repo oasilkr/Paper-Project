@@ -36,6 +36,8 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
       display: inline-block;
       position: relative;
       width: 400px;
+      /* Cabe en lo que la contenga; 6px son su borde y su relleno (añadido propio). */
+      max-width: calc(100% - 6px);
       border: 1px solid;
       padding: 2px;
       -webkit-appearance: textarea;

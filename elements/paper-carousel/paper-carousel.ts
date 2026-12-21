@@ -62,6 +62,8 @@ const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 export class PaperCarousel extends IronSelectableElement {
   /** Deslizar dentro del carrusel es suyo. */
   static readonly keepsOwnDrag: boolean = true;
+  /** Pasar de un elemento a otro no es elegir en el menú que lo contenga. */
+  static readonly choosesForItself: boolean = true;
 
   static override styles = [
     paperFontCommonBase,

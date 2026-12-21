@@ -10,7 +10,7 @@
  * - `isPopup`: se abre por encima; los clics y las teclas que nacen dentro son
  *   suyos.
  * - `choosesForItself`: ni siquiera su propia selección es la de un menú que la
- *   contenga (pestañas, páginas, botones de opción).
+ *   contenga (pestañas, páginas, botones de opción, destinos, carruseles).
  * - `keepsOwnDrag`: arrastrar dentro de ella es suyo (un deslizador, un
  *   interruptor): quien la contenga no se desliza con ese arrastre.
  * - `discardsChildren`: desliza y descarta lo que contiene: un botón `dismiss`
@@ -55,7 +55,7 @@ const INVISIBLES =
   'iron-iconset, iron-iconset-svg, app-location, app-route, app-route-converter, app-localstorage-document, app-indexeddb-mirror, ' +
   'app-media-devices, app-media-stream, app-media-audio, app-media-recorder, app-media-image-capture, paper-column';
 const HELPERS = `paper-tooltip, paper-badge, ${INVISIBLES}`;
-const ASIDES = `${HELPERS}, paper-dialog, paper-bottom-sheet, paper-toast, paper-snackbar, paper-menu, iron-dropdown`;
+const ASIDES = `${HELPERS}, paper-dialog, paper-bottom-sheet, paper-toast, paper-snackbar, paper-menu, paper-side-sheet, app-drawer, iron-dropdown`;
 
 /** Lo que no es contenido, para usar en CSS: `${unsafeCSS(ASIDE_SELECTOR)}`. */
 export const ASIDE_SELECTOR = ASIDES;
