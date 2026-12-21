@@ -414,7 +414,7 @@ def package_json(names):
             "packages:publish": "npm run build && node scripts/packages.mjs --publish",
         },
         "dependencies": {"lit": "^3.3.3"},
-        "devDependencies": {"typescript": "5.9.3"},
+        "devDependencies": {"typescript": "7.1.2"},
         "engines": {"node": ">=18"},
     }
 
