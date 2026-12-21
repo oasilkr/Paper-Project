@@ -13,8 +13,12 @@ export const test = (name: string, body: () => Promise<void>) => tests.push([nam
 
 export const fixture = document.getElementById('fixture') as HTMLElement;
 
+/** Chrome reciente devuelve `flow-start`/`flow-end` para `flex-start`/`flex-end`: significan lo mismo. */
+const flexAlias = (value: unknown): unknown =>
+  typeof value === 'string' ? value.replace(/\bflow-(start|end)\b/g, 'flex-$1') : value;
+
 export function equal(actual: unknown, expected: unknown, label: string): void {
-  if (actual !== expected) {
+  if (flexAlias(actual) !== flexAlias(expected)) {
     throw new Error(`${label}: esperado ${String(expected)}, obtenido ${String(actual)}`);
   }
 }
@@ -54,7 +58,7 @@ export function pointerDown(target: Element, button = 0): void {
 
 export const pointerUp = () => window.dispatchEvent(new PointerEvent('pointerup'));
 
-export async function until(condition: () => boolean, label: string): Promise<void> {
+export async function until(condition: () => unknown, label: string): Promise<void> {
   const limit = Date.now() + 4000;
   while (!condition()) {
     if (Date.now() > limit) throw new Error(`tiempo agotado: ${label}`);

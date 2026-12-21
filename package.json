@@ -18,8 +18,8 @@
     "demo:elements": "npm run build:elements && python3 -m http.server 8765 --bind 127.0.0.1"
   },
   "devDependencies": {
-    "@types/node": "22.20.5",
-    "typescript": "5.9.3"
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
   },
   "dependencies": {
     "lit": "^3.3.3"
