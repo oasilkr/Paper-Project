@@ -227,7 +227,8 @@ def elements():
 
 PACKAGES = r"""// Genera un paquete npm por elemento, como en Polymer, a partir de `dist/`.
 //   node scripts/packages.mjs            crea packages/<nombre>/ y sus .tgz
-//   node scripts/packages.mjs --publish  además los publica, dependencias primero
+//   node scripts/packages.mjs --publish  además los publica, dependencias primero;
+//                                        si se corta, al repetirlo sigue donde quedó
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -242,6 +243,8 @@ const repository = '__REPO__';
 // GitHub solo enlaza un paquete con un repositorio de su mismo propietario.
 const linked = repository.toLowerCase().startsWith(`${scope.slice(1)}/`);
 const publish = process.argv.includes('--publish');
+// Solo GitHub Packages: evita publicarlos por error en el registro público.
+const registry = 'https://npm.pkg.github.com';
 const npm = (args, cwd, stdio = 'pipe') =>
   execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd, stdio, shell: process.platform === 'win32' });
 
@@ -325,8 +328,7 @@ for (const [name, element] of elements) {
     ...(linked && {
       repository: { type: 'git', url: `git+https://github.com/${repository}.git`, directory: `${element.collection}/${name}` },
     }),
-    // Solo GitHub Packages: evita publicarlo por error en el registro público.
-    publishConfig: { registry: 'https://npm.pkg.github.com' },
+    publishConfig: { registry },
   }, null, 2)}\n`);
   writeFileSync(join(target, 'README.md'), `# ${scope}/${name}\n\n\`\`\`js\nimport '${scope}/${name}';\n\`\`\`\n`);
   copyFileSync(join(root, 'NOTICE.md'), join(target, 'NOTICE.md'));
@@ -348,7 +350,17 @@ for (const name of ordered) {
 }
 
 if (publish) {
-  for (const name of ordered) npm(['publish'], join(out, name), 'inherit');
+  // Una versión publicada no se puede publicar otra vez.
+  const published = (name) => {
+    try {
+      return npm(['view', `${scope}/${name}@${manifest.version}`, 'version', `--registry=${registry}`], root).toString().trim() !== '';
+    } catch {
+      return false;
+    }
+  };
+  const missing = ordered.filter((name) => !published(name));
+  for (const name of missing) npm(['publish'], join(out, name), 'inherit');
+  console.log(`\n${missing.length} paquetes publicados; ${ordered.length - missing.length} ya lo estaban.`);
 } else {
   console.log(`\n${ordered.length} paquetes en packages/. No se ha publicado nada.`);
 }
@@ -520,6 +532,25 @@ npm install --allow-git=all git+ssh://git@github.com/__REPO__.git
 
 `--allow-git=all` es necesario en npm 12, que bloquea por defecto las
 dependencias de git. La instalación compila los elementos.
+
+### Un elemento suelto
+
+Cada elemento es también un paquete de GitHub Packages, `@__SCOPE__/<elemento>`.
+Para descargarlos hace falta un token de GitHub con el permiso `read:packages`
+en su `~/.npmrc`:
+
+```ini
+@__SCOPE__:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=SU_TOKEN
+```
+
+```bash
+npm install @__SCOPE__/paper-button
+```
+
+```js
+import '@__SCOPE__/paper-button';
+```
 
 ### Clonando el repositorio
 
