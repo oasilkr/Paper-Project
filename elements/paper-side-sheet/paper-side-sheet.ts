@@ -11,6 +11,7 @@ import { LitElement, css, html, nothing, type PropertyDeclarations, type Propert
 import '../paper-icon-button/paper-icon-button.js';
 import { getTabbableNodes, keepTabInside } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { IronOverlayManager, type ManagedOverlay } from '../iron-overlay-behavior/iron-overlay-manager.js';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 import './paper-side-sheet-icons.js';
 
@@ -194,6 +195,12 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
         :host,
         :host([modal-active]) #sheet {
           transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        :host([modal-active]) #sheet {
+          ${forcedEdge}
         }
       }
     `,

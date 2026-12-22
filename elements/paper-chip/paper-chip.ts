@@ -8,6 +8,7 @@
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../iron-icon/iron-icon.js';
 import '../paper-icon-button/paper-icon-button.js';
+import { forcedEdge, forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 import './paper-chip-icons.js';
 
@@ -180,6 +181,28 @@ export class PaperChip extends LitElement {
       padding: 2px;
       margin: 0 -5px 0 2px;
     }
+
+    @media (forced-colors: active) {
+      :host {
+        ${forcedEdge}
+      }
+
+      :host([selected]),
+      :host(.iron-selected) {
+        forced-color-adjust: none;
+        background: Highlight !important;
+        color: HighlightText !important;
+        box-shadow: none;
+      }
+
+      :host([selected]:focus-visible),
+      :host(.iron-selected:focus-visible) {
+        outline: 2px solid HighlightText;
+        outline-offset: -4px;
+      }
+    }
+
+    ${forcedFocus}
   `;
 
   static override properties: PropertyDeclarations = {

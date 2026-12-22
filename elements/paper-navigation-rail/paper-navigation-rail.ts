@@ -9,6 +9,7 @@
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { NavigationBase } from '../paper-navigation-item/navigation-base.js';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 /**
@@ -134,6 +135,12 @@ export class PaperNavigationRail extends NavigationBase {
 
       #bottom {
         flex: none;
+      }
+
+      @media (forced-colors: active) {
+        :host([expanded][modal]) #panel {
+          ${forcedEdge}
+        }
       }
     `,
   ];

@@ -131,6 +131,22 @@ export class PaperRow extends LitElement {
     .detail-content {
       padding: var(--paper-row-detail-padding, 4px 16px 16px);
     }
+
+    @media (forced-colors: active) {
+      :host([selected]) {
+        outline: 1px solid Highlight;
+        outline-offset: -1px;
+      }
+
+      :host([disabled]) {
+        color: GrayText;
+      }
+
+      :host(:focus-visible) {
+        outline: 3px solid Highlight;
+        outline-offset: -3px;
+      }
+    }
   `;
 
   static override properties: PropertyDeclarations = {

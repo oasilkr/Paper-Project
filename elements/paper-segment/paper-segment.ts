@@ -8,6 +8,7 @@
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../iron-icon/iron-icon.js';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 import './paper-segment-icons.js';
 
@@ -84,6 +85,26 @@ export class PaperSegment extends PaperRippleBehavior {
       paper-ripple {
         color: var(--paper-segment-selected-color, var(--primary-color, #3f51b5));
       }
+
+      @media (forced-colors: active) {
+        :host(:not(:last-of-type)) {
+          border-color: CanvasText;
+        }
+
+        :host([selected]) {
+          forced-color-adjust: none;
+          background: Highlight;
+          color: HighlightText;
+        }
+
+        :host([selected]:focus-visible) {
+          outline: 2px solid HighlightText;
+          outline-offset: -4px;
+          box-shadow: none;
+        }
+      }
+
+      ${forcedFocus}
     `,
   ];
 

@@ -9,6 +9,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../iron-icon/iron-icon.js';
 import { PaperButtonBehavior } from '../paper-behaviors/paper-button-behavior.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
@@ -98,6 +99,14 @@ export class PaperFab extends PaperButtonBehavior {
       paper-ripple {
         border-radius: 50%;
       }
+
+      @media (forced-colors: active) {
+        :host([disabled]) {
+          color: GrayText;
+        }
+      }
+
+      ${forcedFocus}
     `,
   ];
 

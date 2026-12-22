@@ -214,6 +214,25 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
       ::slotted(*) {
         margin-top: 12px;
       }
+
+      @media (forced-colors: active) {
+        /* Aquí el color es lo que se enseña. */
+        #area,
+        #preview,
+        paper-slider::part(bar) {
+          forced-color-adjust: none;
+        }
+
+        #area:focus-visible {
+          outline: 2px solid Highlight;
+          outline-offset: 2px;
+        }
+
+        paper-slider {
+          --_forced-track: transparent;
+          --_forced-done: transparent;
+        }
+      }
     `,
   ];
 

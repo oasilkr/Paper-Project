@@ -6,6 +6,7 @@
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 
 /** Un efecto: `setUp(config)` prepara (devolver `false` lo descarta), `run(progreso, y)` en cada desplazamiento, `tearDown()` limpia. */
 export interface ScrollEffect {
@@ -45,7 +46,7 @@ let silentFrame = 0;
 
 /**
  * Desplaza la página (o `target`) a `top` y `left`. `behavior`: `smooth`
- * anima, `silent` mueve sin que las cabeceras animen su cambio.
+ * anima (salvo que el sistema pida menos movimiento), `silent` mueve sin que las cabeceras animen su cambio.
  */
 export function scroll(options: { top?: number; left?: number; behavior?: 'auto' | 'smooth' | 'silent'; target?: HTMLElement } = {}): void {
   const page = document.documentElement;
@@ -59,7 +60,7 @@ export function scroll(options: { top?: number; left?: number; behavior?: 'auto'
       target.scrollTop = y;
     }
   };
-  if (options.behavior === 'smooth') {
+  if (options.behavior === 'smooth' && !reducedMotion()) {
     if ('scrollBehavior' in target.style) {
       (target === page ? window : target).scroll({ top, left, behavior: 'smooth' });
       return;

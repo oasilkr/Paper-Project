@@ -41,12 +41,31 @@ export const materialPalette: SwatchPalette = {
   })),
 };
 
-let materialByColor: Map<string, string> | undefined;
+interface Material {
+  readonly groups: readonly SwatchGroup[];
+  readonly names: ReadonlyMap<string, string>;
+}
+
+const translated = new Map<string, Material>();
+
+/** Los colores de Material con otros nombres, en su orden; donde falte uno, el de serie. */
+export function materialIn(hues: readonly string[]): Material {
+  const key = hues.join('\n');
+  let found = translated.get(key);
+  if (!found) {
+    const groups = materialPalette.groups.map((group, index) => {
+      const name = hues[index] || group.name!;
+      return { name, colors: group.colors.map((one, shade) => ({ color: one.color, name: `${name} ${SHADES[shade]}` })) };
+    });
+    found = { groups, names: new Map(groups.flatMap((group) => group.colors.map((one) => [one.color, one.name]))) };
+    translated.set(key, found);
+  }
+  return found;
+}
 
 /** Nombre Material de un color `#rrggbb`, si lo tiene. */
 export function materialName(color: string): string | undefined {
-  materialByColor ??= new Map(materialPalette.groups.flatMap((group) => group.colors.map((one) => [one.color, one.name!])));
-  return materialByColor.get(color);
+  return materialIn([]).names.get(color);
 }
 
 const text = (value: unknown): string | undefined =>
@@ -142,21 +161,18 @@ export class PaletteStore extends EventTarget {
     }
   }
 
-  /** Paleta vacía. */
-  create(name?: string): SwatchPalette {
-    const palette = { id: newId(), name: text(name) ?? this._numbered(), groups: [] };
+  /** Paleta vacía. Sin nombre, `numbered` con el primer número libre. */
+  create(name?: string, numbered = 'Paleta {n}'): SwatchPalette {
+    const palette = { id: newId(), name: text(name) ?? this._free((n) => numbered.replace('{n}', String(n))), groups: [] };
     this._write([...this._palettes, palette]);
     return palette;
   }
 
-  /** Copia editable de cualquier paleta. */
-  duplicate(source: SwatchPalette): SwatchPalette {
-    const names = new Set(this._palettes.map((palette) => palette.name));
-    let name = `${source.name} (copia)`;
-    for (let n = 2; names.has(name); n++) name = `${source.name} (copia ${n})`;
+  /** Copia editable de cualquier paleta; en `copyName`, `{n}` es el número desde la segunda. */
+  duplicate(source: SwatchPalette, copyName = '{name} (copia{n})'): SwatchPalette {
     const palette = {
       id: newId(),
-      name,
+      name: this._free((n) => copyName.replace('{n}', n > 1 ? ` ${n}` : '').replace('{name}', () => source.name)),
       groups: source.groups.map((group) => ({ name: group.name, colors: group.colors.map((one) => ({ ...one })) })),
     };
     this._write([...this._palettes, palette]);
@@ -195,11 +211,12 @@ export class PaletteStore extends EventTarget {
     });
   }
 
-  private _numbered(): string {
+  /** El primer nombre sin usar; si no cambia con el número, ese. */
+  private _free(nameFor: (n: number) => string): string {
     const names = new Set(this._palettes.map((palette) => palette.name));
     let n = 1;
-    while (names.has(`Paleta ${n}`)) n++;
-    return `Paleta ${n}`;
+    while (names.has(nameFor(n)) && nameFor(n + 1) !== nameFor(n + 2)) n++;
+    return nameFor(n);
   }
 
   private _change(id: string, apply: (palette: SwatchPalette) => SwatchPalette | null): boolean {

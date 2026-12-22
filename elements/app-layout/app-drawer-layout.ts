@@ -69,6 +69,12 @@ export class AppDrawerLayout extends AppLayoutMixin(LitElement) {
     #contentContainer[drawer-position='right'] {
       margin-right: var(--app-drawer-width, 256px);
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      #contentContainer {
+        transition: none;
+      }
+    }
   `;
 
   /** Siempre estrecho: el cajón nunca queda fijo. */

@@ -11,6 +11,7 @@ import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../iron-icon/iron-icon.js';
 import '../paper-badge/paper-badge.js';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 /**
@@ -139,6 +140,22 @@ export class PaperNavigationItem extends PaperRippleBehavior {
       paper-ripple {
         color: var(--paper-navigation-item-ink, var(--primary-color, #3f51b5));
       }
+
+      @media (forced-colors: active) {
+        :host([selected]) {
+          forced-color-adjust: none;
+          background: Highlight;
+          color: HighlightText;
+        }
+
+        :host([selected]:focus-visible) {
+          outline: 2px solid HighlightText;
+          outline-offset: -4px;
+          box-shadow: none;
+        }
+      }
+
+      ${forcedFocus}
     `,
   ];
 

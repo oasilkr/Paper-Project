@@ -7,6 +7,7 @@
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 /**
@@ -82,6 +83,8 @@ export class PaperTab extends PaperRippleBehavior {
       color: inherit;
       text-decoration: none;
     }
+
+    ${forcedFocus}
   `;
 
   static override properties: PropertyDeclarations = {

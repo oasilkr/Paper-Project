@@ -7,6 +7,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import '../iron-icon/iron-icon.js';
 import '../paper-ripple/paper-ripple.js';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
@@ -68,6 +69,14 @@ export class PaperIconButton extends IronButtonStateElement {
         color: var(--paper-icon-button-ink-color, var(--primary-text-color, #212121));
         opacity: 0.6;
       }
+
+      @media (forced-colors: active) {
+        :host([disabled]) {
+          color: GrayText;
+        }
+      }
+
+      ${forcedFocus}
     `,
   ];
 

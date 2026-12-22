@@ -213,4 +213,15 @@ export const paperSpinnerStyles = css`
       0% { opacity: 1 }
       to { opacity: 0 }
     }
+
+    @media (forced-colors: active) {
+      /* Los lados transparentes del círculo se pintarían. */
+      :host {
+        forced-color-adjust: none;
+      }
+
+      .spinner-layer {
+        color: CanvasText;
+      }
+    }
 `;

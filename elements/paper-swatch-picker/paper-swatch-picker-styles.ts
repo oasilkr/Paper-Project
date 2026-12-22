@@ -514,4 +514,30 @@ export const paperSwatchPickerStyles = css`
   .panel.valued .grip {
     display: none;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .swatch {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Aquí el color es lo que se enseña. */
+    .swatch,
+    .wheel,
+    .preview {
+      forced-color-adjust: none;
+    }
+
+    .swatch:focus-visible,
+    .wheel:focus-visible,
+    .grip:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    .preview::after {
+      border-color: CanvasText;
+    }
+  }
 `;

@@ -207,6 +207,13 @@ export class PaperExpansionPanel extends LitElement {
         padding: 5px 16px;
         border-top: 1px solid var(--divider-color, #e8e8e8);
       }
+
+      @media (forced-colors: active) {
+        .header:has(button:focus-visible) {
+          outline: 2px solid Highlight;
+          outline-offset: -2px;
+        }
+      }
     `,
   ];
 

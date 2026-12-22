@@ -340,4 +340,68 @@ export const paperSliderStyles = css`
   .slider-input::part(input) {
     text-align: center;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slider-knob,
+    .slider-knob::before,
+    .ring > .bar-container {
+      transition: none !important;
+    }
+
+    .slider-knob-inner,
+    .slider-knob-inner::before,
+    .slider-knob-inner::after {
+      transition-property: background-color, border-color;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .slider-knob > .slider-knob-inner {
+      border-color: Highlight;
+      background-color: Highlight;
+    }
+
+    .slider-knob.ring > .slider-knob-inner,
+    .slider-knob.ring.halo > .slider-knob-inner {
+      border-color: CanvasText;
+      background-color: Canvas;
+    }
+
+    .disabled > .slider-knob > .slider-knob-inner {
+      border-color: GrayText;
+      background-color: GrayText;
+    }
+
+    .disabled > .slider-knob.ring > .slider-knob-inner {
+      border-color: GrayText;
+      background-color: Canvas;
+    }
+
+    .slider-markers::after,
+    .slider-marker::after {
+      background-color: CanvasText;
+    }
+
+    .slider-knob::before {
+      background: none !important;
+    }
+
+    .slider-knob.halo::before {
+      outline: 2px solid Highlight;
+    }
+
+    /* El globo y su número. */
+    .pin > .slider-knob > .slider-knob-inner {
+      forced-color-adjust: none;
+    }
+
+    .pin > .slider-knob > .slider-knob-inner::before,
+    .pin > .slider-knob.ring > .slider-knob-inner::before {
+      background-color: Highlight;
+    }
+
+    .pin > .slider-knob > .slider-knob-inner::after {
+      color: HighlightText;
+    }
+  }
 `;

@@ -390,4 +390,79 @@ export const paperCalendarStyles = css`
     justify-content: flex-end;
     gap: 4px;
   }
+
+  @media (forced-colors: active) {
+    /* El borde transparente se pintaría. */
+    button {
+      border-style: none;
+      border-color: Canvas;
+    }
+
+    .grid button.current,
+    .grid button.selected {
+      border-style: solid;
+    }
+
+    .grid button.current {
+      border-color: CanvasText;
+    }
+
+    .grid button[aria-disabled='true'] {
+      color: GrayText;
+    }
+
+    .grid button:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+
+    .grid button.selected,
+    .grid button.selected[aria-disabled='true'],
+    :host([solid-range]) .cell:is(.in-range, .range-start, .range-end):not(.preview) button {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      color: HighlightText;
+    }
+
+    .grid button.selected {
+      background-color: Highlight;
+    }
+
+    .grid button.selected.current {
+      box-shadow: inset 0 0 0 1px HighlightText;
+    }
+
+    .cell.in-range::before,
+    .cell.range-start::before,
+    .cell.range-end::before {
+      border-block: 1px solid Highlight;
+      background: Canvas;
+      opacity: 1;
+    }
+
+    :host([solid-range]) .cell:is(.in-range, .range-start, .range-end):not(.preview)::before {
+      background: Highlight;
+    }
+
+    :host([solid-range]) .cell:is(.in-range, .range-start, .range-end):not(.preview) button.current,
+    :host([solid-range]) .cell:is(.in-range, .range-start, .range-end):not(.preview) button:focus-visible {
+      border-color: HighlightText;
+      outline-color: HighlightText;
+    }
+
+    .day.marked::after {
+      background: currentColor;
+    }
+
+    .handle span,
+    .handle:hover span {
+      background: CanvasText;
+    }
+
+    .handle:focus-visible span {
+      background: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
 `;

@@ -77,6 +77,21 @@ export class PaperToast extends IronOverlayBehavior {
       opacity: 1;
       transform: translateY(0px);
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      :host {
+        transition: opacity 0.3s;
+        transform: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :host {
+        /* La superposición se lo quita en el propio elemento. */
+        outline: 1px solid CanvasText !important;
+        outline-offset: -1px;
+      }
+    }
   `;
 
   static override properties: PropertyDeclarations = {

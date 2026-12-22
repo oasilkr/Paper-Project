@@ -4,6 +4,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css } from 'lit';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontSubhead } from '../paper-styles/typography.js';
 
 export const paperItemSharedStyles = css`
@@ -58,6 +59,20 @@ export const paperItemSharedStyles = css`
     opacity: var(--dark-divider-opacity, 0.12);
     pointer-events: none;
   }
+
+  @media (forced-colors: active) {
+    :host([disabled]),
+    .paper-item[disabled] {
+      color: GrayText;
+    }
+
+    .paper-item:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+
+  ${forcedFocus}
 `;
 
 /**

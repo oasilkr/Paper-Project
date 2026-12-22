@@ -139,4 +139,12 @@ export const paperDialogSharedStyles = css`
     margin: 0;
     color: var(--paper-dialog-button-color, var(--primary-color, #3f51b5));
   }
+
+  @media (forced-colors: active) {
+    :host {
+      /* La superposición se lo quita en el propio elemento. */
+      outline: 1px solid CanvasText !important;
+      outline-offset: -1px;
+    }
+  }
 `;

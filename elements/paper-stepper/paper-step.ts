@@ -6,6 +6,7 @@
  * `paper-ripple`, `iron-icon` e `iron-collapse`.
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import '../iron-collapse/iron-collapse.js';
 import '../iron-icon/iron-icon.js';
 import '../iron-icons/iron-icons.js';
@@ -187,6 +188,24 @@ export const stepHeaderStyles = css`
   paper-ripple {
     color: var(--_active);
   }
+
+  @media (forced-colors: active) {
+    .step-number {
+      ${forcedEdge}
+    }
+
+    .current .step-number,
+    .done .step-number {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .step-header:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
 `;
 
 let panels = 0;
@@ -267,6 +286,12 @@ export class PaperStep extends LitElement {
 
       .body {
         padding: 8px 0 16px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([vertical])) .panel {
+          animation: none;
+        }
       }
     `,
   ];

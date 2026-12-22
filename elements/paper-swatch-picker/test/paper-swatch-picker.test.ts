@@ -1,6 +1,6 @@
 import { count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 import '../paper-swatch-picker.js';
-import type { PaperSwatchPicker } from '../paper-swatch-picker.js';
+import type { PaperSwatchPicker, SwatchPickerLabels } from '../paper-swatch-picker.js';
 import type { PaperSlider } from '../../paper-slider/paper-slider.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
 
@@ -652,6 +652,89 @@ test('deshabilitado y fijo: el panel no responde', async () => {
   await ready(element);
   equal(one(element, '.panel').hasAttribute('inert'), false, 'vuelve');
   equal(element.hasAttribute('tabindex'), false, 'sin parada de más');
+});
+
+/** Lo que se lee en el panel: textos, rótulos y avisos, sin códigos ni números. */
+const words = (element: PaperSwatchPicker): string[] => {
+  const found: string[] = [];
+  for (const node of all(element, '*')) {
+    if (node.localName === 'style') continue;
+    for (const name of ['aria-label', 'aria-valuetext', 'title', 'alt', 'label', 'heading']) found.push(node.getAttribute(name) ?? '');
+    for (const child of node.childNodes) if (child instanceof Text) found.push(child.data);
+  }
+  found.push(one<Element & { alt?: string }>(element, '#trigger')?.alt ?? '');
+  return [...new Set(found.map((text) => text.trim()).filter((text) => /[a-z\u00c0-\u024f]{2}/i.test(text) && !/^(#?[0-9A-F]{6,8}( · \d+ %)?|HEX|RGB|CMYK|HSV|HSL)$/.test(text)))];
+};
+/** Pasa por todas las pantallas y junta lo que se lee. */
+async function tour(element: PaperSwatchPicker): Promise<string> {
+  const read: string[] = [];
+  const look = async () => {
+    await ready(element);
+    read.push(...words(element));
+  };
+  element.color = undefined;
+  await look();
+  element.color = '#123456';
+  for (const view of ['grid', 'list', 'custom'] as const) {
+    element.view = view;
+    await look();
+  }
+  element.view = 'grid';
+  element.saveColor();
+  await look();
+  element.saveColor();
+  await look();
+  element.palette = element.palettes[1]!.id;
+  element.view = 'list';
+  await look();
+  element.duplicatePalette();
+  element.duplicatePalette();
+  await look();
+  element.createPalette();
+  await look();
+  for (const editor of ['rename', 'delete'] as const) {
+    element._editor = editor;
+    await look();
+  }
+  return [...new Set(read)].join('\n');
+}
+
+test('labels cambia todos los textos: no queda ninguno fijo', async () => {
+  const names = [
+    'choose', 'picker', 'grid', 'list', 'custom', 'rename', 'cancel', 'save', 'delete', 'confirmDelete', 'palette', 'manage', 'newPalette',
+    'duplicate', 'renameItem', 'listHeight', 'empty', 'red', 'green', 'blue', 'brightness', 'opacity', 'wheel', 'wheelValue', 'noColor',
+    'customColor', 'copy', 'copyHex', 'copied', 'notCopied', 'saveColor', 'saveColorHint', 'removeColor', 'removeColorHint', 'saved',
+    'alreadySaved', 'notSaved', 'duplicated', 'values', 'colors', 'savedColors', 'ownPalette', 'numberedPalette', 'copyName',
+  ] as const;
+  const labels = { ...Object.fromEntries(names.map((name) => [name, `§${name}`])), hues: Array.from({ length: 19 }, (_, i) => `§hue${i}`) } as unknown as SwatchPickerLabels;
+  labels.saved = '§saved {name}';
+  labels.copyName = '§copyName {name}';
+  for (const attributes of ['inline', '']) {
+    const element = await mount(attributes);
+    element.labels = labels;
+    if (!attributes) element.open();
+    const read = (await tour(element)).split('\n');
+    equal(read.filter((text) => !text.startsWith('§')).join(' | '), '', `${attributes || 'desplegado'}: fijos`);
+  }
+});
+
+test('el idioma sale de lang o de locale: en inglés no queda español; labels manda', async () => {
+  const spanish = /[áéíóúñ¿«]|\b(de|el|la|color(es)?|paleta|lista|rojo|azul|copiar|guardar|sin)\b(?!s)/i;
+  fixture.innerHTML = `<div lang="en"><paper-swatch-picker inline storage-key="${freshKey()}"></paper-swatch-picker></div>`;
+  const element = fixture.querySelector<PaperSwatchPicker>('paper-swatch-picker')!;
+  await ready(element);
+  const read = (await tour(element)).split('\n').filter((text) => !/\bcolor\b/i.test(text) || /[áéíóúñ¿«]/.test(text));
+  equal(read.filter((text) => spanish.test(text)).join(' | '), '', 'en inglés');
+  element.color = '#f44336';
+  await ready(element);
+  equal(one(element, '.chosen-name').textContent, 'Red 500', 'el nombre del color');
+  element.locale = 'es';
+  await ready(element);
+  equal(one(element, '.chosen-name').textContent, 'Rojo 500', 'locale manda sobre lang');
+  element.labels = { noColor: 'Nada' };
+  element.color = undefined;
+  await ready(element);
+  equal(one(element, '.chosen-name').textContent, 'Nada', 'y labels sobre los dos');
 });
 
 await run();

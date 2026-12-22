@@ -287,6 +287,17 @@ export class PaperInputContainer extends LitElement {
     .input-wrapper.is-invalid .outline {
       border-color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .underline .focused-line,
+      .underline.is-highlighted .focused-line,
+      .underline.is-invalid .focused-line,
+      .input-content ::slotted(label),
+      .input-content ::slotted(.paper-input-label),
+      .outline legend {
+        transition: none;
+      }
+    }
   `;
 
   static override properties = {

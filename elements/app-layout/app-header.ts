@@ -93,6 +93,12 @@ export class AppHeader extends AppScrollEffectsMixin(AppLayoutMixin(LitElement))
     :host([silent-scroll]) ::slotted([sticky]) {
       transition: none !important;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      :host {
+        transition: none !important;
+      }
+    }
   `;
 
   /** Se encoge al bajar hasta dejar solo la pieza fija. */

@@ -9,6 +9,7 @@
  * `iron-dropdown`, `paper-listbox` y `paper-item`.
  */
 import { LitElement, css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { ASIDE_SELECTOR, isAside, isSeparator } from '../iron-behaviors/composition.js';
 import { dataProperty } from '../iron-behaviors/element-link.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
@@ -237,6 +238,12 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     .loading {
       padding: 8px 16px;
       color: var(--secondary-text-color, #737373);
+    }
+
+    @media (forced-colors: active) {
+      .popup {
+        ${forcedEdge}
+      }
     }
   `;
 

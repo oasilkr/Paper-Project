@@ -10,6 +10,7 @@
  */
 import { css, html, type PropertyDeclarations, type PropertyValues, unsafeCSS } from 'lit';
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 import { IronMenubarElement } from '../iron-menu-behavior/iron-menubar-behavior.js';
 import '../paper-icon-button/paper-icon-button.js';
 import './paper-tabs-icons.js';
@@ -368,7 +369,7 @@ export class PaperTabs extends IronMenubarElement {
     const position = this._measure(tab);
     if (!position) return;
     this._target = position;
-    if (this.noSlide || this.noBar || !old || old === tab || !old.isConnected) {
+    if (this.noSlide || reducedMotion() || this.noBar || !old || old === tab || !old.isConnected) {
       bar.classList.remove('expand', 'contract');
       this._placeBar(position);
     } else {

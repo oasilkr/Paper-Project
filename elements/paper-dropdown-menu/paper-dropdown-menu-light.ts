@@ -181,6 +181,19 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
       :host([invalid]) .error {
         visibility: visible;
       }
+
+      @media (prefers-reduced-motion: reduce) {
+        label,
+        label::after {
+          transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        label::after {
+          background-color: Highlight;
+        }
+      }
     `,
   ];
 

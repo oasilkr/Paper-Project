@@ -19,6 +19,7 @@ import '../iron-icon/iron-icon.js';
 import '../iron-icons/editor-icons.js';
 import '../iron-icons/iron-icons.js';
 import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
+import { resolveLocale } from '../paper-date-picker/date-utils.js';
 import '../paper-button/paper-button.js';
 import '../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../paper-expansion-panel/paper-expansion-panel.js';
@@ -38,21 +39,19 @@ import { colorCodes, hsvToRgb, normalizeColor, parseColor, rgbToHsv, toHex, type
 import {
   DEFAULT_PALETTE,
   PaletteStore,
-  materialName,
-  materialPalette,
+  SAVED_GROUP,
+  materialIn,
   type SwatchColor,
   type SwatchGroup,
   type SwatchPalette,
 } from './swatch-palettes.js';
+import { SWATCH_LABELS, type SwatchPickerLabels } from './swatch-labels.js';
 import { paperSwatchPickerStyles } from './paper-swatch-picker-styles.js';
 
+export type { SwatchPickerLabels } from './swatch-labels.js';
 export type SwatchView = 'grid' | 'list' | 'custom';
 
-const VIEWS: ReadonlyArray<readonly [SwatchView, string]> = [
-  ['grid', 'Cuadrícula'],
-  ['list', 'Lista'],
-  ['custom', 'Personalizado'],
-];
+const VIEWS: readonly SwatchView[] = ['grid', 'list', 'custom'];
 
 /** Colores por fila en la cuadrícula y en la lista. */
 const GRID_COLUMNS = 14;
@@ -61,12 +60,10 @@ const LIST_COLUMNS = 10;
 const LIST_MIN = 96;
 const LIST_STEP = 24;
 const STATUS_MS = 2000;
-const OWN_PALETTE = 'Mi paleta';
 /** Alto que los colores conservan al menos, con los valores desplegados. */
 const COLORS_MIN = 96;
 const CODES = ['rgb', 'cmyk', 'hsv', 'hsl'] as const;
 /** Cómo se llama un color sin nombre. */
-const CUSTOM_NAME = 'Personalizado';
 
 /* Lo que pasa entre las piezas del panel se queda en el panel. */
 const PRIVATE_EVENTS = [
@@ -154,6 +151,9 @@ const chunks = <T>(items: readonly T[], size: number): T[][] =>
  * `<form>` envía el color con `name`. También `disabled`, `label` y
  * `open()`/`close()`.
  *
+ * Los textos salen en el idioma de `locale` (si no, el `lang` del marcado), en
+ * español o inglés; la propiedad `labels` cambia los que se quiera.
+ *
  * Teclado: flechas, Inicio y Fin recorren los colores; Intro o Espacio eligen;
  * Supr quita uno de una paleta propia.
  *
@@ -195,6 +195,8 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     paletteName: { type: String, attribute: 'palette-name' },
     disabled: { type: Boolean, reflect: true },
     label: { type: String },
+    locale: { type: String },
+    labels: { attribute: false },
     name: { type: String, reflect: true },
     _editor: { state: true },
     _status: { state: true },
@@ -222,6 +224,8 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   declare paletteName: string | undefined;
   declare disabled: boolean;
   declare label: string | undefined;
+  declare locale: string | undefined;
+  declare labels: Partial<SwatchPickerLabels> | undefined;
   declare name: string | undefined;
   declare _editor: 'rename' | 'delete' | null;
   declare _status: string;
@@ -355,7 +359,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     } catch {
       copied = copyByCommand(this.ownerDocument, code);
     }
-    this._say(copied ? 'Copiado' : 'No se copió');
+    this._say(copied ? this._texts.copied : this._texts.notCopied);
     return copied;
   }
 
@@ -371,11 +375,10 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       store.find(this._palette) ??
       (this._lastOwn ? store.find(this._lastOwn) : undefined) ??
       store.palettes[0] ??
-      store.create(OWN_PALETTE);
+      store.create(this._texts.ownPalette);
     this._lastOwn = target.id;
-    const name = this._nameOf(color);
-    const added = store.add(target.id, { color, name: name === CUSTOM_NAME ? undefined : name });
-    this._report(added ? `Guardado en «${target.name}»` : `«${target.name}» ya lo tiene`);
+    const added = store.add(target.id, { color, name: this._knownName(color) });
+    this._report((added ? this._texts.saved : this._texts.alreadySaved).replace('{name}', () => target.name));
   }
 
   /** Quita un color (el elegido) de la paleta propia que se ve. */
@@ -384,13 +387,13 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   }
 
   createPalette(name?: string): SwatchPalette | undefined {
-    const created = this._store?.create(name);
+    const created = this._store?.create(name, this._texts.numberedPalette);
     if (created) this.palette = created.id;
     return created;
   }
 
   duplicatePalette(): SwatchPalette | undefined {
-    const copy = this._store?.duplicate(this.currentPalette);
+    const copy = this._store?.duplicate(this.currentPalette, this._texts.copyName);
     if (copy) this.palette = copy.id;
     return copy;
   }
@@ -481,7 +484,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
           .icon=${this.icon}
           .noink=${this.noink}
           .disabled=${this._isDisabled}
-          .alt=${`${this.label ?? 'Elegir color'}${name ? `: ${name}` : ''}`}
+          .alt=${`${this.label ?? this._texts.choose}${name ? `: ${name}` : ''}`}
           style=${this._color && !this._isDisabled ? `color: ${this._color}` : ''}
         ></paper-icon-button>
         <div id="popup" slot="dropdown-content" tabindex="-1">${this._used ? this._renderPanel() : nothing}</div>
@@ -497,7 +500,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       <div
         class="panel"
         part="panel"
-        aria-label=${this.label ?? this.heading ?? 'Selector de color'}
+        aria-label=${this.label ?? this.heading ?? this._texts.picker}
         role="group"
         ?inert=${this._isDisabled}
         ${ref(this._contain)}
@@ -507,7 +510,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
         ${this._renderHeader()}
         ${views.length > 1
           ? html`<paper-tabs attr-for-selected="data-view" .selected=${view} @iron-activate=${this._onTab}>
-              ${VIEWS.filter(([id]) => views.includes(id)).map(([id, text]) => html`<paper-tab data-view=${id}>${text}</paper-tab>`)}
+              ${views.map((id) => html`<paper-tab data-view=${id}>${this._texts[id]}</paper-tab>`)}
             </paper-tabs>`
           : nothing}
         ${view === 'custom' ? this._renderCustom() : view === 'list' ? this._renderList() : this._renderGrid()}
@@ -519,18 +522,19 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
 
   private _renderHeader() {
     const palette = this.currentPalette;
+    const texts = this._texts;
     if (this._editor === 'rename') {
       return html`<div class="header">
-        <paper-input id="rename" label="Nombre de la paleta" maxlength="60" .value=${palette.name} @keydown=${this._onRenameKey}></paper-input>
-        <paper-button @click=${this._closeEditor}>Cancelar</paper-button>
-        <paper-button id="accept" @click=${this._acceptRename}>Guardar</paper-button>
+        <paper-input id="rename" label=${texts.rename} maxlength="60" .value=${palette.name} @keydown=${this._onRenameKey}></paper-input>
+        <paper-button @click=${this._closeEditor}>${texts.cancel}</paper-button>
+        <paper-button id="accept" @click=${this._acceptRename}>${texts.save}</paper-button>
       </div>`;
     }
     if (this._editor === 'delete') {
       return html`<div class="header">
-        <span class="question">¿Eliminar «${palette.name}»?</span>
-        <paper-button id="cancel" @click=${this._closeEditor}>Cancelar</paper-button>
-        <paper-button id="accept" @click=${this._acceptDelete}>Eliminar</paper-button>
+        <span class="question">${texts.confirmDelete.replace('{name}', () => palette.name)}</span>
+        <paper-button id="cancel" @click=${this._closeEditor}>${texts.cancel}</paper-button>
+        <paper-button id="accept" @click=${this._acceptDelete}>${texts.delete}</paper-button>
       </div>`;
     }
     if (!this._hasHeader) return nothing;
@@ -542,7 +546,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       ${chooser
         ? keyed(
             all.map((one) => `${one.id} ${one.name}`).join('\n'),
-            html`<paper-dropdown-menu no-label-float aria-label="Paleta">
+            html`<paper-dropdown-menu no-label-float aria-label=${texts.palette}>
               <paper-listbox slot="dropdown-content" attr-for-selected="value" .selected=${palette.id} @iron-activate=${this._onPalette}>
                 ${all.map((one) => html`<paper-item value=${one.id}>${one.name}</paper-item>`)}
               </paper-listbox>
@@ -560,13 +564,14 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
 
   private _renderManage(align: VerticalAlign) {
     const builtIn = this.currentPalette.builtIn ?? false;
+    const texts = this._texts;
     return html`<paper-menu-button id="manage" close-on-activate horizontal-align="right" vertical-align=${align} .restoreFocusOnClose=${false}>
-      <paper-icon-button slot="dropdown-trigger" icon="more-vert" alt="Gestionar paletas" title="Gestionar paletas"></paper-icon-button>
+      <paper-icon-button slot="dropdown-trigger" icon="more-vert" alt=${texts.manage} title=${texts.manage}></paper-icon-button>
       <paper-listbox slot="dropdown-content" @iron-activate=${this._onManage}>
-        <paper-item data-action="create">Nueva paleta</paper-item>
-        <paper-item data-action="duplicate">Duplicar</paper-item>
-        <paper-item data-action="rename" ?disabled=${builtIn}>Renombrar</paper-item>
-        <paper-item data-action="delete" ?disabled=${builtIn}>Eliminar</paper-item>
+        <paper-item data-action="create">${texts.newPalette}</paper-item>
+        <paper-item data-action="duplicate">${texts.duplicate}</paper-item>
+        <paper-item data-action="rename" ?disabled=${builtIn}>${texts.renameItem}</paper-item>
+        <paper-item data-action="delete" ?disabled=${builtIn}>${texts.delete}</paper-item>
       </paper-listbox>
     </paper-menu-button>`;
   }
@@ -600,17 +605,18 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
           (group, at) => {
             const key = this._groupKey(group, at);
             const open = !this._collapsed.has(key);
+            const title = group.name === SAVED_GROUP ? this._texts.savedColors : group.name;
             const first = index;
             const own = chunks(group.colors, LIST_COLUMNS);
             if (open) index += own.length;
             return html`
               ${group.name
                 ? html`<button class="group-name" type="button" aria-expanded=${open} @click=${() => this._toggleGroup(key)}>
-                    <iron-icon icon=${open ? 'expand-more' : 'chevron-right'}></iron-icon>${group.name}
+                    <iron-icon icon=${open ? 'expand-more' : 'chevron-right'}></iron-icon>${title}
                   </button>`
                 : nothing}
               <iron-collapse .opened=${open}>
-                <div class="group" role="listbox" aria-label=${group.name ?? this.currentPalette.name}>
+                <div class="group" role="listbox" aria-label=${title ?? this.currentPalette.name}>
                   ${own.map((row, r) => this._renderRow(row, open ? first + r : -1, active))}
                 </div>
               </iron-collapse>
@@ -623,7 +629,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
         role="separator"
         tabindex="0"
         aria-orientation="horizontal"
-        aria-label="Alto de la lista"
+        aria-label=${this._texts.listHeight}
         @pointerdown=${this._onGripDown}
         @keydown=${this._onGripKey}
       ></div>
@@ -635,7 +641,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       ${row.map((cell, c) => {
         if (!cell) return html`<span class="gap" aria-hidden="true"></span>`;
         const key = `${r}:${c}`;
-        const name = cell.name ?? materialName(cell.color) ?? cell.color.toUpperCase();
+        const name = cell.name ?? this._material.names.get(cell.color) ?? cell.color.toUpperCase();
         return html`<button
           class="swatch"
           part="swatch"
@@ -656,30 +662,31 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   }
 
   private _renderEmpty() {
-    return html`<div class="body"><div class="empty">Sin colores. Elige uno y pulsa «Guardar color».</div></div>`;
+    return html`<div class="body"><div class="empty">${this._texts.empty}</div></div>`;
   }
 
   private _renderCustom() {
+    const texts = this._texts;
     const rgb = this._rgb;
     const { h, s, v } = this._hsv;
     const angle = (h * Math.PI) / 180;
     const channels: Array<[string, string, number, number]> = [
-      ['r', 'Rojo', rgb.r, 255],
-      ['g', 'Verde', rgb.g, 255],
-      ['b', 'Azul', rgb.b, 255],
-      ['v', 'Brillo', Math.round(v * 100), 100],
+      ['r', texts.red, rgb.r, 255],
+      ['g', texts.green, rgb.g, 255],
+      ['b', texts.blue, rgb.b, 255],
+      ['v', texts.brightness, Math.round(v * 100), 100],
     ];
-    if (!this.noAlpha) channels.push(['a', 'Opacidad', Math.round(this._alpha * 100), 100]);
+    if (!this.noAlpha) channels.push(['a', texts.opacity, Math.round(this._alpha * 100), 100]);
     return html`<div class="body custom">
       <div
         class="wheel"
         role="slider"
         tabindex="0"
-        aria-label="Tono y saturación"
+        aria-label=${texts.wheel}
         aria-valuemin="0"
         aria-valuemax="360"
         aria-valuenow=${Math.round(h)}
-        aria-valuetext="Tono ${Math.round(h)}°, saturación ${Math.round(s * 100)} %"
+        aria-valuetext=${texts.wheelValue.replace('{hue}', String(Math.round(h))).replace('{saturation}', String(Math.round(s * 100)))}
         @pointerdown=${this._onWheelDown}
         @keydown=${this._onWheelKey}
       >
@@ -703,6 +710,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   }
 
   private _renderFooter() {
+    const texts = this._texts;
     const color = this._color;
     const alpha = color && this._alpha < 1 ? ` · ${Math.round(this._alpha * 100)} %` : '';
     const own = !this.currentPalette.builtIn;
@@ -710,15 +718,15 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     return html`<div class="footer">
       <div class="preview" style=${color ? `--swatch: ${color}` : ''}></div>
       <div class="chosen">
-        <div class="chosen-name">${color ? this._nameOf(color) : 'Sin color'}</div>
+        <div class="chosen-name">${color ? this._nameOf(color) : texts.noColor}</div>
         <div class="code" aria-live="polite">${this._status || (color ? `${color.slice(0, 7).toUpperCase()}${alpha}` : '—')}</div>
       </div>
-      <paper-icon-button id="copy" icon="content-copy" alt="Copiar código" title="Copiar código" ?disabled=${!color} @click=${this.copy}></paper-icon-button>
+      <paper-icon-button id="copy" icon="content-copy" alt=${texts.copy} title=${texts.copy} ?disabled=${!color} @click=${this.copy}></paper-icon-button>
       ${this._canEdit && !saved
-        ? html`<paper-icon-button id="save" icon="add-circle-outline" alt="Guardar color" title="Guardar color en una paleta propia" ?disabled=${!color} @click=${() => this.saveColor()}></paper-icon-button>`
+        ? html`<paper-icon-button id="save" icon="add-circle-outline" alt=${texts.saveColor} title=${texts.saveColorHint} ?disabled=${!color} @click=${() => this.saveColor()}></paper-icon-button>`
         : nothing}
       ${this._canEdit && saved
-        ? html`<paper-icon-button id="remove" icon="remove-circle-outline" alt="Quitar color" title="Quitar el color de esta paleta" @click=${() => this.removeColor()}></paper-icon-button>`
+        ? html`<paper-icon-button id="remove" icon="remove-circle-outline" alt=${texts.removeColor} title=${texts.removeColorHint} @click=${() => this.removeColor()}></paper-icon-button>`
         : nothing}
       ${this._canEdit && !this._hasHeader ? this._renderManage('bottom') : nothing}
     </div>`;
@@ -733,7 +741,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       class="values"
       part="values"
       elevation="0"
-      heading="Valores del color"
+      heading=${this._texts.values}
       ?disabled=${this._isDisabled}
       @opened-changed=${this._onValues}
       @paper-expansion-panel-opened=${this._onValuesSettled}
@@ -741,7 +749,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     >
       <div class="codes">
         <paper-input class="hex" label="HEX" readonly always-float-label .value=${codes?.hex ?? ''}>
-          <paper-icon-button slot="suffix" icon="content-copy" alt="Copiar HEX" title="Copiar HEX" .disabled=${!codes} @click=${this.copy}></paper-icon-button>
+          <paper-icon-button slot="suffix" icon="content-copy" alt=${this._texts.copyHex} title=${this._texts.copyHex} .disabled=${!codes} @click=${this.copy}></paper-icon-button>
         </paper-input>
         ${CODES.map((id) => html`<paper-input class=${id} label=${id.toUpperCase()} readonly always-float-label .value=${codes?.[id] ?? ''}></paper-input>`)}
       </div>
@@ -785,30 +793,42 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
 
   private get _offeredViews(): SwatchView[] {
     const asked = (this.views ?? '').split(/[\s,]+/);
-    const known = VIEWS.map(([id]) => id).filter((id) => asked.includes(id));
+    const known = VIEWS.filter((id) => asked.includes(id));
     return known.length ? known : ['grid'];
   }
 
-  private _builtInCache: { list: string[] | undefined; columns: number; name: string; palette: SwatchPalette } | undefined;
+  private get _texts(): SwatchPickerLabels {
+    const locale = resolveLocale(this.locale, this);
+    return { ...(SWATCH_LABELS[locale.split('-')[0]!] ?? SWATCH_LABELS['es']!), ...this.labels };
+  }
+
+  /** Los colores de Material, con sus nombres en el idioma de ahora. */
+  private get _material() {
+    return materialIn(this._texts.hues);
+  }
+
+  private _builtInCache:
+    | { list: string[] | undefined; columns: number; name: string; material: object; palette: SwatchPalette }
+    | undefined;
 
   /** Material, o la lista dada: en ella cada columna es un color y sus tonos. */
   private get _builtIn(): SwatchPalette {
-    const name = this.paletteName || materialPalette.name;
-    if (!this.colorList && name === materialPalette.name) return materialPalette;
+    const name = this.paletteName || this._texts.colors;
+    const material = this._material;
     const cache = this._builtInCache;
-    if (cache && cache.list === this.colorList && cache.columns === this.columnCount && cache.name === name) {
+    if (cache && cache.list === this.colorList && cache.columns === this.columnCount && cache.name === name && cache.material === material) {
       return cache.palette;
     }
-    const groups = this.colorList ? this._listedGroups(this.colorList) : materialPalette.groups;
+    const groups = this.colorList ? this._listedGroups(this.colorList) : material.groups;
     const palette = { id: DEFAULT_PALETTE, name, builtIn: true, groups };
-    this._builtInCache = { list: this.colorList, columns: this.columnCount, name, palette };
+    this._builtInCache = { list: this.colorList, columns: this.columnCount, name, material, palette };
     return palette;
   }
 
   private _listedGroups(list: string[]): SwatchGroup[] {
     const colors = list.flatMap((one) => {
       const color = normalizeColor(one);
-      return color ? [{ color, name: materialName(color) }] : [];
+      return color ? [{ color, name: this._material.names.get(color) }] : [];
     });
     if (!colors.length) return [];
     const columns = Math.max(1, Math.floor(this.columnCount) || 1);
@@ -856,14 +876,17 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     return `0:${column}`;
   }
 
-  private _nameOf(color: string): string {
-    for (const palette of [this.currentPalette, materialPalette]) {
-      for (const group of palette.groups) {
-        const found = group.colors.find((one) => one.color === color);
-        if (found?.name) return found.name;
-      }
+  /** El nombre que le da la paleta que se ve, o el de Material. */
+  private _knownName(color: string): string | undefined {
+    for (const group of this.currentPalette.groups) {
+      const found = group.colors.find((one) => one.color === color);
+      if (found?.name) return found.name;
     }
-    return materialName(color) ?? CUSTOM_NAME;
+    return this._material.names.get(color);
+  }
+
+  private _nameOf(color: string): string {
+    return this._knownName(color) ?? this._texts.customColor;
   }
 
   private get _rgb(): Rgba {
@@ -1163,7 +1186,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
 
   /** Muestra un aviso; si no se pudo guardar, ese tiene preferencia. */
   private _report(text: string): void {
-    this._say(this._store?.saved === false ? 'No se pudo guardar en el navegador' : text);
+    this._say(this._store?.saved === false ? this._texts.notSaved : text);
   }
 
   private _say(text: string): void {
@@ -1186,7 +1209,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       menu.close();
       if (action === 'create' && this.createPalette()) void this._openEditor('rename');
       else if (action === 'duplicate' && this.duplicatePalette()) {
-        this._report('Paleta duplicada');
+        this._report(this._texts.duplicated);
         void this._focusIn('#manage paper-icon-button');
       } else if ((action === 'rename' || action === 'delete') && !this.currentPalette.builtIn) void this._openEditor(action);
     });

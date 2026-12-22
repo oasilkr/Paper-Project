@@ -8,6 +8,7 @@
  * lado y flechas para recorrerlos. El aspecto es el de Paper.
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { IronMenuElement } from '../iron-menu-behavior/iron-menu-behavior.js';
 import { IronOverlayManager, type ManagedOverlay } from '../iron-overlay-behavior/iron-overlay-manager.js';
 import { itemText } from '../iron-behaviors/row-action.js';
@@ -117,6 +118,12 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
 
     :host(:dir(rtl)) ::slotted(paper-item[aria-haspopup])::after {
       transform: rotate(-135deg);
+    }
+
+    @media (forced-colors: active) {
+      :host {
+        ${forcedEdge}
+      }
     }
   `;
 

@@ -9,6 +9,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
@@ -420,7 +421,8 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
   }
 
   private _setTransiting(value: boolean): void {
-    if (value === this._transiting) return;
+    // Con menos movimiento va de golpe: no habrá `transitionend` que lo quite.
+    if (value === this._transiting || (value && reducedMotion())) return;
     this._transiting = value;
     this.requestUpdate();
   }

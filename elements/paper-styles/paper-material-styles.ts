@@ -5,6 +5,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css } from 'lit';
+import { forcedEdge } from './forced-colors.js';
 
 export const paperMaterialElevation = css`
     :host([elevation='1']) {
@@ -65,5 +66,12 @@ export const paperMaterialElevation = css`
           0 8px 10px -5px rgba(0, 0, 0, 0.4)
         )
       );
+    }
+
+    /* Con alto contraste no hay sombras: un borde hace de ellas, salvo con el foco, que pone el suyo. */
+    @media (forced-colors: active) {
+      :host(:is([elevation='1'], [elevation='2'], [elevation='3'], [elevation='4'], [elevation='5']):not(:focus-visible)) {
+        ${forcedEdge}
+      }
     }
 `;

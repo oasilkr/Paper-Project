@@ -1,5 +1,6 @@
 /** Aspecto común de los selectores de fecha. */
 import { css } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 export const paperDatePickerStyles = [
@@ -92,6 +93,12 @@ export const paperDatePickerStyles = [
     .popup .calendar {
       width: var(--paper-calendar-width, 304px);
       max-width: calc(100vw - 32px);
+    }
+
+    @media (forced-colors: active) {
+      iron-dropdown .popup {
+        ${forcedEdge}
+      }
     }
   `,
 ];

@@ -271,6 +271,12 @@ export class PaperToolbar extends LitElement {
     slot.helpers::slotted(iron-dropdown) {
       font-size: 14px;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      :host(.animate) {
+        transition: none;
+      }
+    }
   `;
 
   static override properties: PropertyDeclarations = {

@@ -70,6 +70,14 @@ export class PaperBadge extends LitElement {
         opacity: var(--paper-badge-opacity, 1);
         color: var(--paper-badge-text-color, white);
       }
+
+      @media (forced-colors: active) {
+        .badge {
+          forced-color-adjust: none;
+          background-color: CanvasText;
+          color: Canvas;
+        }
+      }
     `,
   ];
 

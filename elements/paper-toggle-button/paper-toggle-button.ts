@@ -8,6 +8,7 @@
 import { css, html } from 'lit';
 import { PaperCheckedElementBehavior } from '../paper-behaviors/paper-checked-element-behavior.js';
 import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 import { isHelper } from '../iron-behaviors/composition.js';
 
@@ -185,6 +186,56 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
 
     :host([invalid]) .toggle-ink {
       color: var(--paper-toggle-button-invalid-ink-color, var(--error-color, #dd2c00));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toggle-button {
+        transition: background-color linear 0.08s;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :host {
+        --_off: CanvasText;
+        --_on: Highlight;
+      }
+
+      :host(:disabled) {
+        --_off: GrayText;
+        --_on: GrayText;
+      }
+
+      :host .toggle-bar {
+        box-sizing: border-box;
+        border: 1px solid var(--_off);
+        opacity: 1 !important;
+        background-color: Canvas !important;
+      }
+
+      :host([checked]) .toggle-bar {
+        border-color: var(--_on);
+        background-color: var(--_on) !important;
+      }
+
+      :host .toggle-button {
+        box-sizing: border-box;
+        border: 2px solid var(--_off);
+        background-color: var(--_off) !important;
+      }
+
+      :host([checked]) .toggle-button {
+        border-color: var(--_on);
+        background-color: Canvas !important;
+      }
+    }
+
+    ${forcedFocus}
+
+    /* Por fuera, sin pisar el dibujo. */
+    @media (forced-colors: active) {
+      :host(:focus-visible) {
+        outline-offset: 2px;
+      }
     }
   `;
 

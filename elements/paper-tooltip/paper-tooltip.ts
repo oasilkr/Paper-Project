@@ -7,6 +7,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css, html, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 export type PaperTooltipPosition = 'top' | 'bottom' | 'left' | 'right';
@@ -198,6 +199,26 @@ export class PaperTooltip extends LitElement {
 
     .hidden {
       display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scale-up-animation,
+      .slide-down-animation {
+        transform: none;
+        opacity: 0;
+        animation-name: keyFrameFadeInOpacity;
+      }
+
+      .scale-down-animation,
+      .slide-down-animation-out {
+        animation-name: keyFrameFadeOutOpacity;
+      }
+    }
+
+    @media (forced-colors: active) {
+      #tooltip {
+        ${forcedEdge}
+      }
     }
   `;
 

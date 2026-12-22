@@ -168,4 +168,30 @@ test('las etiquetas «n de total» se ponen al día al añadir, quitar o reorden
   equal(labels(), 'Oferta | Portada | 3 de 3', 'la que cambia el autor');
 });
 
+test('un giro de rueda largo no devuelve la elección al anterior mientras se desliza', async () => {
+  const carousel = await mount('', 4);
+  const seen: unknown[] = [];
+  carousel.addEventListener('selected-changed', () => seen.push(carousel.selected));
+  for (let n = 0; n < 40; n++) {
+    carousel.items[0]!.dispatchEvent(new WheelEvent('wheel', { deltaY: 80, bubbles: true, cancelable: true }));
+    await wait(10);
+  }
+  equal(seen.join(), '1', 'pasa una vez');
+});
+
+test('los textos siguen el idioma y labels los cambia, sin tocar los del autor', async () => {
+  fixture.innerHTML = `<div lang="en"><paper-carousel><div>1</div><div aria-label="Mía">2</div></paper-carousel></div>`;
+  const carousel = fixture.querySelector<PaperCarousel>('paper-carousel')!;
+  await settle(carousel);
+  const read = () =>
+    [carousel, ...carousel.items].map((one) => `${one.getAttribute('aria-roledescription')}:${one.getAttribute('aria-label')}`).join();
+  equal(read(), 'carousel:null,slide:1 of 2,slide:Mía', 'en inglés');
+  carousel.locale = 'es';
+  await settle(carousel);
+  equal(read(), 'carrusel:null,elemento:1 de 2,elemento:Mía', 'en español');
+  carousel.labels = { carousel: 'galería', position: '{index}/{total}' };
+  await settle(carousel);
+  equal(read(), 'galería:null,elemento:1/2,elemento:Mía', 'con labels');
+});
+
 run();

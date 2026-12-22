@@ -5,6 +5,7 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 import type { AnimationConfig, NeonAnimationElement } from './neon-animation-behavior.js';
 
 interface Entry {
@@ -13,9 +14,23 @@ interface Entry {
   animations: Animation[];
 }
 
+/** Lo que cambia poco a poco sin que nada se mueva, y cómo se cuenta un fotograma. */
+const FADES = /^(opacity|color|.+Color)$/;
+const TIMING = /^(offset|easing|composite)$/;
+
+/** Deja en el efecto solo colores y opacidad; `false` si no le queda nada. */
+function keepStill(effect: KeyframeEffect): boolean {
+  const frames = effect.getKeyframes().map((frame) => Object.entries(frame).filter(([name]) => FADES.test(name) || TIMING.test(name)));
+  effect.setKeyframes(frames.map((frame) => Object.fromEntries(frame)) as Keyframe[]);
+  return frames.some((frame) => frame.some(([name]) => FADES.test(name)));
+}
+
 /**
  * Cuando terminan todas las animaciones de un tipo, `host` emite
  * `neon-animation-finish` (no burbujea; `detail` es el dato pasado a `play`).
+ *
+ * Si el sistema pide menos movimiento, de cada animación quedan los fundidos: lo
+ * que se desliza, crece o encoge va de golpe.
  */
 export class NeonAnimationRunner {
   private readonly _host: EventTarget;
@@ -39,6 +54,7 @@ export class NeonAnimationRunner {
     const entries = configs.map((config) => this._start(config)).filter((entry) => entry !== null);
     const animations = entries.flatMap((entry) => entry.animations);
     if (!animations.length) {
+      this._complete(entries);
       this._finish(detail);
       return;
     }
@@ -66,7 +82,8 @@ export class NeonAnimationRunner {
       return null;
     }
     const result = element.configure(config);
-    const effects = Array.isArray(result) ? result : result ? [result] : [];
+    const configured = Array.isArray(result) ? result : result ? [result] : [];
+    const effects = reducedMotion() ? configured.filter(keepStill) : configured;
     const animations = effects.map((effect) => new Animation(effect, document.timeline));
     for (const animation of animations) animation.play();
     return { element, config, animations };

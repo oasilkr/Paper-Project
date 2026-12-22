@@ -9,6 +9,7 @@
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../paper-ripple/paper-ripple.js';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
 import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
 
@@ -94,6 +95,31 @@ export class PaperButton extends IronButtonStateElement {
     paper-ripple {
       color: var(--paper-button-ink-color, currentColor);
     }
+
+  @media (forced-colors: active) {
+    :host([disabled]) {
+      color: GrayText;
+    }
+
+    :host([disabled][raised]) {
+      outline: 1px solid GrayText;
+      outline-offset: -1px;
+    }
+
+    :host([toggles][active]:not([disabled])) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+      box-shadow: none;
+    }
+
+    :host([toggles][active]:not([disabled]):focus-visible) {
+      outline: 2px solid HighlightText;
+      outline-offset: -4px;
+    }
+  }
+
+  ${forcedFocus}
   `];
 
   static override properties: PropertyDeclarations = {

@@ -56,6 +56,16 @@ export class PaperIconButtonLight extends LitElement {
       cursor: auto;
       pointer-events: none;
     }
+
+    @media (forced-colors: active) {
+      ::slotted(button:focus-visible) {
+        outline: 2px solid Highlight;
+      }
+
+      ::slotted(button[disabled]) {
+        color: GrayText;
+      }
+    }
   `;
 
   static override properties: PropertyDeclarations = {

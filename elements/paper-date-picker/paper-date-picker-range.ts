@@ -8,6 +8,7 @@
  */
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
 import '../paper-item/paper-item.js';
 import '../paper-listbox/paper-listbox.js';
@@ -124,6 +125,13 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
         width: 100%;
         max-width: 100%;
         padding: 12px 8px 4px;
+      }
+
+      @media (forced-colors: active) {
+        .popup .card,
+        :host([inline]) .card {
+          ${forcedEdge}
+        }
       }
     `,
   ];

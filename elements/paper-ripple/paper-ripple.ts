@@ -8,6 +8,7 @@
  */
 import { LitElement, css, type PropertyValues } from 'lit';
 import { fromRowAction } from '../iron-behaviors/row-action.js';
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 
 const MAX_RADIUS = 300;
 const OUTER_OPACITY_PER_SECOND = 0.3;
@@ -235,7 +236,8 @@ export class PaperRipple extends LitElement {
       const dy = pull * (middle.y - start.y);
       frames.push({ transform: `translate(${dx}px, ${dy}px) scale(${scale})`, offset: t });
     }
-    node.animate(frames, { duration: seconds * 1000, fill: 'forwards' });
+    // Con menos movimiento no crece: tiñe todo de una vez y luego se desvanece.
+    if (!reducedMotion()) node.animate(frames, { duration: seconds * 1000, fill: 'forwards' });
   }
 
   /** Suelta las ondas activas: se desvanecen y se eliminan. */

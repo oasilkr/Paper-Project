@@ -9,6 +9,7 @@
  * filtrar y elegir es el de `paper-autocomplete`, del que es una variante.
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import '../iron-icon/iron-icon.js';
 import '../paper-icon-button/paper-icon-button.js';
 import { PaperAutocomplete } from '../paper-autocomplete/paper-autocomplete.js';
@@ -136,6 +137,12 @@ export class PaperSearch extends PaperAutocomplete {
 
       [data-search-clear][hidden] {
         display: none !important;
+      }
+
+      @media (forced-colors: active) {
+        .popup {
+          ${forcedEdge}
+        }
       }
   `;
 

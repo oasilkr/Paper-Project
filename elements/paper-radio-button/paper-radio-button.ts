@@ -7,6 +7,7 @@
  */
 import { css, html } from 'lit';
 import { PaperCheckedElementBehavior } from '../paper-behaviors/paper-checked-element-behavior.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 /**
@@ -145,6 +146,42 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
 
     :host(:disabled) #radioLabel {
       opacity: 0.65;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #onRadio {
+        transition: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :host([checked]) #offRadio {
+        border-color: Highlight;
+      }
+
+      #onRadio {
+        background-color: Highlight;
+      }
+
+      :host(:disabled) #offRadio,
+      :host([checked]:disabled) #offRadio {
+        border-color: GrayText;
+        opacity: 1;
+      }
+
+      :host([checked]:disabled) #onRadio {
+        background-color: GrayText;
+        opacity: 1;
+      }
+    }
+
+    ${forcedFocus}
+
+    /* Por fuera, sin pisar el dibujo. */
+    @media (forced-colors: active) {
+      :host(:focus-visible) {
+        outline-offset: 2px;
+      }
     }
   `;
 

@@ -6,6 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { isNestedChoice } from '../iron-behaviors/composition.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import type { DropdownAnimationConfig, IronDropdown } from '../iron-dropdown/iron-dropdown.js';
@@ -74,6 +75,12 @@ export class PaperMenuButton extends LitElement {
 
       #trigger {
         cursor: pointer;
+      }
+
+      @media (forced-colors: active) {
+        .dropdown-content {
+          ${forcedEdge}
+        }
       }
     `,
   ];

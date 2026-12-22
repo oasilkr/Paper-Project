@@ -26,6 +26,7 @@
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { fromNestedPopup, fromOwnDrag } from '../iron-behaviors/composition.js';
 import { notify } from '../iron-behaviors/element-link.js';
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 import { getTabbableNodes, keepTabInside } from '../iron-overlay-behavior/iron-focusables-helper.js';
 
 const enum DrawerState {
@@ -148,6 +149,14 @@ export class AppDrawer extends LitElement {
     }
     :host([no-transition]) #contentContainer {
       transition-property: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :host,
+      #contentContainer,
+      #scrim {
+        transition: none !important;
+      }
     }
   `;
 
@@ -477,7 +486,7 @@ export class AppDrawer extends LitElement {
 
   _debounceReset(wait: number): void {
     clearTimeout(this._resetTimer);
-    this._resetTimer = window.setTimeout(() => this._resetDrawerState(), wait);
+    this._resetTimer = window.setTimeout(() => this._resetDrawerState(), reducedMotion() ? 0 : wait);
   }
 
   _resetDrawerState(): void {

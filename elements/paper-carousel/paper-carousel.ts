@@ -11,6 +11,7 @@ import { css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } 
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { GESTURE_GAP, WheelPager } from '../iron-behaviors/wheel-pager.js';
 import { IronSelectableElement } from '../iron-selector/iron-selectable.js';
+import { resolveLocale } from '../paper-date-picker/date-utils.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 const asides = unsafeCSS(ASIDE_SELECTOR);
@@ -18,6 +19,19 @@ const asides = unsafeCSS(ASIDE_SELECTOR);
 export type PaperCarouselLayout = 'multi-browse' | 'hero' | 'hero-center' | 'uncontained' | 'full-screen';
 
 const DYNAMIC: readonly PaperCarouselLayout[] = ['multi-browse', 'hero', 'hero-center'];
+
+export interface PaperCarouselLabels {
+  /** Qué es, para un lector de pantalla: el conjunto y cada pieza. */
+  carousel: string;
+  item: string;
+  /** `{index}` y `{total}`. */
+  position: string;
+}
+
+const LABELS: Record<string, PaperCarouselLabels> = {
+  es: { carousel: 'carrusel', item: 'elemento', position: '{index} de {total}' },
+  en: { carousel: 'carousel', item: 'slide', position: '{index} of {total}' },
+};
 
 /** La etiqueta que puso el carrusel a cada elemento, para no tocar las del autor. */
 const ownLabels = new WeakMap<HTMLElement, string>();
@@ -55,6 +69,8 @@ const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
  *   y `wheel-trap` la deja siempre del carrusel. En `full-screen` la rueda
  *   desplaza en vertical, como siempre.
  * - Teclado: flechas y Inicio/Fin con el carrusel enfocado.
+ * - Lo que lee un lector de pantalla sale en el idioma de `locale` (si no, el
+ *   `lang` del marcado), en español o inglés; la propiedad `labels` lo cambia.
  *
  * Evento `selected-changed`. Variables: `--paper-carousel-height` (200px, de los
  * elementos), `--paper-carousel-item-radius` (12px) y
@@ -199,6 +215,8 @@ export class PaperCarousel extends IronSelectableElement {
   ];
 
   static override properties: PropertyDeclarations = {
+    locale: { type: String },
+    labels: { attribute: false },
     layout: { type: String, reflect: true },
     itemWidth: { type: Number, attribute: 'item-width' },
     smallWidth: { type: Number, attribute: 'small-width' },
@@ -211,6 +229,8 @@ export class PaperCarousel extends IronSelectableElement {
     _count: { state: true },
   };
 
+  declare locale: string | undefined;
+  declare labels: Partial<PaperCarouselLabels> | undefined;
   declare layout: PaperCarouselLayout;
   declare itemWidth: number;
   declare smallWidth: number;
@@ -291,7 +311,7 @@ export class PaperCarousel extends IronSelectableElement {
     super.connectedCallback();
     if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '0');
     this.setAttribute('role', 'region');
-    this.setAttribute('aria-roledescription', 'carrusel');
+    this._describe();
     this._observer = new ResizeObserver(() => this._measure());
     this._observer.observe(this);
     this._listenWheel();
@@ -313,6 +333,7 @@ export class PaperCarousel extends IronSelectableElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.style.setProperty('--_paper-carousel-gap', `${this.gap}px`);
+    if (changed.has('locale' as never) || changed.has('labels' as never)) this._describe();
     if (changed.has('noWheel' as never) || changed.has('layout' as never)) this._listenWheel();
     if (changed.has('layout' as never)) {
       if (changed.get('layout' as never) !== undefined) this._clearItemStyles();
@@ -324,23 +345,31 @@ export class PaperCarousel extends IronSelectableElement {
   protected override _itemsChanged(added: HTMLElement[], removed: HTMLElement[]): void {
     super._itemsChanged(added, removed);
     this._count = this.items.length;
+    for (const item of this.items) item.setAttribute('role', 'group');
+    this._describe();
+    if (this.items.length && (this.selected === undefined || this.selected === null || !this.selectedItem)) this.selectIndex(0);
+    this._schedule();
+  }
+
+  /** Dice qué es y qué lugar ocupa cada elemento, en el idioma de ahora. */
+  private _describe(): void {
+    const locale = resolveLocale(this.locale, this);
+    const texts = { ...(LABELS[locale.split('-')[0]!] ?? LABELS['es']!), ...this.labels };
     const total = this.items.length;
+    this.setAttribute('aria-roledescription', texts.carousel);
     this.items.forEach((item, index) => {
-      item.setAttribute('role', 'group');
-      item.setAttribute('aria-roledescription', 'elemento');
+      item.setAttribute('aria-roledescription', texts.item);
       const label = item.getAttribute('aria-label');
       if (label !== null && label !== ownLabels.get(item)) return;
-      const position = `${index + 1} de ${total}`;
+      const position = texts.position.replace('{index}', String(index + 1)).replace('{total}', String(total));
       ownLabels.set(item, position);
       item.setAttribute('aria-label', position);
     });
-    if (total && (this.selected === undefined || this.selected === null || !this.selectedItem)) this.selectIndex(0);
-    this._schedule();
   }
 
   override render() {
     const dynamic = this.dynamic;
-    return html`<div id="scroller" part="scroller" @scroll=${this._onScroll} @pointerdown=${this._stopHeading} @wheel=${this._stopHeading} @touchstart=${this._stopHeading}>
+    return html`<div id="scroller" part="scroller" @scroll=${this._onScroll} @pointerdown=${this._stopHeading} @wheel=${this._onWheel} @touchstart=${this._stopHeading}>
       ${dynamic
         ? html`<div id="sizer" style="width:${Math.max(0, (this._count - 1) * this.step + this._view)}px">
             <div id="stage" style="width:${this._view}px"><slot @slotchange=${this._onSlot}></slot></div>
@@ -460,6 +489,11 @@ export class PaperCarousel extends IronSelectableElement {
     this._heading = null;
     clearTimeout(this._headingTimer);
   }
+
+  /** Si la rueda pasa de elemento, no desplaza: lo que queda del giro no cambia adónde se va. */
+  private readonly _onWheel = (): void => {
+    if (this.noWheel || this.vertical) this._stopHeading();
+  };
 
   private _scrollTo(index: number): void {
     const scroller = this.scroller;

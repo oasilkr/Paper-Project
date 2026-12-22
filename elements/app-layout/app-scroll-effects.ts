@@ -19,6 +19,7 @@
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 import { registerEffect, scrollEffects } from './helpers.js';
 
 type Fx = Record<string, any>;
@@ -90,6 +91,8 @@ if (!scrollEffects['waterfall']) {
 
   registerEffect('parallax-background', {
     setUp(this: Host, config) {
+      // Fondo y contenido a distinta velocidad marean: con menos movimiento, no.
+      if (reducedMotion()) return false;
       let scalar = parseFloat(String(config['scalar']));
       const background = ref(this, 'background')!;
       const front = ref(this, 'backgroundFrontLayer')!;
@@ -103,6 +106,7 @@ if (!scrollEffects['waterfall']) {
         delta *= scalar;
       }
       this['_fxParallaxBackground'] = { front, rear, delta };
+      return undefined;
     },
     run(this: Host, progress: number) {
       const fx: Fx = this['_fxParallaxBackground'];

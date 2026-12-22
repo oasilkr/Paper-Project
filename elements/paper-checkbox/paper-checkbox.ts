@@ -7,6 +7,7 @@
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PaperCheckedElementBehavior } from '../paper-behaviors/paper-checked-element-behavior.js';
+import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 /**
@@ -210,6 +211,58 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
 
     #checkbox.invalid:not(.checked) {
       border-color: var(--paper-checkbox-error-color, var(--error-color, #dd2c00));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #dash,
+      #checkbox.checked #checkmark {
+        animation: none;
+      }
+
+      /* El giro lo ponía la animación. */
+      #checkmark {
+        transform: rotate(45deg);
+      }
+    }
+
+    @media (forced-colors: active) {
+      :host {
+        --_on: Highlight;
+      }
+
+      :host(:disabled) {
+        --_on: GrayText;
+      }
+
+      :host(:disabled) #checkbox,
+      :host([checked]:disabled) #checkbox,
+      :host([indeterminate]:disabled) #checkbox {
+        opacity: 1;
+        border-color: GrayText;
+      }
+
+      #checkbox.checked,
+      #checkbox.indeterminate {
+        border-color: var(--_on) !important;
+        background-color: var(--_on) !important;
+      }
+
+      #dash {
+        background-color: Canvas;
+      }
+
+      #checkmark {
+        border-color: Canvas;
+      }
+    }
+
+    ${forcedFocus}
+
+    /* Por fuera, sin pisar el dibujo. */
+    @media (forced-colors: active) {
+      :host(:focus-visible) {
+        outline-offset: 2px;
+      }
     }
   `;
 

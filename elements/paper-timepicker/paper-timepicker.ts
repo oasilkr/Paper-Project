@@ -8,6 +8,7 @@
  * `paper-input`, `iron-dropdown`, `paper-listbox` y `paper-item`.
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
@@ -224,6 +225,12 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
         background: var(--paper-timepicker-selected-background, var(--primary-color, #3f51b5));
         color: var(--paper-timepicker-selected-color, #fff);
         font-weight: 500;
+      }
+
+      @media (forced-colors: active) {
+        .popup {
+          ${forcedEdge}
+        }
       }
     `,
   ];

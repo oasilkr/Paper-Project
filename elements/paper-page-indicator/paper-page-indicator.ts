@@ -109,6 +109,19 @@ export class PaperPageIndicator extends LitElement {
         transition: none;
       }
     }
+
+    @media (forced-colors: active) {
+      button::before {
+        box-sizing: border-box;
+        border: 1px solid CanvasText;
+        background: Canvas;
+      }
+
+      button[aria-selected='true']::before {
+        border-color: Highlight;
+        background: Highlight;
+      }
+    }
   `;
 
   static override properties: PropertyDeclarations = {

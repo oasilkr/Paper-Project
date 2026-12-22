@@ -130,6 +130,30 @@ export class PaperTreeNode extends LitElement {
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+
+      @media (prefers-reduced-motion: reduce) {
+        .toggle iron-icon {
+          transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        :host([selected]) > #row {
+          forced-color-adjust: none;
+          background: Highlight;
+          color: HighlightText;
+        }
+
+        :host(:focus-visible) > #row {
+          outline: 2px solid Highlight;
+          outline-offset: -2px;
+        }
+
+        :host([selected]:focus-visible) > #row {
+          outline: 2px solid HighlightText;
+          outline-offset: -4px;
+        }
+      }
     `,
   ];
 

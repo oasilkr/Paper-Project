@@ -13,6 +13,7 @@ import '../paper-icon-button/paper-icon-button.js';
 import '../paper-item/paper-item.js';
 import '../paper-listbox/paper-listbox.js';
 import '../paper-menu-button/paper-menu-button.js';
+import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 import './paper-app-bar-icons.js';
 
@@ -181,6 +182,12 @@ export class PaperAppBar extends LitElement {
 
       :host([variant='floating']) #main {
         flex: none;
+      }
+
+      @media (forced-colors: active) {
+        :host([variant='floating']) #bar {
+          ${forcedEdge}
+        }
       }
     `,
   ];

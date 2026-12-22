@@ -265,6 +265,72 @@ export class PaperProgress extends IronRangeElement {
         transform: scaleX(0.75) translateX(125%);
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      :host(.transiting) #primaryProgress,
+      :host(.transiting) #secondaryProgress,
+      :host(.transiting) .ring .primary,
+      :host(.transiting) .ring .secondary {
+        transition: none;
+      }
+
+      /* La barra no recorre el ancho: late en su sitio. El anillo ya gira en el suyo. */
+      :host(:not([disabled])) #primaryProgress.indeterminate {
+        transform: none !important;
+        animation: indeterminate-pulse var(--paper-progress-indeterminate-cycle-duration, 2s) ease-in-out infinite;
+      }
+
+      :host(:not([disabled])) #primaryProgress.indeterminate::after {
+        content: none;
+      }
+    }
+
+    @keyframes indeterminate-pulse {
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    @media (forced-colors: active) {
+      /* El recorrido, una raya fina; lo hecho, todo el grueso. */
+      #progressContainer,
+      .indeterminate::after {
+        /* Si no, también quita los degradados. */
+        forced-color-adjust: none;
+        background: var(--_forced-track, linear-gradient(CanvasText, CanvasText) center / 100% 1px no-repeat Canvas);
+      }
+
+      #primaryProgress {
+        background: var(--_forced-done, Highlight);
+      }
+
+      #secondaryProgress,
+      :host([disabled]) #primaryProgress {
+        background: var(--_forced-done, GrayText);
+      }
+
+      :host([disabled]) #secondaryProgress {
+        background: transparent;
+      }
+
+      .ring .track {
+        stroke: CanvasText;
+        stroke-width: 1px;
+      }
+
+      .ring .primary {
+        stroke: Highlight;
+      }
+
+      .ring .secondary,
+      :host([disabled]) .ring .primary {
+        stroke: GrayText;
+      }
+
+      :host([disabled]) .ring .secondary {
+        stroke: transparent;
+      }
+    }
   `;
 
   static override properties: PropertyDeclarations = {
