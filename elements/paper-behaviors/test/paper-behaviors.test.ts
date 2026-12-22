@@ -110,7 +110,7 @@ test('marcable: la onda lleva checked', async () => {
 });
 
 test('marcable: formulario, required y reset', async () => {
-  fixture.innerHTML = '<form><test-check name="a" required></test-check></form>';
+  fixture.innerHTML = '<form><test-check role="checkbox" name="a" required></test-check></form>';
   const form = fixture.querySelector('form')!;
   const element = form.querySelector('test-check') as TestCheck;
   await settle(element);
@@ -125,6 +125,12 @@ test('marcable: formulario, required y reset', async () => {
   equal(new FormData(form).get('a'), 'sí', 'valor propio');
   form.reset();
   equal(element.checked, false, 'restaurado');
+});
+
+test('marcable: aria-required, solo si su rol lo admite', async () => {
+  const element = await mount<TestCheck>('test-check', 'required role="button"');
+  equal(element.hasAttribute('aria-required'), false, 'un botón no');
+  equal(element.validate(), false, 'sigue siendo obligatorio');
 });
 
 run();

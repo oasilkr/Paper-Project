@@ -7,7 +7,7 @@
  * cabeceras. El aspecto es propio: las cabeceras horizontales son pestañas
  * con una raya de 3 px que se colorea en los pasos hechos y en el actual.
  */
-import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { LitElement, css, html, type PropertyDeclarations } from 'lit';
 import { isAside, pressPath } from '../iron-behaviors/composition.js';
 import { notify } from '../iron-behaviors/element-link.js';
 import { PaperStep, stepperOf, renderStepHeader, stepHeaderStyles, type StepInfo, type StepOwner, type StepState } from './paper-step.js';
@@ -56,7 +56,8 @@ const COMMANDS = '[stepper-next], [stepper-previous], [stepper-reset]';
  *
  * Teclado en las cabeceras: flechas (izquierda y derecha, o arriba y abajo en
  * vertical, dando la vuelta), Inicio y Fin mueven el foco; Intro y Espacio
- * eligen.
+ * eligen. Para los lectores de pantalla son pestañas; en vertical, donde el
+ * contenido va entre ellas, botones que abren su paso.
  *
  * Eventos: `selected-changed` y `paper-stepper-change` (`detail`:
  * `{ selected, previous }`).
@@ -116,8 +117,13 @@ export class PaperStepper extends LitElement implements StepOwner {
       }
 
       @container (max-width: 600px) {
+        /* No se ve, pero sigue siendo el nombre de la pestaña. */
         .headers > .step-header:not(.current) .step-text {
-          display: none;
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
         }
 
         .headers > .step-header:not(.bottom) {
@@ -175,6 +181,7 @@ export class PaperStepper extends LitElement implements StepOwner {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
     this._steps = this.steps;
     this._stepObserver.observe(this, {
       childList: true,
@@ -237,21 +244,9 @@ export class PaperStepper extends LitElement implements StepOwner {
       state,
       icon: step.icon ?? '',
       reachable: index === this.selected || this._canReach(index, false),
-      tabStop: index === this._clamped,
+      selected: index === this._clamped,
       bottom: !this.vertical && this.labelPosition === 'bottom',
     };
-  }
-
-  protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has('vertical')) {
-      if (this.vertical) {
-        if (!this.hasAttribute('role')) this.setAttribute('role', 'tablist');
-        this.setAttribute('aria-orientation', 'vertical');
-      } else if (this.getAttribute('role') === 'tablist') {
-        this.removeAttribute('role');
-        this.removeAttribute('aria-orientation');
-      }
-    }
   }
 
   protected override updated(): void {

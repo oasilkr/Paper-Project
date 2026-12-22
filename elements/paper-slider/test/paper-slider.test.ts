@@ -193,12 +193,12 @@ test('deshabilitado: ni teclas ni puntero, y al volver recupera el tabindex', as
   equal(element.getAttribute('tabindex'), '0', 'tabindex devuelto');
 });
 
-test('el halo: de serie solo con teclado, focus-halo siempre que haya foco, noink nunca', async () => {
+test('el halo: con el teclado siempre; focus-halo, también con el foco del puntero, y noink lo quita', async () => {
   for (const [attributes, pointer, keyboard] of [
     ['', false, true],
     ['focus-halo', true, true],
-    ['noink', false, false],
-    ['noink focus-halo', false, false],
+    ['noink', false, true],
+    ['noink focus-halo', false, true],
   ] as const) {
     const element = await mount(`value="50" ${attributes}`);
     press(knob(element), at(element, 0.5)).release();
@@ -325,6 +325,46 @@ test('editable: el campo muestra el valor y lo cambia, sin dejar escapar su chan
   equal(changes(), 2, 'sin change cuando no cambia');
   equal(key(native(element), 'keydown', 'ArrowLeft').defaultPrevented, false, 'las flechas del campo son suyas');
   equal(element.value, 255, 'sin mover');
+});
+
+test('editable: un grupo con dos paradas, la bola y el campo; sin él, el control es el propio elemento', async () => {
+  const element = await mount('editable value="20"');
+  const says = (one: Element) =>
+    ['role', 'tabindex', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow'].map((name) => one.getAttribute(name)).join();
+  equal(says(element), 'group,,Volumen,,,', 'el elemento');
+  equal(says(knob(element)), 'slider,0,Volumen,0,100,20', 'la bola');
+  await settle(field(element));
+  equal(native(element).getAttribute('aria-label'), 'Volumen', 'el campo');
+  element.focus();
+  equal(element.shadowRoot!.activeElement, knob(element), 'focus() va a la bola');
+  key(knob(element), 'keydown', 'ArrowRight');
+  await settle(element);
+  equal(`${element.value} ${knob(element).getAttribute('aria-valuenow')} ${has(element, 'halo')}`, '21 21 true', 'sus teclas y su halo');
+  field(element).focus();
+  await settle(element);
+  equal(has(element, 'halo'), false, 'en el campo, sin halo');
+  element.editable = false;
+  await settle(element);
+  equal(says(element), 'slider,0,Volumen,0,100,21', 'sin campo, el elemento');
+  equal(says(knob(element)), ',,,,,', 'sin campo, la bola es un dibujo');
+});
+
+test('editable: deshabilitado no tiene paradas, y al volver solo las suyas', async () => {
+  const element = await mount('editable value="20" disabled');
+  equal(`${knob(element).getAttribute('tabindex')} ${knob(element).getAttribute('aria-disabled')} ${native(element).disabled}`, '-1 true true', 'deshabilitado');
+  key(knob(element), 'keydown', 'End');
+  equal(element.value, 20, 'no se mueve');
+  element.disabled = false;
+  await settle(element);
+  equal(`${element.hasAttribute('tabindex')} ${knob(element).getAttribute('tabindex')} ${knob(element).hasAttribute('aria-disabled')}`, 'false 0 false', 'habilitado');
+});
+
+test('editable: pulsar su <label> le da el foco, como sin el campo', async () => {
+  for (const attributes of ['', 'editable']) {
+    const element = await mountElement<PaperSlider>('paper-slider', `<label><span>Volumen</span><paper-slider ${attributes}></paper-slider></label>`);
+    fixture.querySelector('span')!.click();
+    equal(document.activeElement, element, attributes || 'sin campo');
+  }
 });
 
 test('en un formulario envía el valor, vuelve al inicial y obedece al fieldset', async () => {

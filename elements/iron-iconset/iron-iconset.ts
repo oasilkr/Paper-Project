@@ -105,7 +105,8 @@ export class IronIconsetElement extends LitElement {
     style.backgroundRepeat = 'no-repeat';
     style.width = `${this.size * scale}px`;
     style.height = `${this.size * scale}px`;
-    element.setAttribute('role', 'img');
+    // Sin nombre es un adorno: como imagen, un lector la anunciaría vacía.
+    if (element.hasAttribute('aria-label') || element.hasAttribute('aria-labelledby')) element.setAttribute('role', 'img');
   }
 
   /** Deshace lo que hizo `applyIcon`. */

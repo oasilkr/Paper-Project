@@ -369,6 +369,10 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     this._field?.focus(options);
   }
 
+  override _saveDefault(): void {
+    this._default = this.value;
+  }
+
   formResetCallback(): void {
     this.value = this._default;
     this.invalid = false;
@@ -487,12 +491,14 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
       <paper-input
         class="field"
         part="field"
+        aria-label=${this._pageName || nothing}
         .label=${this.label}
         .placeholder=${this.placeholder}
         .noLabelFloat=${this.noLabelFloat}
         .alwaysFloatLabel=${this.alwaysFloatLabel}
         .disabled=${this._isDisabled}
         .readonly=${this.readonly}
+        .required=${this.required}
         .invalid=${this.invalid}
         .errorMessage=${this.invalid ? this._errorText : this.errorMessage}
         .value=${this._shown}
@@ -528,7 +534,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
         <div class="popup ${this.columns ? 'has-columns' : ''}" slot="dropdown-content">
           ${this.columns ? this._renderColumns() : html`<paper-listbox
             class="list"
-            aria-label=${this.label || texts.choose}
+            aria-label=${this._pageName || this.label || texts.choose}
             .selected=${chosen >= 0 ? chosen : undefined}
             @iron-activate=${this._onActivate}
             @keydown=${this._onListKey}

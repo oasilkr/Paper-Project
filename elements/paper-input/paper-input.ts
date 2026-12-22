@@ -179,7 +179,8 @@ export class PaperInput extends PaperInputBase {
             id="input"
             part="input"
             type=${opt(this.type)}
-            aria-labelledby=${this.label ? 'label' : nothing}
+            aria-label=${this._pageName || nothing}
+            aria-labelledby=${this.label && !this._pageName ? 'label' : nothing}
             aria-describedby=${opt(describedBy)}
             aria-invalid=${this.invalid ? 'true' : nothing}
             aria-haspopup=${opt(this.inputAriaHaspopup)}

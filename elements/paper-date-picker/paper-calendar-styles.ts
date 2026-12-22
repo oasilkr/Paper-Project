@@ -227,9 +227,8 @@ export const paperCalendarStyles = css`
     opacity: 0.55;
   }
 
-  .grid button.outside:not(.selected) {
+  .grid .cell:not(.in-range, .range-start, .range-end) button.outside:not(.selected, [aria-disabled]) {
     color: ${faint};
-    opacity: 0.6;
   }
 
   /*

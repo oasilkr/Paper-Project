@@ -169,8 +169,11 @@ test('trigger solo contextmenu: el clic no lo abre; Tab lo cierra', async () => 
   $('b').click();
   await wait(60);
   equal(menu.opened, false, 'el clic no abre');
+  const announced = () => ['aria-haspopup', 'aria-expanded'].filter((name) => $('b').hasAttribute(name)).join();
+  equal(announced(), '', 'no se anuncia como un botón que abre un menú');
   menu.openFor($('b'));
   await settle(menu);
+  equal(announced(), '', 'tampoco abierto');
   key(menu.items[0]!, 'keydown', 'Tab');
   await until(() => !menu.opened, 'Tab lo cierra');
 });

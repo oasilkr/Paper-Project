@@ -147,6 +147,8 @@ DESCRIPTIONS = {
 # Archivos que se copian tal cual, sin tratarlos como texto.
 BINARY = {".ttf", ".otf", ".woff", ".woff2", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
 FORBIDDEN = re.compile(r"confidencial|confidential|proprietary|IIN Range|Global Payment Network", re.I)
+# Los archivos que una demo pide con una ruta relativa: datos, imágenes…
+ASSET = re.compile(r"""["'](\.\.?/[^"'\s]+\.[a-z0-9]+)["']""")
 
 SERVER = """// Servidor local sin dependencias para las demostraciones y las pruebas.
 import { createReadStream, statSync } from 'node:fs';
@@ -362,15 +364,26 @@ def rewrite(text, family, relative):
     """Adapta rutas al árbol `<familia>-elements/<elemento>/`."""
     for other_family, name in elements():
         if other_family != family:
-            # Las pruebas importan desde un nivel más abajo.
-            text = text.replace(f"'../../{name}/", f"'../../../{other_family}-elements/{name}/")
-            text = text.replace(f"'../{name}/", f"'../../{other_family}-elements/{name}/")
+            for quote in "'\"":  # los módulos, con comillas simples; los atributos de las demos, con dobles
+                # Las pruebas y las demos están un nivel más abajo.
+                text = text.replace(f"{quote}../../{name}/", f"{quote}../../../{other_family}-elements/{name}/")
+                text = text.replace(f"{quote}../{name}/", f"{quote}../../{other_family}-elements/{name}/")
         text = text.replace(f"/dist/elements/{name}/", f"/dist/{other_family}-elements/{name}/")
         text = text.replace(f"/elements/{name}/", f"/{other_family}-elements/{name}/")
     text = text.replace("/elements/demo-assets/", "/demo-assets/")
     if relative.parts and relative.parts[0] == "test":
         text = text.replace("'../../test-support/", "'../../../test-support/")
     return text
+
+
+def lost_assets(source, target):
+    """Lo que una demo encuentra aquí y no encontraría en la copia."""
+    def found(page, path):
+        # `{page}` lo completa el elemento: cuenta su carpeta.
+        return (page.parent / (path.split("{")[0].rpartition("/")[0] if "{" in path else path)).exists()
+
+    here, there = (ASSET.findall(page.read_text("utf-8")) for page in (source, target))
+    return [path for old, path in zip(here, there, strict=True) if found(source, old) and not found(target, path)]
 
 
 def collections(names):
@@ -720,6 +733,10 @@ def main(destination):
            and FORBIDDEN.search(f.read_text("utf-8", errors="ignore"))]
     if bad:
         sys.exit(f"Referencias confidenciales en la salida: {bad}")
+    lost = {name: paths for family, name in names if (page := ELEMENTS / name / "demo/index.html").is_file()
+            and (paths := lost_assets(page, out / f"{family}-elements" / name / "demo/index.html"))}
+    if lost:
+        sys.exit(f"Demos que no encontrarían sus archivos: {lost}")
     print(f"Exportados: {', '.join(name for _, name in names)}")
 
 

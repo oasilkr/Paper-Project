@@ -78,6 +78,21 @@ test('cambiar solo un texto también se nota', async () => {
   await close(dialog);
 });
 
+test('con mucho texto y nada que enfocar, Tab llega a la zona para desplazarla', async () => {
+  const { dialog, scrollable } = await mount();
+  await opened(dialog);
+  const zone = scrollable.scrollTarget as HTMLElement & { ariaLabelledByElements?: readonly Element[] | null };
+  const look = () => `${zone.getAttribute('tabindex')} ${zone.getAttribute('role')} ${zone.ariaLabelledByElements?.[0]?.textContent}`;
+  await until(() => look() === '0 group Título', 'es una parada, con el nombre del diálogo');
+  scrollable.insertAdjacentHTML('beforeend', '<button>Uno</button>');
+  await until(() => look() === 'null null undefined', 'con algo dentro no hace falta');
+  scrollable.lastElementChild!.remove();
+  await until(() => look() === '0 group Título', 'otra vez');
+  scrollable.innerHTML = '<p>corto</p>';
+  await until(() => look() === 'null null undefined', 'cabe entero');
+  await close(dialog);
+});
+
 test('si es el primero o el último no pone esa línea', async () => {
   const dialog = await mountElement<PaperDialog>('paper-dialog', `<paper-dialog><paper-dialog-scrollable>${lines(40)}</paper-dialog-scrollable></paper-dialog>`);
   const scrollable = dialog.querySelector('paper-dialog-scrollable')!;

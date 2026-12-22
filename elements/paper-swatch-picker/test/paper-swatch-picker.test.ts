@@ -1,4 +1,4 @@
-import { count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
+import { contrast, count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 import '../paper-swatch-picker.js';
 import type { PaperSwatchPicker, SwatchPickerLabels } from '../paper-swatch-picker.js';
 import type { PaperColorPicker } from '../../paper-color-picker/paper-color-picker.js';
@@ -282,6 +282,7 @@ test('el tirador cambia el alto con el teclado, dentro de sus topes', async () =
     return scroller().offsetHeight;
   };
   equal(grip.getAttribute('role'), 'separator', 'papel');
+  equal(grip.getAttribute('aria-valuenow'), '280', 'dice su valor desde el principio');
   equal(await press('ArrowDown'), 304, 'crece');
   equal(await press('ArrowUp'), 280, 'encoge');
   equal(await press('Home'), 96, 'mínimo');
@@ -289,6 +290,26 @@ test('el tirador cambia el alto con el teclado, dentro de sus topes', async () =
   equal(await press('End'), scroller().scrollHeight, 'todo el contenido');
   await wait(60);
   equal(grip.getAttribute('aria-valuenow'), String(scroller().offsetHeight), 'valor');
+});
+
+test('en el desplegable, al abrirse se ve el color elegido y el tirador dice su valor', async () => {
+  const element = await mount('view="list"');
+  for (const color of ['#ffebee', '#263238']) {
+    element.color = color;
+    await opened(element);
+    const box = one(element, '.scroller').getBoundingClientRect();
+    const chosen = one(element, '.swatch[aria-selected="true"]').getBoundingClientRect();
+    equal(chosen.top >= box.top && chosen.bottom <= box.bottom + 1, true, color);
+    equal(one(element, '.grip').getAttribute('aria-valuenow'), String(box.height), 'valor');
+    element.close();
+    await wait(400);
+  }
+});
+
+test('las pestañas se leen bien, elegidas o no: 4,5 a 1', async () => {
+  const element = await panel();
+  const ratios = all(element, 'paper-tab').map((tab) => contrast(tab.shadowRoot!.querySelector('.tab-content')!));
+  equal(ratios.filter((ratio) => ratio < 4.5).map((ratio) => ratio.toFixed(2)).join(), '', 'poco contraste');
 });
 
 test('el tirador se arrastra y avisa con iron-resize', async () => {

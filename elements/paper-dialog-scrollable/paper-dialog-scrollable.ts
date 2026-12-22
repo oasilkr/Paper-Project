@@ -8,6 +8,7 @@
  */
 import { LitElement, css, html, type PropertyDeclarations, unsafeCSS } from 'lit';
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
+import { syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { IronScrollTargetMixin, type IronScrollTarget } from '../iron-scroll-target-behavior/iron-scroll-target-behavior.js';
 import { PaperDialogBehavior } from '../paper-dialog-behavior/paper-dialog-behavior.js';
 
@@ -22,6 +23,9 @@ const asides = unsafeCSS(ASIDE_SELECTOR);
  * contenido, salvo si es el primer o el último hijo. Clases que se pone:
  * `can-scroll`, `is-scrolled`, `scrolled-to-bottom`. `scroll()` desplaza su
  * zona.
+ *
+ * Con las flechas también se desplaza: si dentro no hay nada a lo que llegar con
+ * Tab, llega a la propia zona.
  *
  * Variable `--divider-color`; parte `scrollable`.
  */
@@ -96,7 +100,7 @@ export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) imp
   private _container: HTMLElement | null = null;
   private _sizingBefore: HTMLElement | null = null;
   private _frame = 0;
-  private readonly _resizes = new ResizeObserver(() => this.updateScrollState());
+  private readonly _resizes = new ResizeObserver(() => this._contentChanged());
   private readonly _mutations = new MutationObserver(() => this._scheduleUpdate());
 
   /** Por omisión, el elemento padre. */
@@ -174,7 +178,12 @@ export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) imp
 
   private _scheduleUpdate(): void {
     cancelAnimationFrame(this._frame);
-    this._frame = requestAnimationFrame(() => this.updateScrollState());
+    this._frame = requestAnimationFrame(() => this._contentChanged());
+  }
+
+  private _contentChanged(): void {
+    this.updateScrollState();
+    if (this.scrollTarget) syncScrollerStop(this.scrollTarget, this.dialogElement);
   }
 
   /** En un diálogo, es lo que este limita en tamaño; fuera, llena su caja. */

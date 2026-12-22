@@ -9,7 +9,7 @@ import { firstDayOfWeek, parseDate, toIso, todayDate } from '../date-utils.js';
 import type { CalendarPickDetail, PaperCalendar } from '../paper-calendar.js';
 import type { PaperDatePicker } from '../paper-date-picker.js';
 import type { PaperDatePickerRange } from '../paper-date-picker-range.js';
-import { count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
+import { contrast, count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const inside = <T extends Element = HTMLElement>(host: Element, selector: string) => host.shadowRoot!.querySelector(selector) as unknown as T;
 const every = (host: Element, selector: string) => [...host.shadowRoot!.querySelectorAll<HTMLElement>(selector)];
@@ -308,6 +308,15 @@ test('calendario centrado: mes y año entre las flechas, meses vecinos y franja 
   equal(cell('2026-04-05').contains('cap-start') && cell('2026-04-05').contains('cap-end'), true, 'fin de semana redondeado');
   equal(cell('2026-04-06').contains('cap-start'), true, 'principio de semana');
   equal(cell('2026-04-08').contains('cap-start') || cell('2026-04-08').contains('cap-end'), false, 'en medio, sin redondeo');
+});
+
+test('los días de los meses vecinos se leen bien: 4,5 a 1; en un intervalo, como los demás', async () => {
+  const element = await calendar('range show-adjacent value="2026-04-05/2026-05-02"');
+  const ratio = contrast(day(element, '2026-03-30').querySelector('span')!);
+  equal(ratio >= 4.5, true, ratio.toFixed(2));
+  const color = (iso: string) => getComputedStyle(day(element, iso)).color;
+  equal(day(element, '2026-05-01').classList.contains('outside'), true, 'del mes siguiente');
+  equal(color('2026-05-01'), color('2026-04-20'), 'dentro de la franja');
 });
 
 test('calendario plegable: el tirador deja solo la semana', async () => {

@@ -5,7 +5,7 @@ import '../../iron-selector/iron-selector.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-listbox/paper-listbox.js';
 import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
-import { count, equal, fixture, key, run, settle, test, until } from '../../test-support/harness.js';
+import { contrast, count, equal, fixture, key, run, settle, test, until } from '../../test-support/harness.js';
 
 async function mount(markup: string): Promise<PaperChip> {
   fixture.innerHTML = markup;
@@ -49,11 +49,26 @@ test('gris de 32px; mini de 20px; el texto se recorta', async () => {
 test('color: texto más oscuro y fondo de tinte del mismo color', async () => {
   const chip = await mount(`<paper-chip color="#3f51b5" style="transition: none">Pendiente</paper-chip>`);
   const tinted = look(chip);
-  equal(tinted.color, resolved('color-mix(in srgb, #3f51b5 80%, black)'), 'texto');
+  equal(tinted.color, resolved('oklch(from color-mix(in srgb, #3f51b5 80%, black) l c h)'), 'texto');
   equal(tinted.background, resolved('color-mix(in srgb, #3f51b5 13%, transparent)'), 'fondo');
   chip.color = null;
   await settle(chip);
   equal(look(chip).background, 'rgb(224, 224, 224)', 'sin color, gris');
+});
+
+test('color: se lee bien con cualquiera, también claro y elegida: 4,5 a 1', async () => {
+  const colors = ['#ffeb3b', '#cddc39', '#ffc107', '#ff9800', '#8bc34a', '#4caf50', '#009688', '#00bcd4', '#2196f3', '#3f51b5', '#673ab7', '#e91e63', '#f44336', '#795548', '#9e9e9e', '#607d8b', '#fff', '#0f0', '#f0f', '#ff0'];
+  fixture.innerHTML = colors.map((color) => `<paper-chip color="${color}" style="transition: none">x</paper-chip>`).join('');
+  const faint: string[] = [];
+  for (const selected of [false, true]) {
+    for (const chip of fixture.querySelectorAll('paper-chip')) {
+      chip.toggleAttribute('selected', selected);
+      await settle(chip);
+      const ratio = contrast(chip.shadowRoot!.querySelector('.label')!);
+      if (ratio < 4.5) faint.push(`${chip.color}${selected ? ' elegida' : ''} ${ratio.toFixed(2)}`);
+    }
+  }
+  equal(faint.join(', '), '', 'poco contraste');
 });
 
 test('colors: el color según su propio texto, sin tildes ni mayúsculas', async () => {

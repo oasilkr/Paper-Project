@@ -328,4 +328,20 @@ test('app-drawer: Tab no sale desde un paper-input al final, ni con lo añadido 
   await until(() => transitioned() === 2, 'cerrado');
 });
 
+test('app-header-layout con has-scrolling-region: si dentro no hay nada que enfocar, Tab llega al contenido', async () => {
+  await mount('<div style="height:200px"><app-header-layout id="l" has-scrolling-region aria-label="Aviso"><app-header slot="header"><app-toolbar>Título</app-toolbar></app-header><div id="c">Texto</div></app-header-layout></div>');
+  const content = byId('l').shadowRoot!.querySelector<HTMLElement>('#contentContainer')!;
+  const says = () => ['tabindex', 'role', 'aria-label'].map((name) => content.getAttribute(name)).join();
+  await frame();
+  equal(says(), ',,', 'cabe');
+  byId('c').style.height = '900px';
+  await until(() => says() === '0,group,Aviso', `no cabe: ${says()}`);
+  byId('l').insertAdjacentHTML('beforeend', '<button style="display:block">Uno</button>');
+  await until(() => says() === ',,', `con un botón: ${says()}`);
+  byId('l').lastElementChild!.remove();
+  await until(() => says() === '0,group,Aviso', `sin él: ${says()}`);
+  byId<AppHeaderLayout>('l').hasScrollingRegion = false;
+  await until(() => says() === ',,', `se desplaza la página: ${says()}`);
+});
+
 await run();

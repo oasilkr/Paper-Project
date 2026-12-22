@@ -59,8 +59,8 @@
       <div class="card-actions">
         <paper-toggle-button id="encender">Encender</paper-toggle-button>
         <span class="hueco"></span>
-        <paper-icon-button icon="image:switch-camera" label="Cambiar de cámara" onclick="camaras.selectNextDevice()"></paper-icon-button>
-        <paper-icon-button id="disparar" icon="image:photo-camera" label="Hacer una foto" disabled></paper-icon-button>
+        <paper-icon-button icon="image:switch-camera" alt="Cambiar de cámara" onclick="camaras.selectNextDevice()"></paper-icon-button>
+        <paper-icon-button id="disparar" icon="image:photo-camera" alt="Hacer una foto" disabled></paper-icon-button>
         <paper-fab id="grabar" mini icon="av:fiber-manual-record" label="Grabar" disabled></paper-fab>
       </div>
     </paper-card>
@@ -73,8 +73,8 @@
       <paper-card heading="Última grabación">
         <app-media-video id="reproductor" from="grabadora" contain loop></app-media-video>
         <div class="card-actions">
-          <paper-icon-button icon="av:play-arrow" label="Reproducir" onclick="reproductor.play()"></paper-icon-button>
-          <paper-icon-button icon="av:stop" label="Parar" onclick="reproductor.pause()"></paper-icon-button>
+          <paper-icon-button icon="av:play-arrow" alt="Reproducir" onclick="reproductor.play()"></paper-icon-button>
+          <paper-icon-button icon="av:stop" alt="Parar" onclick="reproductor.pause()"></paper-icon-button>
         </div>
       </paper-card>
     </div>

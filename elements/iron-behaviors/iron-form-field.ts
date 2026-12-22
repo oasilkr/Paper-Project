@@ -26,8 +26,16 @@ export interface IronFormField {
   readonly _customMessage: string;
   /** Deshabilitado él o el `<fieldset>` que lo contiene. */
   readonly _isDisabled: boolean;
+  /**
+   * El nombre que le da la página con `aria-label`, un `iron-label` o un
+   * `<label>`, o `''`. Quien da el foco a un control de dentro se lo pasa: es
+   * ese el que anuncia un lector de pantalla.
+   */
+  readonly _pageName: string;
   /** Pone al día el valor que se envía y la validez. Lo redefine cada uno. */
   _syncForm(): void;
+  /** Lo que tiene ahora es, desde ya, lo que vuelve al restablecer. Lo redefine cada uno. */
+  _saveDefault(): void;
   /** Sin `flags`, válido; manda el mensaje de `setCustomValidity()`, si hay. */
   _setValidity(flags: ValidityStateFlags | null, message?: string, anchor?: HTMLElement | null): void;
 }
@@ -42,10 +50,19 @@ declare class FieldBase extends LitElement {
   _passesValidator?(value: unknown): boolean;
 }
 
+type Named = Element & { ariaLabelledByElements?: readonly Element[] | null };
+
+/** El texto de un rótulo, sin el del campo si lo lleva dentro. */
+function titleText(title: Node, field: Element): string {
+  if (title === field) return '';
+  return title.nodeType === Node.TEXT_NODE ? title.textContent! : [...title.childNodes].map((node) => titleText(node, field)).join('');
+}
+
 /**
  * Hace de un elemento un control de formulario. El elemento pone `disabled`,
- * `name` reflejado, `_syncForm()` y `formResetCallback()`; y si lo que se
- * recupera al volver atrás no es su `value`, `formStateRestoreCallback()`.
+ * `name` reflejado, `_syncForm()`, `formResetCallback()` y `_saveDefault()`; y
+ * si lo que se recupera al volver atrás no es su `value`,
+ * `formStateRestoreCallback()`.
  *
  * Con `IronValidatableMixin`, va por fuera de ella.
  */
@@ -58,6 +75,27 @@ export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): 
     readonly _internals: ElementInternals = this.attachInternals();
     _customMessage = '';
     private _formDisabled = false;
+
+    static override get observedAttributes(): string[] {
+      return [...super.observedAttributes, 'aria-label', 'aria-labelledby'];
+    }
+
+    constructor() {
+      super();
+      // El texto de un rótulo de fuera puede haber cambiado: se relee al llegar el foco.
+      this.addEventListener('focusin', () => this.requestUpdate());
+    }
+
+    override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+      super.attributeChangedCallback(name, old, value);
+      if (name === 'aria-label' || name === 'aria-labelledby') this.requestUpdate();
+    }
+
+    get _pageName(): string {
+      const titles = (this as Named).ariaLabelledByElements ?? [];
+      const own = titles.length ? '' : this.getAttribute('aria-label');
+      return own || [...(titles.length ? titles : this._internals.labels)].map((title) => titleText(title, this).trim()).join(' ');
+    }
 
     get form(): HTMLFormElement | null {
       return this._internals.form;
@@ -112,6 +150,8 @@ export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): 
     }
 
     _syncForm(): void {}
+
+    _saveDefault(): void {}
 
     _setValidity(flags: ValidityStateFlags | null, message = '', anchor?: HTMLElement | null): void {
       const custom = this._customMessage;

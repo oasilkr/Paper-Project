@@ -699,6 +699,24 @@ test('en filas, las teclas del deslizador son suyas y a él se llega con las fle
   equal(list.selected ?? null, null, 'nada seleccionado');
 });
 
+test('en filas, a un deslizador con campo también se llega con las flechas y solo se tabula el de la fila', async () => {
+  const row = (name: string) => `<paper-item>${name}<paper-slider editable slot="item-action" value="40" aria-label="${name}"></paper-slider></paper-item>`;
+  await mount(`<paper-listbox style="width:500px">${row('Uno')}${row('Dos')}</paper-listbox>`);
+  const [first, second] = all('paper-item');
+  const [one, two] = all('paper-slider') as PaperSlider[];
+  first!.focus();
+  equal(`${one!.getAttribute('tabindex')} ${two!.getAttribute('tabindex')}`, 'null -1', 'el de otra fila no se tabula');
+  key(first!, 'keydown', 'ArrowRight');
+  equal(one!.shadowRoot!.activeElement, knobOf(one!), 'flecha lateral: entra a la bola');
+  key(knobOf(one!), 'keydown', 'ArrowDown');
+  equal(one!.value, 39, 'sus flechas');
+  key(knobOf(one!), 'keydown', 'Escape');
+  equal(document.activeElement, first, 'Escape vuelve a la fila');
+  key(first!, 'keydown', 'ArrowDown');
+  equal(document.activeElement, second, 'segunda fila');
+  equal(`${one!.getAttribute('tabindex')} ${two!.getAttribute('tabindex')}`, '-1 null', 'ahora se tabula el suyo');
+});
+
 test('arrastrar un deslizador o un interruptor no desliza la fila que lo contiene', async () => {
   await mount(
     `<div style="width:500px"><paper-item dismissible><paper-slider value="10" aria-label="s"></paper-slider></paper-item><paper-item dismissible><paper-slider-range value-start="10" value-end="90" aria-label="r"></paper-slider-range></paper-item><paper-item dismissible><paper-toggle-button>t</paper-toggle-button></paper-item></div>`,

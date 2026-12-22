@@ -1,6 +1,7 @@
 import type { PaperRadioButton } from '../../paper-radio-button/paper-radio-button.js';
 import type { PaperRadioGroup } from '../paper-radio-group.js';
 import '../paper-radio-group.js';
+import '../../iron-form/iron-form.js';
 import { count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const radio = (name: string, extra = '') => `<paper-radio-button name="${name}" ${extra}>${name}</paper-radio-button>`;
@@ -154,6 +155,20 @@ test('en un formulario se envía el elegido y al restaurar vuelve el inicial', a
   form.reset();
   await wait(30);
   equal([group.selected, checked(group), names()].join(), 'b,b,b', 'restaurado');
+});
+
+test('con saveResetValues() de iron-form vuelve al que estaba elegido entonces', async () => {
+  fixture.innerHTML = `<iron-form><form><paper-radio-group selected="b">${THREE}</paper-radio-group></form></iron-form>`;
+  const holder = fixture.querySelector('iron-form')!;
+  const group = fixture.querySelector('paper-radio-group')!;
+  await settle(group);
+  await wait(20);
+  button(group, 'c').click();
+  holder.saveResetValues();
+  button(group, 'a').click();
+  holder.reset();
+  await wait(30);
+  equal([group.selected, checked(group)].join(), 'c,c', 'el guardado');
 });
 
 test('restaurar sin selección inicial deja el grupo vacío', async () => {

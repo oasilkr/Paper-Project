@@ -37,7 +37,7 @@ test('roles: grupo de opciones y opciones con aria-checked', async () => {
   group.multi = true;
   await settle(group);
   await until(() => items[0]!.getAttribute('role') === 'checkbox', 'roles de varias');
-  equal(`${group.getAttribute('role')} ${group.getAttribute('aria-multiselectable')}`, 'group true', 'varias');
+  equal(`${group.getAttribute('role')} ${group.hasAttribute('aria-multiselectable')}`, 'group false', 'varias: un grupo no admite aria-multiselectable');
 });
 
 test('multi: cada clic la elige o la quita', async () => {

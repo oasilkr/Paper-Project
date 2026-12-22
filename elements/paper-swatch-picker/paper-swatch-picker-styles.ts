@@ -129,7 +129,6 @@ export const paperSwatchPickerStyles = css`
   paper-tabs {
     height: 44px;
     border-bottom: 1px solid var(--swatch-line);
-    color: var(--swatch-muted);
     --paper-tabs-selection-bar-color: var(--swatch-accent);
   }
 

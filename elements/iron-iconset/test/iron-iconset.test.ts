@@ -23,7 +23,7 @@ test('applyIcon: posición por nombre o número, en filas, y con tema', async ()
   const set = await mountElement<IronIconset>('iron-iconset', SET);
   const box = document.createElement('div');
   set.applyIcon(box, 'b');
-  equal(`${box.style.backgroundPosition} ${box.style.width} ${box.style.height} ${box.getAttribute('role')}`, '-24px 0px 24px 24px img', 'b');
+  equal(`${box.style.backgroundPosition} ${box.style.width} ${box.style.height} ${box.getAttribute('role')}`, '-24px 0px 24px 24px null', 'b');
   set.applyIcon(box, 'f');
   equal(box.style.backgroundPosition, '-24px -24px', 'segunda fila');
   set.applyIcon(box, 5, 'rojo');
@@ -32,6 +32,9 @@ test('applyIcon: posición por nombre o número, en filas, y con tema', async ()
   equal(`${box.style.backgroundPosition} ${box.style.backgroundSize} ${box.style.width}`, '0px 0px 192px auto 48px', 'escala');
   set.removeIcon(box);
   equal(`${box.style.backgroundImage}|${box.style.width}`, '|', 'quitado');
+  box.setAttribute('aria-label', 'Letra a');
+  set.applyIcon(box, 'a');
+  equal(box.getAttribute('role'), 'img', 'con nombre es una imagen; sin él, un adorno');
 });
 
 test('iron-icon y paper-icon-button lo usan', async () => {

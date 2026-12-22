@@ -254,7 +254,7 @@ export class PaperRow extends LitElement {
           : nothing}<slot @slotchange=${this._onCells}></slot>
       </div>
       ${this.expandable
-        ? html`<iron-collapse id="detail" part="detail" .opened=${this.expanded}>
+        ? html`<iron-collapse id="detail" part="detail" role=${cell} .opened=${this.expanded}>
             <div class="detail-content" part="detail-content"><slot name="detail"></slot></div>
           </iron-collapse>`
         : html`<slot name="detail" hidden></slot>`}`;

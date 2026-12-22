@@ -3,7 +3,7 @@ import '../paper-search.js';
 import type { PaperSearch } from '../paper-search.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-icon-button/paper-icon-button.js';
-import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
+import { contrast, equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const MARKUP = `<paper-search placeholder="Buscar en el correo">
   <paper-item value="1">Facturas de enero</paper-item>
@@ -32,11 +32,10 @@ test('barra: pastilla con lupa delante, ayuda y sin subrayado', async () => {
   const search = await mount();
   const lead = search.querySelector<HTMLElement>('[data-search-lead]')!;
   equal(lead.getAttribute('icon'), 'paper-search:search', 'icono de lupa');
-  equal(input(search).placeholder, 'Buscar en el correo', 'ayuda');
+  equal(input(search).placeholder, 'Buscar en el correo', 'ayuda, y su nombre si la página no le da otro');
   const field = search.shadowRoot!.querySelector<HTMLElement>('.field')!;
   equal(parseInt(getComputedStyle(field).borderRadius) >= 28, true, 'pastilla');
   equal(Math.round(field.getBoundingClientRect().height) >= 56, true, 'altura');
-  equal(search.getAttribute('aria-label'), 'Buscar en el correo', 'nombre');
 });
 
 test('un hijo slot=prefix reemplaza la lupa', async () => {
@@ -106,20 +105,11 @@ test('con la capa puesta, la barra queda por encima: el clic que da el foco no c
   equal(getComputedStyle(scrim).position, 'fixed', 'la capa sigue cubriendo la ventana');
 });
 
-/** Luminancia de un `rgb(…)`. */
-const light = (color: string) => {
-  const [r, g, b] = color.match(/\d+/g)!.map((part) => {
-    const value = Number(part) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-};
-
 test('la ayuda se lee bien sobre la barra: 4,5 a 1; y el color del tema manda', async () => {
   const search = await mount();
   const help = () => getComputedStyle(input(search), '::placeholder').color;
-  const back = getComputedStyle(search.shadowRoot!.querySelector('.field')!).backgroundColor;
-  equal((light(back) + 0.05) / (light(help()) + 0.05) >= 4.5, true, `${help()} sobre ${back}`);
+  const ratio = contrast(input(search), '::placeholder');
+  equal(ratio >= 4.5, true, `${help()}: ${ratio.toFixed(2)}`);
   search.style.setProperty('--secondary-text-color', 'rgb(1, 2, 3)');
   equal(help(), 'rgb(1, 2, 3)', 'tema');
   search.style.setProperty('--paper-input-container-color', 'rgb(4, 5, 6)');

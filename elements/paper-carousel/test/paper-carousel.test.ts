@@ -200,4 +200,12 @@ test('no descarga nada de los selectores de fecha: el idioma lo elige una funci√
   equal(loaded.filter((name) => name.includes('/paper-date-picker/')).length, 0, 'archivos de los selectores de fecha');
 });
 
+test('una sola parada de Tab: lo que se desliza por dentro no es otra', async () => {
+  const carousel = await mount();
+  // Los navegadores dan una parada, sin nombre, a lo que se desplaza sin nada que enfocar.
+  equal(scroller(carousel).getAttribute('tabindex'), '-1', 'fuera de la tabulaci√≥n');
+  scroller(carousel).focus();
+  equal(`${document.activeElement === carousel} ${carousel.shadowRoot!.activeElement}`, 'true null', 'al pulsar dentro, el foco es del carrusel');
+});
+
 run();

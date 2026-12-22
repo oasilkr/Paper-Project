@@ -39,7 +39,7 @@
       code { font-size: 13px; color: #3f51b5; }
       pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-      .price { color: #737373; margin-left: 0.3em; }
+      .price { color: #616161; margin-left: 0.3em; }
       #lista-frutas .iron-selected { background: #e8eaf6; }
       iron-list { height: 320px; }
     </style>
@@ -65,7 +65,7 @@
         <paper-toggle-button id="al-reves">Al revés</paper-toggle-button>
       </div>
       <iron-sort for="lista-frutas" by-from="criterio-frutas" reverse-from="al-reves" locale="es"></iron-sort>
-      <paper-listbox id="lista-frutas" selected="0">
+      <paper-listbox id="lista-frutas" selected="0" aria-label="Frutas">
         <paper-item precio="2.50" temporada="otoño">Manzana <span class="price">· 2,50 € · otoño</span></paper-item>
         <paper-item precio="12" temporada="verano">Cerezas <span class="price">· 12 € · verano</span></paper-item>
         <paper-item precio="1.80" temporada="invierno">Naranja <span class="price">· 1,80 € · invierno</span></paper-item>

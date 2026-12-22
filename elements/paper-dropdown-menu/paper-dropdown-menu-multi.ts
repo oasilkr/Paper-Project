@@ -131,15 +131,13 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
         content.setAttribute('multi', '');
       }
     }
-    if (content?.localName.includes('-') && !content.matches(':defined')) {
-      void customElements.whenDefined(content.localName).then(() => {
-        if (this._content === content) this._adoptContent();
-      });
-      return;
-    }
     super._adoptContent();
-    this._markItems();
-    this._refresh();
+    if (!content) this._onItems();
+  }
+
+  protected override _contentReady(content: HTMLElement): void {
+    super._contentReady(content);
+    this._onItems();
   }
 
   protected override _readSelection(content: HTMLElement): unknown {

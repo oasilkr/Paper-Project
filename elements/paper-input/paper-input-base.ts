@@ -184,6 +184,10 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     if (input && start !== null) input.setSelectionRange(start, start);
   }
 
+  override _saveDefault(): void {
+    this._defaultValue = this.value;
+  }
+
   formResetCallback(): void {
     const input = this.nativeInput;
     if (input?.type === 'file') input.value = '';

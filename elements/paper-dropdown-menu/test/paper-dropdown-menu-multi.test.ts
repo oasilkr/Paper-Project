@@ -296,7 +296,7 @@ test('outlined: el campo es el paper-input con borde, con el rótulo sobre él',
   equal(field(menu).outlined, true, 'nuestro paper-input, con borde');
   const box = inner(menu, '.input-wrapper')!;
   equal(box.classList.contains('floating'), false, 'rótulo dentro');
-  equal(input(menu).getAttribute('role'), 'button', 'papel');
+  equal(input(menu).getAttribute('role'), 'combobox', 'papel');
   equal(input(menu).getAttribute('aria-haspopup'), 'listbox', 'popup');
   equal(input(menu).getAttribute('aria-labelledby'), 'label', 'nombre');
   list(menu).selectedValues = [0, 1];

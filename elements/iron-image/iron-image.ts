@@ -164,15 +164,16 @@ export class IronImage extends LitElement {
       : {};
     const placeholderHidden = !this.preload || (!this.fade && !this._loading && this._loaded);
     const fadedOut = this.preload && this.fade && !this._loading && this._loaded;
+    const label = this._label();
 
     return html`
       <div
         id="sizedImgDiv"
         part="sized"
-        role="img"
+        role=${label ? 'img' : nothing}
         ?hidden=${!this.sizing}
-        aria-hidden=${this.alt === '' ? 'true' : nothing}
-        aria-label=${this._label()}
+        aria-hidden=${label ? nothing : 'true'}
+        aria-label=${label || nothing}
         style=${styleMap({ ...placement, backgroundImage: url ? cssUrl(url) : '' })}
       ></div>
       <img

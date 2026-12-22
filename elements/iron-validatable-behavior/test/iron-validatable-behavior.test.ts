@@ -134,7 +134,7 @@ for (const tag of ['paper-dropdown-menu', 'paper-dropdown-menu-light']) {
     const root = element.shadowRoot!;
     const control = tag === 'paper-dropdown-menu'
       ? (root.querySelector('paper-input') as PaperInput)
-      : (root.querySelector('[role="button"]') as HTMLElement);
+      : (root.querySelector('#dropdown-trigger') as HTMLElement);
     if ('nativeInput' in control) await settle(control as PaperInput);
     const announced = 'nativeInput' in control ? (control as PaperInput).nativeInput! : control;
     equal(announced.getAttribute('aria-invalid'), 'true', 'anunciado');

@@ -46,7 +46,7 @@
               <iron-icon icon="icons:search" slot="prefix"></iron-icon>
             </paper-input>
             <iron-filter id="filtro-clientes" for="clientes" query-from="buscar-cliente" debounce="150"></iron-filter>
-            <paper-listbox id="clientes" required error-message="Elige un cliente">
+            <paper-listbox id="clientes" aria-label="Clientes" required error-message="Elige un cliente">
               <paper-item><paper-item-body>María Fernández</paper-item-body><span>204560789</span></paper-item>
               <paper-divider></paper-divider>
               <paper-item><paper-item-body>Owen Hernández Angulo</paper-item-body><span>504020455</span></paper-item>
@@ -59,7 +59,7 @@
       </paper-step>
       <paper-step label="Productos">
         <paper-card><div class="card-content"><p>Productos del apartado</p>
-          <paper-listbox multi required error-message="Agrega al menos un producto">
+          <paper-listbox multi aria-label="Productos" required error-message="Agrega al menos un producto">
             <paper-item checkbox><paper-item-body>Bolso de cuero</paper-item-body><span>45,000.00</span></paper-item>
             <paper-item checkbox><paper-item-body>Cartera</paper-item-body><span>18,500.00</span></paper-item>
             <paper-item checkbox><paper-item-body>Cinturón</paper-item-body><span>9,900.00</span></paper-item>

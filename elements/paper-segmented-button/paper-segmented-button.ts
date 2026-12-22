@@ -91,6 +91,10 @@ export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) im
     this._syncForm();
   }
 
+  override _saveDefault(): void {
+    this._default = { selected: this.selected, values: this.selectedValues };
+  }
+
   formResetCallback(): void {
     this.selected = this._default!.selected;
     this.selectedValues = this._default!.values;
@@ -131,8 +135,8 @@ export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) im
     return this.multi ? 'group' : 'radiogroup';
   }
 
+  /** Sin `aria-multiselectable`, que un grupo no admite: lo dicen sus casillas. */
   protected override _multiChanged(): void {
-    super._multiChanged();
     this.setAttribute('role', this._defaultRole);
     for (const item of this.items) (item as PaperSegment).syncRole?.();
   }

@@ -5,7 +5,7 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { css, html, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
 import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
@@ -78,7 +78,9 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
   }
 
   protected override _applyExpanded(): void {
-    this._input?.nativeInput?.setAttribute('aria-expanded', String(this.opened));
+    const input = this._input?.nativeInput as (HTMLElement & { ariaControlsElements?: Element[] | null }) | null | undefined;
+    input?.setAttribute('aria-expanded', String(this.opened));
+    if (input && 'ariaControlsElements' in input) input.ariaControlsElements = this.contentElement ? [this.contentElement] : null;
   }
 
   protected override async firstUpdated(): Promise<void> {
@@ -97,9 +99,11 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
           exportparts="input, label, error, outline, input-wrapper: field"
           type="text"
           readonly
-          input-role="button"
+          aria-label=${this._pageName || nothing}
+          input-role="combobox"
           input-aria-haspopup="listbox"
           autocomplete="off"
+          .required=${this.required}
           .invalid=${this.invalid}
           .disabled=${this._isDisabled}
           .value=${this.value}

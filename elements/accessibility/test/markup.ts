@@ -3,6 +3,8 @@
  * variantes que se dibujan de otra manera. Lo recorren las pruebas que valen
  * para todos: accesibilidad y dibujo. Un elemento nuevo se añade aquí.
  */
+import type { LitElement } from 'lit';
+import { fixture, settle, wait } from '../../test-support/harness.js';
 import '../../app-layout/app-layout.js';
 import '../../font-roboto-local/roboto.js';
 import '../../iron-autogrow-textarea/iron-autogrow-textarea.js';
@@ -67,7 +69,7 @@ import '../../paper-toggle-button/paper-toggle-button.js';
 import '../../paper-tooltip/paper-tooltip.js';
 import '../../paper-tree/paper-tree.js';
 
-const ITEMS = '<paper-item value="1">Uno</paper-item><paper-item value="2">Dos</paper-item><paper-item value="3">Tres</paper-item>';
+export const ITEMS = '<paper-item value="1">Uno</paper-item><paper-item value="2">Dos</paper-item><paper-item value="3">Tres</paper-item>';
 const DESTINATIONS =
   '<paper-navigation-item icon="home">Inicio</paper-navigation-item><paper-navigation-item icon="search" badge="3">Buscar</paper-navigation-item><paper-navigation-item icon="settings">Ajustes</paper-navigation-item>';
 const TREE =
@@ -134,3 +136,28 @@ export const MARKUP: Record<string, string> = {
   'paper-toast': '<paper-toast text="Hola" duration="0" opened></paper-toast>',
   'paper-snackbar': '<paper-snackbar text="Hola" action="Deshacer" closeable duration="0" opened></paper-snackbar>',
 };
+
+/** Todos los elementos bajo `root`, también dentro de los shadow roots. */
+export function* deep(root: ParentNode): Generator<HTMLElement> {
+  for (const element of root.querySelectorAll<HTMLElement>('*')) {
+    yield element;
+    if (element.shadowRoot) yield* deep(element.shadowRoot);
+  }
+}
+
+const DATA = Array.from({ length: 30 }, (_, index) => ({ id: index + 1, nombre: `Socio ${index + 1}` }));
+
+/** Monta un ejemplo, con datos en las listas y las tablas, y espera a que se dibuje. */
+export async function mount(markup: string): Promise<void> {
+  fixture.innerHTML = markup;
+  for (const one of fixture.querySelectorAll<HTMLElement & { items?: unknown[] }>('iron-list, paper-table, iron-paginate')) one.items = DATA;
+  await drawn();
+}
+
+/** Espera a que se dibuje todo lo montado. */
+export async function drawn(): Promise<void> {
+  for (let pass = 0; pass < 2; pass++) {
+    for (const element of deep(fixture)) if ('updateComplete' in element) await settle(element as unknown as LitElement);
+    await wait(40);
+  }
+}

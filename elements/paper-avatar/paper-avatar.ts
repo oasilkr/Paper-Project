@@ -6,13 +6,15 @@
  * los avatares de Material Design: foto si la hay,
  * iniciales si no, y un icono si tampoco hay nombre. El aspecto es el de Paper.
  */
-import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues, unsafeCSS } from 'lit';
 import '../iron-icon/iron-icon.js';
 import { isHelper } from '../iron-behaviors/composition.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 /** Colores con los que el texto blanco se lee bien (4,5 a 1 o más); cada nombre cae siempre en el mismo. */
 const PALETTE = ['#3f51b5', '#008476', '#d32f2f', '#8e24aa', '#d24317', '#0277bd', '#4f822c', '#6d4c41'];
+/** El de quien no tiene nombre. */
+const NAMELESS = '#757575';
 
 /** Las iniciales de un nombre: la primera y la última palabra, o solo la primera. */
 export function initialsOf(name: string | null | undefined): string {
@@ -39,7 +41,8 @@ export function colorOf(name: string | null | undefined): string {
  *
  * - `src`: la foto. Si no carga, se muestran las iniciales.
  * - `name`: el nombre. De ahí salen las iniciales, el color (siempre el mismo
- *   para el mismo nombre) y el nombre accesible (`role="img"`).
+ *   para el mismo nombre) y el nombre accesible (`role="img"`). Sin él, ni
+ *   `aria-label`, es un adorno: un lector de pantalla no lo anuncia.
  * - `icon` (`conjunto:nombre`): lo que se muestra si no hay foto ni nombre.
  * - `size`: el lado en píxeles (40). El texto y el icono se ajustan solos.
  * - `color`: el fondo, si no se quiere el de `name`.
@@ -79,7 +82,7 @@ export class PaperAvatar extends LitElement {
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: var(--paper-avatar-background, var(--_color, #9e9e9e));
+        background: var(--paper-avatar-background, var(--_color, ${unsafeCSS(NAMELESS)}));
         user-select: none;
       }
 
@@ -132,6 +135,8 @@ export class PaperAvatar extends LitElement {
   declare square: boolean;
   declare _failed: boolean;
   declare _custom: boolean;
+  /** El `role` lo pone él: la página no trajo otro. */
+  private _ownRole = false;
 
   constructor() {
     super();
@@ -146,9 +151,26 @@ export class PaperAvatar extends LitElement {
     return initialsOf(this.name);
   }
 
+  /** El nombre que ponga la página con `aria-label` o un rótulo también cuenta. */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-label', 'aria-labelledby'];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name.startsWith('aria-')) this._syncRole();
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'img');
+    this._ownRole ||= !this.hasAttribute('role');
+    this._syncRole();
+  }
+
+  private _syncRole(): void {
+    if (!this._ownRole) return;
+    if (this.hasAttribute('aria-label') || this.hasAttribute('aria-labelledby')) this.setAttribute('role', 'img');
+    else this.removeAttribute('role');
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -158,7 +180,7 @@ export class PaperAvatar extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('size')) this.style.setProperty('--_size', `${Number(this.size) > 0 ? Number(this.size) : 40}px`);
     if (changed.has('name') || changed.has('color')) {
-      this.style.setProperty('--_color', this.color || (this.name ? colorOf(this.name) : '#9e9e9e'));
+      this.style.setProperty('--_color', this.color || (this.name ? colorOf(this.name) : NAMELESS));
     }
     if (changed.has('name')) {
       if (this.name) this.setAttribute('aria-label', this.name);

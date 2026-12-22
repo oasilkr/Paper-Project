@@ -207,7 +207,9 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
   }
 
   protected override _applyExpanded(): void {
-    // `paper-menu-button` ya lo pone en el disparador, que tiene `role`.
+    // `aria-expanded` ya lo pone `paper-menu-button`: el disparador tiene `role`.
+    const trigger = this._trigger as (HTMLElement & { ariaControlsElements?: Element[] | null }) | null;
+    if (trigger && 'ariaControlsElements' in trigger) trigger.ariaControlsElements = this.contentElement ? [this.contentElement] : null;
   }
 
   protected override _renderTrigger() {
@@ -219,17 +221,22 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         part="trigger"
         class="dropdown-trigger"
         slot="dropdown-trigger"
-        role="button"
+        role="combobox"
         tabindex=${this._isDisabled ? '-1' : '0'}
+        aria-label=${this._pageName || nothing}
+        aria-labelledby=${this.label && !this._pageName ? 'label' : nothing}
+        aria-describedby=${this.invalid && this._errorText ? 'error' : nothing}
         aria-haspopup="listbox"
+        aria-required=${this.required ? 'true' : nothing}
         aria-disabled=${this._isDisabled ? 'true' : nothing}
         aria-invalid=${this.invalid ? 'true' : nothing}
       >
-        <label part="label" class=${labelClass}>${this.label}</label>
+        <!-- Lo que se lee aquí es su valor: el rótulo y el error los da él. -->
+        <label id="label" part="label" class=${labelClass} aria-hidden="true">${this.label}</label>
         <!-- El espacio duro mantiene el alto sin valor. -->
         <div id="input" part="input" tabindex="-1">${this.value || '\u00a0'}</div>
         <iron-icon part="icon" icon="paper-dropdown-menu:arrow-drop-down"></iron-icon>
-        <span class="error" part="error">${this._errorText}</span>
+        <span id="error" class="error" part="error" aria-hidden="true">${this._errorText}</span>
       </div>
     `;
   }

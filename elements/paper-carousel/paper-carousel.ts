@@ -127,6 +127,7 @@ export class PaperCarousel extends IronSelectableElement {
         overscroll-behavior-x: contain;
         scroll-snap-type: x mandatory;
         scrollbar-width: none;
+        outline: none;
       }
 
       #scroller::-webkit-scrollbar {
@@ -369,7 +370,8 @@ export class PaperCarousel extends IronSelectableElement {
 
   override render() {
     const dynamic = this.dynamic;
-    return html`<div id="scroller" part="scroller" @scroll=${this._onScroll} @pointerdown=${this._stopHeading} @wheel=${this._onWheel} @touchstart=${this._stopHeading}>
+    // Sin `tabindex`, Chrome y Firefox harían de lo que se desliza otra parada, sin nombre. El foco es del carrusel.
+    return html`<div id="scroller" part="scroller" tabindex="-1" @focus=${() => this.focus({ preventScroll: true })} @scroll=${this._onScroll} @pointerdown=${this._stopHeading} @wheel=${this._onWheel} @touchstart=${this._stopHeading}>
       ${dynamic
         ? html`<div id="sizer" style="width:${Math.max(0, (this._count - 1) * this.step + this._view)}px">
             <div id="stage" style="width:${this._view}px"><slot @slotchange=${this._onSlot}></slot></div>

@@ -17,6 +17,8 @@ async function mount(attributes = '', content?: string) {
   return sheet;
 }
 
+type Named = Element & { ariaLabelledByElements?: readonly Element[] | null };
+
 const w = (element: Element) => Math.round(element.getBoundingClientRect().width);
 const part = (sheet: PaperSideSheet, selector: string) => sheet.shadowRoot!.querySelector<HTMLElement>(selector)!;
 
@@ -147,6 +149,40 @@ test('modal: Tab no sale de una hoja sin nada que enfocar', async () => {
   await wait(400);
   equal(deepActive().id, 'sheet', 'el foco está en la hoja');
   equal(tab().defaultPrevented, true, 'retenido');
+});
+
+test('sin titular no deja un título vacío, y el nombre es su aria-label', async () => {
+  const sheet = await mount('modal opened');
+  const look = () => {
+    const box = part(sheet, '#sheet');
+    return `${box.getAttribute('aria-label')} ${box.getAttribute('aria-labelledby')} ${part(sheet, 'h2').getAttribute('role')}`;
+  };
+  equal(look(), 'null headline null', 'con titular');
+  sheet.headline = '';
+  sheet.setAttribute('aria-label', 'Opciones');
+  await settle(sheet);
+  equal(look(), 'Opciones null none', 'sin él');
+  sheet.insertAdjacentHTML('beforeend', '<b slot="headline">Otros</b>');
+  await wait(30);
+  await settle(sheet);
+  equal(look(), 'null headline null', 'el de slot="headline" también vale');
+});
+
+test('con mucho texto y nada que enfocar, Tab llega al contenido para desplazarlo', async () => {
+  const sheet = await mount('modal opened', '<p style="height: 2000px">alto</p>');
+  const content = part(sheet, '#content');
+  const look = () => `${content.getAttribute('tabindex')} ${content.getAttribute('role')} ${(content as Named).ariaLabelledByElements?.[0]?.id}`;
+  equal(look(), '0 group headline', 'es una parada, con el nombre de la hoja');
+  const text = sheet.querySelector('p')!;
+  text.innerHTML = '<a href="#x">un enlace</a>';
+  await wait(60);
+  equal(look(), 'null null undefined', 'con algo dentro no hace falta');
+  text.textContent = 'alto';
+  await wait(60);
+  equal(look(), '0 group headline', 'otra vez');
+  text.style.height = '20px';
+  await wait(60);
+  equal(look(), 'null null undefined', 'cabe entero');
 });
 
 test('align elige el borde de la hoja, no la alineación del texto', async () => {

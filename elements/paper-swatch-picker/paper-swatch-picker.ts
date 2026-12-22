@@ -409,6 +409,10 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
 
   /* --------------------------------------------------------- formulario */
 
+  override _saveDefault(): void {
+    this._defaultColor = this.color;
+  }
+
   formResetCallback(): void {
     this.color = this._defaultColor ?? undefined;
   }
@@ -483,7 +487,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
           .icon=${this.icon}
           .noink=${this.noink}
           .disabled=${this._isDisabled}
-          .alt=${`${this.label ?? this._texts.choose}${name ? `: ${name}` : ''}`}
+          .alt=${`${this._pageName || this.label || this._texts.choose}${name ? `: ${name}` : ''}`}
           style=${this._color && !this._isDisabled ? `color: ${this._color}` : ''}
         ></paper-icon-button>
         <div id="popup" slot="dropdown-content" tabindex="-1">${this._used ? this._renderPanel() : nothing}</div>
@@ -499,7 +503,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       <div
         class="panel"
         part="panel"
-        aria-label=${this.label ?? this.heading ?? this._texts.picker}
+        aria-label=${this._pageName || this.label || this.heading || this._texts.picker}
         role="group"
         ?inert=${this._isDisabled}
         ${ref(this._contain)}
@@ -1200,10 +1204,12 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       const popup = this.renderRoot.querySelector<HTMLElement>('#popup')!;
       // Al abrirse, el foco va al color elegido y no a la caja.
       popup.focus = () => void this._settled().then(() => this._entry?.focus());
-      void this._settled().then(() => {
+      // El desplegable no tiene medidas hasta el siguiente fotograma.
+      void this._settled().then(() => requestAnimationFrame(() => {
         this._reveal();
+        this._describeGrip();
         this._menu?.refit();
-      });
+      }));
     } else {
       this._editor = null;
       this._status = '';

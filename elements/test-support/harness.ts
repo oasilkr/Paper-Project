@@ -66,6 +66,45 @@ export async function until(condition: () => unknown, label: string): Promise<vo
   }
 }
 
+type Rgb = readonly [number, number, number];
+let pixel: CanvasRenderingContext2D | undefined;
+
+/** El color CSS `color` pintado sobre `under`. */
+function over(color: string, under: Rgb): Rgb {
+  pixel ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  for (const one of [`rgb(${under.join()})`, color]) {
+    pixel.fillStyle = one;
+    pixel.fillRect(0, 0, 1, 1);
+  }
+  const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
+  return [r!, g!, b!];
+}
+
+const luminance = (color: Rgb): number => {
+  const [r, g, b] = color.map((part) => (part / 255 <= 0.03928 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+
+/**
+ * Contraste (WCAG, de 1 a 21) entre el texto de `element` (o el de su
+ * `pseudo`) y los fondos de lo que lo contiene, sobre una página blanca y
+ * contando opacidades. No ve imágenes ni lo que otro elemento le ponga detrás.
+ */
+export function contrast(element: Element, pseudo?: string): number {
+  const chain: Element[] = [];
+  for (let one: Element | null = element; one; one = one.assignedSlot ?? one.parentElement ?? (one.getRootNode() as ShadowRoot).host ?? null) chain.unshift(one);
+  const paint = (depth: number, backdrop: Rgb): [back: Rgb, text: Rgb] => {
+    if (depth === chain.length) return [backdrop, over(getComputedStyle(element, pseudo).color, backdrop)];
+    const style = getComputedStyle(chain[depth]!);
+    const part = Number(style.opacity);
+    const blend = (color: Rgb): Rgb => color.map((one, index) => one * part + backdrop[index]! * (1 - part)) as unknown as Rgb;
+    const [back, text] = paint(depth + 1, over(style.backgroundColor, backdrop));
+    return [blend(back), blend(text)];
+  };
+  const [low, high] = paint(0, [255, 255, 255]).map(luminance).sort((a, b) => a - b);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function run(): Promise<void> {

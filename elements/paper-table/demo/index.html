@@ -30,7 +30,7 @@
       .datos { display: flex; gap: 48px; margin: 16px 0; }
       .datos span { display: block; font-size: 12px; font-weight: 500; color: #737373; text-transform: uppercase; }
       .datos b { font-size: 18px; }
-      .aviso { color: var(--error-color, #e53935); }
+      .aviso { color: var(--error-color, #c62828); }
     </style>
   </head>
   <body>
@@ -83,7 +83,7 @@
             <paper-chip mini colors="pendiente: #3f51b5, pronto a vencer: #e65100, vencido: #c62828, pagado: #2e7d32">[[item.estado]]</paper-chip>
           </template>
         </paper-column>
-        <paper-progress slot="loading" indeterminate></paper-progress>
+        <paper-progress slot="loading" indeterminate aria-label="Cargando"></paper-progress>
         <div slot="empty">Ningún apartado cumple el filtro.</div>
         <paper-paginator slot="summary-end" for="paginate" page-sizes="5, 10, 25" first-last></paper-paginator>
         <template slot="summary">
@@ -300,7 +300,7 @@
       <paper-table loading>
         <paper-column label="Nombre"></paper-column>
         <paper-column label="Símbolo"></paper-column>
-        <paper-progress slot="loading" indeterminate></paper-progress>
+        <paper-progress slot="loading" indeterminate aria-label="Cargando"></paper-progress>
       </paper-table>
     </paper-card>
     <br />

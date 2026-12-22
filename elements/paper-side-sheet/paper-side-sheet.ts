@@ -9,7 +9,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../paper-icon-button/paper-icon-button.js';
-import { getTabbableNodes, keepTabInside } from '../iron-overlay-behavior/iron-focusables-helper.js';
+import { getTabbableNodes, keepTabInside, syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { IronOverlayManager, type ManagedOverlay } from '../iron-overlay-behavior/iron-overlay-manager.js';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
@@ -40,10 +40,12 @@ import './paper-side-sheet-icons.js';
  *   píxeles y estándar con las demás.
  * - `align`: `end` (por defecto, el borde del final: el derecho, o el izquierdo
  *   en idiomas de derecha a izquierda) o `start`.
- * - `headline` (o `slot="headline"`), `back` (botón de volver, que emite
- *   `side-sheet-back`), `no-close-button`, `close-label`, `back-label`.
+ * - `headline` (o `slot="headline"`), que además es su nombre para los lectores
+ *   de pantalla: sin él, póngale `aria-label`. `back` (botón de volver, que
+ *   emite `side-sheet-back`), `no-close-button`, `close-label`, `back-label`.
  * - `slot="actions"`: botones abajo, separados del contenido por una línea.
- * - El contenido se desplaza hacia abajo por dentro, nunca hacia los lados.
+ * - El contenido se desplaza hacia abajo por dentro, nunca hacia los lados. Si
+ *   no lleva nada a lo que llegar con Tab, Tab llega a él, para las flechas.
  *
  * Eventos: `opened-changed` (`detail.value`) y `side-sheet-back`. Variables:
  * `--paper-side-sheet-width` (360px), `--paper-side-sheet-background-color`,
@@ -220,6 +222,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     for: { type: String },
     _narrow: { state: true },
     _hasActions: { state: true },
+    _hasHeadline: { state: true },
   };
 
   declare opened: boolean;
@@ -234,6 +237,10 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
   declare for: string | null | undefined;
   declare private _narrow: boolean;
   declare private _hasActions: boolean;
+  /** Hay algo en `slot="headline"`. */
+  declare private _hasHeadline: boolean;
+  private readonly _sizes = new ResizeObserver(() => this._syncStop());
+  private readonly _mutations = new MutationObserver(() => this._syncStop());
 
   /** Lo que pide la pila de superposiciones: la hoja modal es una más, y Escape es de la de encima. */
   withBackdrop = false;
@@ -276,6 +283,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     this.backLabel = 'Volver';
     this._narrow = false;
     this._hasActions = false;
+    this._hasHeadline = false;
     this.addEventListener('keydown', this._onKeyDown);
     this.addEventListener('click', this._onClick);
   }
@@ -297,8 +305,18 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     this.opened = force ?? !this.opened;
   }
 
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-label'];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-label') this.requestUpdate();
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this._mutations.observe(this, { childList: true, subtree: true });
     window.addEventListener('resize', this._measure);
     this._measure();
     if (this.hasUpdated) this._link();
@@ -306,6 +324,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._mutations.disconnect();
     window.removeEventListener('resize', this._measure);
     this._opener?.removeEventListener('click', this._onOpenerClick);
     this._opener = null;
@@ -331,6 +350,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('modal-active', this.isModal);
     this._manage(this.opened && this.isModal);
+    this._syncStop();
     if (changed.has('for' as never)) this._link();
     if (changed.has('opened')) {
       this._opener?.setAttribute('aria-expanded', String(this.opened));
@@ -351,30 +371,51 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
 
   override render() {
     const modal = this.isModal;
+    const titled = Boolean(this.headline) || this._hasHeadline;
     return html`${modal && this.opened ? html`<div id="scrim" part="scrim" @click=${() => this.close()}></div>` : nothing}
-      <aside
+      <div
         id="sheet"
         part="sheet"
         role=${modal ? 'dialog' : 'complementary'}
         tabindex=${modal ? '-1' : nothing}
         aria-modal=${modal ? 'true' : nothing}
-        aria-labelledby="headline"
+        aria-label=${(!titled && this.getAttribute('aria-label')) || nothing}
+        aria-labelledby=${titled ? 'headline' : nothing}
         ?inert=${!this.opened}
       >
         <header part="header" class=${this.back ? 'back' : ''}>
           ${this.back
             ? html`<paper-icon-button icon="paper-side-sheet:arrow-back" aria-label=${this.backLabel} @click=${this._onBack}></paper-icon-button>`
             : nothing}
-          <h2 id="headline"><slot name="headline">${this.headline}</slot></h2>
+          <h2 id="headline" role=${titled ? nothing : 'none'}><slot name="headline" @slotchange=${this._onHeadline}>${this.headline}</slot></h2>
           ${this.noCloseButton
             ? nothing
             : html`<paper-icon-button id="close" icon="paper-side-sheet:close" aria-label=${this.closeLabel} @click=${() => this.close()}></paper-icon-button>`}
         </header>
-        <div id="content" part="content"><slot></slot></div>
+        <div id="content" part="content"><slot @slotchange=${this._onContent}></slot></div>
         <footer part="actions" class=${this._hasActions ? 'has-actions' : ''}>
           <slot name="actions" @slotchange=${this._onActions}></slot>
         </footer>
-      </aside>`;
+      </div>`;
+  }
+
+  private readonly _onHeadline = (event: Event): void => {
+    this._hasHeadline = (event.target as HTMLSlotElement).assignedNodes().length > 0;
+  };
+
+  private readonly _onContent = (event: Event): void => {
+    this._sizes.disconnect();
+    this._sizes.observe(this._content);
+    for (const element of (event.target as HTMLSlotElement).assignedElements()) this._sizes.observe(element);
+  };
+
+  private get _content(): HTMLElement {
+    return this.shadowRoot!.querySelector<HTMLElement>('#content')!;
+  }
+
+  /** Con las flechas se llega a todo, también si no hay nada que enfocar. */
+  private _syncStop(): void {
+    if (this.hasUpdated && this.opened) syncScrollerStop(this._content, this._sheet);
   }
 
   private _onActions = (event: Event): void => {

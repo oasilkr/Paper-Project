@@ -69,9 +69,16 @@ test('always-float-label y no-label-float', async () => {
   equal(part(other, 'label').className, 'label-is-hidden', 'oculta');
 });
 
-test('el disparador es un botón con lista y anuncia si está abierto', async () => {
-  const menu = await mount();
-  equal(trigger(menu).getAttribute('role'), 'button', 'papel');
+test('el disparador se anuncia como el de paper-dropdown-menu: su rótulo, su valor y si está abierto', async () => {
+  const menu = await mount('error-message="Elige uno"', 'selected="0"');
+  equal(trigger(menu).getAttribute('role'), 'combobox', 'papel: un botón no diría que es obligatorio');
+  const spoken = [...trigger(menu).children].filter((child) => child.getAttribute('aria-hidden') !== 'true').map((child) => child.textContent!.trim()).join('');
+  equal(spoken, 'Uno', 'su valor es solo lo elegido');
+  equal(menu.shadowRoot!.getElementById(trigger(menu).getAttribute('aria-labelledby')!)?.textContent, 'Número', 'nombre');
+  equal(trigger(menu).hasAttribute('aria-describedby'), false, 'sin error');
+  menu.invalid = true;
+  await settle(menu);
+  equal(menu.shadowRoot!.getElementById(trigger(menu).getAttribute('aria-describedby')!)?.textContent, 'Elige uno', 'con error');
   equal(trigger(menu).getAttribute('tabindex'), '0', 'tabindex');
   equal(trigger(menu).getAttribute('aria-haspopup'), 'listbox', 'popup');
   await opened(menu, () => trigger(menu).click());

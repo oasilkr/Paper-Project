@@ -11,7 +11,8 @@ import { ROW_ACTION_SLOT, ROW_ICON_SLOT, fromRowAction, isRowAction, itemText } 
 import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 
 const SEARCH_RESET_MS = 1000;
-const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
+/* Con `editable`, un `paper-slider` no tiene `tabindex`, pero sabe recibir el foco. */
+const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex], paper-slider';
 
 /** Un elemento deshabilitado, cerrado u oculto (al filtrar la lista) no se recorre. */
 const isUnavailable = (item: Element) =>

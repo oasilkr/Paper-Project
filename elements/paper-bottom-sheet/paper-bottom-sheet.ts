@@ -8,6 +8,7 @@
  * un resultado al cerrar. El resto es de `paper-dialog`, del que hereda.
  */
 import { css, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { PaperDialog } from '../paper-dialog/paper-dialog.js';
 import { paperDialogSharedStyles } from '../paper-dialog-behavior/paper-dialog-shared-styles.js';
 
@@ -36,7 +37,8 @@ import { paperDialogSharedStyles } from '../paper-dialog-behavior/paper-dialog-s
  *   `id` o su texto).
  *   `dismiss(value)` cierra con ese valor.
  * - No pasa de `--paper-bottom-sheet-max-height` (80 % del alto); lo demás se
- *   desplaza dentro.
+ *   desplaza dentro. Si no lleva nada a lo que llegar con Tab, Tab llega a ella,
+ *   para las flechas.
  * - `no-animation`: aparece sin moverse.
  *
  * Variables, además de esas dos: `--paper-bottom-sheet-background-color` (el
@@ -106,6 +108,7 @@ export class PaperBottomSheet extends PaperDialog {
   /** Abajo, centrada: no se coloca junto a nada. */
   override fit(): void {
     Object.assign(this.style, { left: '0', right: '0', bottom: '0', top: 'auto', marginInline: 'auto' });
+    syncScrollerStop(this, this);
   }
 
   override resetFit(): void {

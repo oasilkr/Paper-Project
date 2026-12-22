@@ -190,7 +190,6 @@ export class PaperSearch extends PaperAutocomplete {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (!this.hasAttribute('aria-label') && this.placeholder) this.setAttribute('aria-label', this.placeholder);
     this._ensureParts();
     if (this._clear) {
       this._clear.hidden = !this._typed;

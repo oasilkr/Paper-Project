@@ -66,7 +66,8 @@ test('un change al soltar una franja, y lo que pasa entre las piezas no sale', a
     const [finals, ...inner] = ['change', 'value-change', 'immediate-value-change'].map((type) => count(fixture, type));
     for (const slider of picker.shadowRoot!.querySelectorAll<PaperSlider>('paper-slider')) {
       const before = finals!();
-      key(slider, 'keydown', 'ArrowLeft');
+      slider.focus();
+      key(slider.shadowRoot!.activeElement ?? slider, 'keydown', 'ArrowLeft');
       equal(finals!() - before, 1, `${attributes}: un change (${slider.getAttribute('aria-label')})`);
     }
     equal(inner.map((read) => read()).join(), '0,0', `${attributes}: avisos de los deslizadores`);

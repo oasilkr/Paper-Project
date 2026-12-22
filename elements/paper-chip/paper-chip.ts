@@ -84,7 +84,7 @@ export class PaperChip extends LitElement {
 
     :host(:state(tinted)) {
       background: var(--paper-chip-background, color-mix(in srgb, var(--paper-chip-own-color) 13%, transparent));
-      color: var(--paper-chip-color, color-mix(in srgb, var(--paper-chip-own-color) 80%, black));
+      color: var(--paper-chip-color, oklch(from color-mix(in srgb, var(--paper-chip-own-color) 80%, black) min(l, 0.5) c h));
     }
 
     :host([selected]),
@@ -95,6 +95,7 @@ export class PaperChip extends LitElement {
     :host(:state(tinted)[selected]),
     :host(:state(tinted).iron-selected) {
       background: var(--paper-chip-selected-background, color-mix(in srgb, var(--paper-chip-own-color) 28%, transparent));
+      color: var(--paper-chip-color, oklch(from color-mix(in srgb, var(--paper-chip-own-color) 80%, black) min(l, 0.44) c h));
     }
 
     :host([mini]) {

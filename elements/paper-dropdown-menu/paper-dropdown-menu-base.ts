@@ -32,6 +32,10 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  *
  * Teclado: flechas arriba y abajo, Enter y Espacio abren; Escape cierra.
  *
+ * Para los lectores de pantalla el campo es un desplegable (`combobox`): dice
+ * su rótulo, lo elegido, si es obligatorio y el error. En el original era un
+ * botón, que no puede decir lo segundo ni lo tercero.
+ *
  * Eventos con `detail.value`, sin burbujeo: `value-changed`, `opened-changed`,
  * `invalid-changed`, `selected-item-changed`, `selected-item-label-changed`.
  */
@@ -83,6 +87,8 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
   private _selectedItemLabel = '';
   private _default: { selection: unknown } | undefined;
   private _triggerSpace = false;
+  /** El nombre que puso a la lista. */
+  private _listName: string | null = null;
 
   constructor() {
     super();
@@ -183,6 +189,11 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     return this._isDisabled || (this._hasRequired && this._passesValidator(value));
   }
 
+  override _saveDefault(): void {
+    const content = this.contentElement;
+    if (content) this._default = { selection: this._readSelection(content) };
+  }
+
   /** Vuelve a la selección que había al principio. */
   formResetCallback(): void {
     const content = this.contentElement;
@@ -210,6 +221,18 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this._syncForm();
+    this._nameContent();
+  }
+
+  /** Al abrirse, el foco va a la lista: se llama como el campo, si no trae su nombre. */
+  private _nameContent(): void {
+    const content = this.contentElement;
+    if (!content || content.hasAttribute('aria-labelledby')) return;
+    const given = content.getAttribute('aria-label');
+    if (given !== null && given !== this._listName) return;
+    this._listName = this._pageName || this.label || null;
+    if (this._listName) content.setAttribute('aria-label', this._listName);
+    else if (given !== null) content.removeAttribute('aria-label');
   }
 
   /** `true` si elegir no cierra el menú. */
@@ -256,10 +279,23 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     return (typeof own === 'string' && own) || item.getAttribute('label') || itemText(item);
   }
 
-  /** Recoge el menú: recuerda su selección inicial y muestra la actual. */
+  /** Recoge el menú, en cuanto esté registrado: hasta entonces no tiene elección. */
   protected _adoptContent(): void {
     const content = this.contentElement as Content | undefined;
     if (!content) return;
+    this._nameContent();
+    this._applyExpanded();
+    if (content.matches(':defined')) {
+      this._contentReady(content);
+      return;
+    }
+    void customElements.whenDefined(content.localName).then(() => {
+      if (this.contentElement === content) this._contentReady(content);
+    });
+  }
+
+  /** Recuerda la selección inicial del menú y muestra la actual. */
+  protected _contentReady(content: Content): void {
     this._default ??= { selection: this._readSelection(content) };
     if (content.selectedItem) this._onChoice(content.selectedItem);
   }

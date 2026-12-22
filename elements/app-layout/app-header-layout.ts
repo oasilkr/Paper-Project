@@ -4,6 +4,9 @@
  * se desplaza el propio contenido en vez de la página; con `fullbleed`
  * ocupa toda la caja que lo contiene.
  *
+ * Con `has-scrolling-region`, si el contenido no cabe y no lleva nada a lo que
+ * llegar con Tab, Tab llega a él, para las flechas.
+ *
  * Parte `content` (la caja del contenido).
  *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
@@ -11,6 +14,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { AppLayoutMixin } from './app-layout-behavior.js';
 
 type HeaderLike = HTMLElement & { scrollTarget?: unknown; fixed?: boolean; condenses?: boolean };
@@ -88,6 +92,7 @@ export class AppHeaderLayout extends AppLayoutMixin(LitElement) {
   declare hasScrollingRegion: boolean;
 
   _frame = 0;
+  private readonly _sizes = new ResizeObserver(() => this._syncStop());
 
   constructor() {
     super();
@@ -100,30 +105,55 @@ export class AppHeaderLayout extends AppLayoutMixin(LitElement) {
     return (slot?.assignedElements({ flatten: true })[0] as HeaderLike | undefined) ?? undefined;
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated) this._watchContent();
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     cancelAnimationFrame(this._frame);
+    this._sizes.disconnect();
   }
 
   protected override render() {
     return html`
       <div id="wrapper" class="initializing">
         <slot id="headerSlot" name="header" @slotchange=${() => this.resetLayout()}></slot>
-        <div id="contentContainer" part="content"><slot></slot></div>
+        <div id="contentContainer" part="content"><slot @slotchange=${this._watchContent}></slot></div>
       </div>
     `;
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has('hasScrollingRegion')) this.resetLayout();
+    if (!changed.has('hasScrollingRegion')) return;
+    this.resetLayout();
+    this._watchContent();
+  }
+
+  private get _content(): HTMLElement {
+    return this.renderRoot.querySelector<HTMLElement>('#contentContainer')!;
+  }
+
+  private _watchContent(): void {
+    this._sizes.disconnect();
+    if (this.hasScrollingRegion) {
+      const slot = this._content.querySelector('slot')!;
+      for (const one of [this._content, ...slot.assignedElements()]) this._sizes.observe(one);
+    }
+    this._syncStop();
+  }
+
+  private _syncStop(): void {
+    syncScrollerStop(this._content, this);
   }
 
   override _updateLayoutStates(): void {
     const header = this.header;
     if (!this.isConnected || !header) return;
     const wrapper = this.renderRoot.querySelector<HTMLElement>('#wrapper')!;
-    const content = this.renderRoot.querySelector<HTMLElement>('#contentContainer')!;
+    const content = this._content;
     wrapper.classList.remove('initializing');
     header.scrollTarget = this.hasScrollingRegion ? content : this.ownerDocument.documentElement;
     const headerHeight = header.offsetHeight;

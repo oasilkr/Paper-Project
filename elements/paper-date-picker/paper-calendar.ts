@@ -317,6 +317,10 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     else void this.updateComplete.then(() => this._activeButton?.focus(options));
   }
 
+  override _saveDefault(): void {
+    this._default = this.value;
+  }
+
   formResetCallback(): void {
     this.value = this._default;
     this.reset();

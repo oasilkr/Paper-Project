@@ -8,7 +8,7 @@
  * cierra. El aspecto es el de Paper, con sus piezas: `paper-input`,
  * `iron-dropdown`, `paper-listbox` y `paper-item`.
  */
-import { LitElement, css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { LitElement, css, html, nothing, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { ASIDE_SELECTOR, isAside, isSeparator } from '../iron-behaviors/composition.js';
 import { changedEvent, dataProperty } from '../iron-behaviors/element-link.js';
@@ -419,6 +419,10 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     this._field?.focus(options);
   }
 
+  override _saveDefault(): void {
+    this._default = this.value;
+  }
+
   formResetCallback(): void {
     this.value = this._default;
     this.invalid = false;
@@ -475,6 +479,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
         input-role="combobox"
         input-aria-haspopup="listbox"
         autocomplete="off"
+        aria-label=${this._pageName || nothing}
         .label=${this.label}
         .placeholder=${this.placeholder}
         .noLabelFloat=${this.noLabelFloat}
@@ -482,6 +487,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
         .outlined=${this.outlined}
         .disabled=${this._isDisabled}
         .readonly=${this.readonly}
+        .required=${this.required}
         .invalid=${this.invalid}
         .errorMessage=${this.invalid ? this._errorText : this.errorMessage}
         .value=${this._text}
@@ -509,7 +515,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
           <paper-listbox
             class="list"
             selectable=${OPTION}
-            aria-label=${this.label || texts.choose}
+            aria-label=${this._pageName || this.label || texts.choose}
             ?hidden=${this._empty}
             .selected=${chosen >= 0 ? chosen : undefined}
             @iron-activate=${this._onActivate}

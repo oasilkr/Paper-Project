@@ -4,7 +4,7 @@ import { colorOf, initialsOf, type PaperAvatar } from '../paper-avatar.js';
 import '../../paper-badge/paper-badge.js';
 import '../../paper-item/paper-icon-item.js';
 import '../../iron-icons/iron-icons.js';
-import { equal, fixture, mountElement, run, test, until, wait } from '../../test-support/harness.js';
+import { contrast, equal, fixture, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const mount = (markup: string) => mountElement<PaperAvatar>('paper-avatar', markup);
 const disc = (avatar: PaperAvatar) => avatar.shadowRoot!.querySelector('.disc') as HTMLElement;
@@ -55,6 +55,20 @@ test('icono sin nombre; sin nada, solo el círculo', async () => {
   equal(`${!!empty.shadowRoot!.querySelector('iron-icon')} ${!!empty.shadowRoot!.querySelector('.initials')}`, 'false false', 'vacío');
 });
 
+test('sin nombre es un adorno; con él, una imagen que lo dice', async () => {
+  const avatar = await mount('<paper-avatar icon="icons:store"></paper-avatar>');
+  equal(avatar.getAttribute('role'), null, 'sin nombre');
+  avatar.name = 'Ana Mora';
+  await settle(avatar);
+  equal(avatar.getAttribute('role'), 'img', 'con nombre');
+  avatar.name = null;
+  await settle(avatar);
+  equal(avatar.getAttribute('role'), null, 'se le quita');
+  avatar.setAttribute('aria-label', 'Tienda');
+  equal(avatar.getAttribute('role'), 'img', 'el que ponga la página también vale');
+  equal((await mount('<paper-avatar role="none" name="Ana"></paper-avatar>')).getAttribute('role'), 'none', 'el rol de la página se respeta');
+});
+
 test('una insignia no es contenido; el contenido propio sustituye a todo', async () => {
   const avatar = await mount('<paper-avatar name="Ana Mora"><paper-badge label="3"></paper-badge></paper-avatar>');
   await wait(60);
@@ -76,17 +90,17 @@ test('en una fila de lista, en el hueco del icono', async () => {
   equal(Math.round(avatar.getBoundingClientRect().height), 40, 'alto');
 });
 
-/** Luminancia de un `rgb(…)` o un `#rrggbb`. */
-const light = (color: string) => {
-  const parts = color.startsWith('#') ? [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)) : color.match(/\d+/g)!.map(Number);
-  const [r, g, b] = parts.map((part) => (part / 255 <= 0.03928 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-};
-
 test('las iniciales se leen bien en todos los colores: 4,5 a 1 con el blanco', async () => {
-  const colors = new Set(Array.from({ length: 200 }, (_, index) => colorOf(`nombre ${index}`)));
-  equal(colors.size, 8, 'todos los colores');
-  equal([...colors].filter((color) => 1.05 / (light(color) + 0.05) < 4.5).join(), '', 'poco contraste');
+  const names = new Map(Array.from({ length: 200 }, (_, index) => [colorOf(`nombre ${index}`), `nombre ${index}`]));
+  equal(names.size, 8, 'todos los colores');
+  fixture.innerHTML = `<paper-avatar icon="icons:store"></paper-avatar>${[...names.values()].map((name) => `<paper-avatar name="${name}"></paper-avatar>`).join('')}`;
+  const faint: string[] = [];
+  for (const avatar of fixture.querySelectorAll('paper-avatar')) {
+    await settle(avatar);
+    const ratio = contrast(avatar.shadowRoot!.querySelector('.initials, iron-icon')!);
+    if (ratio < 4.5) faint.push(`${avatar.name ?? 'sin nombre'} ${ratio.toFixed(2)}`);
+  }
+  equal(faint.join(), '', 'poco contraste');
 });
 
 await run();

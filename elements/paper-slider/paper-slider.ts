@@ -45,8 +45,8 @@ interface Gesture {
  *
  * El halo sale mientras se pulsa o se arrastra, con ratón o con el dedo, y con
  * el foco de teclado. Opcionales: `focus-halo` lo deja también con el foco
- * llegado al pulsar (tras soltar); `noink` lo quita del todo; `pin` muestra un
- * globo con el valor mientras se pulsa.
+ * llegado al pulsar (tras soltar); `noink` lo quita al pulsar y arrastrar, no
+ * con el teclado; `pin` muestra un globo con el valor mientras se pulsa.
  *
  * Teclado: flechas, Re Pág y Av Pág suben o bajan un escalón; Inicio y Fin van
  * a los extremos. De derecha a izquierda, propio o heredado, el deslizador se
@@ -59,7 +59,8 @@ interface Gesture {
  * (`detail.value`, no burbujean).
  *
  * En un `<form>` envía su valor con `name` y vuelve al inicial al restaurar.
- * Conviene darle un `aria-label`.
+ * Conviene darle un `aria-label`. Con `editable` son dos paradas de Tab, la bola
+ * y el campo, con ese mismo nombre.
  *
  * Variables: `--paper-slider-height` (2px), `--paper-slider-vertical-room` y
  * `--paper-slider-pin-room` (relleno arriba y abajo, y arriba con `pin`; los
@@ -124,6 +125,8 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
   private _gesture: Gesture | null = null;
   private _unfollow: (() => void) | undefined;
   private _defaultValue: number | undefined;
+  /** El `role` lo pone él: el autor no trajo otro. */
+  private _ownRole = false;
 
   constructor() {
     super();
@@ -131,11 +134,12 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
       if (event.composedPath()[0] === this) this._fire('value-change');
     });
     this.addEventListener('keydown', this._onKeyDown);
-    // Solo el foco propio: el del campo numérico no pone halo.
-    this.addEventListener('focus', (event) => {
-      if (event.composedPath()[0] === this) this._focus.gained(0, this);
+    this.addEventListener('focus', this._onFocus);
+    this.addEventListener('blur', this._onBlur);
+    // Con `editable` el elemento no toma el foco: al pulsar su `<label>` se lo da a la bola.
+    this.addEventListener('click', (event) => {
+      if (this.editable && event.composedPath()[0] === this) this.focus();
     });
-    this.addEventListener('blur', () => this._focus.lost());
   }
 
   /** Valor mientras se arrastra; fuera de un arrastre, igual que `value`. */
@@ -178,11 +182,15 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'slider');
-    if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '0');
+    this._ownRole ||= !this.hasAttribute('role');
+    this._syncRole();
     this._defaultValue ??= this.value;
     this._applyDisabled();
     this._syncForm();
+  }
+
+  override _saveDefault(): void {
+    this._defaultValue = this.value;
   }
 
   formResetCallback(): void {
@@ -201,9 +209,33 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    this.setAttribute('aria-valuemin', String(this.min));
-    this.setAttribute('aria-valuemax', String(this.max));
-    this.setAttribute('aria-valuenow', String(this.value));
+    this._syncRole();
+  }
+
+  /** Lo que recibe el foco y las teclas: la bola con `editable`; si no, el elemento. */
+  private get _handle(): HTMLElement {
+    return (this.editable && this.renderRoot?.querySelector<HTMLElement>('#sliderKnob')) || this;
+  }
+
+  override focus(options?: FocusOptions): void {
+    const handle = this._handle;
+    if (handle === this) super.focus(options);
+    else if (!this._isDisabled) handle.focus(options);
+  }
+
+  /**
+   * Un `slider` no puede llevar dentro otro control: hay lectores de pantalla
+   * que no lo enseñan. Con `editable` es un grupo, y el `slider`, la bola.
+   */
+  private _syncRole(): void {
+    const { editable } = this;
+    if (this._ownRole) this.setAttribute('role', editable ? 'group' : 'slider');
+    if (editable && this.getAttribute('tabindex') === '0') this.removeAttribute('tabindex');
+    if (!editable && !this.hasAttribute('tabindex')) this.setAttribute('tabindex', '0');
+    for (const name of ['min', 'max', 'now'] as const) {
+      if (editable) this.removeAttribute(`aria-value${name}`);
+      else this.setAttribute(`aria-value${name}`, String(name === 'now' ? this.value : this[name]));
+    }
   }
 
   override render() {
@@ -232,6 +264,8 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
       halo && 'halo',
     ]);
     const markers = this.markers;
+    /** Lo que con `editable` dice la bola, y si no, el elemento. */
+    const own = <T>(value: T) => (this.editable ? value : nothing);
 
     // `min`, `max` y `step` van antes que `value`: lo ajustan al asignarse.
     return html`<div id="sliderContainer" class=${classes}>
@@ -256,7 +290,16 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
         <div
           id="sliderKnob"
           class=${knob}
+          role=${own('slider')}
+          tabindex=${own(disabled ? '-1' : '0')}
+          aria-label=${own(this._pageName || nothing)}
+          aria-valuemin=${own(this.min)}
+          aria-valuemax=${own(this.max)}
+          aria-valuenow=${own(this.value)}
+          aria-disabled=${own(disabled ? 'true' : nothing)}
           style="left: ${this._calcRatio(immediate) * 100}%"
+          @focus=${this._onFocus}
+          @blur=${this._onBlur}
           @pointerdown=${this._onKnobDown}
           @transitionend=${this._onTransitionEnd}
         >
@@ -272,7 +315,7 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
             exportparts="input: input-field"
             type="number"
             no-label-float
-            label=${this.getAttribute('aria-label') ?? nothing}
+            aria-label=${this._pageName || nothing}
             step=${this.step}
             min=${this.min}
             max=${this.max}
@@ -399,9 +442,17 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
     this._setImmediate(this.value);
   }
 
+  /** Solo el foco del control: el del campo numérico no pone halo. */
+  private readonly _onFocus = (event: Event): void => {
+    const handle = this._handle;
+    if (event.composedPath()[0] === handle) this._focus.gained(0, handle);
+  };
+
+  private readonly _onBlur = (): void => this._focus.lost();
+
   private readonly _onKeyDown = (event: KeyboardEvent): void => {
     // Lo que se escribe en el campo no es para el control.
-    if (event.composedPath()[0] !== this) return;
+    if (event.composedPath()[0] !== this._handle) return;
     const before = this.value;
     const target = this._keyTarget(event, before);
     if (target === null) return;

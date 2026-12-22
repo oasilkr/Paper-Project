@@ -116,7 +116,7 @@ export class PaperTextarea extends PaperInputBase {
           exportparts="textarea"
           slot="input"
           class="paper-input-input"
-          .label=${this.label}
+          .label=${this._pageName || this.label}
           .description=${this.invalid ? this._errorText : undefined}
           .rows=${this.rows}
           .maxRows=${this.maxRows}

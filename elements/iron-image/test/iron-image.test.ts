@@ -115,6 +115,8 @@ test('accesibilidad del modo sizing: alt, alt vacío y nombre de archivo', async
   image.alt = '';
   await settle(image);
   equal(sized.getAttribute('aria-hidden'), 'true', 'decorativa');
+  const empty = part(await mount('sizing="contain"'), 'sizedImgDiv');
+  equal(`${empty.getAttribute('aria-hidden')} ${empty.getAttribute('role')}`, 'true null', 'sin imagen todavía: nada que nombrar');
 });
 
 test('preload: la imagen provisional se ve al cargar y desaparece después', async () => {

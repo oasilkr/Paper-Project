@@ -1,6 +1,7 @@
 /** Pruebas de `iron-list` en navegador. Se abren con `test/index.html`. */
 import { html } from 'lit';
 import '../iron-list.js';
+import '../../paper-button/paper-button.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-checkbox/paper-checkbox.js';
 import type { IronList } from '../iron-list.js';
@@ -169,22 +170,57 @@ test('enlaces seguros: ni manejadores, ni HTML, ni href javascript:', async () =
 
 const PLAIN = '<template><div style="height:30px">[[item.name]]</div></template>';
 
-test('con elección es un listbox: rol, posición y total de cada fila; sin ella, nada', async () => {
+test('con elección es un listbox y sin ella una lista: rol, posición y total de cada fila', async () => {
   const element = await list(`<iron-list style="height:90px" selection-enabled multi-selection>${PLAIN}</iron-list>`, people(500));
-  const first = () => rows(element)[0]!;
-  const row = () => ['role', 'aria-selected', 'aria-posinset', 'aria-setsize'].map((name) => first().getAttribute(name)).join();
+  const row = (text: string) => {
+    const one = rows(element).find((each) => each.textContent === text)!;
+    return ['role', 'aria-selected', 'aria-posinset', 'aria-setsize'].map((name) => one.getAttribute(name)).join();
+  };
   equal(`${element.getAttribute('role')} ${element.getAttribute('aria-multiselectable')}`, 'listbox true', 'lista');
-  equal(row(), 'option,false,1,500', 'fila');
+  equal(row('P0'), 'option,false,1,500', 'fila');
   element.scrollToIndex(200);
   await frame();
-  const far = rows(element).find((one) => one.textContent === 'P200')!;
-  equal(far.getAttribute('aria-posinset'), '201', 'fila reutilizada');
+  equal(row('P200'), 'option,false,201,500', 'fila reutilizada');
   element.multiSelection = false;
   await settle(element);
   equal(element.hasAttribute('aria-multiselectable'), false, 'una sola');
   element.selectionEnabled = false;
   await settle(element);
-  equal(`${element.hasAttribute('role')} ${row()}`, 'false ,,,', 'sin elección');
+  equal(`${element.getAttribute('role')} ${row('P200')}`, 'list listitem,,201,500', 'sin elección');
+  element.selectionEnabled = true;
+  await settle(element);
+  equal(`${element.getAttribute('role')} ${row('P200')}`, 'listbox option,false,201,500', 'otra vez con ella');
+});
+
+test('un paper-item es una opción si se puede elegir y, si no, un elemento de la lista', async () => {
+  const element = await list('<iron-list style="height:200px"><template><paper-item>[[item.name]]</paper-item></template></iron-list>', people(5));
+  const says = () => `${element.getAttribute('role')} ${['role', 'aria-posinset', 'aria-setsize'].map((name) => rows(element)[1]!.getAttribute(name)).join()}`;
+  equal(says(), 'list listitem,2,5', 'sin elección');
+  element.selectionEnabled = true;
+  await settle(element);
+  equal(says(), 'listbox option,2,5', 'con ella');
+});
+
+test('al llegar a una fila con el teclado se lee lo que lleva, salvo que la página le dé un nombre', async () => {
+  const element = await list('<iron-list style="height:90px"><template><div aria-labelledby$="[[item.por]]" style="height:30px">[[item.name]]</div></template></iron-list>', [{ name: 'Ana' }, { name: 'Luis', por: 'rotulo' }]);
+  const [ana, luis] = rows(element);
+  equal(ana!.ariaLabelledByElements?.[0] === ana, true, 'su propio contenido');
+  equal(luis!.getAttribute('aria-labelledby'), 'rotulo', 'el que le da la página');
+});
+
+test('una fila que ya es otra cosa (un enlace, un botón) lo sigue siendo', async () => {
+  const says = (element: IronList) => `${element.getAttribute('role')} ${['role', 'aria-setsize'].map((name) => rows(element)[0]!.getAttribute(name)).join()}`;
+  const links = await list('<iron-list style="height:90px"><template><a href="#uno" style="display:block;height:30px">[[item.name]]</a></template></iron-list>', people(5));
+  equal(says(links), 'null ,', 'enlaces');
+  links.selectionEnabled = true;
+  await settle(links);
+  equal(says(links), 'listbox option,5', 'enlaces que se eligen');
+  links.selectionEnabled = false;
+  await settle(links);
+  equal(says(links), 'null ,', 'enlaces otra vez');
+  equal(says(await list('<iron-list style="height:90px"><template><paper-button>[[item.name]]</paper-button></template></iron-list>', people(5))), 'null button,', 'botones');
+  equal(says(await list('<iron-list style="height:90px"><template><div role="article" style="height:30px">[[item.name]]</div></template></iron-list>', people(5))), 'null article,', 'lo que diga la página');
+  equal(says(await list('<iron-list style="height:90px"><template><div role$="[[item.papel]]" style="height:30px">[[item.name]]</div></template></iron-list>', people(5).map((one) => ({ ...one, papel: 'article' })))), 'null article,', 'y lo que diga con un enlace de datos');
 });
 
 test('respeta los roles del autor, en la lista y en las filas', async () => {
@@ -197,7 +233,7 @@ test('respeta los roles del autor, en la lista y en las filas', async () => {
   equal(`${rows(items)[0]!.getAttribute('role')} ${rows(items)[0]!.getAttribute('aria-setsize')}`, 'option 5', 'paper-item');
   items.selectionEnabled = false;
   await settle(items);
-  equal(rows(items)[0]!.getAttribute('role'), 'option', 'el suyo sigue');
+  equal(rows(items)[0]!.getAttribute('role'), 'listitem', 'sin elección ya no es una opción');
 });
 
 await run();

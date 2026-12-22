@@ -352,6 +352,10 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) implements 
     this._area?.focus(options);
   }
 
+  override _saveDefault(): void {
+    this._default = this.value;
+  }
+
   formResetCallback(): void {
     this.value = this._default!;
   }

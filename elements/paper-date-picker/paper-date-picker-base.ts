@@ -281,6 +281,10 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     (this._field ?? this.calendar)?.focus(options);
   }
 
+  override _saveDefault(): void {
+    this._default = this.value;
+  }
+
   formResetCallback(): void {
     this.value = this._default;
     this._bad = null;
@@ -535,12 +539,14 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
       <paper-input
         class="field"
         part="field"
+        aria-label=${this._pageName || nothing}
         .label=${this.label}
         .placeholder=${this.placeholder}
         .noLabelFloat=${this.noLabelFloat}
         .alwaysFloatLabel=${this.alwaysFloatLabel}
         .disabled=${this._isDisabled}
         .readonly=${this.readonly || this.noTyping}
+        .required=${this.required}
         .invalid=${this.invalid}
         .errorMessage=${this.invalid ? this._errorText : this.errorMessage}
         .value=${this._shown}
@@ -559,7 +565,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
 
   private _renderSurface() {
     const content = this._used ? this._renderPanel() : nothing;
-    const name = this.label || this._texts.chooseDate;
+    const name = this._pageName || this.label || this._texts.chooseDate;
     if (this.modal) {
       return html`<paper-dialog
         class="surface"

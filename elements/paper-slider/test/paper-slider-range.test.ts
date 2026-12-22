@@ -156,8 +156,13 @@ test('el halo sale en el control que tiene el foco', async () => {
   await settle(element);
   equal(halo(), 'true false', 'el otro');
   element.noink = true;
+  press(knob(element, 0), at(element, 0.2)).release();
   await settle(element);
-  equal(halo(), 'false false', 'noink');
+  equal(halo(), 'false false', 'noink: con el puntero, no');
+  knob(element, 0).blur();
+  knob(element, 0).focus({ focusVisible: true } as FocusOptions);
+  await settle(element);
+  equal(halo(), 'true false', 'noink: con el teclado, sí');
   element.noink = false;
   element.focusHalo = false;
   knob(element, 0).blur();

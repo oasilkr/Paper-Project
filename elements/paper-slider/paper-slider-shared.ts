@@ -46,7 +46,8 @@ export function sliderMarkers(slider: {
 
 /**
  * Qué control tiene el foco y si llegó por teclado. Dice cuándo el foco pone
- * halo: con el de teclado; con `focus-halo`, con cualquiera; con `noink`, nunca.
+ * halo: con el de teclado, siempre; con `focus-halo` y sin `noink`, con
+ * cualquiera.
  * (Mientras se pulsa o se arrastra, el halo lo pone el propio deslizador.)
  */
 export class SliderFocus {
@@ -78,8 +79,8 @@ export class SliderFocus {
   }
 
   halo(index: number, options: { focusHalo: boolean; noink: boolean; disabled: boolean }): boolean {
-    if (this._index !== index || options.noink || options.disabled) return false;
-    return this._keyboard || options.focusHalo;
+    if (this._index !== index || options.disabled) return false;
+    return this._keyboard || (options.focusHalo && !options.noink);
   }
 
   private readonly _onPointerDown = (): void => {

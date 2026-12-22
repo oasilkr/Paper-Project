@@ -272,7 +272,7 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
       if (this.opened) this._afterOpen();
       else if (changed.get('opened') !== undefined) this._afterClose();
       this._notify('opened-changed', this.opened);
-      this._target?.setAttribute('aria-expanded', String(this.opened));
+      this._announce();
     }
   }
 
@@ -297,14 +297,23 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
     const target = this.for ? ((root.getElementById?.(this.for) as HTMLElement | null) ?? null) : null;
     if (!target) return;
     this._target = target;
-    const triggers = (this.trigger || 'click').split(/\s+/);
-    if (triggers.includes('click')) {
+    if (this._opensWith('click')) {
       target.addEventListener('click', this._onTargetClick);
       target.addEventListener('keydown', this._onTargetKey);
     }
-    if (triggers.includes('contextmenu')) target.addEventListener('contextmenu', this._onTargetContext);
-    target.setAttribute('aria-haspopup', 'menu');
-    target.setAttribute('aria-expanded', String(this.opened));
+    if (this._opensWith('contextmenu')) target.addEventListener('contextmenu', this._onTargetContext);
+    this._announce();
+  }
+
+  private _opensWith(trigger: string): boolean {
+    return (this.trigger || 'click').split(/\s+/).includes(trigger);
+  }
+
+  /** Lo que solo lo abre con el botón derecho es una zona cualquiera: no admite estos atributos. */
+  private _announce(): void {
+    if (!this._target || !this._opensWith('click')) return;
+    this._target.setAttribute('aria-haspopup', 'menu');
+    this._target.setAttribute('aria-expanded', String(this.opened));
   }
 
   private _unlink(): void {

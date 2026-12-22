@@ -41,7 +41,7 @@
       .card-actions { display: flex; align-items: center; gap: 8px; }
       #cuenta { flex: 1; padding-left: 8px; color: #737373; }
       #rejilla { height: 260px; background: #fff; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.14), 0 1px 5px rgba(0, 0, 0, 0.12); }
-      .tile { width: 96px; height: 96px; display: grid; place-items: center; border: 4px solid #fff; color: rgba(0, 0, 0, 0.6); }
+      .tile { width: 96px; height: 96px; display: grid; place-items: center; border: 4px solid #fff; color: #212121; }
       #infinita { height: 260px; }
       .more { display: flex; justify-content: center; min-height: 28px; padding: 4px; }
     </style>
@@ -52,7 +52,7 @@
 
     <paper-card heading="Contactos">
       <div class="card-content">
-        <iron-list id="contactos" selection-enabled multi-selection>
+        <iron-list id="contactos" aria-label="Contactos" selection-enabled multi-selection>
           <template>
             <paper-icon-item>
               <div slot="item-icon" class="avatar" style$="background: [[item.color]]">[[item.inicial]]</div>

@@ -186,13 +186,15 @@ test('accesibilidad: tablist, tab y tabpanel', async () => {
 
 test('vertical: cabecera de cada paso con su contenido debajo, flechas arriba y abajo', async () => {
   const stepper = await mount(`<paper-stepper vertical>${THREE}</paper-stepper>`);
-  equal(`${stepper.getAttribute('role')} ${stepper.getAttribute('aria-orientation')}`, 'tablist vertical', 'rol');
+  equal(`${stepper.getAttribute('role')} ${stepper.getAttribute('aria-orientation')}`, 'group null', 'un grupo: una lista de pestañas no puede llevar los paneles dentro');
   const [one, two] = stepper.steps;
   const header = headers(stepper)[0]!;
   const body = one!.renderRoot.querySelector('iron-collapse')!;
   // La cabecera va dentro del paso: el panel es solo lo que se despliega.
   equal(controlled(header), body, 'panel de la cabecera');
-  equal(`${body.getAttribute('role')} ${body.getAttribute('aria-label')} ${one!.getAttribute('role')} ${one!.hasAttribute('aria-label')}`, 'tabpanel Uno presentation false', 'roles');
+  equal(`${body.getAttribute('role')} ${body.getAttribute('aria-label')} ${one!.getAttribute('role')} ${one!.hasAttribute('aria-label')}`, 'group Uno presentation false', 'roles');
+  const says = () => headers(stepper).map((each) => ['role', 'aria-selected', 'aria-expanded', 'aria-current'].map((name) => each.getAttribute(name)).join()).join(' ');
+  equal(says(), ',,true,step ,,false, ,,false,', 'cada cabecera es un botón que despliega su contenido');
   equal(header.getBoundingClientRect().bottom <= body.getBoundingClientRect().top + 1, true, 'contenido bajo su cabecera');
   equal(`${getComputedStyle(two!).display} ${two!.renderRoot.querySelector('iron-collapse')!.opened}`, 'block false', 'el resto, cerrado');
   header.focus();
@@ -202,6 +204,7 @@ test('vertical: cabecera de cada paso con su contenido debajo, flechas arriba y 
   await update(stepper);
   await until(() => !one!.renderRoot.querySelector('iron-collapse')!.opened, 'cerrado');
   equal(`${stepper.selected} ${states(stepper)}`, '1 done current idle', 'avanza');
+  equal(says(), ',,false, ,,true,step ,,false,', 'y las cabeceras lo dicen');
   const line = getComputedStyle(one!.renderRoot.querySelector('.track')!);
   equal(`${line.borderLeftWidth} ${line.borderLeftStyle}`, '1px solid', 'línea entre círculos');
 });
@@ -217,8 +220,9 @@ test('label-position bottom y header-position bottom', async () => {
 
 test('poco ancho: solo el paso actual muestra su nombre', async () => {
   const stepper = await mount(`<paper-stepper style="width:360px">${THREE}</paper-stepper>`);
-  const shown = headers(stepper).map((header) => (header.querySelector('.step-text')!.getClientRects().length ? 1 : 0)).join('');
-  equal(shown, '100', 'nombres');
+  const texts = headers(stepper).map((header) => header.querySelector('.step-text')!);
+  equal(texts.map((text) => (text.getBoundingClientRect().width > 1 ? 1 : 0)).join(''), '100', 'nombres a la vista');
+  equal(texts.every((text) => text.checkVisibility()), true, 'los demás siguen ahí para un lector de pantalla');
   const [current, other] = headers(stepper);
   equal(current!.getBoundingClientRect().width > other!.getBoundingClientRect().width * 2, true, 'el actual, más ancho');
 });

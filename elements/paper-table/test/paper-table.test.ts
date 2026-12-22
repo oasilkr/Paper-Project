@@ -312,10 +312,12 @@ test('detalle: se abre al pulsar, uno a la vez, y se crea al abrirlo', async () 
   const [ana, carlos, bea] = table.rows as [PaperRow, PaperRow, PaperRow];
   equal(`${headers(table)} ${ana.cells.length}`, 'cliente 1', 'la columna oculta no se ve (sin label, su key)');
   equal(`${ana.expandable} ${ana.getAttribute('aria-expanded')} ${ana.querySelector('[slot=detail]')}`, 'true false null', 'cerrada y sin detalle aún');
+  equal(table.getAttribute('role'), 'treegrid', 'las filas de una rejilla no pueden decir si están abiertas');
   ana.click();
   await refresh(table);
   const detail = ana.querySelector('[slot=detail]')!;
   equal(`${ana.expanded} ${space(detail.textContent ?? '')}`, 'true Detalle de Ana (25,000.00) Pagar', 'abierta, con su detalle');
+  equal(ana.shadowRoot!.querySelector('#detail')!.getAttribute('role'), 'gridcell', 'el detalle es una celda más');
   detail.querySelector('paper-button')!.click();
   detail.querySelector('p')!.click();
   await refresh(table);
@@ -334,6 +336,14 @@ test('detalle: se abre al pulsar, uno a la vez, y se crea al abrirlo', async () 
   await refresh(table);
   equal(table.rows.filter((row) => row.expanded).length, 1, 'toggleRow con el dato');
   equal(toggles.slice(0, 4).join(' '), 'Ana:true Carlos:true Ana:false Bea:true', 'row-toggle (la que se abre y luego la que se cierra por ella)');
+});
+
+test('lo que rodea a las filas también son filas y celdas', async () => {
+  const table = await mount('<paper-table loading row-key="id"><paper-column key="cliente"></paper-column><p slot="loading">Cargando</p><p slot="empty">Nada</p><p slot="summary">Total</p></paper-table>', []);
+  for (const name of ['loading', 'empty', 'summary']) {
+    const cell = table.querySelector(`[slot="${name}"]`)!.assignedSlot!.closest('[role]');
+    equal(`${cell?.getAttribute('role')} ${cell?.parentElement!.closest('[role]')?.getAttribute('role')}`, 'cell row', name);
+  }
 });
 
 test('teclado: flechas entre filas, Espacio elige, Intro activa, derecha abre', async () => {
@@ -660,6 +670,38 @@ test('un dato cambiado por dentro corrige los totales al actualizar, también un
   await settle(table);
   equal(`${sum} ${cells()[0]}`, '3 12', 'suma');
   equal(cells()[1] !== latest && cells()[1]!.includes('2030'), true, `fecha (${latest} → ${cells()[1]})`);
+});
+
+/** Columnas que no se ordenan: en la tabla no hay ningún botón. */
+const PLAIN = '<paper-column key="codigo" label="Código"></paper-column><paper-column key="cliente" label="Cliente"></paper-column><paper-column key="estado" label="Estado"></paper-column>';
+
+test('si no cabe y dentro no hay nada que enfocar, Tab llega a lo que se desplaza, con el nombre de la tabla', async () => {
+  const table = await mount(`<paper-table aria-label="Socios" row-key="id" style="width:150px">${PLAIN}</paper-table>`, copy());
+  const scroller = table.shadowRoot!.querySelector<HTMLElement>('#scroller')!;
+  const says = () => ['tabindex', 'role', 'aria-label'].map((name) => scroller.getAttribute(name)).join();
+  await until(() => says() === '0,rowgroup,Socios', `no cabe a lo ancho: ${says()}`);
+  table.style.width = '1500px';
+  await until(() => says() === ',,', `cabe: ${says()}`);
+  table.style.height = '60px';
+  await until(() => says() === '0,rowgroup,Socios', `no cabe a lo alto: ${says()}`);
+  table.selectable = true;
+  await refresh(table);
+  equal(says(), ',,', 'con filas que se usan, la parada son ellas');
+  table.selectable = false;
+  await refresh(table);
+  equal(says(), '0,rowgroup,Socios', 'otra vez sin ellas');
+  table.rows[0]!.cells[0]!.innerHTML = '<paper-button>Ver</paper-button>';
+  await until(() => says() === ',,', `con un botón en una celda: ${says()}`);
+});
+
+test('al cambiarla de sitio, sigue midiendo', async () => {
+  const table = await mount(`<div id="a"><paper-table aria-label="Socios" row-key="id" style="width:1500px">${PLAIN}</paper-table></div><div id="b"></div>`, copy());
+  const scroller = table.shadowRoot!.querySelector<HTMLElement>('#scroller')!;
+  fixture.querySelector('#b')!.append(table);
+  await refresh(table);
+  await wait(60);
+  table.style.width = '150px';
+  await until(() => scroller.getAttribute('tabindex') === '0', 'se entera de que ya no cabe');
 });
 
 void run();

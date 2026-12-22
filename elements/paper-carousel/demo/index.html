@@ -29,7 +29,7 @@
     <h1>paper-carousel</h1>
     <h2>Varios a la vez (multi-browse)</h2>
     <p>Grandes, uno mediano y uno pequeño, que cambian de tamaño al deslizar. La rueda del ratón pasa de uno en uno (<code>wheel-delay</code> cambia la pausa; <code>wheel-trap</code> no la suelta en los extremos; <code>no-wheel</code> la quita). Los puntos son <code>paper-page-indicator for</code>.</p>
-    <paper-carousel id="a" wheel-trap wheel-delay="300">
+    <paper-carousel id="a" aria-label="Varios a la vez" wheel-trap wheel-delay="300">
       <paper-card><div class="card-content">Uno</div></paper-card>
       <paper-card><div class="card-content">Dos</div></paper-card>
       <paper-card><div class="card-content">Tres</div></paper-card>
@@ -40,19 +40,19 @@
     <paper-page-indicator for="a"></paper-page-indicator>
 
     <h2>Héroe y héroe centrado</h2>
-    <paper-carousel layout="hero">
+    <paper-carousel layout="hero" aria-label="Héroe">
       <paper-card><div class="card-content">Uno</div></paper-card>
       <paper-card><div class="card-content">Dos</div></paper-card>
       <paper-card><div class="card-content">Tres</div></paper-card>
     </paper-carousel>
-    <paper-carousel layout="hero-center" style="margin-top: 16px">
+    <paper-carousel layout="hero-center" aria-label="Héroe centrado" style="margin-top: 16px">
       <paper-card><div class="card-content">Uno</div></paper-card>
       <paper-card><div class="card-content">Dos</div></paper-card>
       <paper-card><div class="card-content">Tres</div></paper-card>
     </paper-carousel>
 
     <h2>Sin contener, con anchos propios</h2>
-    <paper-carousel layout="uncontained" snap>
+    <paper-carousel layout="uncontained" aria-label="Sin contener" snap>
       <paper-card style="width: 120px"><div class="card-content">Corto</div></paper-card>
       <paper-card style="width: 240px"><div class="card-content">Largo</div></paper-card>
       <paper-card style="width: 160px"><div class="card-content">Medio</div></paper-card>
@@ -61,7 +61,7 @@
 
     <h2>Pantalla completa, en vertical</h2>
     <div style="height: 200px">
-      <paper-carousel layout="full-screen">
+      <paper-carousel layout="full-screen" aria-label="Pantalla completa">
         <paper-card><div class="card-content">Página 1</div></paper-card>
         <paper-card><div class="card-content">Página 2</div></paper-card>
         <paper-card><div class="card-content">Página 3</div></paper-card>

@@ -47,7 +47,8 @@ interface Gesture {
  * `end-label` (nombres de los controles y de los campos: «Desde», «Hasta»).
  * Como en `paper-slider`, el halo sale mientras se pulsa o se arrastra y con el
  * foco de teclado. Opcionales: `focus-halo` lo deja con cualquier foco, `noink`
- * lo quita del todo y `pin` muestra un globo con el valor mientras se pulsa.
+ * lo quita al pulsar y arrastrar, no con el teclado, y `pin` muestra un globo
+ * con el valor mientras se pulsa.
  *
  * Los controles no se cruzan. Pulsar la barra mueve el más cercano. Cada
  * control es un `slider` que se tabula y se maneja con las flechas, Re Pág, Av
@@ -158,6 +159,10 @@ export class PaperSliderRange extends PaperSliderMixin(LitElement) implements Ir
     this._default ??= [...this._asked];
     this._applyDisabled();
     this._sync();
+  }
+
+  override _saveDefault(): void {
+    this._default = [...this._asked];
   }
 
   formResetCallback(): void {

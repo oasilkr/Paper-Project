@@ -20,12 +20,18 @@ interface Instance {
   root: HTMLElement;
   bindings: StampedTemplate['bindings'];
   index: number;
-  /** El `role` y la posición de la fila los puso la lista. */
-  ownRole?: boolean;
+  /** La plantilla ya trae el `role` de la fila. */
+  fixedRole: boolean;
+  /** El papel de la fila lo pone la lista; se sabe la primera vez que se dibuja. */
+  ours?: boolean;
+  /** Lleva la posición y el total, y si es suya, el papel. */
   placed?: boolean;
 }
 
 const ESTIMATE = 48;
+
+/** Sin papel propio, solo estas cajas son una fila cualquiera; un enlace o un botón ya son otra cosa. */
+const isBox = (element: Element) => element.localName.includes('-') || /^(div|span|p|li)$/.test(element.localName);
 
 /**
  * Lista virtual: con miles de datos, solo existen las filas que se ven (y unas
@@ -60,9 +66,11 @@ const ESTIMATE = 48;
  * `selectItem`, `selectIndex`, `deselectItem`, `deselectIndex`,
  * `toggleSelectionForItem`, `toggleSelectionForIndex`, `clearSelection`. La
  * fila elegida lleva la clase `iron-selected` y `aria-selected`. Con elección,
- * la lista es un `listbox` y sus filas `option`, con su posición y el total
- * (añadido propio); un `role` puesto en la lista se respeta, y entonces el de
- * las filas también es del autor.
+ * la lista es un `listbox` y sus filas `option`; sin ella, una `list` y sus
+ * filas `listitem` (también un `paper-item`), salvo que sean enlaces, botones o
+ * lo que diga la plantilla. Cada una dice su posición y el total (añadido
+ * propio). Un `role` puesto en la lista se respeta, y entonces el de las filas
+ * también es del autor.
  *
  * Teclado: la lista maneja `tabindex` de las filas (una sola entra con Tab);
  * flechas arriba y abajo (y a los lados en rejilla) mueven el foco.
@@ -142,8 +150,10 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
   private _bound = new Map<number, Instance>();
   private _free: Instance[] = [];
   private _instances = new WeakMap<Element, Instance>();
-  /** El `role` de la lista lo puso ella. */
-  private _ownRole = false;
+  /** El `role` que la lista se ha puesto a sí misma. */
+  private _ownRole: 'listbox' | 'list' | null = null;
+  /** Las filas pueden ser elementos de una lista. */
+  private _plainRows = false;
   private _sizes = new Map<unknown, number>();
   private _average = 0;
   private _offsets: number[] = [0];
@@ -223,18 +233,13 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     this._render();
   }
 
-  /** `listbox` mientras se pueda elegir, si el autor no puso otro. */
+  /** `listbox` mientras se pueda elegir y, si no, `list`; si el autor no puso otro. */
   private _updateRole(): void {
-    if (this.selectionEnabled && !this.hasAttribute('role')) {
-      this.setAttribute('role', 'listbox');
-      this._ownRole = true;
-    } else if (!this.selectionEnabled && this._ownRole) {
-      this.removeAttribute('role');
-      this.removeAttribute('aria-multiselectable');
-      this._ownRole = false;
-    }
-    if (!this._ownRole) return;
-    if (this.multiSelection) this.setAttribute('aria-multiselectable', 'true');
+    if (!this._ownRole && this.hasAttribute('role')) return;
+    this._ownRole = this.selectionEnabled ? 'listbox' : this._plainRows ? 'list' : null;
+    if (this._ownRole) this.setAttribute('role', this._ownRole);
+    else this.removeAttribute('role');
+    if (this.selectionEnabled && this.multiSelection) this.setAttribute('aria-multiselectable', 'true');
     else this.removeAttribute('aria-multiselectable');
   }
 
@@ -308,7 +313,7 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
       root = stamped.fragment.firstElementChild as HTMLElement | null;
     }
     if (!root) return null;
-    const instance: Instance = { root, bindings, index: -1 };
+    const instance: Instance = { root, bindings, index: -1, fixedRole: root.hasAttribute('role') };
     this._instances.set(root, instance);
     this._resize.observe(root);
     return instance;
@@ -326,22 +331,31 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     this._applyRole(instance);
   }
 
-  /** En un `listbox`, cada fila dice su lugar: en la página solo están las que se ven. */
+  /** Cada fila dice su lugar: en la página solo están las que se ven. */
   private _applyRole(instance: Instance): void {
     const { root } = instance;
-    if (this._ownRole) {
-      if (!root.hasAttribute('role')) {
-        root.setAttribute('role', 'option');
-        instance.ownRole = true;
+    if (instance.ours === undefined) {
+      const role = root.getAttribute('role');
+      // Un `paper-item` se dice `option` él solo, haya o no de qué elegir.
+      instance.ours = !instance.fixedRole && (role === null || role === 'option');
+      const plain = instance.ours && (role !== null || isBox(root));
+      if (plain !== this._plainRows) {
+        this._plainRows = plain;
+        this._updateRole();
       }
+    }
+    if (this._ownRole) {
+      if (instance.ours) root.setAttribute('role', this._ownRole === 'listbox' ? 'option' : 'listitem');
+      // Un `listitem` no se llama como su contenido: al llegar con el teclado no se leería nada.
+      if (this._ownRole === 'list' && !root.hasAttribute('aria-labelledby')) root.ariaLabelledByElements = [root];
       root.setAttribute('aria-posinset', String(instance.index + 1));
       root.setAttribute('aria-setsize', String(this._list.length));
       instance.placed = true;
       return;
     }
-    if (instance.ownRole) root.removeAttribute('role');
-    if (instance.placed) for (const name of ['aria-posinset', 'aria-setsize']) root.removeAttribute(name);
-    instance.ownRole = instance.placed = false;
+    if (!instance.placed) return;
+    for (const name of instance.ours ? ['role', 'aria-posinset', 'aria-setsize'] : ['aria-posinset', 'aria-setsize']) root.removeAttribute(name);
+    instance.placed = false;
   }
 
   // --- Dibujo ---------------------------------------------------------------

@@ -15,12 +15,15 @@ import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-f
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from './paper-menu-button-animations.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
+type Named = HTMLElement & { ariaLabelledByElements?: readonly Element[] | null };
+
 /**
  * El disparador va en `slot="dropdown-trigger"` y el menú en
  * `slot="dropdown-content"`. Al elegir (`iron-select`) se cierra, salvo con
  * `ignore-select`; con `close-on-activate` se cierra también al pulsar lo ya
  * elegido. Si el disparador es un control, lleva `aria-haspopup` y
- * `aria-expanded`.
+ * `aria-expanded`; el menú se llama como él para los lectores de pantalla,
+ * salvo que traiga `aria-label` o `aria-labelledby`.
  *
  * `animation` cambia el efecto de apertura y cierre con un solo valor: `fade`,
  * `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o `none`. Sin
@@ -158,6 +161,7 @@ export class PaperMenuButton extends LitElement {
     this._opened = next;
     this.requestUpdate('opened', !next);
     const dropdown = this._dropdown;
+    if (next) this._nameContent();
     if (dropdown) {
       // El contenido puede haber cambiado desde el último dibujo.
       if (next) dropdown.focusTarget = this.contentElement;
@@ -264,6 +268,15 @@ export class PaperMenuButton extends LitElement {
     if (!trigger || (!trigger.hasAttribute('role') && trigger.tabIndex < 0)) return;
     if (!trigger.hasAttribute('aria-haspopup')) trigger.setAttribute('aria-haspopup', 'true');
     trigger.setAttribute('aria-expanded', String(this.opened));
+  }
+
+  /** El menú o la lista se llama como su disparador, si no trae su nombre. */
+  private _nameContent(): void {
+    const content = this.contentElement as Named | undefined;
+    const trigger = this._slotted('dropdown-trigger');
+    if (!content || !trigger || !('ariaLabelledByElements' in content) || content.getRootNode() !== trigger.getRootNode()) return;
+    if (!content.hasAttribute('role') || content.hasAttribute('aria-label') || content.getAttribute('aria-labelledby')) return;
+    content.ariaLabelledByElements = [trigger];
   }
 
   private _onContentChange(): void {

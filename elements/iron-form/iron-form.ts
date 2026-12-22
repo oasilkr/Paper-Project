@@ -19,6 +19,9 @@ type Field = HTMLElement & {
   disabled?: unknown;
   validate?: () => boolean;
   type?: string;
+  /** De los nuestros: guarda y restablece él lo que tenga (un valor, una selección…). */
+  _saveDefault?: () => void;
+  formResetCallback?: () => void;
 };
 
 interface Defaults {
@@ -182,11 +185,14 @@ export class IronForm extends LitElement {
     // El restablecimiento nativo sigue (los nuestros tienen formResetCallback);
     // después se ponen los valores guardados y se quitan los errores.
     setTimeout(() => {
-      const associated = new Set<Element>(form.elements);
+      const associated = this._associated;
       for (const field of this._fields(true)) {
         const saved = this._defaults.get(field);
         if (!saved) continue;
-        if (this._savedByHand || !associated.has(field)) {
+        if (field._saveDefault) {
+          // Los que están en el formulario ya han vuelto con el restablecimiento nativo.
+          if (!associated.has(field)) field.formResetCallback?.();
+        } else if (this._savedByHand || !associated.has(field)) {
           field.value = saved.value;
           if ('checked' in saved) field.checked = saved.checked;
         }
@@ -213,7 +219,7 @@ export class IronForm extends LitElement {
   /** Lo que envía el formulario, con sus archivos, y los campos en raíces de sombra. */
   private _formData(form: HTMLFormElement): FormData {
     const data = new FormData(form);
-    const associated = new Set<Element>(form.elements);
+    const associated = this._associated;
     for (const field of this._fields(false)) {
       if (associated.has(field)) continue;
       for (const value of serializeValues(field)) data.append(String(field.name), value);
@@ -256,8 +262,11 @@ export class IronForm extends LitElement {
   };
 
   private _saveInitialValues(overwrite = false): void {
+    const associated = this._associated;
     for (const field of this._fields(true)) {
       if (this._defaults.has(field) && !overwrite) continue;
+      // Los del formulario ya guardan lo suyo al empezar, para el restablecimiento nativo.
+      if (overwrite || !associated.has(field)) field._saveDefault?.();
       const saved: Defaults = { value: field.value };
       if ('checked' in field) saved.checked = field.checked;
       if ('invalid' in field) saved.invalid = field.invalid;
@@ -311,6 +320,11 @@ export class IronForm extends LitElement {
     helper.enctype = form.getAttribute('enctype') || 'application/x-www-form-urlencoded';
     helper.submit();
     this._fire('iron-form-submit', json);
+  }
+
+  /** Los campos que el navegador cuenta como del formulario. */
+  private get _associated(): Set<Element> {
+    return new Set(this._form?.elements);
   }
 
   /** Los campos: con nombre, o con `validate()` si `validatable`. */

@@ -141,4 +141,16 @@ test('la lista va a todo el ancho; el título y los botones como en paper-dialog
   sheet.close();
 });
 
+test('si no cabe y dentro no hay nada que enfocar, se vuelve a ella con Tab', async () => {
+  const sheet = await mount('<paper-bottom-sheet no-backdrop no-animation aria-label="Aviso"><div style="height:3000px">Texto</div></paper-bottom-sheet>');
+  await open(sheet);
+  await until(() => sheet.getAttribute('tabindex') === '0', 'es una parada');
+  equal(sheet.getAttribute('role'), 'dialog', 'sin dejar de ser un diálogo');
+  sheet.insertAdjacentHTML('beforeend', '<button>Uno</button>');
+  await until(() => sheet.getAttribute('tabindex') === '-1', 'con un botón, la parada es él');
+  sheet.innerHTML = 'Texto corto';
+  await wait(60);
+  equal(sheet.getAttribute('tabindex'), '-1', 'si cabe, tampoco');
+});
+
 run();

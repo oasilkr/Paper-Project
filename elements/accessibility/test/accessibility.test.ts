@@ -6,19 +6,12 @@
  * Un elemento nuevo que se pueda usar se añade a `MARKUP`, en `markup.ts`.
  */
 import type { LitElement } from 'lit';
+import '../../iron-label/iron-label.js';
 import type { IronList } from '../../iron-list/iron-list.js';
 import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
-import { MARKUP, TABS } from './markup.js';
+import { ITEMS, MARKUP, TABS, deep, drawn, mount } from './markup.js';
 
 // --- Lo que ve un lector ----------------------------------------------------
-
-/** Todos los elementos bajo `root`, también dentro de los shadow roots. */
-function* deep(root: ParentNode): Generator<HTMLElement> {
-  for (const element of root.querySelectorAll<HTMLElement>('*')) {
-    yield element;
-    if (element.shadowRoot) yield* deep(element.shadowRoot);
-  }
-}
 
 const parentOf = (element: Element): Element | null =>
   element.assignedSlot ?? element.parentElement ?? (element.getRootNode() as ShadowRoot).host ?? null;
@@ -137,17 +130,6 @@ function problems(root: ParentNode): string[] {
 
 // --- Los elementos ----------------------------------------------------------
 
-const DATA = Array.from({ length: 30 }, (_, index) => ({ id: index + 1, nombre: `Socio ${index + 1}` }));
-
-async function mount(markup: string): Promise<void> {
-  fixture.innerHTML = markup;
-  for (const one of fixture.querySelectorAll<HTMLElement & { items?: unknown[] }>('iron-list, paper-table, iron-paginate')) one.items = DATA;
-  for (let pass = 0; pass < 2; pass++) {
-    for (const element of deep(fixture)) if ('updateComplete' in element) await settle(element as unknown as LitElement);
-    await wait(40);
-  }
-}
-
 test('la prueba ve los fallos que busca', async () => {
   await mount(
     '<div tabindex="0">a</div><div role="button" tabindex="0"></div><div role="button" tabindex="0" aria-controls="nada">b</div>' +
@@ -160,6 +142,69 @@ for (const [name, markup] of Object.entries(MARKUP)) {
   test(`${name}: nombre, rol, enlaces y estados`, async () => {
     await mount(markup);
     equal(problems(fixture).join(' · '), '', 'sin fallos');
+  });
+}
+
+// --- El nombre que da la página ----------------------------------------------
+
+const OPTIONS = `<paper-listbox slot="dropdown-content">${ITEMS}</paper-listbox>`;
+/** Los que dan el foco a un control de dentro, que es el que ha de llamarse así. */
+const FIELDS: Record<string, string> = {
+  'paper-input': '',
+  'paper-textarea': '',
+  'paper-autocomplete': ITEMS,
+  'paper-search': ITEMS,
+  'paper-date-picker': '',
+  'paper-date-picker-range': '',
+  'paper-timepicker': '',
+  'paper-dropdown-menu': OPTIONS,
+  'paper-dropdown-menu-light': OPTIONS,
+  'paper-dropdown-menu-multi': OPTIONS,
+  'paper-swatch-picker': '',
+  'paper-slider editable': '',
+};
+
+for (const [opening, content] of Object.entries(FIELDS)) {
+  const tag = opening.split(' ')[0]!;
+  test(`${opening}: se llama como diga la página, con aria-label o con un rótulo de fuera`, async () => {
+    const ways = {
+      'aria-label': `<${opening} aria-label="Ciudad">${content}</${tag}>`,
+      'aria-label antes que label': `<${opening} label="Lugar" aria-label="Ciudad">${content}</${tag}>`,
+      'iron-label': `<iron-label for="campo">Ciudad</iron-label><${opening} id="campo">${content}</${tag}>`,
+      'iron-label que lo contiene': `<iron-label>Ciudad <${opening}>${content}</${tag}></iron-label>`,
+      label: `<label>Ciudad <${opening}>${content}</${tag}></label>`,
+    };
+    for (const [way, markup] of Object.entries(ways)) {
+      await mount(markup);
+      const field = fixture.querySelector<LitElement>(tag)!;
+      field.focus();
+      equal(nameOf(focused() as HTMLElement), 'Ciudad', way);
+      const title = fixture.querySelector(':scope > iron-label, :scope > label');
+      if (title) {
+        (document.activeElement as HTMLElement).blur();
+        title.firstChild!.textContent = 'Pueblo ';
+        field.focus();
+      } else field.setAttribute('aria-label', 'Pueblo');
+      await drawn();
+      equal(nameOf(focused() as HTMLElement), 'Pueblo', `${way}, si cambia`);
+    }
+  });
+}
+
+/** Los que pueden ser obligatorios: lo ha de decir el control de dentro, que es el que se lee. */
+for (const [tag, content] of Object.entries(FIELDS).filter(([opening]) => customElements.get(opening)?.prototype && 'required' in customElements.get(opening)!.prototype)) {
+  test(`${tag}: si es obligatorio, lo dice su control`, async () => {
+    await mount(`<${tag} label="Ciudad" required>${content}</${tag}>`);
+    const field = fixture.querySelector<LitElement & { required: boolean }>(tag)!;
+    field.focus();
+    const says = () => {
+      const control = focused() as HTMLElement & { required?: boolean };
+      return Boolean(control.required) || control.getAttribute('aria-required') === 'true';
+    };
+    equal(says(), true, 'obligatorio');
+    field.required = false;
+    await drawn();
+    equal(says(), false, 'ya no');
   });
 }
 

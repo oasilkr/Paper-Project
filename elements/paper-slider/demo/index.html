@@ -54,8 +54,8 @@
     <h1>paper-slider sobre Lit</h1>
     <p>
       Se pulsa o se arrastra, y mientras tanto sale el halo. Con el foco: flechas, Re Pág, Av Pág, Inicio y Fin.
-      El globo (<code>pin</code>), dejar el halo al soltar (<code>focus-halo</code>) y quitarlo (<code>noink</code>)
-      son opcionales en cualquier variante.
+      El globo (<code>pin</code>), dejar el halo al soltar (<code>focus-halo</code>) y quitarlo al
+      pulsar (<code>noink</code>) son opcionales en cualquier variante.
     </p>
 
     <h2>Un valor: <code>paper-slider</code></h2>
@@ -107,7 +107,7 @@
       <span>De serie</span><paper-slider value="50" aria-label="Foco de serie"></paper-slider>
       <span>De serie y pin</span><paper-slider  pin value="50" aria-label="Con halo y globo"></paper-slider>
       <span>focus-halo: se queda al soltar</span><paper-slider focus-halo value="50" aria-label="Con halo de foco"></paper-slider>
-      <span>noink: nunca</span><paper-slider noink value="50" aria-label="Sin halo"></paper-slider>
+      <span>noink: solo con el teclado</span><paper-slider noink value="50" aria-label="Sin halo al pulsar"></paper-slider>
       <span>focus-halo y pin</span><paper-slider focus-halo pin value="50" aria-label="Con halo y globo"></paper-slider>
       <span>focus-halo en el mínimo</span><paper-slider focus-halo aria-label="Halo en el mínimo"></paper-slider>
       <span>focus-halo con marcas</span><paper-slider focus-halo snaps max-markers="10" step="10" value="70" aria-label="Halo con marcas"></paper-slider>
@@ -178,7 +178,7 @@
       <span>De serie</span><paper-slider-range value-start="30" value-end="70" aria-label="Tramo, foco de serie"></paper-slider-range>
       <span>De serie y pin</span><paper-slider-range pin value-start="30" value-end="70" aria-label="Tramo con halo y globo"></paper-slider-range>
       <span>focus-halo</span><paper-slider-range focus-halo value-start="30" value-end="70" aria-label="Tramo con halo"></paper-slider-range>
-      <span>noink</span><paper-slider-range noink value-start="30" value-end="70" aria-label="Tramo sin halo"></paper-slider-range>
+      <span>noink</span><paper-slider-range noink value-start="30" value-end="70" aria-label="Tramo sin halo al pulsar"></paper-slider-range>
       <span>focus-halo y pin</span><paper-slider-range focus-halo pin value-start="30" value-end="70" aria-label="Tramo con halo y globo"></paper-slider-range>
     </div>
 

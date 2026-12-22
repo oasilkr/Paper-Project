@@ -57,6 +57,22 @@ test('el disparador lleva aria-haspopup y aria-expanded', async () => {
   equal(trigger(menu).getAttribute('aria-expanded'), 'false', 'otra vez');
 });
 
+test('el menú se llama como el disparador, salvo que traiga su nombre', async () => {
+  const names = (menu: PaperMenuButton) => (list(menu) as Element & { ariaLabelledByElements?: readonly Element[] | null }).ariaLabelledByElements ?? [];
+  const menu = await mount();
+  await opened(menu);
+  equal(names(menu)[0], trigger(menu), 'como el disparador');
+  await closed(menu, escape);
+  const own = await mount('no-animations', 'aria-label="Colores"');
+  await opened(own);
+  equal(names(own).length, 0, 'el suyo');
+  await closed(own, escape);
+  const box = await mountElement<PaperMenuButton>('paper-menu-button', '<paper-menu-button no-animations><paper-button slot="dropdown-trigger">M</paper-button><div slot="dropdown-content" tabindex="-1">x</div></paper-menu-button>');
+  await opened(box);
+  equal(box.querySelector('div')!.hasAttribute('aria-labelledby'), false, 'una caja sin papel no lleva nombre');
+  await closed(box, escape);
+});
+
 test('otro clic en el disparador lo cierra sin cancelarlo', async () => {
   const menu = await mount();
   await opened(menu);

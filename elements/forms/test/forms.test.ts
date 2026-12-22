@@ -20,7 +20,7 @@ import '../../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../../paper-input/paper-input.js';
 import '../../paper-input/paper-textarea.js';
 import '../../paper-item/paper-item.js';
-import '../../paper-listbox/paper-listbox.js';
+import { PaperListbox } from '../../paper-listbox/paper-listbox.js';
 import '../../paper-radio-button/paper-radio-button.js';
 import '../../paper-search/paper-search.js';
 import '../../paper-segment/paper-segment.js';
@@ -171,6 +171,27 @@ for (const [name, one] of Object.entries(CONTROLS)) {
     equal(sent(), one.sent, 'restablecido');
   });
 
+  test(`${name}: con saveResetValues() de iron-form vuelve a lo que tenía entonces, entero`, async () => {
+    fixture.innerHTML = `<iron-form><form><fieldset>${markup(one)}</fieldset></form></iron-form>`;
+    const control = fixture.querySelector('fieldset')!.firstElementChild as Control;
+    await settle(control);
+    await wait(30);
+    /** Lo que envía y lo que se ve elegido. */
+    const state = () => [sent(), ...[...control.querySelectorAll('.iron-selected')].map((item) => item.textContent)].join();
+    const first = state();
+    one.change(control);
+    await settle(control);
+    const saved = state();
+    equal(saved === first, false, 'ha cambiado');
+    const holder = fixture.querySelector('iron-form')!;
+    holder.saveResetValues();
+    const reset = new Promise((resolve) => holder.addEventListener('iron-form-reset', resolve, { once: true }));
+    holder.reset();
+    await reset;
+    await settle(control);
+    equal(state(), saved, 'lo guardado');
+  });
+
   test(`${name}: recupera lo que tenía al volver atrás`, async () => {
     const control = await mount(markup(one));
     control.formStateRestoreCallback(one.state(), 'restore');
@@ -233,6 +254,24 @@ for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'pape
     control.setCustomValidity('');
     control.invalid = true;
     await until(() => shown(control).includes('Otro'), 'sin mensaje, el suyo');
+  });
+}
+
+for (const [number, tag] of ['paper-dropdown-menu', 'paper-dropdown-menu-light', 'paper-dropdown-menu-multi'].entries()) {
+  test(`${tag}: vuelve al inicial aunque su lista se registre después que él`, async () => {
+    const late = `x-lista-tardia-${number}`;
+    fixture.innerHTML = `<form><${tag} name="c"><${late} slot="dropdown-content" selected="1" selected-values="[1]"><paper-item>Uno</paper-item><paper-item>Dos</paper-item></${late}></${tag}></form>`;
+    await settle(fixture.querySelector<Control>(tag)!);
+    await wait(30);
+    customElements.define(late, class extends PaperListbox {});
+    const list = fixture.querySelector<PaperListbox>(late)!;
+    await until(() => sent() === 'Dos', 'inicial');
+    if (tag.endsWith('multi')) list.selectedValues = [0];
+    else list.selected = 0;
+    await until(() => sent() === 'Uno', 'cambiado');
+    form().reset();
+    await wait(30);
+    equal(sent(), 'Dos', 'restablecido');
   });
 }
 

@@ -75,6 +75,11 @@ test('en paper-listbox no es una fila: ni se elige ni recibe el foco', async () 
   );
   equal(list.items.length, 3, 'tres filas');
   equal(list.selectedItem?.textContent, 'Dos', 'el índice 1 es la segunda fila');
+  const divider = list.querySelector('paper-divider')!;
+  equal(`${divider.getAttribute('role')} ${divider.hasAttribute('aria-orientation')}`, 'presentation false', 'una lista solo admite opciones');
+  list.before(divider);
+  equal(`${divider.getAttribute('role')} ${divider.getAttribute('aria-orientation')}`, 'separator horizontal', 'fuera de ella, separa');
+  list.querySelector('paper-item')!.after(divider);
   const items = list.querySelectorAll('paper-item');
   items[0]!.focus();
   items[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));

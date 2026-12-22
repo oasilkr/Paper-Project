@@ -89,6 +89,10 @@ export abstract class PaperCheckedElementBehavior
     this.requestUpdate('required', !value);
   }
 
+  override _saveDefault(): void {
+    this._defaultChecked = this.checked;
+  }
+
   formResetCallback(): void {
     this.checked = this._defaultChecked ?? false;
     this.invalid = false;
@@ -113,7 +117,8 @@ export abstract class PaperCheckedElementBehavior
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (changed.has('required')) {
-      if (this.required) this.setAttribute('aria-required', 'true');
+      // Un botón no lo admite.
+      if (this.required && this.getAttribute('role') !== 'button') this.setAttribute('aria-required', 'true');
       else this.removeAttribute('aria-required');
     }
     if (changed.has('disabled') || changed.has('_formDisabled') || changed.has('validator')) this._syncForm();

@@ -24,8 +24,8 @@ export interface StepInfo {
   icon: string;
   /** Se puede ir a él con un clic. */
   reachable: boolean;
-  /** Es la parada del tabulador entre las cabeceras. */
-  tabStop: boolean;
+  /** Es el paso elegido, y la parada del tabulador entre las cabeceras. */
+  selected: boolean;
   bottom: boolean;
 }
 
@@ -45,22 +45,27 @@ export const stepperOf = (step: Element): StepOwner | null => {
 
 /**
  * Cabecera de un paso: círculo con número o icono, nombre y nota. `panel` es lo
- * que enseña: un `id` de su mismo árbol o, si está en otro, el elemento.
+ * que enseña. Si es un elemento (en horizontal está en otro árbol), la cabecera
+ * es su pestaña; si es un `id` (en vertical va justo debajo), un botón que lo
+ * despliega.
  */
 export function renderStepHeader(info: StepInfo, panel: string | Element, onClick: () => void): TemplateResult {
   const symbol =
     info.icon ||
     (info.state === 'error' ? 'icons:warning' : info.state === 'done' ? 'icons:check' : '');
+  const tab = typeof panel !== 'string';
   return html`<button
     type="button"
     class="step-header ${info.state} ${info.bottom ? 'bottom' : ''}"
     part="header ${info.state}"
-    role="tab"
+    role=${tab ? 'tab' : nothing}
     data-index=${info.index}
-    tabindex=${info.tabStop ? '0' : '-1'}
-    aria-selected=${String(info.state === 'current' || info.tabStop)}
-    .ariaControlsElements=${typeof panel === 'string' ? nothing : [panel]}
-    aria-controls=${typeof panel === 'string' ? panel : nothing}
+    tabindex=${info.selected ? '0' : '-1'}
+    aria-selected=${tab ? String(info.selected) : nothing}
+    aria-expanded=${tab ? nothing : String(info.selected)}
+    aria-current=${!tab && info.selected ? 'step' : nothing}
+    .ariaControlsElements=${tab ? [panel] : nothing}
+    aria-controls=${tab ? nothing : panel}
     aria-disabled=${String(!info.reachable)}
     @click=${onClick}
   >
@@ -376,7 +381,7 @@ export class PaperStep extends LitElement {
     return html`
       ${info ? renderStepHeader(info, 'panel', () => owner.select(info.index)) : nothing}
       <div class="track">
-        <iron-collapse id="panel" role="tabpanel" aria-label=${this.label || nothing} .opened=${this.active} .noAnimation=${owner.noAnimation} ?inert=${!this.active}>
+        <iron-collapse id="panel" aria-label=${this.label || nothing} .opened=${this.active} .noAnimation=${owner.noAnimation} ?inert=${!this.active}>
           <div class="body"><slot></slot></div>
         </iron-collapse>
       </div>

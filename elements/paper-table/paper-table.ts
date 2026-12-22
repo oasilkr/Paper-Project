@@ -10,7 +10,7 @@ import { LitElement, css, html, nothing, type PropertyDeclarations, type Propert
 import { aggregate } from '../iron-aggregate/iron-aggregate.js';
 import { fromNestedPopup } from '../iron-behaviors/composition.js';
 import { changedEvent, dataProperty, guessProperty } from '../iron-behaviors/element-link.js';
-import { isControl } from '../iron-behaviors/row-action.js';
+import { isControl, isRowControl } from '../iron-behaviors/row-action.js';
 import {
   applyBindings,
   prepareTemplate,
@@ -21,6 +21,7 @@ import {
 } from '../iron-behaviors/template-stamp.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
 import '../iron-icon/iron-icon.js';
+import { syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { compileSort } from '../iron-sort-compare/iron-sort-compare.js';
 import '../paper-checkbox/paper-checkbox.js';
 import '../paper-item/paper-item-body.js';
@@ -165,7 +166,8 @@ const sameValues = (a: unknown[], b: unknown[]): boolean =>
  * activa; derecha y izquierda abren y cierran.
  *
  * Con altura (`height`, o `--paper-table-max-height`), la cabecera y el pie
- * quedan fijos al desplazar.
+ * quedan fijos al desplazar. Si no cabe y dentro no hay nada que tome el foco,
+ * se llega a ella con Tab y las flechas la desplazan.
  *
  * Eventos: `selected-items-changed`, `selected-changed` y `sort-by-changed`
  * (`detail.value`, no burbujean), `row-toggle` al abrir o cerrar una fila y
@@ -526,6 +528,7 @@ export class PaperTable extends LitElement {
   private readonly _resize = new ResizeObserver(() => {
     this._layoutSticky();
     this._onScroll();
+    this._syncStop();
   });
   private readonly _loadingObserver = new MutationObserver(() => this._onLoading());
 
@@ -635,6 +638,7 @@ export class PaperTable extends LitElement {
     if (this.hasUpdated) {
       this._connectSource();
       this._connectColumns();
+      this._watchSize();
     }
     this._schedule();
   }
@@ -649,10 +653,20 @@ export class PaperTable extends LitElement {
   }
 
   protected override firstUpdated(): void {
-    const grid = this.renderRoot.querySelector('#grid');
-    if (grid) this._resize.observe(grid);
-    const scroller = this.renderRoot.querySelector('#scroller');
-    if (scroller) this._resize.observe(scroller);
+    this._watchSize();
+  }
+
+  private _watchSize(): void {
+    for (const area of this.renderRoot.querySelectorAll('#grid, #scroller')) this._resize.observe(area);
+  }
+
+  /** Si no cabe y dentro no hay nada que enfocar, Tab llega a lo que se desplaza. */
+  private _syncStop(): void {
+    const scroller = this.renderRoot.querySelector<HTMLElement>('#scroller');
+    if (!scroller) return;
+    // Sin recorrer lo de dentro: puede haber miles de celdas.
+    const busy = () => this._interactive() || this._specs.some((spec) => spec.sortable) || this.rows.some(isRowControl);
+    syncScrollerStop(scroller, this, { role: 'rowgroup', busy });
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -678,6 +692,7 @@ export class PaperTable extends LitElement {
     if (watched.some((name) => changed.has(name as keyof PaperTable))) this._schedule();
     this._layoutSticky();
     if (this.virtual) this._measure();
+    this._syncStop();
     this._shown = true;
   }
 
@@ -689,18 +704,18 @@ export class PaperTable extends LitElement {
     return html`<div id="scroller" part="scroller" @scroll=${this._onScroll}>
         <div id="grid" part="grid" style="grid-template-columns: ${this._tracks()}">
           ${header ? this._renderHeader() : nothing}
-          <div class="state" part="loading" ?hidden=${!this.loading}><slot name="loading"></slot></div>
+          <div class="state" part="loading" role="row" ?hidden=${!this.loading}><div role="cell"><slot name="loading"></slot></div></div>
           ${this.virtual ? html`<div id="before" class="spacer" style="height: ${this._before}px"></div>` : nothing}
           <slot></slot>
           ${this.virtual ? html`<div id="after" class="spacer" style="height: ${this._after}px"></div>` : nothing}
-          <div class="state" part="empty" ?hidden=${!empty}><slot name="empty"></slot></div>
+          <div class="state" part="empty" role="row" ?hidden=${!empty}><div role="cell"><slot name="empty"></slot></div></div>
           ${footer ? this._renderFooter() : nothing}
         </div>
       </div>
-      <div id="summary" part="summary" ?hidden=${!this._hasSummary}>
-        <div class="area" ?hidden=${!this._summaryUsed.has('summary')}><slot name="summary"></slot></div>
-        <div class="area center" ?hidden=${!this._summaryUsed.has('summary-center')}><slot name="summary-center"></slot></div>
-        <div class="area end" ?hidden=${!this._summaryUsed.has('summary-end')}><slot name="summary-end"></slot></div>
+      <div id="summary" part="summary" role="row" ?hidden=${!this._hasSummary}>
+        <div class="area" role="cell" ?hidden=${!this._summaryUsed.has('summary')}><slot name="summary"></slot></div>
+        <div class="area center" role="cell" ?hidden=${!this._summaryUsed.has('summary-center')}><slot name="summary-center"></slot></div>
+        <div class="area end" role="cell" ?hidden=${!this._summaryUsed.has('summary-end')}><slot name="summary-end"></slot></div>
       </div>`;
   }
 
@@ -1507,7 +1522,8 @@ export class PaperTable extends LitElement {
         }
       });
     }
-    this._inherit(this, 'role', interactive ? 'grid' : 'table');
+    // Solo las filas de un `treegrid` pueden decir si están abiertas.
+    this._inherit(this, 'role', this.rows.some((row) => row.expandable) ? 'treegrid' : interactive ? 'grid' : 'table');
     this._inherit(this, 'aria-multiselectable', this.multi ? 'true' : null);
     this._inherit(this, 'aria-rowcount', this.virtual ? String(this._all.length + (this.noHeader ? 0 : 1)) : null);
     this._tabStops(rows, interactive);

@@ -74,6 +74,7 @@ export class PaperRadioGroup extends IronMenubarElement {
     this.selectedAttribute = 'checked';
     this.selectable = 'paper-radio-button';
     this.addEventListener('paper-radio-button-reset', this._onReset);
+    this.addEventListener('paper-radio-button-save', () => (this._initial = this.selected));
   }
 
   protected override get _defaultRole(): string {

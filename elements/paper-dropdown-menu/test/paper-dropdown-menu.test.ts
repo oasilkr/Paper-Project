@@ -79,16 +79,29 @@ test('pulsar lo ya elegido también cierra', async () => {
   await closed(menu, () => item(menu, 0).click());
 });
 
-test('el campo es un botón con lista y anuncia si está abierto', async () => {
+test('el campo es un cuadro de lista y anuncia si está abierto', async () => {
   const menu = await mount();
-  equal(input(menu).getAttribute('role'), 'button', 'papel');
+  equal(input(menu).getAttribute('role'), 'combobox', 'papel: un botón no diría su valor');
   equal(input(menu).getAttribute('aria-haspopup'), 'listbox', 'popup');
   equal(input(menu).readOnly, true, 'solo lectura');
   equal(input(menu).getAttribute('aria-expanded'), 'false', 'cerrado');
   await opened(menu, () => menu.open());
   equal(input(menu).getAttribute('aria-expanded'), 'true', 'abierto');
+  equal((input(menu) as Element & { ariaControlsElements?: Element[] | null }).ariaControlsElements?.[0], list(menu), 'su lista');
   await closed(menu, () => menu.close());
   equal(menu.hasAttribute('role') || menu.hasAttribute('tabindex'), false, 'sin papel en el host');
+});
+
+test('la lista se llama como el campo, salvo que traiga su nombre', async () => {
+  const menu = await mount();
+  equal(list(menu).getAttribute('aria-label'), 'Número', 'como el campo');
+  menu.label = 'Tono';
+  await settle(menu);
+  equal(list(menu).getAttribute('aria-label'), 'Tono', 'si cambia');
+  menu.label = undefined;
+  await settle(menu);
+  equal(list(menu).getAttribute('aria-label'), null, 'sin rótulo');
+  equal(list(await mount('', 'aria-label="Paleta"')).getAttribute('aria-label'), 'Paleta', 'el suyo');
 });
 
 test('focus() enfoca el campo', async () => {

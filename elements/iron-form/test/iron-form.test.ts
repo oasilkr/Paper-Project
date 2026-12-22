@@ -9,6 +9,8 @@ import '../../paper-listbox/paper-listbox.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-slider/paper-slider.js';
 import '../../paper-button/paper-button.js';
+import '../../paper-segment/paper-segment.js';
+import '../../paper-segmented-button/paper-segmented-button.js';
 import type { IronForm } from '../iron-form.js';
 import { count, equal, fixture, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 
@@ -48,6 +50,24 @@ class FieldsInside extends LitElement {
   }
 }
 customElements.define('fields-inside', FieldsInside);
+
+/** Un componente que pone el valor de su campo por código, ya dibujado. */
+class FilledInside extends LitElement {
+  override render() {
+    return html`<paper-input name="nota"></paper-input>`;
+  }
+  override firstUpdated() {
+    this.shadowRoot!.querySelector('paper-input')!.value = 'puesto';
+  }
+}
+customElements.define('filled-inside', FilledInside);
+
+class ChoiceInside extends LitElement {
+  override render() {
+    return html`<paper-segmented-button name="vista" selected="dia"><paper-segment value="dia">Día</paper-segment><paper-segment value="mes">Mes</paper-segment></paper-segmented-button>`;
+  }
+}
+customElements.define('choice-inside', ChoiceInside);
 
 test('también los campos dentro de la raíz de sombra de otro componente', async () => {
   const element = await form('<fields-inside></fields-inside><input name="fuera" value="luz">');
@@ -137,6 +157,33 @@ test('reset: valores iniciales, sin errores; saveResetValues guarda otros', asyn
   element.reset();
   await until(() => resets() === 2, 'reset 2');
   equal(`${input['value']} ${box['checked']}`, 'Bea true', 'guardados a mano');
+});
+
+test('reset: también un control nuestro dentro de otro componente, y lo que guarde', async () => {
+  const element = await form('<choice-inside></choice-inside>');
+  const choice = $('choice-inside').shadowRoot!.querySelector('paper-segmented-button')!;
+  const resets = count(element, 'iron-form-reset');
+  choice.selected = 'mes';
+  element.reset();
+  await until(() => resets() === 1, 'reset');
+  equal(choice.selected, 'dia', 'el inicial');
+  choice.selected = 'mes';
+  element.saveResetValues();
+  choice.selected = 'dia';
+  element.reset();
+  await until(() => resets() === 2, 'reset 2');
+  equal(choice.selected, 'mes', 'el guardado');
+});
+
+test('reset: dentro de otro componente, lo inicial es lo que tenía al empezar, aunque lo pusiera su código', async () => {
+  const element = await form('<filled-inside></filled-inside>');
+  const input = $('filled-inside').shadowRoot!.querySelector('paper-input')!;
+  const resets = count(element, 'iron-form-reset');
+  equal(input.value, 'puesto', 'al empezar');
+  input.value = 'cambiado';
+  element.reset();
+  await until(() => resets() === 1, 'reset');
+  equal(input.value, 'puesto', 'vuelve');
 });
 
 test('un <form> añadido después también se atiende', async () => {
