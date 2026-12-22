@@ -11,8 +11,8 @@ import '../iron-icon/iron-icon.js';
 import { isHelper } from '../iron-behaviors/composition.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
-/** Colores con los que el texto blanco se lee bien; cada nombre cae siempre en el mismo. */
-const PALETTE = ['#3f51b5', '#00897b', '#d32f2f', '#8e24aa', '#e64a19', '#0277bd', '#558b2f', '#6d4c41'];
+/** Colores con los que el texto blanco se lee bien (4,5 a 1 o más); cada nombre cae siempre en el mismo. */
+const PALETTE = ['#3f51b5', '#008476', '#d32f2f', '#8e24aa', '#d24317', '#0277bd', '#4f822c', '#6d4c41'];
 
 /** Las iniciales de un nombre: la primera y la última palabra, o solo la primera. */
 export function initialsOf(name: string | null | undefined): string {

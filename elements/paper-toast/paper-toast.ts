@@ -28,6 +28,9 @@ let currentToast: PaperToast | null = null;
  * ni, si es modal, la retención del foco y del Tab (en el original, sí). Escape
  * cierra antes el aviso, que es lo que está encima.
  *
+ * Con el puntero encima o el foco dentro, el plazo se para, para que dé tiempo a
+ * leerlo o a usar su botón; al salir vuelve a empezar (añadido propio).
+ *
  * Clases: `capsule` y `fit-bottom`. Propiedades CSS:
  * `--paper-toast-background-color` y `--paper-toast-color`.
  */
@@ -84,6 +87,8 @@ export class PaperToast extends IronOverlayBehavior {
   declare text: string;
   declare duration: number;
   private _autoClose: ReturnType<typeof setTimeout> | undefined;
+  /** Lo que ahora mismo para el plazo. */
+  private readonly _holds = new Set<'pointer' | 'focus'>();
 
   constructor() {
     super();
@@ -95,6 +100,15 @@ export class PaperToast extends IronOverlayBehavior {
     this.noAutoFocus = true;
     this.positionTarget = window;
     this.addEventListener('transitionend', this._onTransitionEnd);
+    this.addEventListener('pointerenter', (event) => {
+      // Un dedo no avisa de que se va hasta tocar en otro sitio.
+      if (event.pointerType !== 'touch') this._hold('pointer');
+    });
+    this.addEventListener('pointerleave', () => this._release('pointer'));
+    this.addEventListener('focusin', () => this._hold('focus'));
+    this.addEventListener('focusout', (event) => {
+      if (!(event.relatedTarget instanceof Node && this.contains(event.relatedTarget))) this._release('focus');
+    });
   }
 
   /** El elemento dentro del que se coloca; por omisión, la ventana. */
@@ -154,6 +168,7 @@ export class PaperToast extends IronOverlayBehavior {
       if (this.isConnected) this._announceAndTime();
     } else {
       if (currentToast === this) currentToast = null;
+      this._holds.clear();
       this.classList.toggle('paper-toast-closing', this.isConnected);
     }
     super._openedChanged();
@@ -181,13 +196,26 @@ export class PaperToast extends IronOverlayBehavior {
       .some((value) => parseFloat(value) > 0);
   }
 
-  private _announceAndTime(): void {
+  private _hold(reason: 'pointer' | 'focus'): void {
+    if (!this.opened) return;
+    this._holds.add(reason);
     clearTimeout(this._autoClose);
+  }
+
+  private _release(reason: 'pointer' | 'focus'): void {
+    if (this._holds.delete(reason) && this.opened) this._startTime();
+  }
+
+  private _startTime(): void {
+    clearTimeout(this._autoClose);
+    if (this._holds.size || !(this.duration > 0) || this.duration === Infinity) return;
+    this._autoClose = setTimeout(() => this.close(), this.duration);
+  }
+
+  private _announceAndTime(): void {
     // El texto puede venir de una propiedad recién fijada: se anuncia ese.
     this.dispatchEvent(new CustomEvent('iron-announce', { detail: { text: this.text }, bubbles: true, composed: true }));
-    if (this.duration > 0 && this.duration !== Infinity) {
-      this._autoClose = setTimeout(() => this.close(), this.duration);
-    }
+    this._startTime();
   }
 
   private readonly _onTransitionEnd = (event: TransitionEvent): void => {

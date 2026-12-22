@@ -236,7 +236,6 @@ export class PaperStepper extends LitElement implements StepOwner {
       reachable: index === this.selected || this._canReach(index, false),
       tabStop: index === this._clamped,
       bottom: !this.vertical && this.labelPosition === 'bottom',
-      panelId: step.id,
     };
   }
 
@@ -262,7 +261,7 @@ export class PaperStepper extends LitElement implements StepOwner {
     const headers = html`<div class="headers ${below ? 'below' : ''}" part="headers" role="tablist" aria-orientation="horizontal">
       ${this._steps.map((step) => {
         const info = this.infoOf(step);
-        return info ? renderStepHeader(info, () => this.select(info.index)) : '';
+        return info ? renderStepHeader(info, step, () => this.select(info.index)) : '';
       })}
     </div>`;
     const content = html`<div part="content"><slot @slotchange=${this._onSlot}></slot></div>`;

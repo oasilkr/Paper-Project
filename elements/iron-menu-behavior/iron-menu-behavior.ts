@@ -21,6 +21,15 @@ const setTabindex = (element: Element, value: string) => {
   if (element.getAttribute('tabindex') !== value) element.setAttribute('tabindex', value);
 };
 
+/** Roles en los que vale `aria-selected`; los demás dicen lo elegido a su manera (`aria-checked`, `aria-current`). */
+const SELECTED_ROLES = new Set(['option', 'tab', 'row', 'gridcell', 'treeitem']);
+
+const markSelected = (item: Element, selected: boolean) => {
+  const role = item.getAttribute('role');
+  if (role && !SELECTED_ROLES.has(role)) item.removeAttribute('aria-selected');
+  else item.setAttribute('aria-selected', String(selected));
+};
+
 /**
  * Lista seleccionable que se maneja con teclado. Un solo elemento está en el
  * orden de tabulación: el que tuvo el foco, el seleccionado o el primero.
@@ -99,7 +108,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', this._defaultRole);
     this._resetTabindices();
-    this._itemObserver.observe(this, { subtree: true, childList: true, attributeFilter: ['disabled', 'dismissed', 'hidden', 'tabindex', 'slot'] });
+    this._itemObserver.observe(this, { subtree: true, childList: true, attributeFilter: ['disabled', 'dismissed', 'hidden', 'role', 'tabindex', 'slot'] });
   }
 
   override disconnectedCallback(): void {
@@ -117,7 +126,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
   }
 
   protected override _applySelection(item: HTMLElement, selected: boolean): void {
-    item.setAttribute('aria-selected', String(selected));
+    markSelected(item, selected);
     super._applySelection(item, selected);
     if (!this._hasFocus()) {
       this._focusedItem = null;
@@ -155,7 +164,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
     const stop = this._tabStop();
     for (const item of this.items) {
       setTabindex(item, item === stop ? '0' : '-1');
-      item.setAttribute('aria-selected', String(this._isSelected(item)));
+      markSelected(item, this._isSelected(item));
       // Con la lista deshabilitada, las acciones se dejan como estaban.
       this._syncActions(item, this.disabled || item === stop);
     }

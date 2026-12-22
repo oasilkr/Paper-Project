@@ -19,6 +19,11 @@ const EFFECTS: Readonly<Record<string, readonly [string, string]>> = {
   none: ['no-animation', ''],
 };
 
+let tooltipIds = 0;
+
+/** Lo que se puede pulsar sin que se entere el destino que contiene al rótulo. */
+const PRESSES = ['pointerdown', 'mousedown', 'touchstart', 'click'] as const;
+
 export const paperTooltipEffectNames: readonly string[] = Object.keys(EFFECTS);
 
 const OPPOSITE: Readonly<Record<PaperTooltipPosition, PaperTooltipPosition>> = {
@@ -39,6 +44,11 @@ const OPPOSITE: Readonly<Record<PaperTooltipPosition, PaperTooltipPosition>> = {
  *
  * Métodos: `show()`, `hide()`, `updatePosition()`, `playAnimation('entry' |
  * 'exit')`, `cancelAnimation()`.
+ *
+ * Accesibilidad (añadido propio): describe a su destino (`aria-describedby`,
+ * además de lo que ya tuviera), salvo que repita su nombre. A la vista, Escape
+ * lo quita y el puntero puede pasar sobre él sin que se vaya; con
+ * `manual-mode`, las dos cosas son de la página.
  *
  * Variables: `--paper-tooltip-background`, `--paper-tooltip-text-color`,
  * `--paper-tooltip-opacity`, `--paper-tooltip-delay-in`, `--paper-tooltip-delay-out`,
@@ -64,6 +74,7 @@ export class PaperTooltip extends LitElement {
 
     #tooltip {
       display: block;
+      position: relative;
       outline: none;
       ${paperFontCommonBase}
       font-size: 10px;
@@ -72,6 +83,14 @@ export class PaperTooltip extends LitElement {
       color: var(--paper-tooltip-text-color, white);
       padding: 8px;
       border-radius: 2px;
+    }
+
+    /* El hueco hasta el destino, para llegar con el puntero sin perder el rótulo. */
+    #tooltip::before {
+      content: '';
+      position: absolute;
+      inset: var(--_bridge, 0);
+      z-index: -1;
     }
 
     @keyframes keyFrameScaleUp {
@@ -208,6 +227,8 @@ export class PaperTooltip extends LitElement {
   private _playing = false;
   private _anchor: Element | null = null;
   private _listening: Element | null = null;
+  /** Lo que tiene puesta la descripción, y con qué atributo. */
+  private _described: { target: Element; attribute: 'aria-describedby' | 'aria-description' } | null = null;
 
   constructor() {
     super();
@@ -215,9 +236,14 @@ export class PaperTooltip extends LitElement {
     this.position = 'bottom';
     this.fitToVisibleBounds = false;
     this.offset = 14;
+    // Mientras no se ve, no debe retener al puntero que pasa de largo.
     this.addEventListener('mouseenter', () => {
-      if (!this.manualMode) this.hide();
+      if (!this.manualMode && !this._visible) this.hide();
     });
+    this.addEventListener('mouseleave', (event) => {
+      if (!this.manualMode) this._leave(event);
+    });
+    for (const type of PRESSES) this.addEventListener(type, this._onPress, { passive: type === 'touchstart' });
   }
 
   /** El elemento al que acompaña: el de `for` o, sin él, el padre. */
@@ -235,6 +261,10 @@ export class PaperTooltip extends LitElement {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'tooltip');
     if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '-1');
+    // Oculto a medias, su texto no llega a la descripción de su destino; y a la
+    // vista, se sumaría al nombre del que lo contiene.
+    if (!this.hasAttribute('aria-hidden')) this.setAttribute('aria-hidden', 'true');
+    this.id ||= `paper-tooltip-${++tooltipIds}`;
     this._findTarget();
     // El destino puede insertarse justo después que el rótulo.
     if (!this._anchor) queueMicrotask(() => this.isConnected && this._findTarget());
@@ -243,6 +273,7 @@ export class PaperTooltip extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._unlisten();
+    this._undescribe();
     this._reset();
   }
 
@@ -261,7 +292,7 @@ export class PaperTooltip extends LitElement {
       style=${typeof delay === 'number' ? `--paper-tooltip-delay-in: ${delay}ms` : ''}
       @animationend=${this._onAnimationEnd}
     >
-      <slot></slot>
+      <slot @slotchange=${this._describe}></slot>
     </div>`;
   }
 
@@ -269,9 +300,11 @@ export class PaperTooltip extends LitElement {
   show(): void {
     if (this._showing || !this.isConnected) return;
     if (!this.hasUpdated) this.performUpdate();
+    this._describe();
     if (!this._hasText()) return;
     const tooltip = this._tooltip!;
     this._showing = true;
+    window.addEventListener('keydown', this._onKeydown, true);
     tooltip.className = '';
     this.updatePosition();
     this._play(this._animationName(0));
@@ -285,6 +318,7 @@ export class PaperTooltip extends LitElement {
       return;
     }
     this._showing = false;
+    window.removeEventListener('keydown', this._onKeydown, true);
     this._tooltip!.className = '';
     this._play(this._animationName(1));
   }
@@ -321,7 +355,7 @@ export class PaperTooltip extends LitElement {
           return [centerX, target.bottom + this.offset];
       }
     };
-    const position = this.position in OPPOSITE ? this.position : 'bottom';
+    let position = this.position in OPPOSITE ? this.position : 'bottom';
     let [x, y] = place(position);
     if (this.fitToVisibleBounds) {
       const width = document.documentElement.clientWidth;
@@ -331,22 +365,77 @@ export class PaperTooltip extends LitElement {
         vertical ? top >= 0 && top + origin.height <= height : left >= 0 && left + origin.width <= width;
       // Si no cabe en su lado y sí en el contrario, se cambia; después se acota.
       const other = place(OPPOSITE[position]);
-      if (!fits([x, y]) && fits(other)) [x, y] = other;
+      if (!fits([x, y]) && fits(other)) {
+        [x, y] = other;
+        position = OPPOSITE[position];
+      }
       x = Math.max(0, Math.min(x, width - origin.width));
       y = Math.max(0, Math.min(y, height - origin.height));
     }
     this.style.left = `${x - origin.left}px`;
     this.style.top = `${y - origin.top}px`;
+    const gap = `${-Math.max(0, this.offset)}px`;
+    const sides = (['bottom', 'left', 'top', 'right'] as const).map((side) => (side === position ? gap : '0px'));
+    this.style.setProperty('--_bridge', sides.join(' '));
   }
 
   private get _tooltip(): HTMLElement | null {
     return this.renderRoot?.querySelector<HTMLElement>('#tooltip') ?? null;
   }
 
+  private get _text(): string {
+    const slot = this.renderRoot?.querySelector('slot');
+    const nodes = slot?.assignedNodes({ flatten: true }) ?? [this];
+    return nodes.map((node) => node.textContent ?? '').join('').trim().replace(/\s+/g, ' ');
+  }
+
   private _hasText(): boolean {
-    if (this.textContent?.trim()) return true;
-    const slot = this.renderRoot.querySelector('slot');
-    return !!slot?.assignedNodes({ flatten: true }).some((node) => node.textContent?.trim());
+    return this._text !== '';
+  }
+
+  /** Pasada la espera, aunque siga entrando. */
+  private get _visible(): boolean {
+    if (!this._showing) return false;
+    return this._tooltip!.getAnimations().every((one) => one.effect?.getComputedTiming().progress != null);
+  }
+
+  /** Enlaza el rótulo con su destino, para quien no lo ve. */
+  private readonly _describe = (): void => {
+    this._undescribe();
+    const target = this._anchor;
+    const text = this._text;
+    if (!target || !this.isConnected || !text || text === this._nameOf(target)) return;
+    if (target.shadowRoot && this.getRootNode() === target.shadowRoot) {
+      // Desde fuera no se alcanza un `id` de dentro: va el texto.
+      if (target.hasAttribute('aria-description')) return;
+      target.setAttribute('aria-description', text);
+      this._described = { target, attribute: 'aria-description' };
+      return;
+    }
+    const ids = (target.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    if (ids.includes(this.id)) return;
+    target.setAttribute('aria-describedby', [...ids, this.id].join(' '));
+    this._described = { target, attribute: 'aria-describedby' };
+  };
+
+  private _undescribe(): void {
+    const described = this._described;
+    if (!described) return;
+    this._described = null;
+    const { target, attribute } = described;
+    const rest =
+      attribute === 'aria-description'
+        ? []
+        : (target.getAttribute(attribute) ?? '').split(/\s+/).filter((id) => id && id !== this.id);
+    if (rest.length) target.setAttribute(attribute, rest.join(' '));
+    else target.removeAttribute(attribute);
+  }
+
+  /** El nombre a la vista del destino: su `aria-label` o su texto, sin el del rótulo. */
+  private _nameOf(target: Element): string {
+    const label = target.getAttribute('aria-label') ?? target.getAttribute('alt');
+    const own = () => [...target.childNodes].filter((node) => !(node instanceof PaperTooltip)).map((node) => node.textContent ?? '').join('');
+    return (label ?? own()).trim().replace(/\s+/g, ' ');
   }
 
   /** Clase de entrada (0) o de salida (1). */
@@ -375,6 +464,7 @@ export class PaperTooltip extends LitElement {
 
   private _reset(): void {
     this._showing = false;
+    window.removeEventListener('keydown', this._onKeydown, true);
     this._playing = false;
     const tooltip = this._tooltip;
     if (tooltip) tooltip.className = 'hidden';
@@ -384,11 +474,12 @@ export class PaperTooltip extends LitElement {
     this._unlisten();
     if (!this.isConnected) return;
     this._anchor = this.target;
+    this._describe();
     const anchor = this._anchor;
     if (!anchor || this.manualMode) return;
     anchor.addEventListener('mouseenter', this._show);
     anchor.addEventListener('focus', this._show);
-    anchor.addEventListener('mouseleave', this._hide);
+    anchor.addEventListener('mouseleave', this._leave as EventListener);
     anchor.addEventListener('blur', this._hide);
     anchor.addEventListener('click', this._hide);
     this._listening = anchor;
@@ -399,7 +490,7 @@ export class PaperTooltip extends LitElement {
     if (!anchor) return;
     anchor.removeEventListener('mouseenter', this._show);
     anchor.removeEventListener('focus', this._show);
-    anchor.removeEventListener('mouseleave', this._hide);
+    anchor.removeEventListener('mouseleave', this._leave as EventListener);
     anchor.removeEventListener('blur', this._hide);
     anchor.removeEventListener('click', this._hide);
     this._listening = null;
@@ -408,6 +499,29 @@ export class PaperTooltip extends LitElement {
   private readonly _show = (): void => this.show();
 
   private readonly _hide = (): void => this.hide();
+
+  /** Pasar del destino al rótulo que ya se ve, o volver, no es salir. */
+  private readonly _leave = (event: MouseEvent): void => {
+    const next = event.relatedTarget;
+    if (this._visible && next instanceof Node && (this.contains(next) || this._anchor?.contains(next))) return;
+    this.hide();
+  };
+
+  private readonly _onPress = (event: Event): void => {
+    event.stopPropagation();
+    // El rótulo admite el foco: al pulsarlo se lo quitaría al destino.
+    if (event.type === 'mousedown') event.preventDefault();
+  };
+
+  private readonly _onKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || this.manualMode) return;
+    // Es lo que está encima: lo de debajo se cierra con la siguiente.
+    if (this._visible) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.hide();
+  };
 }
 
 declare global {

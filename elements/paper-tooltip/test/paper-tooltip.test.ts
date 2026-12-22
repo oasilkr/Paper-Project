@@ -1,6 +1,6 @@
 import type { PaperTooltip } from '../paper-tooltip.js';
 import '../paper-tooltip.js';
-import { equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
+import { count, equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const BOX = 'display:inline-block;width:80px;height:30px';
 
@@ -311,6 +311,141 @@ test('un destino añadido justo después también vale', async () => {
   await settle(tooltip);
   fire(late, 'mouseenter');
   equal(shown(tooltip), true, 'visible');
+});
+
+const described = (target: Element) =>
+  (target.getAttribute('aria-describedby') ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((id) => (target.getRootNode() as Document | ShadowRoot).getElementById(id)?.textContent ?? `¿${id}?`)
+    .join('|');
+
+test('describe a su destino: con for, dentro de él y sin perder la descripción que ya tenía', async () => {
+  const { tooltip, target } = await mount();
+  equal(described(target), 'Ayuda', 'con for');
+  // Oculto, un lector solo lee la descripción si el rótulo entero está fuera del árbol.
+  equal(tooltip.getAttribute('aria-hidden'), 'true', 'fuera del árbol');
+  fixture.innerHTML = '<p id="nota">Nota</p><div id="d" aria-describedby="nota">Guardar<paper-tooltip id="propio">Guarda el documento</paper-tooltip></div>';
+  const inside = fixture.querySelector('paper-tooltip')!;
+  await settle(inside);
+  const parent = fixture.querySelector('#d')!;
+  equal(described(parent), 'Nota|Guarda el documento', 'suma la suya');
+  equal(inside.id, 'propio', 'respeta el id');
+  inside.remove();
+  equal(described(parent), 'Nota', 'al irse deja la ajena');
+});
+
+test('al cambiar de destino, la descripción se va con él', async () => {
+  const { tooltip, target } = await mount();
+  const other = document.createElement('div');
+  other.id = 'otro';
+  fixture.append(other);
+  tooltip.for = 'otro';
+  await settle(tooltip);
+  equal(`${target.hasAttribute('aria-describedby')} ${described(other)}`, 'false Ayuda', 'solo el nuevo');
+});
+
+test('no describe si repite el nombre del destino, y vuelve a hacerlo si cambia el texto', async () => {
+  fixture.innerHTML = '<div id="a" aria-label="Guardar"><paper-tooltip>Guardar</paper-tooltip></div><div id="b">Un texto<paper-tooltip>Un texto</paper-tooltip></div>';
+  const [one, two] = fixture.querySelectorAll('paper-tooltip');
+  await settle(one!);
+  await settle(two!);
+  equal(`${one!.parentElement!.hasAttribute('aria-describedby')} ${two!.parentElement!.hasAttribute('aria-describedby')}`, 'false false', 'repetido');
+  one!.textContent = 'Guarda el documento';
+  await until(() => described(one!.parentElement!) === 'Guarda el documento', 'otro texto');
+});
+
+test('dentro del shadow root de su destino, lo describe con el texto', async () => {
+  fixture.innerHTML = '<div id="anfitrion"></div>';
+  const host = fixture.querySelector('#anfitrion')!;
+  host.attachShadow({ mode: 'open' }).innerHTML = '<span>x</span><paper-tooltip>Dentro</paper-tooltip>';
+  const deep = host.shadowRoot!.querySelector('paper-tooltip')!;
+  await settle(deep);
+  equal(`${host.getAttribute('aria-description')} ${host.hasAttribute('aria-describedby')}`, 'Dentro false', 'texto');
+  deep.remove();
+  equal(host.hasAttribute('aria-description'), false, 'al irse');
+});
+
+/** A la vista y ya sin animación. */
+const mountShown = async (attributes = 'for="destino"') => {
+  const all = await mount(`${attributes} animation-delay="0" style="--paper-tooltip-duration-in:1ms"`);
+  all.tooltip.show();
+  await until(() => style(all.tooltip).opacity === '0.9', 'a la vista');
+  await wait(30);
+  return all;
+};
+
+test('Escape lo quita, y esa pulsación no cierra lo que haya debajo; la siguiente sí llega', async () => {
+  const { tooltip, target } = await mountShown();
+  const heard: string[] = [];
+  const listen = (event: KeyboardEvent) => heard.push(event.key);
+  document.addEventListener('keydown', listen);
+  try {
+    key(target, 'keydown', 'a');
+    key(target, 'keydown', 'Escape');
+    equal(inner(tooltip).className, 'fade-out-animation', 'saliendo');
+    equal(heard.join(), 'a', 'solo se queda con Escape');
+    key(target, 'keydown', 'Escape');
+    equal(heard.join(), 'a,Escape', 'la segunda llega');
+  } finally {
+    document.removeEventListener('keydown', listen);
+  }
+});
+
+test('mientras aún no se ve, Escape lo cancela y sigue su camino', async () => {
+  const { tooltip, target } = await mount();
+  tooltip.show();
+  const heard = count(document, 'keydown');
+  key(target, 'keydown', 'Escape');
+  equal(`${shown(tooltip)} ${heard()}`, 'false 1', 'cancelado');
+});
+
+test('manual-mode: Escape es de la página', async () => {
+  const { tooltip, target } = await mountShown('for="destino" manual-mode');
+  key(target, 'keydown', 'Escape');
+  equal(inner(tooltip).className.includes('out'), false, 'sigue');
+});
+
+const move = (from: Element, to: Element) => {
+  from.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: to }));
+  to.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: from }));
+};
+
+test('se puede llevar el puntero hasta el rótulo, volver, y solo se quita al salir de los dos', async () => {
+  const { tooltip, target } = await mountShown();
+  const leaving = () => inner(tooltip).className.includes('out');
+  move(target, tooltip);
+  equal(leaving(), false, 'sobre el rótulo');
+  move(tooltip, target);
+  equal(leaving(), false, 'de vuelta');
+  move(target, tooltip);
+  move(tooltip, fixture);
+  equal(leaving(), true, 'fuera');
+});
+
+test('el hueco entre el destino y el rótulo cuenta como rótulo, en los cuatro lados', async () => {
+  for (const position of ['bottom', 'top', 'left', 'right'] as const) {
+    const { tooltip, target } = await mountShown(`for="destino" position="${position}"`);
+    const a = target.getBoundingClientRect();
+    const b = tooltip.getBoundingClientRect();
+    const x = position === 'left' ? a.left - 7 : position === 'right' ? a.right + 7 : a.left + a.width / 2;
+    const y = position === 'top' ? a.top - 7 : position === 'bottom' ? a.bottom + 7 : a.top + a.height / 2;
+    equal(document.elementFromPoint(x, y), tooltip, position);
+    equal(document.elementFromPoint(b.left - 3, b.top - 3) === tooltip, false, `${position}: nada más`);
+  }
+});
+
+test('pulsar el rótulo no pulsa el destino que lo contiene ni le quita el foco', async () => {
+  fixture.innerHTML = `<button id="boton" style="${BOX};margin:100px">Uno</button><div id="padre" tabindex="0" style="${BOX};margin:100px">Padre<paper-tooltip animation-delay="0">Ayuda</paper-tooltip></div>`;
+  const parent = fixture.querySelector<HTMLElement>('#padre')!;
+  const tooltip = parent.querySelector('paper-tooltip')!;
+  await settle(tooltip);
+  const heard = ['pointerdown', 'mousedown', 'click'].map((type) => count(parent, type));
+  const press = new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true });
+  tooltip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+  tooltip.dispatchEvent(press);
+  tooltip.click();
+  equal(`${heard.map((one) => one()).join()} ${press.defaultPrevented}`, '0,0,0 true', 'no llega');
 });
 
 run();

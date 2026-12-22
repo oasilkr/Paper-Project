@@ -26,7 +26,6 @@ export interface StepInfo {
   /** Es la parada del tabulador entre las cabeceras. */
   tabStop: boolean;
   bottom: boolean;
-  panelId: string;
 }
 
 /** Lo que un paso pide a su `paper-stepper`. */
@@ -43,8 +42,11 @@ export const stepperOf = (step: Element): StepOwner | null => {
   return parent?.localName === 'paper-stepper' && 'infoOf' in parent ? (parent as StepOwner) : null;
 };
 
-/** Cabecera de un paso: círculo con número o icono, nombre y nota. */
-export function renderStepHeader(info: StepInfo, onClick: () => void): TemplateResult {
+/**
+ * Cabecera de un paso: círculo con número o icono, nombre y nota. `panel` es lo
+ * que enseña: un `id` de su mismo árbol o, si está en otro, el elemento.
+ */
+export function renderStepHeader(info: StepInfo, panel: string | Element, onClick: () => void): TemplateResult {
   const symbol =
     info.icon ||
     (info.state === 'error' ? 'icons:warning' : info.state === 'done' ? 'icons:check' : '');
@@ -56,7 +58,8 @@ export function renderStepHeader(info: StepInfo, onClick: () => void): TemplateR
     data-index=${info.index}
     tabindex=${info.tabStop ? '0' : '-1'}
     aria-selected=${String(info.state === 'current' || info.tabStop)}
-    aria-controls=${info.panelId}
+    .ariaControlsElements=${typeof panel === 'string' ? nothing : [panel]}
+    aria-controls=${typeof panel === 'string' ? panel : nothing}
     aria-disabled=${String(!info.reachable)}
     @click=${onClick}
   >
@@ -284,6 +287,8 @@ export class PaperStep extends LitElement {
   interacted = false;
   /** Su contenido no era válido la última vez que se miró. */
   invalid = false;
+  /** El `role` lo pone él: el autor no trajo otro. */
+  private _ownRole = false;
 
   constructor() {
     super();
@@ -299,11 +304,20 @@ export class PaperStep extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.id ||= `paper-step-${++panels}`;
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'tabpanel');
+    this._ownRole ||= !this.hasAttribute('role');
+    this._syncRole();
   }
 
   override updated(): void {
-    if (this.label) this.setAttribute('aria-label', this.label);
+    this._syncRole();
+  }
+
+  /** En vertical lleva dentro su cabecera: el panel es solo lo que se despliega. */
+  private _syncRole(): void {
+    const plain = this._ownRole && this.vertical;
+    if (this._ownRole) this.setAttribute('role', plain ? 'presentation' : 'tabpanel');
+    if (plain) this.removeAttribute('aria-label');
+    else if (this.label) this.setAttribute('aria-label', this.label);
   }
 
   /** Tiene campos que comprobar. */
@@ -331,9 +345,9 @@ export class PaperStep extends LitElement {
     if (!this.vertical || !owner) return html`<div class="panel ${owner?.noAnimation ? 'still' : ''}"><slot></slot></div>`;
     const info = owner.infoOf(this);
     return html`
-      ${info ? renderStepHeader(info, () => owner.select(info.index)) : nothing}
+      ${info ? renderStepHeader(info, 'panel', () => owner.select(info.index)) : nothing}
       <div class="track">
-        <iron-collapse .opened=${this.active} .noAnimation=${owner.noAnimation} ?inert=${!this.active}>
+        <iron-collapse id="panel" role="tabpanel" aria-label=${this.label || nothing} .opened=${this.active} .noAnimation=${owner.noAnimation} ?inert=${!this.active}>
           <div class="body"><slot></slot></div>
         </iron-collapse>
       </div>

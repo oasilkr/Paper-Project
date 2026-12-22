@@ -284,12 +284,12 @@ export class PaperPageIndicator extends LitElement {
   private readonly _refresh = (): void => this.requestUpdate();
 
   private readonly _onKey = (event: KeyboardEvent): void => {
-    const back = this.vertical ? 'ArrowUp' : 'ArrowLeft';
-    const forward = this.vertical ? 'ArrowDown' : 'ArrowRight';
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const [left, right] = rtl ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
     const current = Math.max(0, this.selectedIndex);
     let next: number | null = null;
-    if (event.key === back || event.key === (this.vertical ? 'ArrowLeft' : 'ArrowUp')) next = current - 1;
-    else if (event.key === forward || event.key === (this.vertical ? 'ArrowRight' : 'ArrowDown')) next = current + 1;
+    if (event.key === 'ArrowUp' || event.key === left) next = current - 1;
+    else if (event.key === 'ArrowDown' || event.key === right) next = current + 1;
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = this.pageCount - 1;
     if (next === null) return;

@@ -106,4 +106,44 @@ test('con la capa puesta, la barra queda por encima: el clic que da el foco no c
   equal(getComputedStyle(scrim).position, 'fixed', 'la capa sigue cubriendo la ventana');
 });
 
+/** Luminancia de un `rgb(…)`. */
+const light = (color: string) => {
+  const [r, g, b] = color.match(/\d+/g)!.map((part) => {
+    const value = Number(part) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+
+test('la ayuda se lee bien sobre la barra: 4,5 a 1; y el color del tema manda', async () => {
+  const search = await mount();
+  const help = () => getComputedStyle(input(search), '::placeholder').color;
+  const back = getComputedStyle(search.shadowRoot!.querySelector('.field')!).backgroundColor;
+  equal((light(back) + 0.05) / (light(help()) + 0.05) >= 4.5, true, `${help()} sobre ${back}`);
+  search.style.setProperty('--secondary-text-color', 'rgb(1, 2, 3)');
+  equal(help(), 'rgb(1, 2, 3)', 'tema');
+  search.style.setProperty('--paper-input-container-color', 'rgb(4, 5, 6)');
+  equal(help(), 'rgb(4, 5, 6)', 'color propio');
+});
+
+test('el texto y los iconos quedan a media altura de la barra, también con otra altura y con botones', async () => {
+  const buttons = '<paper-icon-button slot="prefix" icon="menu" aria-label="Menú"></paper-icon-button><paper-icon-button slot="suffix" icon="mic" aria-label="Voz"></paper-icon-button>';
+  const cases = {
+    normal: MARKUP,
+    alta: MARKUP.replace('<paper-search', '<paper-search style="--paper-search-height:72px"'),
+    baja: MARKUP.replace('<paper-search', '<paper-search style="--paper-search-height:44px"'),
+    botones: MARKUP.replace('</paper-search>', `${buttons}</paper-search>`),
+  };
+  for (const [name, markup] of Object.entries(cases)) {
+    const search = await mount(markup);
+    const middle = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    const bar = search.shadowRoot!.querySelector('.field')!;
+    const pieces = [input(search), ...[...search.querySelectorAll('[slot="prefix"], [slot="suffix"]')].filter((one) => one.checkVisibility())];
+    equal(pieces.map((one) => Math.round(Math.abs(middle(one) - middle(bar)))).filter((off) => off > 1).join(), '', name);
+  }
+});
+
 run();

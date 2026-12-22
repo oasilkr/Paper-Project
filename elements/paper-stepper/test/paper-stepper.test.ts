@@ -171,13 +171,17 @@ test('teclado: flechas, Inicio y Fin mueven el foco; Intro elige; tabindex itine
   equal(stepper.shadowRoot!.activeElement, headers(stepper)[2], 'el foco sigue en la cabecera');
 });
 
+/** Lo que un lector encuentra al seguir el `aria-controls` de una cabecera. */
+const controlled = (header: Element): Element | null =>
+  (header as Element & { ariaControlsElements?: Element[] | null }).ariaControlsElements?.[0] ?? null;
+
 test('accesibilidad: tablist, tab y tabpanel', async () => {
   const stepper = await mount(`<paper-stepper>${THREE}</paper-stepper>`);
   const bar = stepper.renderRoot.querySelector('[role="tablist"]')!;
   const [first] = headers(stepper);
   const step = stepper.steps[0]!;
   equal(`${bar.getAttribute('aria-orientation')} ${first!.getAttribute('role')} ${first!.getAttribute('aria-selected')}`, 'horizontal tab true', 'cabeceras');
-  equal(`${step.getAttribute('role')} ${step.getAttribute('aria-label')} ${first!.getAttribute('aria-controls') === step.id}`, 'tabpanel Uno true', 'panel');
+  equal(`${step.getAttribute('role')} ${step.getAttribute('aria-label')} ${controlled(first!) === step}`, 'tabpanel Uno true', 'panel');
 });
 
 test('vertical: cabecera de cada paso con su contenido debajo, flechas arriba y abajo', async () => {
@@ -186,6 +190,9 @@ test('vertical: cabecera de cada paso con su contenido debajo, flechas arriba y 
   const [one, two] = stepper.steps;
   const header = headers(stepper)[0]!;
   const body = one!.renderRoot.querySelector('iron-collapse')!;
+  // La cabecera va dentro del paso: el panel es solo lo que se despliega.
+  equal(controlled(header), body, 'panel de la cabecera');
+  equal(`${body.getAttribute('role')} ${body.getAttribute('aria-label')} ${one!.getAttribute('role')} ${one!.hasAttribute('aria-label')}`, 'tabpanel Uno presentation false', 'roles');
   equal(header.getBoundingClientRect().bottom <= body.getBoundingClientRect().top + 1, true, 'contenido bajo su cabecera');
   equal(`${getComputedStyle(two!).display} ${two!.renderRoot.querySelector('iron-collapse')!.opened}`, 'block false', 'el resto, cerrado');
   header.focus();
@@ -252,6 +259,18 @@ test('las flechas siguen la dirección heredada de un padre con dir="rtl"', asyn
   equal((stepper.renderRoot as ShadowRoot).activeElement?.getAttribute('data-index'), '1', 'la izquierda avanza');
   key((stepper.renderRoot as ShadowRoot).activeElement!, 'keydown', 'ArrowRight');
   equal((stepper.renderRoot as ShadowRoot).activeElement?.getAttribute('data-index'), '0', 'la derecha retrocede');
+});
+
+test('al pasar de vertical a horizontal y al revés, el papel del paso le sigue; el del autor se respeta', async () => {
+  const stepper = await mount('<paper-stepper vertical><paper-step label="Uno">a</paper-step><paper-step label="Dos" role="region">b</paper-step></paper-stepper>');
+  const roles = () => stepper.steps.map((step) => step.getAttribute('role')).join();
+  equal(roles(), 'presentation,region', 'vertical');
+  stepper.vertical = false;
+  await update(stepper);
+  equal(`${roles()} ${stepper.steps[0]!.getAttribute('aria-label')}`, 'tabpanel,region Uno', 'horizontal');
+  stepper.vertical = true;
+  await update(stepper);
+  equal(`${roles()} ${stepper.steps[0]!.hasAttribute('aria-label')}`, 'presentation,region false', 'vertical otra vez');
 });
 
 run();

@@ -156,4 +156,72 @@ test('sin transición termina igual', async () => {
   await closed(toast);
 });
 
+const pointer = (toast: PaperToast, type: 'pointerenter' | 'pointerleave', pointerType = 'mouse') =>
+  toast.dispatchEvent(new PointerEvent(type, { pointerType }));
+
+/** Sin esperar a la transición, que dura más que estos plazos. */
+const start = async (toast: PaperToast) => {
+  toast.open();
+  await settle(toast);
+  await until(() => toast.checkVisibility(), 'a la vista');
+};
+
+test('con el puntero encima no se cierra solo; al salir, el plazo vuelve a empezar', async () => {
+  const toast = await mount('text="Hola" duration="250"');
+  await start(toast);
+  pointer(toast, 'pointerenter');
+  await wait(500);
+  equal(toast.opened, true, 'espera');
+  pointer(toast, 'pointerleave');
+  await wait(120);
+  equal(toast.opened, true, 'plazo nuevo');
+  await until(() => !toast.opened, 'se cierra');
+});
+
+test('con el foco dentro no se cierra solo; ni aunque se vaya el puntero', async () => {
+  const toast = await mount('text="Hola" duration="250"', '<button>Deshacer</button><button>Ver</button>');
+  await start(toast);
+  const [undo, view] = toast.querySelectorAll('button');
+  undo!.focus();
+  pointer(toast, 'pointerenter');
+  pointer(toast, 'pointerleave');
+  view!.focus();
+  await wait(500);
+  equal(toast.opened, true, 'espera');
+  view!.blur();
+  await until(() => !toast.opened, 'se cierra');
+});
+
+test('volver a llamar a show con el puntero encima tampoco lo cierra', async () => {
+  const toast = await mount('text="Hola" duration="150"');
+  await start(toast);
+  pointer(toast, 'pointerenter');
+  toast.show('Otro');
+  await wait(350);
+  equal(toast.opened, true, 'espera');
+  await closed(toast);
+});
+
+test('un toque no lo deja abierto para siempre, y cerrado a mano no recuerda el puntero', async () => {
+  const toast = await mount('text="Hola" duration="200"');
+  await start(toast);
+  pointer(toast, 'pointerenter', 'touch');
+  await until(() => !toast.opened, 'toque');
+  await start(toast);
+  pointer(toast, 'pointerenter');
+  await closed(toast);
+  await start(toast);
+  await until(() => !toast.opened, 'segunda vez');
+});
+
+test('salir de un aviso sin plazo no lo cierra', async () => {
+  const toast = await mount();
+  await opened(toast);
+  pointer(toast, 'pointerenter');
+  pointer(toast, 'pointerleave');
+  await wait(80);
+  equal(toast.opened, true, 'sigue');
+  await closed(toast);
+});
+
 run();

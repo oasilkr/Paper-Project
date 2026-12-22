@@ -167,4 +167,37 @@ test('enlaces seguros: ni manejadores, ni HTML, ni href javascript:', async () =
   equal(`${good!.getAttribute('href')} ${span.innerHTML}`, 'https://example.com/a ', 'una dirección normal sí; innerHTML no');
 });
 
+const PLAIN = '<template><div style="height:30px">[[item.name]]</div></template>';
+
+test('con elección es un listbox: rol, posición y total de cada fila; sin ella, nada', async () => {
+  const element = await list(`<iron-list style="height:90px" selection-enabled multi-selection>${PLAIN}</iron-list>`, people(500));
+  const first = () => rows(element)[0]!;
+  const row = () => ['role', 'aria-selected', 'aria-posinset', 'aria-setsize'].map((name) => first().getAttribute(name)).join();
+  equal(`${element.getAttribute('role')} ${element.getAttribute('aria-multiselectable')}`, 'listbox true', 'lista');
+  equal(row(), 'option,false,1,500', 'fila');
+  element.scrollToIndex(200);
+  await frame();
+  const far = rows(element).find((one) => one.textContent === 'P200')!;
+  equal(far.getAttribute('aria-posinset'), '201', 'fila reutilizada');
+  element.multiSelection = false;
+  await settle(element);
+  equal(element.hasAttribute('aria-multiselectable'), false, 'una sola');
+  element.selectionEnabled = false;
+  await settle(element);
+  equal(`${element.hasAttribute('role')} ${row()}`, 'false ,,,', 'sin elección');
+});
+
+test('respeta los roles del autor, en la lista y en las filas', async () => {
+  const own = await list(`<iron-list role="grid" style="height:90px" selection-enabled>${PLAIN}</iron-list>`, people(5));
+  equal(`${own.getAttribute('role')} ${rows(own)[0]!.hasAttribute('role')}`, 'grid false', 'lista');
+  own.selectionEnabled = false;
+  await settle(own);
+  equal(own.getAttribute('role'), 'grid', 'no se lo quita');
+  const items = await list('<iron-list style="height:200px" selection-enabled><template><paper-item>[[item.name]]</paper-item></template></iron-list>', people(5));
+  equal(`${rows(items)[0]!.getAttribute('role')} ${rows(items)[0]!.getAttribute('aria-setsize')}`, 'option 5', 'paper-item');
+  items.selectionEnabled = false;
+  await settle(items);
+  equal(rows(items)[0]!.getAttribute('role'), 'option', 'el suyo sigue');
+});
+
 await run();

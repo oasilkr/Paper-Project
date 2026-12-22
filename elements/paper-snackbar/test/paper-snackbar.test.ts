@@ -111,4 +111,17 @@ test('cola: si se quitan todos a la vez, no queda nada pendiente ni se abre ning
   await until(() => !d!.opened, 'cerrado');
 });
 
+test('con el foco en su botón no se cierra solo, y al pasar de un botón a otro tampoco', async () => {
+  const [bar] = await mount('<paper-snackbar text="Archivado" action="Deshacer" closeable duration="250"></paper-snackbar>');
+  bar!.show();
+  await until(() => bar!.opened && bar!.checkVisibility(), 'a la vista');
+  await settle(bar!);
+  part(bar!, 'action')!.focus();
+  part(bar!, 'close')!.focus();
+  await wait(500);
+  equal(bar!.opened, true, 'espera');
+  part(bar!, 'close')!.blur();
+  await until(() => !bar!.opened, 'cerrado solo');
+});
+
 await run();

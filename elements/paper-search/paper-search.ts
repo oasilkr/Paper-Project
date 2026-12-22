@@ -66,6 +66,18 @@ export class PaperSearch extends PaperAutocomplete {
         border-radius: calc(var(--paper-search-height, 56px) / 2);
         background: var(--paper-search-background-color, var(--secondary-background-color, #f2f2f2));
         --paper-input-container-focus-color: var(--primary-text-color, #212121);
+        /* El campo mide menos que la barra: va a media altura. */
+        align-content: center;
+      }
+
+      /* Su margen es para el subrayado, que aquí no hay. */
+      .field::part(container) {
+        padding-block: 0;
+      }
+
+      /* Sobre el gris de la barra, el del campo (#737373) se queda en 4,24 a 1. */
+      .field::part(input)::placeholder {
+        color: var(--paper-input-container-color, var(--secondary-text-color, #6b6b6b));
       }
 
       .field::part(outline) {

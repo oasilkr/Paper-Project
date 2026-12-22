@@ -76,4 +76,17 @@ test('en una fila de lista, en el hueco del icono', async () => {
   equal(Math.round(avatar.getBoundingClientRect().height), 40, 'alto');
 });
 
+/** Luminancia de un `rgb(…)` o un `#rrggbb`. */
+const light = (color: string) => {
+  const parts = color.startsWith('#') ? [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)) : color.match(/\d+/g)!.map(Number);
+  const [r, g, b] = parts.map((part) => (part / 255 <= 0.03928 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+
+test('las iniciales se leen bien en todos los colores: 4,5 a 1 con el blanco', async () => {
+  const colors = new Set(Array.from({ length: 200 }, (_, index) => colorOf(`nombre ${index}`)));
+  equal(colors.size, 8, 'todos los colores');
+  equal([...colors].filter((color) => 1.05 / (light(color) + 0.05) < 4.5).join(), '', 'poco contraste');
+});
+
 await run();

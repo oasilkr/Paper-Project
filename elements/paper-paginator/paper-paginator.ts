@@ -220,8 +220,8 @@ export class PaperPaginator extends LitElement {
     >
       ${sizes.length
         ? html`<span class="size" part="size"
-            ><span id="size-label">${this.pageSizeLabel}</span
-            ><paper-dropdown-menu no-label-float no-animations aria-labelledby="size-label"
+            ><span>${this.pageSizeLabel}</span
+            ><paper-dropdown-menu no-label-float no-animations .label=${this.pageSizeLabel}
               ><paper-listbox
                 slot="dropdown-content"
                 attr-for-selected="value"
