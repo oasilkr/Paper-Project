@@ -17,6 +17,14 @@ const tab = (tabs: PaperTabs, index: number) => tabs.querySelectorAll('paper-tab
 const part = (tabs: PaperTabs, id: string) => tabs.shadowRoot!.getElementById(id)!;
 const bar = (tabs: PaperTabs) => part(tabs, 'selectionBar');
 const content = (element: PaperTab) => element.shadowRoot!.querySelector<HTMLElement>('.tab-content')!;
+/** Color y opacidad del texto de cada pestaña. */
+const texts = (tabs: PaperTabs) =>
+  [...tabs.querySelectorAll('paper-tab')]
+    .map((one) => {
+      const { color, opacity } = getComputedStyle(content(one));
+      return `${color} ${opacity}`;
+    })
+    .join('|');
 /** La barra está quieta bajo la pestaña. */
 const under = (tabs: PaperTabs, index: number) => () => {
   const a = bar(tabs).getBoundingClientRect();
@@ -51,6 +59,23 @@ test('la barra queda bajo la elegida y es índigo, o del color pedido', async ()
   equal(getComputedStyle(bar(tabs)).borderBottomColor, 'rgb(63, 81, 181)', 'índigo');
   tabs.style.setProperty('--paper-tabs-selection-bar-color', 'rgb(1, 2, 3)');
   equal(getComputedStyle(bar(tabs)).borderBottomColor, 'rgb(1, 2, 3)', 'propio');
+});
+
+test('--paper-tab-content y --paper-tab-content-unselected: el texto se ve del color pedido, sin atenuar', async () => {
+  const three = '<paper-tab>Uno</paper-tab><paper-tab link><a href="#dos">Dos</a></paper-tab><paper-tab disabled>Tres</paper-tab>';
+  const tabs = await mount('selected="0"', three, 'width:300px;--paper-tab-content:rgb(63, 81, 181);--paper-tab-content-unselected:rgb(95, 99, 104)');
+  const [chosen, other, disabled] = ['rgb(63, 81, 181) 1', 'rgb(95, 99, 104) 1', 'rgb(95, 99, 104) 0.38'];
+  await until(() => texts(tabs) === [chosen, other, disabled].join('|'), 'la elegida, otra y una deshabilitada');
+  equal(getComputedStyle(tabs.querySelector('a')!).color, 'rgb(95, 99, 104)', 'el enlace, como su pestaña');
+  tabs.selected = 1;
+  await until(() => texts(tabs) === [other, chosen, disabled].join('|'), 'al elegir otra');
+});
+
+test('solo con --paper-tab-content, las demás llevan ese color al 80 %; sin ninguna, el que heredan', async () => {
+  const tabs = await mount('selected="0"', THREE, 'width:300px;color:rgb(9, 8, 7);--paper-tab-content:rgb(63, 81, 181)');
+  await until(() => texts(tabs) === 'rgb(63, 81, 181) 1|rgb(63, 81, 181) 0.8|rgb(63, 81, 181) 0.8', 'con una');
+  tabs.style.removeProperty('--paper-tab-content');
+  await until(() => texts(tabs) === 'rgb(9, 8, 7) 1|rgb(9, 8, 7) 0.8|rgb(9, 8, 7) 0.8', 'sin ninguna');
 });
 
 test('al pulsar elige y la barra se estira y luego se encoge', async () => {

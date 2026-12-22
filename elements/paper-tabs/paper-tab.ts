@@ -15,8 +15,11 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * la pestaña y sale del orden de tabulación si no trae `tabindex`. `noink` se
  * hereda de `paper-tabs`.
  *
- * Variables: `--paper-tab-ink` (índigo; en el original, amarillo). Parte
- * `content`.
+ * Variables: `--paper-tab-ink` (índigo; en el original, amarillo),
+ * `--paper-tab-content` (color del texto; si falta, el que hereda) y
+ * `--paper-tab-content-unselected` (color del texto de las no elegidas; si
+ * falta, el mismo al 80 %). Parte `content`, para lo que no sea el color: en el
+ * original, las dos últimas eran mixins.
  */
 export class PaperTab extends PaperRippleBehavior {
   static override styles = css`
@@ -53,12 +56,18 @@ export class PaperTab extends PaperRippleBehavior {
       align-items: center;
       justify-content: center;
       height: 100%;
+      color: var(--paper-tab-content, inherit);
       transform: translateZ(0);
       transition: opacity 0.1s cubic-bezier(0.4, 0, 1, 1);
     }
 
+    /*
+     * Un color no vale como opacidad, y entonces CSS la deja en 1: si la página
+     * pide un color para las no elegidas, se ve ese, sin atenuar.
+     */
     :host(:not(.iron-selected)) .tab-content {
-      opacity: 0.8;
+      color: var(--paper-tab-content-unselected, var(--paper-tab-content, inherit));
+      opacity: var(--paper-tab-content-unselected, 0.8);
     }
 
     :host(:focus) .tab-content {
