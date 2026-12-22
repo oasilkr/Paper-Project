@@ -12,6 +12,7 @@ import { LitElement, css, html, unsafeCSS, type PropertyDeclarations, type Prope
 import { ASIDE_SELECTOR, isAside, isSeparator } from '../iron-behaviors/composition.js';
 import { dataProperty } from '../iron-behaviors/element-link.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
@@ -148,8 +149,7 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  * @slot prefix - Antes del campo.
  * @slot suffix - Después del campo.
  */
-export class PaperAutocomplete extends IronValidatableMixin(LitElement) implements IronValidatable {
-  static formAssociated = true;
+export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override properties: PropertyDeclarations = {
@@ -184,7 +184,6 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     labels: { attribute: false },
     _opened: { state: true },
     _empty: { state: true },
-    _formDisabled: { state: true },
   };
 
   static override styles = css`
@@ -272,7 +271,6 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   declare private _opened: boolean;
   /** Abierta sin opciones que se vean: solo el texto de `empty`. */
   declare private _empty: boolean;
-  declare private _formDisabled: boolean;
 
   /** Lo que hay escrito. */
   private _text = '';
@@ -288,14 +286,12 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   private _sourceProperty = '';
   private _requestTimer: ReturnType<typeof setTimeout> | undefined;
   private _requested = false;
-  private readonly _internals: ElementInternals;
   private readonly _controlState = new IronControlState(this);
   private readonly _openAnimation = paperMenuOpenAnimation();
   private readonly _closeAnimation = paperMenuCloseAnimation();
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.placeholder = '';
     this.requireSelection = false;
     this.autoActiveFirst = false;
@@ -314,7 +310,6 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     this.noAnimations = false;
     this._opened = false;
     this._empty = false;
-    this._formDisabled = false;
     this.addEventListener('invalid', () => (this.invalid = true));
   }
 
@@ -370,34 +365,12 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     else this.close();
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
-  get validity(): ValidityState {
-    return this._internals.validity;
-  }
-
-  get validationMessage(): string {
-    return this._internals.validationMessage;
-  }
-
   override get _announcesInvalid(): boolean {
     return false;
   }
 
   override _getValidity(_value: unknown): boolean {
     return !(this.required && !this._value) && this._passesValidator(this._value);
-  }
-
-  checkValidity(): boolean {
-    this._syncForm();
-    return this._internals.checkValidity();
-  }
-
-  reportValidity(): boolean {
-    this._syncForm();
-    return this._internals.reportValidity();
   }
 
   /* ------------------------------------------------------------ órdenes */
@@ -440,14 +413,6 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   formResetCallback(): void {
     this.value = this._default;
     this.invalid = false;
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
-  }
-
-  formStateRestoreCallback(state: unknown): void {
-    if (typeof state === 'string') this.value = state;
   }
 
   /* ------------------------------------------------------ ciclo de vida */
@@ -551,10 +516,6 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
 
   /* --------------------------------------------------------------- datos */
 
-  private get _isDisabled(): boolean {
-    return this.disabled || this._formDisabled;
-  }
-
   private get _blocked(): boolean {
     return this._isDisabled || this.readonly;
   }
@@ -565,7 +526,7 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
   }
 
   private get _errorText(): string {
-    return this.errorMessage || this._texts.valueMissing;
+    return this._customMessage || this.errorMessage || this._texts.valueMissing;
   }
 
   private _hasSlot(name: string): boolean {
@@ -586,14 +547,14 @@ export class PaperAutocomplete extends IronValidatableMixin(LitElement) implemen
     this._notify('value-changed', value);
   }
 
-  private _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(this._value);
     if (this._getValidity(this._value)) {
-      this._internals.setValidity({});
+      this._setValidity(null);
       return;
     }
     const flags: ValidityStateFlags = this.required && !this._value ? { valueMissing: true } : { customError: true };
-    this._internals.setValidity(flags, this._errorText, this._field?.nativeInput ?? undefined);
+    this._setValidity(flags, this._errorText, this._field?.nativeInput);
   }
 
   /** Avisa con `change` si `value` cambió a mano, y valida si toca. */

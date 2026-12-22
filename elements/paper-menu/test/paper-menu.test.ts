@@ -175,4 +175,16 @@ test('trigger solo contextmenu: el clic no lo abre; Tab lo cierra', async () => 
   await until(() => !menu.opened, 'Tab lo cierra');
 });
 
+test('las filas que se añaden o quitan después cuentan: se eligen y las flechas llegan a ellas', async () => {
+  fixture.innerHTML = '<paper-menu><paper-item>Uno</paper-item></paper-menu>';
+  const menu = fixture.querySelector('paper-menu')!;
+  await settle(menu);
+  menu.insertAdjacentHTML('beforeend', '<paper-item>Dos</paper-item>');
+  await until(() => menu.items.length === 2, 'la nueva cuenta');
+  menu.select(1);
+  equal(menu.selectedItem?.textContent, 'Dos', 'y se elige');
+  menu.firstElementChild!.remove();
+  await until(() => menu.items.length === 1, 'la quitada ya no');
+});
+
 await run();

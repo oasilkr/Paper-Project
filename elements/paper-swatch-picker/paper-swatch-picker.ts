@@ -11,6 +11,7 @@ import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValu
 import { keyed } from 'lit/directives/keyed.js';
 import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import '../iron-collapse/iron-collapse.js';
@@ -164,8 +165,7 @@ const chunks = <T>(items: readonly T[], size: number): T[][] =>
  * `--paper-swatch-picker-color-radius` (0), `--paper-swatch-picker-list-height`
  * (280px). Partes: `trigger`, `panel`, `swatch`, `list`, `values`.
  */
-export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements IronResizable {
-  static formAssociated = true;
+export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(LitElement)) implements IronResizable {
   static readonly keepsOwnChoices: boolean = true;
   static readonly keepsOwnDrag: boolean = true;
 
@@ -230,7 +230,6 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
   /** Alto de la lista fijado con el tirador. */
   declare _listHeight: number | null;
 
-  private readonly _internals: ElementInternals;
   private readonly _controlState = new IronControlState(this);
   private _color: string | undefined;
   /** Último color del que se ha dado cuenta con `change`. */
@@ -244,7 +243,6 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
   private _opened = false;
   /** El panel desplegable no se dibuja hasta que hace falta. */
   private _used = false;
-  private _formDisabled = false;
   private _defaultColor: string | undefined | null = null;
   private _store: PaletteStore | undefined;
   private readonly _collapsed = new Set<string>();
@@ -254,7 +252,6 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.columnCount = 18;
     this.horizontalAlign = 'left';
     this.verticalAlign = 'top';
@@ -332,10 +329,6 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
     else this.close();
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
   open(): void {
     if (!this.inline && !this._isDisabled) this._menu?.open();
   }
@@ -345,8 +338,11 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
   }
 
   override focus(options?: FocusOptions): void {
-    const target = this.inline ? this._entry : this.renderRoot?.querySelector<HTMLElement>('#trigger');
-    target?.focus(options);
+    if (!this._isDisabled) this._focusTarget?.focus(options);
+  }
+
+  private get _focusTarget(): HTMLElement | null | undefined {
+    return this.inline ? this._entry : this.renderRoot?.querySelector<HTMLElement>('#trigger');
   }
 
   /** Copia el color elegido. `false` si no hay o el navegador no deja. */
@@ -415,10 +411,8 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
     this.color = this._defaultColor ?? undefined;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
-    // También llega mientras se refleja `disabled`: se redibuja después.
-    queueMicrotask(() => this.requestUpdate('disabled'));
+  override formStateRestoreCallback(state: unknown): void {
+    if (typeof state === 'string') this.color = state;
   }
 
   /* ------------------------------------------------------ ciclo de vida */
@@ -452,7 +446,7 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (changed.has('disabled')) {
+    if (changed.has('disabled') || changed.has('_formDisabled')) {
       this._controlState.applyDisabled(this._isDisabled);
       if (this._isDisabled) this.close();
     }
@@ -785,10 +779,6 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
 
   /* ------------------------------------------------------------- colores */
 
-  private get _isDisabled(): boolean {
-    return this.disabled || this._formDisabled;
-  }
-
   private get _canEdit(): boolean {
     return !this.noPalettes && !this.noPaletteEditing;
   }
@@ -921,8 +911,9 @@ export class PaperSwatchPicker extends IronResizableMixin(LitElement) implements
     );
   }
 
-  private _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(this._color ?? null);
+    this._setValidity(null, '', this._focusTarget);
   }
 
   /* ------------------------------------------------------------ muestras */

@@ -114,7 +114,7 @@ export class PaperTextarea extends PaperInputBase {
           slot="input"
           class="paper-input-input"
           .label=${this.label}
-          .description=${this.invalid ? this.errorMessage : undefined}
+          .description=${this.invalid ? this._errorText : undefined}
           .rows=${this.rows}
           .maxRows=${this.maxRows}
           .name=${this.name}
@@ -142,7 +142,7 @@ export class PaperTextarea extends PaperInputBase {
     `;
   }
 
-  protected override _syncForm(): void {
+  override _syncForm(): void {
     this.inputElement?.flush?.();
     super._syncForm();
   }

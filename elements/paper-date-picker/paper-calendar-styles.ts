@@ -32,7 +32,7 @@ export const paperCalendarStyles = css`
     display: none !important;
   }
 
-  :host([disabled]) .content {
+  :host(:disabled) .content {
     color: var(--disabled-text-color, #9b9b9b);
     opacity: 0.6;
   }

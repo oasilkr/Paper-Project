@@ -451,7 +451,7 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
   };
 
   override render() {
-    return html`<slot></slot>`;
+    return html`<slot @slotchange=${this.forceSynchronousItemUpdate}></slot>`;
   }
 }
 

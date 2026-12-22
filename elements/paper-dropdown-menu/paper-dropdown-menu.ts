@@ -104,7 +104,7 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
           .disabled=${this._isDisabled}
           .value=${this.value}
           placeholder=${opt(this.placeholder)}
-          .errorMessage=${this.errorMessage}
+          .errorMessage=${this._errorText}
           .alwaysFloatLabel=${this.alwaysFloatLabel}
           .noLabelFloat=${this.noLabelFloat}
           .outlined=${this.outlined}

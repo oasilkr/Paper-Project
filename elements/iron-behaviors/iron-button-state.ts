@@ -76,6 +76,11 @@ export abstract class IronButtonStateElement extends LitElement {
     this._notify('disabled-changed', value);
   }
 
+  /** Uno de formulario cuenta también el `fieldset` que lo contiene. */
+  get _isDisabled(): boolean {
+    return this.disabled;
+  }
+
   get active(): boolean {
     return this._active;
   }
@@ -136,7 +141,7 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (!changed.has('disabled') || !this.disabled) return;
+    if (!this._isDisabled || !(changed.has('disabled') || changed.has('_formDisabled'))) return;
     this._endPointer();
     this._spaceDown = false;
     this._pressed = false;
@@ -145,7 +150,7 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (changed.has('disabled')) this._applyDisabled(changed.get('disabled') !== undefined);
+    if (changed.has('disabled') || changed.has('_formDisabled')) this._applyDisabled(changed.get('disabled') !== undefined || changed.has('_formDisabled'));
 
     if (changed.has('ariaActiveAttribute')) {
       const previous = changed.get('ariaActiveAttribute') as string | undefined;
@@ -162,9 +167,10 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   private _applyDisabled(wasInitialised: boolean): void {
-    if (this.disabled) {
+    if (this._isDisabled) {
       this.setAttribute('aria-disabled', 'true');
-      this._oldTabIndex = this.getAttribute('tabindex');
+      // Puede llegar dos veces: por él y por su `fieldset`.
+      if (this._oldTabIndex === undefined) this._oldTabIndex = this.getAttribute('tabindex');
       this.setAttribute('tabindex', '-1');
       this.blur();
       return;
@@ -177,7 +183,7 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   private _onClick(event: Event): void {
-    if (this.disabled || this._isForeign(event)) return;
+    if (this._isDisabled || this._isForeign(event)) return;
     if (!this.toggles) {
       this.active = false;
       return;
@@ -188,7 +194,7 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   private _onPointerDown(event: PointerEvent): void {
-    if (this.disabled || event.button !== 0 || this._isForeign(event)) return;
+    if (this._isDisabled || event.button !== 0 || this._isForeign(event)) return;
     this._pointerDown = true;
     this._pressed = true;
     this._focusVisible = false;
@@ -214,7 +220,7 @@ export abstract class IronButtonStateElement extends LitElement {
    * enfocable interior las gestiona ese contenido.
    */
   private _isOwnKey(event: KeyboardEvent): boolean {
-    if (this.disabled || event.defaultPrevented) return false;
+    if (this._isDisabled || event.defaultPrevented) return false;
     if (event.altKey || event.ctrlKey || event.metaKey) return false;
     return event.composedPath()[0] === this;
   }
@@ -247,7 +253,7 @@ export abstract class IronButtonStateElement extends LitElement {
   }
 
   private _onFocusIn(): void {
-    if (this.disabled) return;
+    if (this._isDisabled) return;
     this._setFocused(true);
     this._focusVisible = !this._pointerDown && this.matches(':focus-visible');
   }

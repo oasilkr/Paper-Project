@@ -1,0 +1,131 @@
+/**
+ * `IronFormFieldMixin`: lo que todo control de formulario tiene por igual.
+ *
+ * Propio de Paper: el original usaba `IronFormElementBehavior`, de cuando los
+ * elementos no podían pertenecer a un `<form>`. Aquí es `ElementInternals`.
+ */
+import type { LitElement } from 'lit';
+
+export interface IronFormField {
+  /** El `<form>` al que pertenece, o `null`. */
+  readonly form: HTMLFormElement | null;
+  readonly validity: ValidityState;
+  readonly validationMessage: string;
+  /** `false` si no se valida: deshabilitado o de solo lectura. */
+  readonly willValidate: boolean;
+  checkValidity(): boolean;
+  reportValidity(): boolean;
+  /** Lo da por no válido con ese mensaje; con `''`, deja de hacerlo. */
+  setCustomValidity(message: string): void;
+  formDisabledCallback(disabled: boolean): void;
+  formStateRestoreCallback(state: unknown): void;
+
+  /* Los que siguen son para el elemento, no para usarlos desde fuera. */
+  readonly _internals: ElementInternals;
+  /** El mensaje de `setCustomValidity()`. */
+  readonly _customMessage: string;
+  /** Deshabilitado él o el `<fieldset>` que lo contiene. */
+  readonly _isDisabled: boolean;
+  /** Pone al día el valor que se envía y la validez. Lo redefine cada uno. */
+  _syncForm(): void;
+  /** Sin `flags`, válido; manda el mensaje de `setCustomValidity()`, si hay. */
+  _setValidity(flags: ValidityStateFlags | null, message?: string, anchor?: HTMLElement | null): void;
+}
+
+// Las mezclas de TypeScript exigen este constructor. Abstracto: también valen
+// las bases abstractas.
+type Constructor<T> = abstract new (...args: any[]) => T;
+
+/** Lo que la mezcla espera de su base. */
+declare class FieldBase extends LitElement {
+  disabled: boolean;
+  _passesValidator?(value: unknown): boolean;
+}
+
+/**
+ * Hace de un elemento un control de formulario. El elemento pone `disabled`,
+ * `name` reflejado, `_syncForm()` y `formResetCallback()`; y si lo que se
+ * recupera al volver atrás no es su `value`, `formStateRestoreCallback()`.
+ *
+ * Con `IronValidatableMixin`, va por fuera de ella.
+ */
+export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<IronFormField> {
+  const Parent = Base as unknown as typeof FieldBase;
+
+  class FormField extends Parent implements IronFormField {
+    static formAssociated = true;
+
+    readonly _internals: ElementInternals = this.attachInternals();
+    _customMessage = '';
+    private _formDisabled = false;
+
+    get form(): HTMLFormElement | null {
+      return this._internals.form;
+    }
+
+    get validity(): ValidityState {
+      return this._internals.validity;
+    }
+
+    get validationMessage(): string {
+      return this._internals.validationMessage;
+    }
+
+    get willValidate(): boolean {
+      return this._internals.willValidate;
+    }
+
+    get _isDisabled(): boolean {
+      return this.disabled || this._formDisabled;
+    }
+
+    override focus(options?: FocusOptions): void {
+      if (!this._isDisabled) super.focus(options);
+    }
+
+    checkValidity(): boolean {
+      this._syncForm();
+      return this._internals.checkValidity();
+    }
+
+    reportValidity(): boolean {
+      this._syncForm();
+      return this._internals.reportValidity();
+    }
+
+    setCustomValidity(message: string): void {
+      this._customMessage = String(message);
+      this._syncForm();
+      this.requestUpdate();
+    }
+
+    formDisabledCallback(disabled: boolean): void {
+      const updating = this.isUpdatePending;
+      this._formDisabled = disabled;
+      this.requestUpdate('_formDisabled', !disabled);
+      // También llega mientras se refleja `disabled`, y ahí lo pedido se pierde.
+      if (updating) queueMicrotask(() => this.requestUpdate());
+    }
+
+    formStateRestoreCallback(state: unknown): void {
+      if (typeof state === 'string') (this as unknown as { value: string }).value = state;
+    }
+
+    _syncForm(): void {}
+
+    _setValidity(flags: ValidityStateFlags | null, message = '', anchor?: HTMLElement | null): void {
+      const custom = this._customMessage;
+      if (custom) this._internals.setValidity({ ...flags, customError: true }, custom, anchor ?? undefined);
+      else if (flags) this._internals.setValidity(flags, message, anchor ?? undefined);
+      else this._internals.setValidity({});
+    }
+
+    /** El mensaje de `setCustomValidity()` cuenta como un `validator` que no pasa. */
+    override _passesValidator(value: unknown): boolean {
+      if (this._customMessage && this.willValidate) return false;
+      return super._passesValidator?.(value) ?? true;
+    }
+  }
+
+  return FormField as unknown as T & Constructor<IronFormField>;
+}

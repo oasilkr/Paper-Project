@@ -97,4 +97,37 @@ test('el tono cambia con la franja; un gris no pierde su tono', async () => {
   equal(area(picker).style.getPropertyValue('--_hue'), '120', 'el gris mantiene el tono del área');
 });
 
+test('en un formulario envía el color que se ve, con transparencia solo si hay `alpha`', async () => {
+  fixture.innerHTML = '<form><paper-color-picker name="c" value="#f008"></paper-color-picker></form>';
+  const picker = fixture.querySelector<PaperColorPicker>('paper-color-picker')!;
+  await settle(picker);
+  const sent = () => String(new FormData(fixture.querySelector('form')!).get('c'));
+  equal(sent(), '#ff0000', 'sin alpha, opaco');
+  picker.alpha = true;
+  await settle(picker);
+  equal(sent(), '#ff000088', 'con alpha');
+  picker.value = 'esto no es un color';
+  equal(sent(), '#ff000088', 'lo que no es un color no se envía');
+  await settle(picker);
+  key(area(picker), 'keydown', 'ArrowDown');
+  await settle(picker);
+  equal(sent(), picker.value, 'lo elegido a mano');
+});
+
+test('disabled: ni el área, ni las franjas, ni el campo, ni lo de dentro se pueden usar', async () => {
+  fixture.innerHTML = '<paper-color-picker disabled alpha value="#ff0000"><button>x</button></paper-color-picker>';
+  const picker = fixture.querySelector<PaperColorPicker>('paper-color-picker')!;
+  await settle(picker);
+  await wait(30);
+  const parts = ['hue', 'alpha', 'hexfield'].map((id) => (picker.shadowRoot!.getElementById(id) as HTMLElement & { disabled: boolean }).disabled);
+  equal(`${parts.join()} ${area(picker).hasAttribute('tabindex')} ${area(picker).getAttribute('aria-disabled')}`, 'true,true,true false true', 'piezas');
+  picker.querySelector('button')!.focus();
+  equal(document.activeElement === picker.querySelector('button'), false, 'lo de dentro');
+  key(area(picker), 'keydown', 'ArrowLeft');
+  equal(picker.value, '#ff0000', 'ni con el teclado');
+  picker.disabled = false;
+  await settle(picker);
+  equal(`${area(picker).getAttribute('tabindex')} ${picker.getAttribute('aria-disabled')}`, '0 false', 'habilitado');
+});
+
 await run();

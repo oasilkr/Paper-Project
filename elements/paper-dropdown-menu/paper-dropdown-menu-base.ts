@@ -10,6 +10,7 @@ import { isNestedChoice } from '../iron-behaviors/composition.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
 import { itemText } from '../iron-behaviors/row-action.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
 import type { PaperMenuButton } from '../paper-menu-button/paper-menu-button.js';
@@ -34,8 +35,7 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  * Eventos con `detail.value`, sin burbujeo: `value-changed`, `opened-changed`,
  * `invalid-changed`, `selected-item-changed`, `selected-item-label-changed`.
  */
-export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRippleBehavior) implements IronValidatable {
-  static formAssociated = true;
+export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValidatableMixin(PaperRippleBehavior)) implements IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override shadowRootOptions: ShadowRootInit = { ...PaperRippleBehavior.shadowRootOptions, delegatesFocus: true };
@@ -76,10 +76,8 @@ export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRi
   declare dynamicAlign: boolean;
   declare restoreFocusOnClose: boolean;
 
-  private readonly _internals: ElementInternals;
   private _value = '';
   private _opened = false;
-  private _formDisabled = false;
   private _selectedItem: HTMLElement | null = null;
   private _selectedItemLabel = '';
   private _default: { selection: unknown } | undefined;
@@ -87,7 +85,6 @@ export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRi
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.required = false;
     this.allowOutsideScroll = false;
     this.noLabelFloat = false;
@@ -152,14 +149,6 @@ export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRi
     return child as HTMLElement | undefined;
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
-  get validity(): ValidityState {
-    return this._internals.validity;
-  }
-
   open(): void {
     if (this._isDisabled) return;
     this._menu?.open();
@@ -170,13 +159,17 @@ export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRi
   }
 
   override focus(options?: FocusOptions): void {
-    this._focusControl?.focus(options);
+    if (!this._isDisabled) this._focusControl?.focus(options);
   }
 
   /** Valida y marca el campo. */
   override validate(value?: unknown): boolean {
     this._syncForm();
     return super.validate(value);
+  }
+
+  protected get _errorText(): string | undefined {
+    return this._customMessage || this.errorMessage;
   }
 
   /** El error lo anuncia el control interior. */
@@ -189,32 +182,12 @@ export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRi
     return this._isDisabled || (this._hasRequired && this._passesValidator(value));
   }
 
-  checkValidity(): boolean {
-    this._syncForm();
-    return this._internals.checkValidity();
-  }
-
-  reportValidity(): boolean {
-    this._syncForm();
-    return this._internals.reportValidity();
-  }
-
   /** Vuelve a la selección que había al principio. */
   formResetCallback(): void {
     const content = this.contentElement;
     if (content && this._default) this._restoreSelection(content, this._default.selection);
     else this.value = '';
     this.invalid = false;
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
-    // También llega mientras se refleja `disabled`: se redibuja después.
-    queueMicrotask(() => this.requestUpdate());
-  }
-
-  formStateRestoreCallback(state: unknown): void {
-    if (typeof state === 'string') this.value = state;
   }
 
   protected override _applyHostAttributes(): void {
@@ -236,10 +209,6 @@ export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRi
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this._syncForm();
-  }
-
-  protected get _isDisabled(): boolean {
-    return this.disabled || this._formDisabled;
   }
 
   /** `true` si elegir no cierra el menú. */
@@ -398,13 +367,13 @@ export abstract class PaperDropdownMenuBase extends IronValidatableMixin(PaperRi
     if (!this.opened) this.open();
   };
 
-  protected _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(...this._formEntry);
     if (this._getValidity(this._validationValue)) {
-      this._internals.setValidity({});
+      this._setValidity(null);
       return;
     }
     const flags: ValidityStateFlags = this._hasRequired ? { customError: true } : { valueMissing: true };
-    this._internals.setValidity(flags, this.errorMessage || 'Invalid value', this._focusControl ?? undefined);
+    this._setValidity(flags, this.errorMessage || 'Invalid value', this._focusControl);
   }
 }

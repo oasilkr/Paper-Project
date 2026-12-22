@@ -8,6 +8,8 @@
  * brillo en un área, tono en una franja); el aspecto es el de Paper.
  */
 import { css, html, LitElement, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
 import '../paper-slider/paper-slider.js';
@@ -65,6 +67,8 @@ export function colorToHex({ h, s, v, a }: Hsva): string {
  * - `value`: el color, `#rrggbb` (con `alpha`, y si no es opaco, `#rrggbbaa`).
  *   También acepta `#rgb`. Uno que no sea un color se ignora.
  * - `alpha`: añade la franja de transparencia.
+ * - `disabled` y `name`: en un `<form>` envía el color y vuelve al inicial al
+ *   restablecer.
  * - Avisos: `value-changed` mientras se arrastra y `change` al soltar o al
  *   escribir el hexadecimal.
  * - Teclado en el área: las flechas mueven la saturación y el brillo de uno en
@@ -77,7 +81,7 @@ export function colorToHex({ h, s, v, a }: Hsva): string {
  * `--paper-color-picker-width` (280px). Partes: `area`, `thumb`, `hue`,
  * `alpha`, `hex`, `preview`.
  */
-export class PaperColorPicker extends LitElement {
+export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
   /** Arrastrar dentro de él es suyo. */
   static readonly keepsOwnDrag: boolean = true;
   static readonly keepsOwnChoices: boolean = true;
@@ -92,6 +96,7 @@ export class PaperColorPicker extends LitElement {
         max-width: 100%;
         color: var(--primary-text-color, #212121);
       }
+
 
       :host([hidden]) {
         display: none !important;
@@ -170,6 +175,15 @@ export class PaperColorPicker extends LitElement {
         border-radius: 6px;
       }
 
+      :host(:disabled) :is(#area, #preview),
+      :host(:disabled) paper-slider::part(bar) {
+        opacity: 0.33;
+      }
+
+      :host(:disabled) paper-slider {
+        --paper-slider-disabled-active-color: transparent;
+      }
+
       .row {
         display: flex;
         align-items: flex-end;
@@ -204,8 +218,10 @@ export class PaperColorPicker extends LitElement {
   ];
 
   static override properties: PropertyDeclarations = {
-    value: { type: String, reflect: true },
+    value: { type: String, reflect: true, noAccessor: true },
     alpha: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    name: { type: String, reflect: true },
     areaLabel: { type: String, attribute: 'area-label' },
     hueLabel: { type: String, attribute: 'hue-label' },
     alphaLabel: { type: String, attribute: 'alpha-label' },
@@ -213,30 +229,71 @@ export class PaperColorPicker extends LitElement {
     _hsva: { state: true },
   };
 
-  declare value: string;
   declare alpha: boolean;
+  declare disabled: boolean;
+  declare name: string | undefined;
   declare areaLabel: string;
   declare hueLabel: string;
   declare alphaLabel: string;
   declare hexLabel: string;
   declare _hsva: Hsva;
 
+  private _value = '#3f51b5';
+  private _default: string | undefined;
   private _dragging = false;
+  private readonly _control = new IronControlState(this);
 
   constructor() {
     super();
-    this.value = '#3f51b5';
     this.alpha = false;
+    this.disabled = false;
     this.areaLabel = 'Saturación y brillo';
     this.hueLabel = 'Tono';
     this.alphaLabel = 'Transparencia';
     this.hexLabel = 'Hexadecimal';
-    this._hsva = parseColorHex(this.value)!;
+    this._hsva = parseColorHex(this._value)!;
+  }
+
+  get value(): string {
+    return this._value;
+  }
+
+  set value(value: string) {
+    const old = this._value;
+    this._value = value;
+    this._syncForm();
+    this.requestUpdate('value', old);
   }
 
   /** El color como `#rrggbb`/`#rrggbbaa`, redondeado. */
   get hex(): string {
     return colorToHex(this.alpha ? this._hsva : { ...this._hsva, a: 1 });
+  }
+
+  override focus(options?: FocusOptions): void {
+    this._area?.focus(options);
+  }
+
+  formResetCallback(): void {
+    this.value = this._default!;
+  }
+
+  override connectedCallback(): void {
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
+    super.connectedCallback();
+    this._default ??= this.value;
+    this._syncForm();
+  }
+
+  /** Envía el color; uno que no lo sea se va a ignorar, así que envía el de ahora. */
+  override _syncForm(): void {
+    const { a, ...solid } = parseColorHex(this.value) ?? this._hsva;
+    this._internals.setFormValue(colorToHex({ ...solid, a: this.alpha ? a : 1 }));
+    this._setValidity(null, '', this._area);
+  }
+
+  private get _area(): HTMLElement | null {
+    return this.renderRoot?.querySelector<HTMLElement>('#area') ?? null;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -252,6 +309,14 @@ export class PaperColorPicker extends LitElement {
     }
   }
 
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has('disabled') || changed.has('_formDisabled')) {
+      this._control.applyDisabled(this._isDisabled);
+      if (this._isDisabled) this._dragging = false;
+    }
+    this._syncForm();
+  }
+
   override render() {
     const { h, s, v, a } = this._hsva;
     const hex = this.hex;
@@ -260,8 +325,9 @@ export class PaperColorPicker extends LitElement {
         id="area"
         part="area"
         style="--_hue: ${h}"
-        tabindex="0"
+        tabindex=${this._isDisabled ? nothing : 0}
         role="slider"
+        aria-disabled=${this._isDisabled ? 'true' : nothing}
         aria-label=${this.areaLabel}
         aria-valuemin="0"
         aria-valuemax="100"
@@ -280,6 +346,7 @@ export class PaperColorPicker extends LitElement {
         part="hue"
         style="--_hue: ${h}"
         aria-label=${this.hueLabel}
+        .disabled=${this._isDisabled}
         min="0"
         max="360"
         step="1"
@@ -294,6 +361,7 @@ export class PaperColorPicker extends LitElement {
             part="alpha"
             style="--_opaque: ${opaque}"
             aria-label=${this.alphaLabel}
+            .disabled=${this._isDisabled}
             min="0"
             max="100"
             step="1"
@@ -311,11 +379,12 @@ export class PaperColorPicker extends LitElement {
           label=${this.hexLabel}
           allowed-pattern="[#0-9a-fA-F]"
           maxlength="9"
+          .disabled=${this._isDisabled}
           .value=${hex}
           @change=${this._onHexChange}
         ></paper-input>
       </div>
-      <slot></slot>`;
+      <div ?inert=${this._isDisabled}><slot></slot></div>`;
   }
 
   /* ---------- cambios ---------- */
@@ -395,6 +464,7 @@ export class PaperColorPicker extends LitElement {
   }
 
   private _onAreaKey(event: KeyboardEvent): void {
+    if (this._isDisabled) return;
     const step = event.shiftKey ? 0.1 : 0.01;
     const { s, v } = this._hsva;
     switch (event.key) {

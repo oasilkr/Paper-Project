@@ -4,6 +4,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { clampValue } from '../iron-range-behavior/iron-range-behavior.js';
 import '../paper-input/paper-input.js';
@@ -62,8 +63,7 @@ interface Gesture {
  * Usa las variables de `paper-slider`. Partes: `bar`, `active`, `knob`,
  * `start-knob`, `end-knob`, `input` e `input-field`.
  */
-export class PaperSliderRange extends LitElement {
-  static formAssociated = true;
+export class PaperSliderRange extends IronFormFieldMixin(LitElement) {
   static readonly keepsOwnDrag: boolean = true;
 
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -145,7 +145,6 @@ export class PaperSliderRange extends LitElement {
   declare endLabel: string;
   declare name: string | undefined;
 
-  private readonly _internals: ElementInternals;
   private readonly _control = new IronControlState(this);
   private readonly _focus = new SliderFocus(this);
   /** Lo pedido; sin definir, el extremo del intervalo. */
@@ -153,7 +152,6 @@ export class PaperSliderRange extends LitElement {
   private _default: [number | undefined, number | undefined] | undefined;
   private _notified: PaperSliderPair | undefined;
   private _disabled = false;
-  private _formDisabled = false;
   private _ready = false;
   private _expanded: Side | null = null;
   private _dragging = false;
@@ -164,7 +162,6 @@ export class PaperSliderRange extends LitElement {
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.min = 0;
     this.max = 100;
     this.step = 1;
@@ -222,10 +219,6 @@ export class PaperSliderRange extends LitElement {
     this.requestUpdate('disabled', !next);
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
@@ -248,13 +241,12 @@ export class PaperSliderRange extends LitElement {
     this._sync();
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
+  override formDisabledCallback(disabled: boolean): void {
+    super.formDisabledCallback(disabled);
     this._applyDisabled();
-    this.requestUpdate();
   }
 
-  formStateRestoreCallback(state: unknown): void {
+  override formStateRestoreCallback(state: unknown): void {
     if (!(state instanceof FormData) || !this.name) return;
     const [start, end] = state.getAll(this.name).map(Number);
     this._asked = [start, end];
@@ -363,10 +355,6 @@ export class PaperSliderRange extends LitElement {
     ></paper-input>`;
   }
 
-  private get _isDisabled(): boolean {
-    return this._disabled || this._formDisabled;
-  }
-
   private get _isRtl(): boolean {
     return getComputedStyle(this).direction === 'rtl';
   }
@@ -408,18 +396,23 @@ export class PaperSliderRange extends LitElement {
     this.requestUpdate();
   }
 
+  override _syncForm(): void {
+    let data: FormData | null = null;
+    if (this.name) {
+      data = new FormData();
+      for (const value of this._pair()) data.append(this.name, String(value));
+    }
+    this._internals.setFormValue(data);
+    this._setValidity(null);
+  }
+
   /** Pone al día el formulario y avisa de los extremos que cambiaron. */
   private _sync(): void {
     if (!this._ready) return;
     const pair = this._pair();
     const before = this._notified;
     this._notified = pair;
-    let data: FormData | null = null;
-    if (this.name) {
-      data = new FormData();
-      for (const value of pair) data.append(this.name, String(value));
-    }
-    this._internals.setFormValue(data);
+    this._syncForm();
     let changed = false;
     for (const side of SIDES) {
       if (before && before[side] === pair[side]) continue;

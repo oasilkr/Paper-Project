@@ -61,7 +61,7 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       outline: none;
     }
 
-    :host([disabled]) {
+    :host(:disabled) {
       cursor: auto;
       pointer-events: none;
     }
@@ -193,18 +193,18 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       padding-left: 0;
     }
 
-    :host([disabled]) #checkbox {
+    :host(:disabled) #checkbox {
       opacity: 0.5;
       border-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
     }
 
-    :host([disabled][checked]) #checkbox,
-    :host([disabled][indeterminate]) #checkbox {
+    :host([checked]:disabled) #checkbox,
+    :host([indeterminate]:disabled) #checkbox {
       background-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
       opacity: 0.5;
     }
 
-    :host([disabled]) #checkboxLabel {
+    :host(:disabled) #checkboxLabel {
       opacity: 0.65;
     }
 

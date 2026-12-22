@@ -11,6 +11,7 @@ import './paper-input-container.js';
 import './paper-input-error.js';
 import './paper-input-char-counter.js';
 import type { PaperInputContainer } from './paper-input-container.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronValidatableMixin, type IronValidatable, type IronValidator } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 
 /** Evento de los avisos `*-changed`. */
@@ -35,8 +36,7 @@ const VALIDITY_FLAGS = [
 export const opt = <T>(value: T | null | undefined | '') =>
   value === null || value === undefined || value === '' ? nothing : value;
 
-export abstract class PaperInputBase extends IronValidatableMixin(LitElement) implements IronValidatable {
-  static formAssociated = true;
+export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
 
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
@@ -61,7 +61,6 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     // Este atributo ya tiene propiedad propia en `HTMLElement`.
     inputAutocapitalize: { type: String, attribute: 'autocapitalize' },
     _focused: { state: true },
-    _formDisabled: { state: true },
   };
 
   declare label: string | undefined;
@@ -82,16 +81,13 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
   declare maxlength: number | undefined;
   declare inputAutocapitalize: string;
   private declare _focused: boolean;
-  private declare _formDisabled: boolean;
 
-  private readonly _internals: ElementInternals;
   private _value = '';
   private _disabled = false;
   private _defaultValue: string | undefined;
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.charCounter = false;
     this.autoValidate = false;
     this.noLabelFloat = false;
@@ -103,7 +99,6 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     this.autocomplete = 'off';
     this.inputAutocapitalize = 'none';
     this._focused = false;
-    this._formDisabled = false;
     this.addEventListener('focusin', () => this._setFocused(true));
     this.addEventListener('focusout', () => this._setFocused(false));
     // Lo emite el navegador cuando un formulario encuentra el campo no válido.
@@ -159,36 +154,24 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     return this._focused;
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
-  get validity(): ValidityState {
-    return this._internals.validity;
-  }
-
-  get validationMessage(): string {
-    return this._internals.validationMessage;
-  }
-
   /** Valida y marca el campo: manda el control interior. */
   override validate(): boolean {
     this._flush();
-    const valid = this.inputElement?.validate() ?? true;
+    const custom = Boolean(this._customMessage) && this.willValidate;
+    if (custom) this.invalid = true;
+    const valid = !custom && (this.inputElement?.validate() ?? true);
     this._syncForm();
     return valid;
   }
 
-  checkValidity(): boolean {
+  override checkValidity(): boolean {
     this._flush();
-    this._syncForm();
-    return this._internals.checkValidity();
+    return super.checkValidity();
   }
 
-  reportValidity(): boolean {
+  override reportValidity(): boolean {
     this._flush();
-    this._syncForm();
-    return this._internals.reportValidity();
+    return super.reportValidity();
   }
 
   /** Cambia el valor sin mover el cursor al final. */
@@ -207,14 +190,6 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     this._syncForm();
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
-  }
-
-  formStateRestoreCallback(state: unknown): void {
-    if (typeof state === 'string') this.value = state;
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
     this._defaultValue ??= this.value;
@@ -222,7 +197,7 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
 
   protected override willUpdate(): void {
     // Antes de deshabilitar el `<input>`, para que llegue el `focusout`.
-    if (this.disabled || this._formDisabled) (this.shadowRoot?.activeElement as HTMLElement | null)?.blur();
+    if (this._isDisabled) (this.shadowRoot?.activeElement as HTMLElement | null)?.blur();
   }
 
   protected override firstUpdated(): void {
@@ -230,15 +205,15 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (changed.has('disabled') && (this.disabled || changed.get('disabled') !== undefined)) {
-      this.setAttribute('aria-disabled', String(this.disabled));
+    if (changed.has('disabled') || changed.has('_formDisabled')) {
+      if (this._isDisabled || this.hasAttribute('aria-disabled')) this.setAttribute('aria-disabled', String(this._isDisabled));
     }
     this.toggleAttribute('focused', this._focused);
     this._syncForm();
   }
 
-  protected get _isDisabled(): boolean {
-    return this.disabled || this._formDisabled;
+  protected get _errorText(): string | undefined {
+    return this._customMessage || this.errorMessage;
   }
 
   protected get _floatLabel(): boolean {
@@ -259,9 +234,10 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
   }
 
   protected _renderAddons() {
-    return html`${this.errorMessage
+    const error = this._errorText;
+    return html`${error
       ? html`<paper-input-error id="error" part="error" aria-live="assertive" slot="add-on"
-          >${this.errorMessage}</paper-input-error
+          >${error}</paper-input-error
         >`
       : nothing}
     ${this.charCounter
@@ -286,7 +262,7 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     this.invalid = (event as CustomEvent<{ value: boolean }>).detail.value;
   }
 
-  protected _syncForm(): void {
+  override _syncForm(): void {
     const input = this.nativeInput;
     if (input instanceof HTMLInputElement && input.type === 'file') {
       const data = new FormData();
@@ -300,11 +276,11 @@ export abstract class PaperInputBase extends IronValidatableMixin(LitElement) im
     if (!input.validity.valid) {
       const flags: ValidityStateFlags = {};
       for (const flag of VALIDITY_FLAGS) if (input.validity[flag]) flags[flag] = true;
-      this._internals.setValidity(flags, this.errorMessage || input.validationMessage || 'Invalid value', input);
+      this._setValidity(flags, this.errorMessage || input.validationMessage || 'Invalid value', input);
     } else if (!this._passesValidator(this.value)) {
-      this._internals.setValidity({ customError: true }, this.errorMessage || 'Invalid value', input);
+      this._setValidity({ customError: true }, this.errorMessage || 'Invalid value', input);
     } else {
-      this._internals.setValidity({});
+      this._setValidity(null);
     }
   }
 

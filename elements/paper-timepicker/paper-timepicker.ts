@@ -9,6 +9,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
@@ -112,8 +113,7 @@ const PRIVATE_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-c
  * @slot prefix - Contenido antes del campo.
  * @slot suffix - Contenido después del campo, antes del botón.
  */
-export class PaperTimepicker extends IronValidatableMixin(LitElement) implements IronValidatable {
-  static formAssociated = true;
+export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override properties: PropertyDeclarations = {
@@ -143,7 +143,6 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     labels: { attribute: false },
     _opened: { state: true },
     _used: { state: true },
-    _formDisabled: { state: true },
   };
 
   static override styles = [
@@ -254,7 +253,6 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
   declare labels: Partial<TimepickerLabels> | undefined;
   declare private _opened: boolean;
   declare private _used: boolean;
-  declare private _formDisabled: boolean;
 
   private _time: number | null = null;
   /** Lo escrito que no se entiende, o `null`. */
@@ -265,14 +263,12 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
   private _byKeyboard = false;
   /** Donde empiezan las columnas: lo elegido al abrir, o la hora de ahora. */
   private _anchor = 0;
-  private readonly _internals: ElementInternals;
   private readonly _controlState = new IronControlState(this);
   private readonly _openAnimation = paperMenuOpenAnimation();
   private readonly _closeAnimation = paperMenuCloseAnimation();
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.placeholder = '';
     this.interval = '30';
     this.columns = false;
@@ -289,7 +285,6 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     this.noAnimations = false;
     this._opened = false;
     this._used = false;
-    this._formDisabled = false;
     this.addEventListener('invalid', () => (this.invalid = true));
   }
 
@@ -313,18 +308,6 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     else this.close();
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
-  get validity(): ValidityState {
-    return this._internals.validity;
-  }
-
-  get validationMessage(): string {
-    return this._internals.validationMessage;
-  }
-
   override get _announcesInvalid(): boolean {
     return false;
   }
@@ -342,16 +325,6 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
 
   override _getValidity(_value: unknown): boolean {
     return this.problem === null && this._passesValidator(this.value);
-  }
-
-  checkValidity(): boolean {
-    this._syncForm();
-    return this._internals.checkValidity();
-  }
-
-  reportValidity(): boolean {
-    this._syncForm();
-    return this._internals.reportValidity();
   }
 
   /** Las horas de la lista, como `HH:MM`. */
@@ -390,14 +363,6 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     this.invalid = false;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
-  }
-
-  formStateRestoreCallback(state: unknown): void {
-    if (typeof state === 'string') this.value = state;
-  }
-
   /* ------------------------------------------------------ ciclo de vida */
 
   override connectedCallback(): void {
@@ -422,10 +387,6 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
   }
 
   /* --------------------------------------------------------------- datos */
-
-  private get _isDisabled(): boolean {
-    return this.disabled || this._formDisabled;
-  }
 
   private get _blocked(): boolean {
     return this._isDisabled || this.readonly;
@@ -457,7 +418,8 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
 
   private get _errorText(): string {
     const problem = this.problem;
-    if (this.errorMessage || !problem) return this.errorMessage ?? '';
+    const own = this._customMessage || this.errorMessage;
+    if (own || !problem) return own ?? '';
     const limit = problem === 'rangeUnderflow' ? this.min : problem === 'rangeOverflow' ? this.max : undefined;
     return this._texts[problem].replace('{time}', this._write(fromClock(limit)));
   }
@@ -482,15 +444,15 @@ export class PaperTimepicker extends IronValidatableMixin(LitElement) implements
     this.requestUpdate();
   }
 
-  private _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(this.value);
     const problem = this.problem;
     if (!problem && this._passesValidator(this.value)) {
-      this._internals.setValidity({});
+      this._setValidity(null);
       return;
     }
     const flags: ValidityStateFlags = problem ? { [problem]: true } : { customError: true };
-    this._internals.setValidity(flags, this._errorText || this._texts.badInput, this._field ?? undefined);
+    this._setValidity(flags, this._errorText || this._texts.badInput, this._field);
   }
 
   /** La opción que se marca al abrir: la elegida o la primera que no queda antes. */

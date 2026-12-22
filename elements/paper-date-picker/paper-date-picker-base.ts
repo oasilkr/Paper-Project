@@ -8,6 +8,7 @@
 import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
 import '../iron-dropdown/iron-dropdown.js';
@@ -58,8 +59,7 @@ const PRIVATE_EVENTS = [
   'paper-dropdown-close',
 ] as const;
 
-export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElement) implements IronValidatable {
-  static formAssociated = true;
+export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override properties: PropertyDeclarations = {
@@ -103,7 +103,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
     noink: { type: Boolean },
     opened: { type: Boolean, noAccessor: true },
     _used: { state: true },
-    _formDisabled: { state: true },
     _draft: { state: true },
     _bad: { state: true },
   };
@@ -151,7 +150,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
   declare noink: boolean;
   /** El panel no se dibuja hasta que hace falta. */
   declare _used: boolean;
-  declare _formDisabled: boolean;
   /** Lo marcado en el calendario; con `confirm`, aún sin aceptar. */
   declare _draft: DatePair;
   /** Texto escrito que no se entiende. */
@@ -164,7 +162,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
   private _default: string | null = null;
   private _opened = false;
   private _dirty = false;
-  private readonly _internals: ElementInternals;
   private readonly _controlState = new IronControlState(this);
   private readonly _contained = new WeakSet<Element>();
   /* El calendario se abre y se cierra como un menú. */
@@ -174,7 +171,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.placeholder = '';
     this.showAdjacent = false;
     this.noToday = false;
@@ -195,7 +191,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
     this.noAnimations = false;
     this.noink = false;
     this._used = false;
-    this._formDisabled = false;
     this._draft = ['', ''];
     this._bad = null;
     // Lo emite el navegador cuando un formulario encuentra el campo no válido.
@@ -229,18 +224,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
     return this.renderRoot?.querySelector('paper-calendar') ?? null;
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
-  get validity(): ValidityState {
-    return this._internals.validity;
-  }
-
-  get validationMessage(): string {
-    return this._internals.validationMessage;
-  }
-
   override get _announcesInvalid(): boolean {
     return false;
   }
@@ -264,16 +247,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
 
   override _getValidity(_value: unknown): boolean {
     return this.problem === null && this._passesValidator(this.value);
-  }
-
-  checkValidity(): boolean {
-    this._syncForm();
-    return this._internals.checkValidity();
-  }
-
-  reportValidity(): boolean {
-    this._syncForm();
-    return this._internals.reportValidity();
   }
 
   /* ------------------------------------------------------------ órdenes */
@@ -314,16 +287,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
     this._refill();
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
-    // También llega mientras se refleja `disabled`: se redibuja después.
-    queueMicrotask(() => this.requestUpdate());
-  }
-
-  formStateRestoreCallback(state: unknown): void {
-    if (typeof state === 'string') this.value = state;
-  }
-
   /* ------------------------------------------------------ ciclo de vida */
 
   override connectedCallback(): void {
@@ -352,10 +315,6 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
   }
 
   /* --------------------------------------------------------------- datos */
-
-  protected get _isDisabled(): boolean {
-    return this.disabled || this._formDisabled;
-  }
 
   /** No hay calendario que abrir. */
   protected get _blocked(): boolean {
@@ -392,7 +351,8 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
 
   protected get _errorText(): string {
     const problem = this.problem;
-    if (this.errorMessage || !problem) return this.errorMessage ?? '';
+    const own = this._customMessage || this.errorMessage;
+    if (own || !problem) return own ?? '';
     const limit = problem === 'rangeUnderflow' ? this.min : problem === 'rangeOverflow' ? this.max : undefined;
     return this._texts[problem].replace('{date}', this._write(limit ?? ''));
   }
@@ -431,19 +391,18 @@ export abstract class PaperDatePickerBase extends IronValidatableMixin(LitElemen
     }
   }
 
-  protected _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(this.value);
     const problem = this.problem;
     if (!problem && this._passesValidator(this.value)) {
-      this._internals.setValidity({});
+      this._setValidity(null);
       return;
     }
     const flags: ValidityStateFlags =
       problem === 'badInput' || problem === 'valueMissing' || problem === 'rangeUnderflow' || problem === 'rangeOverflow'
         ? { [problem]: true }
         : { customError: true };
-    const anchor = this._field ?? this.calendar ?? undefined;
-    this._internals.setValidity(flags, this._errorText || this._texts.badInput, anchor);
+    this._setValidity(flags, this._errorText || this._texts.badInput, this._field ?? this.calendar);
   }
 
   /** Pone en el calendario las fechas del selector. */

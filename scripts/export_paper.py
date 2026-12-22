@@ -98,7 +98,7 @@ DESCRIPTIONS = {
     "iron-meta": "Registro de datos compartido por la página",
     "iron-autogrow-textarea": "Área de texto que crece con su contenido",
     "iron-selector": "Selección sobre cualquier lista de hijos",
-    "iron-behaviors": "Lo compartido: botón, encaje entre piezas, enlaces por id, plantillas y paso con la rueda",
+    "iron-behaviors": "Lo compartido: botón, campo de formulario, encaje entre piezas, enlaces por id, plantillas y paso con la rueda",
     "iron-menu-behavior": "Manejo de listas con teclado, compartido",
     "iron-input": "Input con valor enlazado, filtro de caracteres y validación",
     "iron-a11y-announcer": "Región compartida de anuncios para lectores de pantalla",

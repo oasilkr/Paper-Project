@@ -53,7 +53,7 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
       outline: none;
     }
 
-    :host([disabled]) {
+    :host(:disabled) {
       cursor: auto;
       pointer-events: none;
     }
@@ -133,17 +133,17 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
       margin-right: var(--paper-radio-button-label-spacing, 10px);
     }
 
-    :host([disabled]) #offRadio {
+    :host(:disabled) #offRadio {
       border-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
       opacity: 0.5;
     }
 
-    :host([disabled][checked]) #onRadio {
+    :host([checked]:disabled) #onRadio {
       background-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
       opacity: 0.5;
     }
 
-    :host([disabled]) #radioLabel {
+    :host(:disabled) #radioLabel {
       opacity: 0.65;
     }
   `;

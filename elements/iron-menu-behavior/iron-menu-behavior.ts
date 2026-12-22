@@ -85,6 +85,11 @@ export abstract class IronMenuElement extends IronSelectableElement {
     return this._focusedItem;
   }
 
+  /** Uno de formulario cuenta también el `fieldset` que lo contiene. */
+  get _isDisabled(): boolean {
+    return this.disabled;
+  }
+
   protected get _defaultRole(): string {
     return 'menu';
   }
@@ -146,11 +151,11 @@ export abstract class IronMenuElement extends IronSelectableElement {
   }
 
   protected override _canActivate(): boolean {
-    return !this.disabled;
+    return !this._isDisabled;
   }
 
   private _tabStop(): HTMLElement | null {
-    if (this.disabled) return null;
+    if (this._isDisabled) return null;
     const enabled = (item: HTMLElement | null | undefined) => (item && !isUnavailable(item) ? item : null);
     return (
       enabled(this._focusedItem) ??
@@ -160,13 +165,13 @@ export abstract class IronMenuElement extends IronSelectableElement {
     );
   }
 
-  private _resetTabindices(): void {
+  protected _resetTabindices(): void {
     const stop = this._tabStop();
     for (const item of this.items) {
       setTabindex(item, item === stop ? '0' : '-1');
       markSelected(item, this._isSelected(item));
       // Con la lista deshabilitada, las acciones se dejan como estaban.
-      this._syncActions(item, this.disabled || item === stop);
+      this._syncActions(item, this._isDisabled || item === stop);
     }
   }
 
@@ -269,7 +274,7 @@ export abstract class IronMenuElement extends IronSelectableElement {
   }
 
   private _onKeyDown(event: KeyboardEvent): void {
-    if (this.disabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (this._isDisabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     // Las teclas dentro de un campo de texto son suyas.
     const origin = event.composedPath()[0] as HTMLElement;
     if (origin.isContentEditable || origin.matches?.('input, textarea, select')) return;

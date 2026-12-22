@@ -7,6 +7,7 @@
  */
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import { PaperInkyFocusBehavior } from './paper-inky-focus-behavior.js';
 
@@ -22,11 +23,9 @@ import { PaperInkyFocusBehavior } from './paper-inky-focus-behavior.js';
  * Eventos: `checked-changed` (`detail.value`, no burbujea) e `iron-change`.
  */
 export abstract class PaperCheckedElementBehavior
-  extends IronValidatableMixin(PaperInkyFocusBehavior)
+  extends IronFormFieldMixin(IronValidatableMixin(PaperInkyFocusBehavior))
   implements IronValidatable
 {
-  static formAssociated = true;
-
   static override properties: PropertyDeclarations = {
     checked: { type: Boolean, noAccessor: true },
     value: { type: String, noAccessor: true },
@@ -35,7 +34,6 @@ export abstract class PaperCheckedElementBehavior
   };
 
   declare name: string | undefined;
-  protected readonly _internals: ElementInternals;
 
   private _checked = false;
   private _value = 'on';
@@ -44,7 +42,6 @@ export abstract class PaperCheckedElementBehavior
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.toggles = true;
     this.addEventListener('active-changed', () => {
       if (!this.disabled) this.checked = this.active;
@@ -92,30 +89,12 @@ export abstract class PaperCheckedElementBehavior
     this.requestUpdate('required', !value);
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
-  get validity(): ValidityState {
-    return this._internals.validity;
-  }
-
-  checkValidity(): boolean {
-    this._syncForm();
-    return this._internals.checkValidity();
-  }
-
-  reportValidity(): boolean {
-    this._syncForm();
-    return this._internals.reportValidity();
-  }
-
   formResetCallback(): void {
     this.checked = this._defaultChecked ?? false;
     this.invalid = false;
   }
 
-  formStateRestoreCallback(state: unknown): void {
+  override formStateRestoreCallback(state: unknown): void {
     this.checked = state !== null;
   }
 
@@ -137,7 +116,7 @@ export abstract class PaperCheckedElementBehavior
       if (this.required) this.setAttribute('aria-required', 'true');
       else this.removeAttribute('aria-required');
     }
-    if (changed.has('disabled') || changed.has('validator')) this._syncForm();
+    if (changed.has('disabled') || changed.has('_formDisabled') || changed.has('validator')) this._syncForm();
   }
 
   override get _validationValue(): unknown {
@@ -146,16 +125,16 @@ export abstract class PaperCheckedElementBehavior
 
   /** Deshabilitado vale siempre; si no, `required` y después `validator`. */
   override _getValidity(value: unknown): boolean {
-    return this.disabled || (this._hasRequired && this._passesValidator(value));
+    return this._isDisabled || (this._hasRequired && this._passesValidator(value));
   }
 
   private get _hasRequired(): boolean {
     return !this.required || this.checked;
   }
 
-  private _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(this.checked ? this.value : null);
-    if (this._getValidity(this._validationValue)) this._internals.setValidity({});
-    else this._internals.setValidity(this._hasRequired ? { customError: true } : { valueMissing: true }, 'Invalid value');
+    if (this._getValidity(this._validationValue)) this._setValidity(null);
+    else this._setValidity(this._hasRequired ? { customError: true } : { valueMissing: true }, 'Invalid value');
   }
 }

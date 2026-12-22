@@ -15,12 +15,12 @@ export const paperSwatchPickerStyles = css`
     display: none !important;
   }
 
-  :host([disabled]) {
+  :host(:disabled) {
     cursor: auto;
     color: var(--disabled-text-color, #9b9b9b);
   }
 
-  :host([disabled][inline]) .panel {
+  :host([inline]:disabled) .panel {
     opacity: 0.5;
   }
 

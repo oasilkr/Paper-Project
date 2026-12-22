@@ -24,7 +24,7 @@ export const paperDropdownMenuSharedStyles = css`
     text-align: right;
   }
 
-  :host([disabled]) {
+  :host(:disabled) {
     pointer-events: none;
   }
 

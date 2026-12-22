@@ -145,7 +145,7 @@ export class PaperInput extends PaperInputBase {
   override render() {
     const disabled = this._isDisabled;
     const describedBy = [
-      this.errorMessage && this.invalid ? 'error' : '',
+      this._errorText && this.invalid ? 'error' : '',
       this.charCounter ? 'char-counter' : '',
     ].filter(Boolean).join(' ');
 

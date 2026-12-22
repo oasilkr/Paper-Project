@@ -7,6 +7,7 @@
  */
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js';
 import '../paper-input/paper-input.js';
@@ -73,8 +74,7 @@ interface Gesture {
  *
  * Partes: `bar`, `knob`, `input` (el campo) e `input-field` (su `input`).
  */
-export class PaperSlider extends IronRangeElement {
-  static formAssociated = true;
+export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
   /** El arrastre que empieza aquí es suyo: no desliza la fila que lo contenga. */
   static readonly keepsOwnDrag: boolean = true;
 
@@ -158,10 +158,8 @@ export class PaperSlider extends IronRangeElement {
   declare focusHalo: boolean;
   declare name: string | undefined;
 
-  private readonly _internals: ElementInternals;
   private readonly _control = new IronControlState(this);
   private _disabled = false;
-  private _formDisabled = false;
   private _secondary = 0;
   private _immediate = 0;
   private _expand = false;
@@ -175,7 +173,6 @@ export class PaperSlider extends IronRangeElement {
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.snaps = false;
     this.pin = false;
     this.editable = false;
@@ -242,10 +239,6 @@ export class PaperSlider extends IronRangeElement {
     return new Array(this.snaps && Number.isFinite(steps) && steps > 0 ? steps : 0).fill(undefined);
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
   /** Sube un escalón, sin pasar de `max`. */
   increment(): void {
     this.value = this._clampValue(this.value + this.step);
@@ -274,13 +267,12 @@ export class PaperSlider extends IronRangeElement {
     this.value = this._defaultValue ?? this.min;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
+  override formDisabledCallback(disabled: boolean): void {
+    super.formDisabledCallback(disabled);
     this._applyDisabled();
-    this.requestUpdate();
   }
 
-  formStateRestoreCallback(state: unknown): void {
+  override formStateRestoreCallback(state: unknown): void {
     if (typeof state === 'string') this.value = Number(state);
   }
 
@@ -377,10 +369,6 @@ export class PaperSlider extends IronRangeElement {
       ${helperSlot}`;
   }
 
-  private get _isDisabled(): boolean {
-    return this._disabled || this._formDisabled;
-  }
-
   private get _isRtl(): boolean {
     return getComputedStyle(this).direction === 'rtl';
   }
@@ -391,8 +379,9 @@ export class PaperSlider extends IronRangeElement {
     if (this._rangeReady) this._control.applyDisabled(this._isDisabled);
   }
 
-  private _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(String(this.value));
+    this._setValidity(null);
   }
 
   private _setSecondary(value: number, clamp: boolean): void {

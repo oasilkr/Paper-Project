@@ -41,7 +41,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         outline: none;
       }
 
-      :host([disabled]) .dropdown-trigger {
+      :host(:disabled) .dropdown-trigger {
         pointer-events: none;
         opacity: var(--paper-dropdown-menu-disabled-opacity, 0.33);
       }
@@ -69,7 +69,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         padding-left: 20px;
       }
 
-      :host([disabled]) #input {
+      :host(:disabled) #input {
         border-bottom: 1px dashed var(--paper-dropdown-menu-color, var(--secondary-text-color, #737373));
       }
 
@@ -149,7 +149,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         background-color: var(--paper-dropdown-error-color, var(--error-color, #dd2c00));
       }
 
-      :host([focused]:not([disabled])) label::after {
+      :host([focused]:not(:disabled)) label::after {
         left: 0;
         visibility: visible;
         width: 100%;
@@ -216,7 +216,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         <!-- El espacio duro mantiene el alto sin valor. -->
         <div id="input" part="input" tabindex="-1">${this.value || '\u00a0'}</div>
         <iron-icon part="icon" icon="paper-dropdown-menu:arrow-drop-down"></iron-icon>
-        <span class="error" part="error">${this.errorMessage}</span>
+        <span class="error" part="error">${this._errorText}</span>
       </div>
     `;
   }

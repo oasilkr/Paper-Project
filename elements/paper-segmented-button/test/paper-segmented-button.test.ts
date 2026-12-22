@@ -95,4 +95,25 @@ test('derecha a izquierda: la flecha izquierda va al siguiente', async () => {
   equal(document.activeElement, items[1], 'izquierda = siguiente');
 });
 
+test('en un formulario envía lo elegido; con multi, uno por segmento y en el orden en que se ven', async () => {
+  fixture.innerHTML = `<form><paper-segmented-button name="una">${SEGMENTS}</paper-segmented-button><paper-segmented-button name="varias" multi>${SEGMENTS}</paper-segmented-button></form>`;
+  const form = fixture.querySelector('form')!;
+  const [one, many] = [...form.querySelectorAll<PaperSegmentedButton>('paper-segmented-button')] as [PaperSegmentedButton, PaperSegmentedButton];
+  await settle(one);
+  await settle(many);
+  const sent = () => [...new FormData(form)].map((entry) => entry.join('=')).join('&');
+  equal(sent(), '', 'nada elegido, nada enviado');
+  for (const [group, value] of [[one, 'b'], [many, 'd'], [many, 'a']] as const) group.querySelector<HTMLElement>(`[value="${value}"]`)!.click();
+  equal(sent(), 'una=b&varias=a&varias=d', 'elegidos');
+  many.querySelector('[value="a"]')!.remove();
+  await until(() => many.items.length === 3, 'sin el primero');
+  equal(sent(), 'una=b&varias=d', 'uno que se quita deja de enviarse');
+  many.insertAdjacentHTML('afterbegin', '<paper-segment value="z">Z</paper-segment>');
+  await until(() => many.items.length === 4, 'uno nuevo');
+  many.querySelector<HTMLElement>('[value="z"]')!.click();
+  equal(sent(), 'una=b&varias=z&varias=d', 'uno que se añade');
+  form.reset();
+  equal(sent(), '', 'restablecido');
+});
+
 await run();

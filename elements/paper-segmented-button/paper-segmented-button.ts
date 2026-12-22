@@ -6,7 +6,9 @@
  * adapta de los botones segmentados de Material Design 3: de 2 a 5 opciones
  * cortas en una sola pieza. El aspecto es el de Paper.
  */
-import { css, html } from 'lit';
+import { css, html, type PropertyDeclarations } from 'lit';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import type { IronSelectableValue } from '../iron-selector/iron-selectable.js';
 import { IronMenuElement } from '../iron-menu-behavior/iron-menu-behavior.js';
 import './../paper-segment/paper-segment.js';
 import type { PaperSegment } from '../paper-segment/paper-segment.js';
@@ -30,11 +32,13 @@ import type { PaperSegment } from '../paper-segment/paper-segment.js';
  * - Avisos: `selected-changed`, `selected-values-changed`, `iron-select`,
  *   `iron-deselect`.
  * - `disabled` deshabilita el grupo; `paper-segment[disabled]`, una opción.
+ * - En un `<form>` envía con `name` el `value` elegido; con `multi`, uno por
+ *   segmento, en el orden en que se ven.
  *
  * Variables: `--paper-segmented-button-height` (40px),
  * `--paper-segmented-button-border-color`. Parte: `container`.
  */
-export class PaperSegmentedButton extends IronMenuElement {
+export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) {
   static override styles = css`
     :host {
       display: inline-flex;
@@ -50,7 +54,7 @@ export class PaperSegmentedButton extends IronMenuElement {
       display: none !important;
     }
 
-    :host([disabled]) {
+    :host(:disabled) {
       pointer-events: none;
       opacity: 0.6;
     }
@@ -66,11 +70,61 @@ export class PaperSegmentedButton extends IronMenuElement {
     }
   `;
 
+  static override properties: PropertyDeclarations = {
+    name: { type: String, reflect: true },
+  };
+
+  declare name: string | undefined;
+
+  private _default: { selected: IronSelectableValue | null | undefined; values: IronSelectableValue[] } | undefined;
+
   constructor() {
     super();
     this.selectable = 'paper-segment';
     this.selectedAttribute = 'selected';
     this.attrForSelected = 'value';
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._default ??= { selected: this.selected, values: this.selectedValues };
+    this._syncForm();
+  }
+
+  formResetCallback(): void {
+    this.selected = this._default!.selected;
+    this.selectedValues = this._default!.values;
+  }
+
+  override formStateRestoreCallback(state: unknown): void {
+    if (typeof state !== 'string') return;
+    if (this.multi) this.selectedValues = JSON.parse(state) as string[];
+    else this.selected = state;
+  }
+
+  override _syncForm(): void {
+    const values = this.items.filter((item) => this._isSelected(item)).map((item) => String(this._valueForItem(item)));
+    if (!this.multi) this._internals.setFormValue(values[0] ?? null);
+    else {
+      const data = new FormData();
+      if (this.name) for (const value of values) data.append(this.name, value);
+      this._internals.setFormValue(data, JSON.stringify(values));
+    }
+    this._setValidity(null, '', this.items.find((item) => item.tabIndex === 0));
+  }
+
+  protected override _applySelection(item: HTMLElement, selected: boolean): void {
+    super._applySelection(item, selected);
+    this._syncForm();
+  }
+
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed);
+    if (changed.has('_formDisabled')) {
+      this.setAttribute('aria-disabled', String(this._isDisabled));
+      this._resetTabindices();
+    }
+    this._syncForm();
   }
 
   protected override get _defaultRole(): string {
@@ -99,7 +153,7 @@ export class PaperSegmentedButton extends IronMenuElement {
   }
 
   override render() {
-    return html`<div id="container" part="container"><slot></slot></div>`;
+    return html`<div id="container" part="container"><slot @slotchange=${this.forceSynchronousItemUpdate}></slot></div>`;
   }
 }
 

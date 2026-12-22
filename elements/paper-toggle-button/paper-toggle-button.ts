@@ -72,7 +72,7 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
       display: none !important;
     }
 
-    :host([disabled]) {
+    :host(:disabled) {
       cursor: auto;
       pointer-events: none;
     }
@@ -121,12 +121,12 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
       transition: none;
     }
 
-    :host([checked]:not([disabled])) .toggle-bar {
+    :host([checked]:not(:disabled)) .toggle-bar {
       opacity: 0.5;
       background-color: var(--paper-toggle-button-checked-bar-color, var(--primary-color, #3f51b5));
     }
 
-    :host([disabled]) .toggle-bar {
+    :host(:disabled) .toggle-bar {
       background-color: #000;
       opacity: 0.12;
     }
@@ -135,11 +135,11 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
       transform: translate(16px, 0);
     }
 
-    :host([checked]:not([disabled])) .toggle-button {
+    :host([checked]:not(:disabled)) .toggle-button {
       background-color: var(--paper-toggle-button-checked-button-color, var(--primary-color, #3f51b5));
     }
 
-    :host([disabled]) .toggle-button {
+    :host(:disabled) .toggle-button {
       background-color: #bdbdbd;
       opacity: 1;
     }
@@ -253,7 +253,7 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
   }
 
   private readonly _onTrackDown = (event: PointerEvent): void => {
-    if (this.disabled || event.button !== 0) return;
+    if (this._isDisabled || event.button !== 0) return;
     this._endTrack();
     this._track = { id: event.pointerId, from: event.clientX, checked: this.checked, width: 0 };
     window.addEventListener('pointermove', this._onTrackMove);
@@ -265,7 +265,7 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
     const track = this._track;
     const button = this._button;
     if (!track || !button || event.pointerId !== track.id) return;
-    if (this.disabled) {
+    if (this._isDisabled) {
       this._endTrack();
       return;
     }

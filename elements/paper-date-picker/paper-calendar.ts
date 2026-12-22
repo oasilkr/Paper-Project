@@ -9,6 +9,7 @@
 import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import { holdPointer } from '../iron-behaviors/composition.js';
+import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import '../iron-icon/iron-icon.js';
 import '../iron-icons/iron-icons.js';
@@ -120,8 +121,7 @@ interface Choice {
  *
  * @slot actions - Botones propios, bajo «Borrar» y «Hoy».
  */
-export class PaperCalendar extends LitElement {
-  static formAssociated = true;
+export class PaperCalendar extends IronFormFieldMixin(LitElement) {
   static readonly keepsOwnFocus: boolean = true;
   static readonly keepsOwnChoices: boolean = true;
   static readonly keepsOwnDrag: boolean = true;
@@ -160,7 +160,6 @@ export class PaperCalendar extends LitElement {
     _cursor: { state: true },
     _hover: { state: true },
     _drag: { state: true },
-    _formDisabled: { state: true },
   };
 
   declare range: boolean;
@@ -191,9 +190,7 @@ export class PaperCalendar extends LitElement {
   /** Día bajo el puntero mientras falta el final de un intervalo. */
   declare _hover: string;
   declare _drag: Drag | null;
-  declare _formDisabled: boolean;
 
-  private readonly _internals: ElementInternals;
   private readonly _controlState = new IronControlState(this);
   private _start = '';
   private _end = '';
@@ -208,7 +205,6 @@ export class PaperCalendar extends LitElement {
 
   constructor() {
     super();
-    this._internals = this.attachInternals();
     this.range = false;
     this.noToday = false;
     this.noClear = false;
@@ -222,7 +218,6 @@ export class PaperCalendar extends LitElement {
     this._cursor = null;
     this._hover = '';
     this._drag = null;
-    this._formDisabled = false;
     // Las teclas del calendario no mueven la lista o la fila que lo contenga.
     this.addEventListener('keydown', this._keepKeys);
     this.addEventListener('keyup', this._keepKeys);
@@ -296,28 +291,6 @@ export class PaperCalendar extends LitElement {
     if (date) this._cursor = date;
   }
 
-  get form(): HTMLFormElement | null {
-    return this._internals.form;
-  }
-
-  get validity(): ValidityState {
-    return this._internals.validity;
-  }
-
-  get validationMessage(): string {
-    return this._internals.validationMessage;
-  }
-
-  checkValidity(): boolean {
-    this._syncForm();
-    return this._internals.checkValidity();
-  }
-
-  reportValidity(): boolean {
-    this._syncForm();
-    return this._internals.reportValidity();
-  }
-
   /** Vuelve a la vista y al mes del principio. */
   reset(): void {
     this.view = undefined;
@@ -349,14 +322,6 @@ export class PaperCalendar extends LitElement {
   formResetCallback(): void {
     this.value = this._default;
     this.reset();
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this._formDisabled = disabled;
-  }
-
-  formStateRestoreCallback(state: unknown): void {
-    if (typeof state === 'string') this.value = state;
   }
 
   /* ------------------------------------------------------ ciclo de vida */
@@ -645,10 +610,6 @@ export class PaperCalendar extends LitElement {
   }
 
   /* ------------------------------------------------------------ cálculos */
-
-  private get _isDisabled(): boolean {
-    return this.disabled || this._formDisabled;
-  }
 
   private get _locked(): boolean {
     return this._isDisabled || this.readonly;
@@ -963,12 +924,12 @@ export class PaperCalendar extends LitElement {
     this._activeButton?.focus();
   }
 
-  private _syncForm(): void {
+  override _syncForm(): void {
     this._internals.setFormValue(this.value || null);
     if (this.required && !this.value) {
       const texts = this._texts;
-      this._internals.setValidity({ valueMissing: true }, this._start ? texts.incomplete : texts.valueMissing);
-    } else this._internals.setValidity({});
+      this._setValidity({ valueMissing: true }, this._start ? texts.incomplete : texts.valueMissing);
+    } else this._setValidity(null);
   }
 
   private _notify(type: string, value: unknown): void {

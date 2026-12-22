@@ -1,0 +1,289 @@
+/**
+ * Lo que todo control de formulario ofrece por igual: envía su valor, vuelve al
+ * inicial, lo recupera, se deshabilita (él o su `fieldset`) y tiene la misma
+ * API de validez que uno nativo.
+ *
+ * Un control nuevo se añade a `CONTROLS`.
+ */
+import type { LitElement } from 'lit';
+import '../../font-roboto-local/roboto.js';
+import '../../iron-form/iron-form.js';
+import '../../paper-autocomplete/paper-autocomplete.js';
+import '../../paper-checkbox/paper-checkbox.js';
+import '../../paper-color-picker/paper-color-picker.js';
+import '../../paper-date-picker/paper-calendar.js';
+import '../../paper-date-picker/paper-date-picker-range.js';
+import '../../paper-date-picker/paper-date-picker.js';
+import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
+import '../../paper-dropdown-menu/paper-dropdown-menu-multi.js';
+import '../../paper-dropdown-menu/paper-dropdown-menu.js';
+import '../../paper-input/paper-input.js';
+import '../../paper-input/paper-textarea.js';
+import '../../paper-item/paper-item.js';
+import '../../paper-listbox/paper-listbox.js';
+import '../../paper-radio-button/paper-radio-button.js';
+import '../../paper-search/paper-search.js';
+import '../../paper-segment/paper-segment.js';
+import '../../paper-segmented-button/paper-segmented-button.js';
+import '../../paper-slider/paper-slider-range.js';
+import '../../paper-slider/paper-slider.js';
+import '../../paper-swatch-picker/paper-swatch-picker.js';
+import '../../paper-timepicker/paper-timepicker.js';
+import '../../paper-toggle-button/paper-toggle-button.js';
+import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+type Control = LitElement & {
+  disabled: boolean;
+  readonly form: HTMLFormElement | null;
+  readonly validity: ValidityState;
+  readonly validationMessage: string;
+  readonly willValidate: boolean;
+  checkValidity(): boolean;
+  reportValidity(): boolean;
+  setCustomValidity(message: string): void;
+  validate?(): boolean;
+  invalid?: boolean;
+  formStateRestoreCallback(state: unknown, mode: string): void;
+};
+
+interface Case {
+  tag: string;
+  attributes: string;
+  content?: string;
+  /** Lo que envía de serie. */
+  sent: string;
+  /** Lo cambia por código. */
+  change(control: any): void;
+  /** Lo que envía después. */
+  changed: string;
+  /** Lo que el navegador le devolvería al volver atrás con `changed` puesto. */
+  state: () => unknown;
+}
+
+const LIST =
+  '<paper-listbox slot="dropdown-content" attr-for-selected="value" SEL><paper-item value="uno">uno</paper-item><paper-item value="dos">dos</paper-item></paper-listbox>';
+const SEGMENTS = '<paper-segment value="dia">Día</paper-segment><paper-segment value="mes">Mes</paper-segment><paper-segment value="ano">Año</paper-segment>';
+const pair = (...values: string[]) => {
+  const data = new FormData();
+  for (const value of values) data.append('c', value);
+  return data;
+};
+const text = (from: string, to: string): Pick<Case, 'attributes' | 'sent' | 'change' | 'changed' | 'state'> => ({
+  attributes: `value="${from}"`,
+  sent: from,
+  change: (control) => (control.value = to),
+  changed: to,
+  state: () => to,
+});
+const check = { attributes: 'checked', sent: 'on', change: (control: any) => (control.checked = false), changed: '', state: () => null };
+
+const CONTROLS: Record<string, Case> = {
+  'paper-input': { tag: 'paper-input', ...text('Ana', 'Eva') },
+  'paper-textarea': { tag: 'paper-textarea', ...text('Ana', 'Eva') },
+  'paper-autocomplete': { tag: 'paper-autocomplete', ...text('Ana', 'Eva') },
+  'paper-search': { tag: 'paper-search', ...text('Ana', 'Eva') },
+  'paper-timepicker': { tag: 'paper-timepicker', ...text('09:30', '17:00') },
+  'paper-date-picker': { tag: 'paper-date-picker', ...text('2026-01-05', '2026-02-06') },
+  'paper-date-picker-range': { tag: 'paper-date-picker-range', ...text('2026-01-05/2026-01-09', '2026-02-06/2026-02-08') },
+  'paper-calendar': { tag: 'paper-calendar', ...text('2026-01-05', '2026-02-06') },
+  'paper-dropdown-menu': {
+    tag: 'paper-dropdown-menu',
+    ...text('uno', 'dos'),
+    attributes: '',
+    content: LIST.replace('SEL', 'selected="uno"'),
+    change: (control) => (control.querySelector('paper-listbox').selected = 'dos'),
+  },
+  'paper-dropdown-menu-light': {
+    tag: 'paper-dropdown-menu-light',
+    ...text('uno', 'dos'),
+    attributes: '',
+    content: LIST.replace('SEL', 'selected="uno"'),
+    change: (control) => (control.querySelector('paper-listbox').selected = 'dos'),
+  },
+  'paper-dropdown-menu-multi': {
+    tag: 'paper-dropdown-menu-multi',
+    attributes: '',
+    content: LIST.replace('SEL', `selected-values='["uno"]'`),
+    sent: 'uno',
+    change: (control) => (control.querySelector('paper-listbox').selectedValues = ['uno', 'dos']),
+    changed: 'uno,dos',
+    state: () => '["uno","dos"]',
+  },
+  'paper-slider': { tag: 'paper-slider', ...text('20', '70'), change: (control) => (control.value = 70) },
+  'paper-slider-range': {
+    tag: 'paper-slider-range',
+    attributes: 'value-start="10" value-end="40"',
+    sent: '10,40',
+    change: (control) => (control.valueEnd = 60),
+    changed: '10,60',
+    state: () => pair('10', '60'),
+  },
+  'paper-swatch-picker': { tag: 'paper-swatch-picker', ...text('#ff0000', '#00ff00'), attributes: 'color="#ff0000"', change: (control) => (control.color = '#00ff00') },
+  'paper-color-picker': { tag: 'paper-color-picker', ...text('#ff0000', '#00ff00') },
+  'paper-segmented-button': { tag: 'paper-segmented-button', ...text('dia', 'mes'), attributes: 'selected="dia"', content: SEGMENTS, change: (control) => (control.selected = 'mes') },
+  'paper-segmented-button multi': {
+    tag: 'paper-segmented-button',
+    attributes: `multi selected-values='["dia"]'`,
+    content: SEGMENTS,
+    sent: 'dia',
+    // Se envían en el orden en que se ven, no en el que se eligieron.
+    change: (control) => (control.selectedValues = ['ano', 'dia']),
+    changed: 'dia,ano',
+    state: () => '["dia","ano"]',
+  },
+  'paper-checkbox': { tag: 'paper-checkbox', ...check },
+  'paper-toggle-button': { tag: 'paper-toggle-button', ...check },
+  'paper-radio-button': { tag: 'paper-radio-button', ...check },
+};
+
+const form = () => fixture.querySelector('form')!;
+const sent = () => new FormData(form()).getAll('c').join();
+const markup = ({ tag, attributes, content = '' }: Case, extra = '') =>
+  `<${tag} name="c" aria-label="c" ${attributes} ${extra}>${content}</${tag}>`;
+
+async function mount(html: string): Promise<Control> {
+  fixture.innerHTML = `<form><fieldset>${html}</fieldset></form>`;
+  const control = fixture.querySelector('fieldset')!.firstElementChild as Control;
+  await settle(control);
+  await wait(30);
+  return control;
+}
+
+/** `true` si pedirle el foco lo lleva a él o a algo suyo. */
+async function takesFocus(control: Control): Promise<boolean> {
+  (document.activeElement as HTMLElement | null)?.blur();
+  control.focus();
+  await wait(20);
+  return control.matches(':focus-within');
+}
+
+for (const [name, one] of Object.entries(CONTROLS)) {
+  test(`${name}: envía su valor, también recién cambiado, y vuelve al inicial`, async () => {
+    const control = await mount(markup(one));
+    equal(control.form, form(), 'su formulario');
+    equal(sent(), one.sent, 'de serie');
+    one.change(control);
+    equal(sent(), one.changed, 'en el mismo turno');
+    await settle(control);
+    equal(sent(), one.changed, 'después');
+    form().reset();
+    await settle(control);
+    equal(sent(), one.sent, 'restablecido');
+  });
+
+  test(`${name}: recupera lo que tenía al volver atrás`, async () => {
+    const control = await mount(markup(one));
+    control.formStateRestoreCallback(one.state(), 'restore');
+    await settle(control);
+    equal(sent(), one.changed, 'recuperado');
+  });
+
+  test(`${name}: deshabilitado, él o su fieldset, ni envía ni toma el foco; y vuelve`, async () => {
+    const control = await mount(markup(one));
+    const field = fixture.querySelector('fieldset')!;
+    for (const [who, put] of [
+      ['él', (value: boolean) => (control.disabled = value)],
+      ['fieldset', (value: boolean) => (field.disabled = value)],
+    ] as const) {
+      equal(await takesFocus(control), true, `${who}: foco antes`);
+      put(true);
+      await wait(30);
+      equal(`${sent()}|${await takesFocus(control)}|${control.willValidate}`, '|false|false', `${who}: deshabilitado`);
+      put(false);
+      await wait(30);
+      equal(`${sent()}|${await takesFocus(control)}|${control.willValidate}`, `${one.sent}|true|true`, `${who}: otra vez habilitado`);
+    }
+  });
+
+  test(`${name}: misma API de validez que un control nativo`, async () => {
+    const control = await mount(markup(one));
+    const native = document.createElement('input');
+    const state = (field: Pick<Control, 'checkValidity' | 'validity' | 'validationMessage' | 'willValidate'>) =>
+      `${field.checkValidity()} ${field.validity.valid} ${field.validity.customError} ${field.validationMessage} ${field.willValidate}`;
+    equal(state(control), state(native), 'de serie');
+    for (const field of [control, native]) field.setCustomValidity('No vale');
+    equal(state(control), state(native), 'con un mensaje');
+    equal(`${control.reportValidity()} ${form().checkValidity()}`, 'false false', 'el formulario tampoco vale');
+    if (control.validate) equal(`${control.validate()} ${control.invalid}`, 'false true', 'validate() lo marca');
+    // Cambiar el valor no quita el mensaje: lo quita quien lo puso.
+    one.change(control);
+    await settle(control);
+    equal(control.validationMessage, 'No vale', 'sigue tras cambiar');
+    for (const field of [control, native]) field.setCustomValidity('');
+    equal(state(control), state(native), 'sin él');
+    if (control.validate) equal(`${control.validate()} ${control.invalid}`, 'true false', 'validate() lo desmarca');
+  });
+}
+
+for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-timepicker', 'paper-date-picker', 'paper-date-picker-range', 'paper-dropdown-menu', 'paper-dropdown-menu-light', 'paper-dropdown-menu-multi']) {
+  test(`${name}: el mensaje de setCustomValidity se lee en el campo, en vez de error-message`, async () => {
+    const control = await mount(markup(CONTROLS[name]!, 'error-message="Otro"'));
+    /** El texto que se ve, con sus raíces de sombra. */
+    const shown = (node: Node): string => {
+      if (node instanceof Text) return node.data;
+      // Un `slot` no tiene caja: decide lo que lleva dentro.
+      if (node instanceof Element && node.localName !== 'slot' && (node.localName === 'style' || !node.checkVisibility({ visibilityProperty: true }))) return '';
+      const nodes = node instanceof HTMLSlotElement && node.assignedNodes().length ? node.assignedNodes() : ((node as Element).shadowRoot ?? node).childNodes;
+      return [...nodes].map(shown).join('');
+    };
+    control.setCustomValidity('Ya está cogido');
+    control.validate!();
+    await until(() => shown(control).includes('Ya está cogido'), 'se lee');
+    equal(shown(control).includes('Otro'), false, 'sin el otro');
+    control.setCustomValidity('');
+    control.invalid = true;
+    await until(() => shown(control).includes('Otro'), 'sin mensaje, el suyo');
+  });
+}
+
+test('dentro de un fieldset deshabilitado se ven y se anuncian como con disabled', async () => {
+  for (const [name, one] of Object.entries(CONTROLS)) {
+    const look = (control: Control) => {
+      const parts = [control, ...control.shadowRoot!.querySelectorAll('*')].filter((part) => !['style', 'slot'].includes(part.localName));
+      return parts.map((part) => {
+        const { opacity, color, backgroundColor, borderTopColor, pointerEvents } = getComputedStyle(part);
+        return [opacity, color, backgroundColor, borderTopColor, pointerEvents].join(' ');
+      }).join('\n');
+    };
+    const own = await mount(markup(one, 'disabled'));
+    await wait(350);
+    const expected = `${own.getAttribute('aria-disabled')}\n${look(own)}`;
+    const inside = await mount(markup(one));
+    fixture.querySelector('fieldset')!.disabled = true;
+    await wait(400);
+    const got = `${inside.getAttribute('aria-disabled')}\n${look(inside)}`;
+    if (got !== expected) {
+      const lines = expected.split('\n');
+      const at = got.split('\n').findIndex((line, i) => line !== lines[i]);
+      equal(got.split('\n')[at], lines[at], `${name}, ${at ? `pieza ${at}` : 'aria-disabled'}`);
+    }
+  }
+});
+
+for (const name of ['paper-checkbox', 'paper-toggle-button', 'paper-radio-button', 'paper-segmented-button']) {
+  test(`${name}: dentro de un fieldset deshabilitado no cambia con clic ni con teclado`, async () => {
+    const one = CONTROLS[name]!;
+    const control = await mount(markup(name === 'paper-segmented-button' ? one : { ...one, attributes: '' }));
+    const field = fixture.querySelector('fieldset')!;
+    const target = (control.querySelector('[value="mes"]') ?? control) as HTMLElement;
+    const values = () => {
+      const { checked, selected } = control as unknown as { checked?: boolean; selected?: string };
+      return String(checked ?? selected);
+    };
+    const before = values();
+    field.disabled = true;
+    await wait(30);
+    target.click();
+    key(target, 'keydown', 'Enter');
+    key(target, 'keydown', ' ');
+    key(target, 'keyup', ' ');
+    await wait(20);
+    equal(values(), before, 'igual');
+    field.disabled = false;
+    await wait(30);
+    target.click();
+    equal(values() === before, false, 'habilitado, cambia');
+  });
+}
+
+run();
