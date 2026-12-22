@@ -22,9 +22,10 @@ export interface AppLayout extends IronResizable {
 type Constructor<T> = abstract new (...args: any[]) => T;
 
 /**
- * Añade el comportamiento: al conectarse y al cambiar de tamaño se recoloca,
- * y el evento `app-reset-layout` que llega de un descendiente (un
- * `app-drawer`, un `app-header`) también lo recoloca.
+ * Añade el comportamiento: se recoloca al conectarse, al cambiar de tamaño y
+ * cuando se lo pide un descendiente (un `app-drawer`, un `app-header`).
+ *
+ * Evento interno: `app-reset-layout` (con él lo pide).
  */
 export function AppLayoutMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<AppLayout> {
   const Parent = IronResizableMixin(Base) as unknown as typeof LitElement;

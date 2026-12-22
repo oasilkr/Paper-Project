@@ -22,6 +22,7 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  * `validator`, los eventos y el uso en formularios. Propios: `rows`,
  * `max-rows`.
  *
+ * Eventos: los de `paper-input`. Variables: las de `paper-input-container`.
  * Partes: `container`, `label`, `input`, `textarea`, `error`, `char-counter`,
  * `input-wrapper`, `unfocused-line`, `focused-line`, `outline`, `add-on`.
  */
@@ -57,7 +58,9 @@ export class PaperTextarea extends PaperInputBase {
     maxRows: { type: Number, attribute: 'max-rows' },
   };
 
+  /** Alto mínimo, en líneas. */
   declare rows: number;
+  /** Alto máximo, en líneas; a partir de ahí se desplaza. 0, sin límite. */
   declare maxRows: number;
 
   constructor() {

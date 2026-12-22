@@ -146,7 +146,7 @@ const parts: Array<[name: string, markup: string, part: string, mark: RegExp]> =
   ['la insignia', '<div id="b">Uno</div><paper-badge for="b" label="3"></paper-badge>', '.badge', /fondo|borde/],
   ['la vista previa del color', '<paper-color-picker value="#3f51b5"></paper-color-picker>', '#preview', /fondo/],
   ['la zona de tono', '<paper-color-picker value="#3f51b5"></paper-color-picker>', '#area', /fondo/],
-  ['la rueda de color', '<paper-swatch-picker inline storage-key="" view="custom" color="#f44336"></paper-swatch-picker>', '.wheel', /fondo/],
+  ['la rueda de color', '<paper-swatch-picker inline storage-key="" view="custom" color="#f44336"></paper-swatch-picker>', '#wheel', /fondo/],
 ];
 for (const [name, markup, part, mark] of parts) {
   test(`se ve ${name}`, async () => {

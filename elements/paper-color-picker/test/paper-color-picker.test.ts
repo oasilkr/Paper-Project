@@ -1,6 +1,7 @@
 /** Pruebas de `paper-color-picker` en navegador. Se abren con `test/index.html`. */
 import '../paper-color-picker.js';
 import { parseColorHex, colorToHex, type PaperColorPicker } from '../paper-color-picker.js';
+import type { PaperSlider } from '../../paper-slider/paper-slider.js';
 import { count, equal, fixture, key, run, settle, test, wait } from '../../test-support/harness.js';
 
 const mount = async (attributes = '') => {
@@ -13,6 +14,17 @@ const mount = async (attributes = '') => {
 const area = (picker: PaperColorPicker) => picker.shadowRoot!.getElementById('area')!;
 const thumb = (picker: PaperColorPicker) => picker.shadowRoot!.getElementById('thumb')!;
 const field = (picker: PaperColorPicker) => picker.shadowRoot!.getElementById('hexfield') as HTMLElement & { value: string };
+const wheel = (picker: PaperColorPicker) => picker.shadowRoot!.getElementById('wheel')!;
+const channel = (picker: PaperColorPicker, id: string) => picker.shadowRoot!.querySelector<PaperSlider>(`paper-slider[data-channel="${id}"]`)!;
+const channels = (picker: PaperColorPicker) => [...picker.shadowRoot!.querySelectorAll<PaperSlider>('paper-slider[data-channel]')];
+
+/** Un canal cambiado como lo cambia una tecla: valor y `change`. */
+async function setChannel(picker: PaperColorPicker, id: string, value: number): Promise<void> {
+  const slider = channel(picker, id);
+  slider.value = value;
+  slider.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  await settle(picker);
+}
 
 test('conversión: del hexadecimal a color y vuelta, con #rgb y alfa', async () => {
   for (const hex of ['#3f51b5', '#ff0000', '#000000', '#ffffff', '#12ab9c']) equal(colorToHex(parseColorHex(hex)!), hex, hex);
@@ -35,6 +47,30 @@ test('el valor de serie y el que se da: el hexadecimal, el área y el tono lo re
   picker.value = 'esto no es un color';
   await settle(picker);
   equal(picker.value, '#0000ff', 'lo que no es un color se ignora');
+});
+
+test('admite cualquier color CSS, como paper-swatch-picker', async () => {
+  fixture.innerHTML = '<form><paper-color-picker name="c" value="red"></paper-color-picker></form>';
+  const picker = fixture.querySelector<PaperColorPicker>('paper-color-picker')!;
+  await settle(picker);
+  const sent = () => String(new FormData(fixture.querySelector('form')!).get('c'));
+  equal(`${picker.hex} ${field(picker).value} ${sent()}`, '#ff0000 #ff0000 #ff0000', 'red');
+  picker.value = 'rgb(0 128 0)';
+  await settle(picker);
+  equal(`${picker.hex} ${field(picker).value} ${sent()}`, '#008000 #008000 #008000', 'rgb()');
+});
+
+test('un change al soltar una franja, y lo que pasa entre las piezas no sale', async () => {
+  for (const attributes of ['alpha', 'alpha color-wheel']) {
+    const picker = await mount(`value="#ff8040" ${attributes}`);
+    const [finals, ...inner] = ['change', 'value-change', 'immediate-value-change'].map((type) => count(fixture, type));
+    for (const slider of picker.shadowRoot!.querySelectorAll<PaperSlider>('paper-slider')) {
+      const before = finals!();
+      key(slider, 'keydown', 'ArrowLeft');
+      equal(finals!() - before, 1, `${attributes}: un change (${slider.getAttribute('aria-label')})`);
+    }
+    equal(inner.map((read) => read()).join(), '0,0', `${attributes}: avisos de los deslizadores`);
+  }
 });
 
 test('arrastrar en el área cambia saturación y brillo, con value-changed y un change al soltar', async () => {
@@ -128,6 +164,106 @@ test('disabled: ni el área, ni las franjas, ni el campo, ni lo de dentro se pue
   picker.disabled = false;
   await settle(picker);
   equal(`${area(picker).getAttribute('tabindex')} ${picker.getAttribute('aria-disabled')}`, '0 false', 'habilitado');
+});
+
+test('color-wheel: la rueda y los canales, en lugar del área y las franjas', async () => {
+  const picker = await mount('value="#102030" color-wheel alpha');
+  const ids = ['area', 'hue', 'alpha', 'wheel', 'hexfield', 'preview'].filter((id) => picker.shadowRoot!.getElementById(id));
+  equal(ids.join(), 'wheel,hexfield,preview', 'piezas');
+  equal(channels(picker).map((one) => `${one.dataset['channel']}${one.value}/${one.max}`).join(' '), 'r16/255 g32/255 b48/255 v19/100 a100/100', 'canales');
+  picker.alpha = false;
+  await settle(picker);
+  equal(channels(picker).map((one) => one.dataset['channel']).join(), 'r,g,b,v', 'sin alpha, sin opacidad');
+  picker.colorWheel = false;
+  await settle(picker);
+  equal(`${wheel(picker)} ${area(picker) !== null}`, 'null true', 'y vuelta al área');
+});
+
+test('la rueda elige con el puntero: value-changed mientras se arrastra y un change al soltar', async () => {
+  const picker = await mount('value="#ffffff" color-wheel');
+  const [moves, finals] = [count(picker, 'value-changed'), count(picker, 'change')];
+  const box = wheel(picker).getBoundingClientRect();
+  const init: PointerEventInit = { button: 0, pointerId: 33, bubbles: true, composed: true, cancelable: true };
+  wheel(picker).dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: box.right - 0.1, clientY: box.top + box.height / 2 }));
+  equal(`${picker.value.startsWith('#80ff')} ${moves()} ${finals()}`, 'true 1 0', `a la derecha, 90° (${picker.value})`);
+  window.dispatchEvent(new PointerEvent('pointermove', { ...init, pointerId: 34, clientX: box.left, clientY: box.top }));
+  equal(moves(), 1, 'otro puntero no cuenta');
+  window.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: box.left + box.width / 2, clientY: box.top - 50 }));
+  equal(picker.value, '#ff0000', 'arriba, rojo; fuera de la rueda, el borde');
+  window.dispatchEvent(new PointerEvent('pointerup', init));
+  equal(`${moves()} ${finals()}`, '2 1', 'avisos');
+  window.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: box.left, clientY: box.top }));
+  equal(picker.value, '#ff0000', 'soltada');
+});
+
+test('la rueda con el teclado: el tono de cinco en cinco grados y la saturación de cinco en cinco por ciento', async () => {
+  const picker = await mount('value="#ff0000" color-wheel');
+  const finals = count(picker, 'change');
+  picker.focus();
+  equal(picker.shadowRoot!.activeElement?.id, 'wheel', 'focus() va a ella');
+  key(wheel(picker), 'keydown', 'ArrowRight');
+  equal(picker.value, '#ff1500', 'tono');
+  key(wheel(picker), 'keydown', 'ArrowDown');
+  equal(picker.value, '#ff210d', 'saturación');
+  equal(finals(), 2, 'un change cada vez');
+  await settle(picker);
+  equal(`${wheel(picker).getAttribute('aria-label')}: ${wheel(picker).getAttribute('aria-valuetext')}`, 'Tono y saturación: Tono 5°, saturación 95 %', 'lo que se lee');
+});
+
+test('los canales componen el color; al bajar a negro no se pierden el tono ni la saturación', async () => {
+  const picker = await mount('value="#102030" color-wheel alpha');
+  const finals = count(picker, 'change');
+  await setChannel(picker, 'r', 255);
+  equal(picker.value, '#ff2030', 'rojo');
+  await setChannel(picker, 'a', 50);
+  equal(`${picker.value} ${channel(picker, 'a').value}`, '#ff203080 50', 'opacidad');
+  equal(finals(), 2, 'un change cada vez');
+  picker.value = '#ff8000';
+  await settle(picker);
+  await setChannel(picker, 'v', 0);
+  equal(picker.value, '#000000', 'sin brillo');
+  await setChannel(picker, 'v', 100);
+  equal(picker.value, '#ff8000', 'vuelve');
+  picker.value = '#ff0000';
+  await settle(picker);
+  const spot = thumb(picker).style.top;
+  await setChannel(picker, 'r', 0);
+  equal(`${picker.value} ${thumb(picker).style.top}`, `#000000 ${spot}`, 'por los canales, el punto de la rueda sigue en su sitio');
+});
+
+test('con brillo cero, elegir en la rueda repone el brillo', async () => {
+  const picker = await mount('value="#000000" color-wheel');
+  const spot = thumb(picker).style;
+  equal(`${spot.left} ${spot.top}`, '50% 50%', 'un negro empieza en el centro');
+  key(wheel(picker), 'keydown', 'ArrowUp');
+  await settle(picker);
+  equal(channel(picker, 'v').value, 100, 'brillo');
+});
+
+test('no-hex quita la muestra y el campo hexadecimal', async () => {
+  const picker = await mount('value="#ff0000" no-hex');
+  equal(`${picker.shadowRoot!.getElementById('preview')} ${field(picker)}`, 'null null', 'sin ellos');
+  picker.noHex = false;
+  await settle(picker);
+  equal(field(picker).value, '#ff0000', 'con ellos');
+});
+
+test('los textos de la rueda y de los canales se cambian con atributos', async () => {
+  const picker = await mount(
+    'value="#ff0000" color-wheel alpha wheel-label="Hue and saturation" wheel-text="Hue {hue}°, saturation {saturation}%" red-label="Red" green-label="Green" blue-label="Blue" brightness-label="Brightness" alpha-label="Opacity"',
+  );
+  equal(`${wheel(picker).getAttribute('aria-label')}: ${wheel(picker).getAttribute('aria-valuetext')}`, 'Hue and saturation: Hue 0°, saturation 100%', 'rueda');
+  equal(channels(picker).map((one) => one.getAttribute('aria-label')).join(), 'Red,Green,Blue,Brightness,Opacity', 'canales');
+});
+
+test('disabled: ni la rueda ni los canales se pueden usar', async () => {
+  const picker = await mount('value="#ff0000" color-wheel alpha disabled');
+  equal(`${channels(picker).every((one) => one.disabled)} ${wheel(picker).hasAttribute('tabindex')} ${wheel(picker).getAttribute('aria-disabled')}`, 'true false true', 'piezas');
+  key(wheel(picker), 'keydown', 'ArrowRight');
+  equal(picker.value, '#ff0000', 'ni con el teclado');
+  const box = wheel(picker).getBoundingClientRect();
+  wheel(picker).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0, pointerId: 1, clientX: box.right - 1, clientY: box.top + box.height / 2 }));
+  equal(picker.value, '#ff0000', 'ni con el puntero');
 });
 
 await run();

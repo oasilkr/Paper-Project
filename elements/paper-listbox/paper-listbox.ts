@@ -21,7 +21,7 @@ import { IronMenuElement } from '../iron-menu-behavior/iron-menu-behavior.js';
  * Marcada como no válida, se vuelve a comprobar al elegir. Propio de Paper.
  *
  * Variables: `--paper-listbox-background-color`, `--paper-listbox-color`,
- * `--paper-listbox-invalid-color`.
+ * `--paper-listbox-invalid-color`. Parte `error` (el mensaje de error).
  *
  * @slot - Los elementos de la lista.
  */

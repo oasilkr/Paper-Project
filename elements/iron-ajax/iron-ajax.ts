@@ -6,6 +6,8 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { applyCacheControl, isPersonalRequest, type CacheLoadContext, type CacheProvider } from '../iron-behaviors/cached-request.js';
+import { changedEvent } from '../iron-behaviors/element-link.js';
 import './iron-request.js';
 import type { IronRequest, IronRequestOptions, RequestProgress } from './iron-request.js';
 
@@ -21,21 +23,6 @@ export interface IronAjaxError {
 const REQUEST_OPTIONS = [
   'url', 'method', 'params', 'headers', 'contentType', 'body', 'sync', 'handleAs', 'jsonPrefix', 'withCredentials', 'timeout', 'auto',
 ] as const;
-
-/** Lo que `iron-ajax` necesita de una caché (un `iron-cache`). */
-interface CacheProvider extends HTMLElement {
-  load(key: unknown, loader: (context: CacheLoadContext) => unknown, options?: { signal?: AbortSignal; persist?: boolean }): Promise<unknown>;
-  keyOf(key: unknown): string;
-}
-
-interface CacheLoadContext {
-  readonly signal: AbortSignal;
-  cacheable: boolean;
-  persist: boolean;
-}
-
-/** Cabeceras que no dicen quién pide: con otras, la respuesta solo se guarda en memoria. */
-const PUBLIC_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'content-language']);
 
 /**
  * Pide datos a un servidor desde el marcado.
@@ -56,10 +43,12 @@ const PUBLIC_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'co
  * `loading` (también como atributo, añadido propio: el CSS puede mostrar un
  * indicador sin script), `activeRequests`.
  *
- * Eventos: `iron-ajax-presend` (cancelable), `request`/`iron-ajax-request`,
- * `response`/`iron-ajax-response` (`detail`: la petición), `error` /
- * `iron-ajax-error` (`detail.request` y `error`), y `*-changed` de las de solo
- * lectura y de `debounce-duration`.
+ * Eventos: `iron-ajax-presend` (cancelable), `request`/`iron-ajax-request` (al
+ * pedir), `response`/`iron-ajax-response` (`detail`: la petición) y `error` /
+ * `iron-ajax-error` (`detail.request` y `error`). Eventos (`detail.value`, no
+ * burbujean): `last-request-changed`, `last-response-changed`,
+ * `last-error-changed`, `last-progress-changed`, `loading-changed`,
+ * `active-requests-changed`, `debounce-duration-changed`.
  *
  * Añadido propio, `cache`: el `id` de un `iron-cache`. Las peticiones `GET`
  * (`handle-as` `json` o `text`) se sirven desde ella mientras estén frescas;
@@ -261,7 +250,7 @@ export class IronAjax extends LitElement {
     const provider = found as CacheProvider;
     const headers: Record<string, string> = {};
     for (const [name, value] of Object.entries(options.headers ?? {})) headers[name.toLowerCase()] = value;
-    const memoryOnly = Boolean(options.withCredentials) || Object.keys(headers).some((name) => !PUBLIC_HEADERS.has(name));
+    const memoryOnly = isPersonalRequest(headers, Boolean(options.withCredentials));
     // Con credenciales la respuesta puede ser de quien pide: otra clave.
     const key = ['iron-ajax', options.url, options.handleAs ?? '', options.jsonPrefix ?? '', headers, Boolean(options.withCredentials)];
     this._cacheKey = provider.keyOf(key);
@@ -287,9 +276,9 @@ export class IronAjax extends LitElement {
       network.send(options);
       return network.completes.then(
         (done) => {
-          const control = (done.xhr.getResponseHeader('cache-control') ?? '').toLowerCase();
-          if (/\b(no-store|no-cache)\b/.test(control) || done.status < 200 || done.status >= 300 || done.response == null) context.cacheable = false;
-          if (memoryOnly || /\bprivate\b/.test(control)) context.persist = false;
+          applyCacheControl(context, done.xhr.getResponseHeader('cache-control'));
+          if (done.status < 200 || done.status >= 300 || done.response == null) context.cacheable = false;
+          if (memoryOnly) context.persist = false;
           ran = done;
           return done.response;
         },
@@ -373,8 +362,7 @@ export class IronAjax extends LitElement {
     if (this[key] === value) return;
     this[key] = value;
     if (key === 'loading') this.toggleAttribute('loading', Boolean(value));
-    const name = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-    this.dispatchEvent(new CustomEvent(`${name}-changed`, { detail: { value } }));
+    this.dispatchEvent(new CustomEvent(changedEvent(key), { detail: { value } }));
   }
 
   private _fire(type: string, detail: unknown, cancelable = false): CustomEvent {

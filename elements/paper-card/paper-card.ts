@@ -20,7 +20,7 @@ import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js
  * como `aria-label`, salvo que quien la usa ponga los suyos.
  *
  * Estilo: `--paper-card-background-color`, `--paper-card-header-color`,
- * `--paper-material-elevation-1..5`; partes `header`, `title` e `image`. El
+ * `--paper-material-elevation-{1,2,3,4,5}`; partes `header`, `title` e `image`. El
  * contenido (`.card-content`, `.card-actions`) se estiliza directamente.
  *
  * @slot - Contenido; `.card-content` y `.card-actions` reciben estilo si son

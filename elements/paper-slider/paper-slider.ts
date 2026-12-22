@@ -6,21 +6,20 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { followPointer } from '../iron-behaviors/composition.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
-import { IronControlState } from '../iron-behaviors/iron-control-state.js';
-import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
+import type { IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
 import '../paper-progress/paper-progress.js';
 import {
   DRAG_START,
-  EXPAND_DELAY,
-  SliderFocus,
-  followPointer,
+  PaperSliderMixin,
+  classNames,
   paperSliderStyles,
   sliderInputWidth,
+  sliderMarkers,
 } from './paper-slider-shared.js';
 
 interface Gesture {
@@ -75,10 +74,7 @@ interface Gesture {
  *
  * Partes: `bar`, `knob`, `input` (el campo) e `input-field` (su `input`).
  */
-export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
-  /** El arrastre que empieza aquí es suyo: no desliza la fila que lo contenga. */
-  static readonly keepsOwnDrag: boolean = true;
-
+export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements IronFormField {
   static override styles = [
     helperSlotStyles,
     paperSliderStyles,
@@ -107,80 +103,30 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
         left: calc(8px + var(--calculated-paper-slider-height) / 2);
       }
 
-      /*
-       * Los colores del progreso se ponen aquí y no en el anfitrión, para que
-       * quien lo envuelva (una barra) no los cambie por su cuenta.
-       */
       #sliderBar {
         width: 100%;
         padding: 15px 0;
-        touch-action: none;
-        background-color: var(--paper-slider-bar-color, transparent);
-        --paper-progress-height: var(--calculated-paper-slider-height);
-        --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-400, #bdbdbd));
-        --paper-progress-active-color: var(--paper-slider-active-color, var(--paper-indigo-500, #3f51b5));
         --paper-progress-secondary-color: var(--paper-slider-secondary-color, var(--paper-indigo-200, #9fa8da));
-        --paper-progress-disabled-active-color: var(--paper-slider-disabled-active-color, var(--paper-grey-400, #bdbdbd));
         --paper-progress-disabled-secondary-color: var(
           --paper-slider-disabled-secondary-color,
           var(--paper-grey-400, #bdbdbd)
         );
       }
-
-      .focused #sliderBar {
-        --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-500, #9e9e9e));
-      }
-
-      #sliderBar.touch-scrolls {
-        touch-action: auto;
-      }
     `,
   ];
 
   static override properties: PropertyDeclarations = {
-    snaps: { type: Boolean },
-    pin: { type: Boolean, reflect: true },
-    editable: { type: Boolean, reflect: true },
     secondaryProgress: { type: Number, attribute: 'secondary-progress', noAccessor: true },
-    maxMarkers: { type: Number, attribute: 'max-markers' },
-    ignoreBarTouch: { type: Boolean, attribute: 'ignore-bar-touch' },
-    noink: { type: Boolean },
-    focusHalo: { type: Boolean, attribute: 'focus-halo' },
-    name: { type: String, reflect: true },
-    disabled: { type: Boolean, noAccessor: true },
   };
 
-  declare snaps: boolean;
-  declare pin: boolean;
-  declare editable: boolean;
-  declare maxMarkers: number;
-  declare ignoreBarTouch: boolean;
-  declare noink: boolean;
-  declare focusHalo: boolean;
-  declare name: string | undefined;
-
-  private readonly _control = new IronControlState(this);
-  private _disabled = false;
   private _secondary = 0;
   private _immediate = 0;
-  private _expand = false;
-  private _dragging = false;
-  private _transiting = false;
   private _gesture: Gesture | null = null;
   private _unfollow: (() => void) | undefined;
-  private _expandTimer: ReturnType<typeof setTimeout> | undefined;
-  private readonly _focus = new SliderFocus(this);
   private _defaultValue: number | undefined;
 
   constructor() {
     super();
-    this.snaps = false;
-    this.pin = false;
-    this.editable = false;
-    this.maxMarkers = 0;
-    this.ignoreBarTouch = false;
-    this.noink = false;
-    this.focusHalo = false;
     this.addEventListener('value-changed', (event) => {
       if (event.composedPath()[0] === this) this._fire('value-change');
     });
@@ -190,20 +136,6 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
       if (event.composedPath()[0] === this) this._focus.gained(0, this);
     });
     this.addEventListener('blur', () => this._focus.lost());
-  }
-
-  get disabled(): boolean {
-    return this._disabled;
-  }
-
-  set disabled(value: boolean) {
-    const next = Boolean(value);
-    if (next === this._disabled) return;
-    this._disabled = next;
-    // Sin `reflect`: en un elemento de formulario el atributo avisa de vuelta.
-    this.toggleAttribute('disabled', next);
-    this._applyDisabled();
-    this.requestUpdate('disabled', !next);
   }
 
   /** Valor mientras se arrastra; fuera de un arrastre, igual que `value`. */
@@ -219,14 +151,9 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
     this._setSecondary(this._rangeReady ? value : Number(value), this._rangeReady);
   }
 
-  /** `true` mientras se arrastra. */
-  get dragging(): boolean {
-    return this._dragging;
-  }
-
   /** `true` mientras el control está agrandado por una pulsación. */
   get expand(): boolean {
-    return this._expand;
+    return this._expanded !== null;
   }
 
   /** `true` mientras el control va hacia el punto pulsado en la barra. */
@@ -236,8 +163,7 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
 
   /** Una entrada por marca visible. */
   get markers(): undefined[] {
-    const steps = Math.min(Math.round((this.max - this.min) / this.step), this.maxMarkers);
-    return new Array(this.snaps && Number.isFinite(steps) && steps > 0 ? steps : 0).fill(undefined);
+    return sliderMarkers(this);
   }
 
   /** Sube un escalón, sin pasar de `max`. */
@@ -259,18 +185,8 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
     this._syncForm();
   }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this._cancelGesture();
-  }
-
   formResetCallback(): void {
     this.value = this._defaultValue ?? this.min;
-  }
-
-  override formDisabledCallback(disabled: boolean): void {
-    super.formDisabledCallback(disabled);
-    this._applyDisabled();
   }
 
   override formStateRestoreCallback(state: unknown): void {
@@ -296,24 +212,23 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
     const ring = immediate <= this.min;
     const focused = this._focus.halo(0, { focusHalo: this.focusHalo, noink: this.noink, disabled });
     // Pulsando o arrastrando también, aunque el foco no ponga halo.
-    const halo = focused || (!this.noink && !disabled && (this._expand || this._dragging));
-    const names = (list: Array<string | false>) => list.filter(Boolean).join(' ');
-    const classes = names([
+    const halo = focused || (!this.noink && !disabled && (this.expand || this.dragging));
+    const classes = classNames([
       disabled && 'disabled',
       this.pin && 'pin',
       this.snaps && 'snaps',
       ring && 'ring',
-      this._expand && 'expand',
-      this._dragging && 'dragging',
+      this.expand && 'expand',
+      this.dragging && 'dragging',
       this._transiting && 'transiting',
       this.editable && 'editable',
       focused && 'focused',
     ]);
-    const knob = names([
+    const knob = classNames([
       'slider-knob',
       ring && 'ring',
-      this._expand && 'expand',
-      this._dragging && 'dragging',
+      this.expand && 'expand',
+      this.dragging && 'dragging',
       halo && 'halo',
     ]);
     const markers = this.markers;
@@ -370,16 +285,6 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
       ${helperSlot}`;
   }
 
-  private get _isRtl(): boolean {
-    return getComputedStyle(this).direction === 'rtl';
-  }
-
-  private _applyDisabled(): void {
-    if (this._isDisabled) this._cancelGesture();
-    // Antes de conectarse aún no tiene el `tabindex` que habrá que devolver.
-    if (this._rangeReady) this._control.applyDisabled(this._isDisabled);
-  }
-
   override _syncForm(): void {
     this._internals.setFormValue(String(this.value));
     this._setValidity(null);
@@ -403,36 +308,7 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
     this._immediate = value;
     this.requestUpdate();
     this._emit('immediate-value-changed', value);
-    if (this._dragging) this._fire('immediate-value-change');
-  }
-
-  private _setDragging(value: boolean): void {
-    if (value === this._dragging) return;
-    this._dragging = value;
-    this.requestUpdate();
-    this._emit('dragging-changed', value);
-  }
-
-  private _setExpand(value: boolean): void {
-    clearTimeout(this._expandTimer);
-    if (value === this._expand) return;
-    this._expand = value;
-    this.requestUpdate();
-  }
-
-  private _setTransiting(value: boolean): void {
-    // Con menos movimiento va de golpe: no habrá `transitionend` que lo quite.
-    if (value === this._transiting || (value && reducedMotion())) return;
-    this._transiting = value;
-    this.requestUpdate();
-  }
-
-  private _emit(type: string, value: unknown): void {
-    this.dispatchEvent(new CustomEvent(type, { detail: { value } }));
-  }
-
-  private _fire(type: string): void {
-    this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+    if (this.dragging) this._fire('immediate-value-change');
   }
 
   /** Avisa con `change` si el usuario dejó otro valor que `before`. */
@@ -440,34 +316,26 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
     if (this.value !== before) this._fire('change');
   }
 
-  /** El recorrido del control. La barra no vale: en el mínimo se acorta. */
-  private get _course(): HTMLElement {
-    return this.renderRoot.querySelector<HTMLElement>('#sliderContainer')!;
-  }
-
   /** Lleva el control al punto del recorrido que está en `x`. */
   private _jumpTo(x: number): void {
-    const box = this._course.getBoundingClientRect();
-    if (!box.width) return;
-    let part = (x - box.left) / box.width;
-    if (this._isRtl) part = 1 - part;
+    const value = this._valueAt(x);
+    if (value === null) return;
     const previous = this.ratio;
     this._setTransiting(true);
-    this.value = this._clampValue(this.min + (this.max - this.min) * part);
+    this.value = this._clampValue(value);
     // Si no se mueve no habrá `transitionend` que lo quite.
     if (this.ratio === previous) this._setTransiting(false);
   }
 
   private readonly _onKnobDown = (event: PointerEvent): void => {
-    if (!this._startGesture(event, false)) return;
-    this._setExpand(true);
+    if (this._startGesture(event, false)) this._setExpanded(0);
   };
 
   private readonly _onBarDown = (event: PointerEvent): void => {
     const tapOnly = this.ignoreBarTouch && event.pointerType !== 'mouse';
     if (!this._startGesture(event, tapOnly) || tapOnly) return;
     this._jumpTo(event.clientX);
-    this._expandTimer = setTimeout(() => this._setExpand(true), EXPAND_DELAY);
+    this._expandSoon(0);
   };
 
   private _startGesture(event: PointerEvent, tapOnly: boolean): boolean {
@@ -521,43 +389,23 @@ export class PaperSlider extends IronFormFieldMixin(IronRangeElement) {
   private _releaseGesture(): void {
     this._unfollow?.();
     this._gesture = null;
-    this._setExpand(false);
+    this._setExpanded(null);
   }
 
-  /** Abandona una pulsación a medias (al deshabilitar o quitar el elemento). */
-  private _cancelGesture(): void {
+  override _cancelGesture(): void {
     if (!this._gesture) return;
     this._releaseGesture();
     this._setDragging(false);
     this._setImmediate(this.value);
   }
 
-  private readonly _onTransitionEnd = (event: TransitionEvent): void => {
-    if (event.target === event.currentTarget && event.propertyName === 'left') this._setTransiting(false);
-  };
-
   private readonly _onKeyDown = (event: KeyboardEvent): void => {
-    if (event.composedPath()[0] !== this || event.defaultPrevented) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const side = this._isRtl ? -1 : 1;
-    const moves: Record<string, () => void> = {
-      ArrowLeft: () => (side > 0 ? this.decrement() : this.increment()),
-      ArrowRight: () => (side > 0 ? this.increment() : this.decrement()),
-      ArrowDown: () => this.decrement(),
-      PageDown: () => this.decrement(),
-      ArrowUp: () => this.increment(),
-      PageUp: () => this.increment(),
-      Home: () => (this.value = this.min),
-      End: () => (this.value = this.max),
-    };
-    const move = moves[event.key];
-    if (!move || this._isDisabled) return;
-    event.preventDefault();
-    // Dentro de una lista o de unas pestañas, estas teclas son del deslizador.
-    event.stopPropagation();
-    this._focus.usedKeys();
+    // Lo que se escribe en el campo no es para el control.
+    if (event.composedPath()[0] !== this) return;
     const before = this.value;
-    move();
+    const target = this._keyTarget(event, before);
+    if (target === null) return;
+    this.value = this._clampValue(target);
     this._commit(before);
   };
 

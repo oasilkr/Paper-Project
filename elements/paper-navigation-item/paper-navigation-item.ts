@@ -31,7 +31,9 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  *
  * Variables: `--paper-navigation-item-color`,
  * `--paper-navigation-item-selected-color` (`--primary-color`),
- * `--paper-navigation-item-selected-background`. Partes: `icon`, `label`.
+ * `--paper-navigation-item-selected-background`,
+ * `--paper-navigation-item-focus-background` y `--paper-navigation-item-ink` (la
+ * onda, `--primary-color`). Partes: `icon`, `label`.
  */
 export class PaperNavigationItem extends PaperRippleBehavior {
   static override styles = [

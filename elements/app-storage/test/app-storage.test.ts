@@ -162,4 +162,36 @@ test('app-indexeddb-mirror: from iron-ajax y for iron-list, sin script', async (
   await setMirrored(KEY, null);
 });
 
+test('for: una pieza que se define después recibe los datos, no los pisa', async () => {
+  clean();
+  localStorage.setItem(KEY, 'true');
+  await setMirrored(KEY, [{ n: 1 }]);
+  const [box, list] = [`prueba-casilla-${Date.now()}`, `prueba-lista-${Date.now()}`];
+  await mount(`
+    <${box} id="casilla"></${box}><app-localstorage-document id="d" key="${KEY}" for="casilla"></app-localstorage-document>
+    <${list} id="lista"></${list}><app-indexeddb-mirror id="m" key="${KEY}" for="lista"></app-indexeddb-mirror>`);
+  const [d, m] = [byId<AppLocalstorageDocument>('d'), byId<AppIndexeddbMirror>('m')];
+  await d.transactionsComplete;
+  m.data = [{ n: 2 }];
+  await settle(m);
+  await until(() => m.persistedData !== undefined, 'datos en el espejo');
+  customElements.define(
+    box,
+    class extends HTMLElement {
+      checked = false;
+    },
+  );
+  customElements.define(
+    list,
+    class extends HTMLElement {
+      items: unknown[] = [];
+    },
+  );
+  await wait(20);
+  await d.transactionsComplete;
+  equal(`${byId<HTMLElement & { checked: boolean }>('casilla').checked} ${localStorage.getItem(KEY)}`, 'true true', 'app-localstorage-document');
+  equal(JSON.stringify(byId<HTMLElement & { items: unknown[] }>('lista').items), '[{"n":2}]', 'app-indexeddb-mirror');
+  clean();
+});
+
 await run();

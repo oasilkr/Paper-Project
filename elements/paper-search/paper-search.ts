@@ -50,6 +50,7 @@ import './paper-search-icons.js';
  * Variables: `--paper-search-background-color`, `--paper-search-height` (56px),
  * `--paper-search-scrim-background` (transparente),
  * `--paper-search-divider-color`, `--paper-search-list-shadow`, `--paper-search-z-index`.
+ * Parte `scrim` (la capa de debajo de la lista).
  */
 export class PaperSearch extends PaperAutocomplete {
   static override styles = css`

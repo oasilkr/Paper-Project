@@ -2,6 +2,8 @@
 import '../iron-localstorage.js';
 import '../../paper-input/paper-input.js';
 import '../../paper-checkbox/paper-checkbox.js';
+import '../../paper-item/paper-item.js';
+import '../../paper-listbox/paper-listbox.js';
 import '../../paper-tabs/paper-tabs.js';
 import type { IronLocalstorage } from '../iron-localstorage.js';
 import { count, equal, fixture, mountElement, run, settle, test, wait } from '../../test-support/harness.js';
@@ -98,6 +100,56 @@ test('for: casillas por checked y pestañas por selected', async () => {
   await frame();
   equal(`${localStorage.getItem(KEY)} ${localStorage.getItem(`${KEY}-2`)}`, 'false 0', 'guardados');
   localStorage.removeItem(`${KEY}-2`);
+});
+
+test('for con property de varias palabras: oye su aviso, que va con guiones', async () => {
+  localStorage.setItem(KEY, '[0]');
+  fixture.innerHTML = `<paper-listbox id="l" multi><paper-item>A</paper-item><paper-item>B</paper-item></paper-listbox>
+    <iron-localstorage name="${KEY}" for="l" property="selectedValues"></iron-localstorage>`;
+  const element = fixture.querySelector('iron-localstorage') as IronLocalstorage;
+  const list = fixture.querySelector('paper-listbox') as HTMLElement & { selectedValues: unknown[]; select(value: unknown): void };
+  await settle(element);
+  await wait(20);
+  equal(JSON.stringify(list.selectedValues), '[0]', 'devuelto');
+  list.select(1);
+  await frame();
+  equal(localStorage.getItem(KEY), '[0,1]', 'guardado');
+});
+
+test('for: un control que se define después recibe lo guardado, no lo pisa', async () => {
+  localStorage.setItem(KEY, 'true');
+  const name = `prueba-tarde-${Date.now()}`;
+  fixture.innerHTML = `<${name} id="c"></${name}><iron-localstorage name="${KEY}" for="c"></iron-localstorage>`;
+  const element = fixture.querySelector('iron-localstorage') as IronLocalstorage;
+  await settle(element);
+  customElements.define(
+    name,
+    class extends HTMLElement {
+      checked = false;
+    },
+  );
+  await wait(20);
+  const late = fixture.querySelector(name) as HTMLElement & { checked: boolean };
+  equal(`${late.checked} ${localStorage.getItem(KEY)}`, 'true true', 'devuelto a checked');
+  late.checked = false;
+  late.dispatchEvent(new Event('change'));
+  await frame();
+  equal(localStorage.getItem(KEY), 'false', 'guardado');
+});
+
+test('for: si apunta a otro mientras el primero no está definido, se queda con el nuevo', async () => {
+  localStorage.setItem(KEY, 'true');
+  const name = `prueba-olvidada-${Date.now()}`;
+  fixture.innerHTML = `<${name} id="a"></${name}><paper-checkbox id="b"></paper-checkbox><iron-localstorage name="${KEY}" for="a"></iron-localstorage>`;
+  const element = fixture.querySelector('iron-localstorage') as IronLocalstorage;
+  await settle(element);
+  element.for = 'b';
+  await settle(element);
+  customElements.define(name, class extends HTMLElement {});
+  await wait(20);
+  (fixture.querySelector('paper-checkbox') as HTMLElement).click();
+  await frame();
+  equal(localStorage.getItem(KEY), 'false', 'guarda el de ahora');
 });
 
 await run();

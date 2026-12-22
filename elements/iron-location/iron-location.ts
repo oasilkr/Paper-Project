@@ -67,6 +67,7 @@ export class IronLocation extends LitElement {
     this.encodeSpaceAsPlusInQuery = false;
   }
 
+  /** La ruta de la dirección. */
   get path(): string {
     return this._path;
   }
@@ -75,6 +76,7 @@ export class IronLocation extends LitElement {
     this._set('path', value ?? '');
   }
 
+  /** Lo que va tras `?`, sin él. */
   get query(): string {
     return this._query;
   }
@@ -83,6 +85,7 @@ export class IronLocation extends LitElement {
     this._set('query', value ?? '');
   }
 
+  /** Lo que va tras `#`, sin él. */
   get hash(): string {
     return this._hash;
   }

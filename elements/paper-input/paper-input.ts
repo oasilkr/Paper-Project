@@ -37,8 +37,9 @@ const TYPES_WITH_TEXT = ['date', 'datetime', 'datetime-local', 'month', 'time', 
  * En un `<form>` envía su valor con `name`, participa en la validación y en el
  * reinicio, y Enter envía el formulario.
  *
- * Partes: `container`, `label`, `input`, `error`, `char-counter`,
- * `input-wrapper`, `unfocused-line`, `focused-line`, `outline`, `add-on`.
+ * Variables: las de `paper-input-container`. Partes: `container`, `label`,
+ * `input`, `error`, `char-counter`, `input-wrapper`, `unfocused-line`,
+ * `focused-line`, `outline`, `add-on`.
  *
  * @slot prefix - Contenido antes del campo.
  * @slot suffix - Contenido después del campo.

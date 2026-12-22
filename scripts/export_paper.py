@@ -81,7 +81,7 @@ DESCRIPTIONS = {
     "paper-menu": "Menú emergente desde un botón o con el botón derecho, con submenús y teclado",
     "paper-tree": "Árbol de nodos que se despliegan, con selección y teclado",
     "paper-tree-node": "Nodo de un paper-tree: rótulo, icono, hijos y carga al desplegar",
-    "paper-color-picker": "Selector de color con área de saturación y brillo, tono, transparencia y campo hexadecimal",
+    "paper-color-picker": "Selector de color con área de saturación y brillo o rueda con canales, transparencia y campo hexadecimal",
     "paper-tooltip": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco",
     "iron-image": "Imagen con carga controlada y fundido",
     "iron-range-behavior": "Valor entre un mínimo y un máximo, compartido",
@@ -98,7 +98,7 @@ DESCRIPTIONS = {
     "iron-meta": "Registro de datos compartido por la página",
     "iron-autogrow-textarea": "Área de texto que crece con su contenido",
     "iron-selector": "Selección sobre cualquier lista de hijos",
-    "iron-behaviors": "Lo compartido: botón, campo de formulario, encaje entre piezas, enlaces por id, plantillas y paso con la rueda",
+    "iron-behaviors": "Lo compartido: botón, campo de formulario, encaje entre piezas, enlaces por id, plantillas, idioma, listas, peticiones guardadas y paso con la rueda",
     "iron-menu-behavior": "Manejo de listas con teclado, compartido",
     "iron-input": "Input con valor enlazado, filtro de caracteres y validación",
     "iron-a11y-announcer": "Región compartida de anuncios para lectores de pantalla",
@@ -252,6 +252,20 @@ for (const collection of folders(dist).filter((entry) => entry.name.endsWith('-e
 }
 const owners = new Map([...elements].map(([name, element]) => [resolve(element.path), name]));
 
+// Lo que dice `custom-elements.json` de cada paquete, con las rutas que tiene en él.
+const described = join(dist, 'custom-elements.json');
+const catalog = existsSync(described) ? JSON.parse(readFileSync(described, 'utf8')) : { modules: [] };
+const located = (path) => [owners.get(dirname(resolve(root, path))), basename(path)];
+const describe = (name) => {
+  const modules = catalog.modules.filter(({ path }) => located(path)[0] === name);
+  return JSON.parse(JSON.stringify({ ...catalog, modules }), (key, value) => {
+    if (key === 'path') return basename(value);
+    if (!value?.module) return value;
+    const [owner, module] = located(value.module);
+    return { ...value, ...(owner !== name && { package: `${scope}/${owner}` }), module };
+  });
+};
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'tarballs'), { recursive: true });
 
@@ -290,6 +304,8 @@ for (const [name, element] of elements) {
     ...(usesLit ? [['lit', manifest.dependencies.lit]] : []),
   ]);
   const types = main.replace(/\.js$/, '.d.ts');
+  const about = describe(name);
+  if (about.modules.length) writeFileSync(join(target, 'custom-elements.json'), `${JSON.stringify(about)}\n`);
   writeFileSync(join(target, 'package.json'), `${JSON.stringify({
     name: `${scope}/${name}`,
     version: manifest.version,
@@ -297,7 +313,12 @@ for (const [name, element] of elements) {
     type: 'module',
     main: `./${main}`,
     types: `./${types}`,
-    exports: { '.': { types: `./${types}`, default: `./${main}` }, './*.js': { types: './*.d.ts', default: './*.js' } },
+    exports: {
+      '.': { types: `./${types}`, default: `./${main}` },
+      './*.js': { types: './*.d.ts', default: './*.js' },
+      ...(about.modules.length && { './custom-elements.json': './custom-elements.json' }),
+    },
+    ...(about.modules.length && { customElements: 'custom-elements.json' }),
     dependencies,
     ...(linked && {
       repository: { type: 'git', url: `git+https://github.com/${repository}.git`, directory: `${element.collection}/${name}` },
@@ -401,14 +422,17 @@ def package_json(names):
     for family, name in names:
         for module in modules(name):
             exports[f"./{module}.js"] = entry(f"{family}-elements/{name}/{module}")
+    exports["./custom-elements.json"] = "./dist/custom-elements.json"
     return {
         "name": f"@{NPM_SCOPE}/paper", "version": VERSION, "private": True,
         "description": "Paper: Web Components sobre Lit, agrupados por colecciones.",
         "type": "module", "main": "./dist/index.js", "types": "./dist/index.d.ts",
         "exports": exports,
+        # Lo que leen los editores para autocompletar.
+        "customElements": "dist/custom-elements.json",
         "files": ["dist", "NOTICE.md", "!dist/**/test", "!dist/test-support"],
         "scripts": {
-            "build": "tsc -p tsconfig.json && node scripts/assets.mjs",
+            "build": "tsc -p tsconfig.json && node scripts/assets.mjs && node scripts/custom-elements.mjs",
             "prepare": "npm run build",
             "start": "npm run build && node scripts/serve.mjs",
             "packages": "npm run build && node scripts/packages.mjs",
@@ -515,6 +539,15 @@ un mapa de importación.
 
 Si clonó el repositorio en lugar de instalarlo directamente, cree el paquete
 con `npm pack` y instale el archivo `.tgz` desde su proyecto.
+
+## Ayuda en el editor
+
+Al compilar se escribe `dist/custom-elements.json`, con los atributos, propiedades,
+métodos, eventos, ranuras, partes y variables de cada elemento, en el formato
+[Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest).
+`package.json` lo anuncia en `customElements`, que es donde lo buscan las
+extensiones de autocompletar componentes web y herramientas como Storybook. VS Code
+necesita una de esas extensiones: por sí solo no lo lee.
 
 ## Un paquete por elemento
 
@@ -675,6 +708,7 @@ def main(destination):
     (out / "scripts/serve.mjs").write_text(SERVER, "utf-8")
     (out / "scripts/packages.mjs").write_text(personalize(PACKAGES), "utf-8")
     (out / "scripts/assets.mjs").write_text(ASSETS, "utf-8")
+    shutil.copy(ROOT / "scripts/custom-elements.mjs", out / "scripts/custom-elements.mjs")
     (out / "tsconfig.json").write_text(json.dumps(TSCONFIG, indent=2) + "\n", "utf-8")
     (out / "package.json").write_text(json.dumps(package_json(names), indent=2, ensure_ascii=False) + "\n", "utf-8")
     (out / "README.md").write_text(personalize(readme(names)), "utf-8")

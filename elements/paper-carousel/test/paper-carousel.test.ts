@@ -194,4 +194,10 @@ test('los textos siguen el idioma y labels los cambia, sin tocar los del autor',
   equal(read(), 'galería:null,elemento:1/2,elemento:Mía', 'con labels');
 });
 
+test('no descarga nada de los selectores de fecha: el idioma lo elige una función común', async () => {
+  const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+  equal(loaded.some((name) => name.includes('/iron-behaviors/')), true, 'se ve lo que se descarga');
+  equal(loaded.filter((name) => name.includes('/paper-date-picker/')).length, 0, 'archivos de los selectores de fecha');
+});
+
 run();

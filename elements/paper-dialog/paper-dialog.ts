@@ -28,6 +28,9 @@ import { paperDialogSharedStyles } from '../paper-dialog-behavior/paper-dialog-s
  * `slide-left`, `slide-right` o `none`. Como en el original, también
  * `entry-animation` y `exit-animation` con nombres de `neon-animation`, o la
  * propiedad `animationConfig` (`{ entry, exit }`).
+ *
+ * Variables: `--paper-dialog-background-color`, `--paper-dialog-color` y
+ * `--paper-dialog-button-color` (el texto de los botones de `buttons`).
  */
 export class PaperDialog extends PaperDialogBehavior {
   static override styles = paperDialogSharedStyles;

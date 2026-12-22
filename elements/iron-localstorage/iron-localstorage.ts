@@ -6,8 +6,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
-
-type Control = HTMLElement & Record<string, unknown>;
+import { ElementLink } from '../iron-behaviors/element-link.js';
 
 /**
  * Guarda un valor en `localStorage` y lo carga al entrar.
@@ -57,8 +56,13 @@ export class IronLocalstorage extends LitElement {
   private _loaded = false;
   private _loading = false;
   private _saveTask = 0;
-  private _control: Control | null = null;
-  private _controlProperty = 'value';
+  private readonly _link = new ElementLink(
+    this,
+    (value) => {
+      if (value !== this._value) this.value = value ?? null;
+    },
+    () => this._toControl(),
+  );
 
   constructor() {
     super();
@@ -83,21 +87,21 @@ export class IronLocalstorage extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener('storage', this._onStorage);
-    this._bindControl();
-    if (this.for && !this._control && document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => this._bindControl(true), { once: true });
+    this._connectLink();
+    if (this.for && !this._link.element && document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => this._connectLink(), { once: true });
     }
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('storage', this._onStorage);
-    this._unbindControl();
+    this._link.disconnect();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('name') || changed.has('useRaw')) this.reload();
-    if (changed.has('for') || changed.has('property')) this._bindControl(true);
+    if (changed.has('for') || changed.has('property')) this._connectLink();
     if (changed.has('autoSaveDisabled') && changed.get('autoSaveDisabled') !== undefined) this._trySave();
   }
 
@@ -163,45 +167,14 @@ export class IronLocalstorage extends LitElement {
     if (event.key === this.name) this._load(true);
   };
 
-  private _bindControl(force = false): void {
-    if (!this.isConnected || (!force && this._control)) return;
-    this._unbindControl();
-    if (!this.for) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const control = (root.getElementById?.(this.for) ?? null) as Control | null;
-    if (!control) return;
-    this._control = control;
-    this._controlProperty = this.property || guessProperty(control);
-    for (const type of eventsFor(this._controlProperty)) control.addEventListener(type, this._fromControl);
-    if (this._loaded && this._value !== null && this._value !== undefined) this._toControl();
+  private _connectLink(): void {
+    if (this._link.connect(this.for, this.property) && this._loaded) this._toControl();
   }
-
-  private _unbindControl(): void {
-    if (!this._control) return;
-    for (const type of eventsFor(this._controlProperty)) this._control.removeEventListener(type, this._fromControl);
-    this._control = null;
-  }
-
-  private readonly _fromControl = (): void => {
-    const next = this._control?.[this._controlProperty];
-    if (next === this._value) return;
-    this.value = next ?? null;
-  };
 
   private _toControl(): void {
-    const control = this._control;
-    if (!control || this._value === null || this._value === undefined) return;
-    if (control[this._controlProperty] !== this._value) control[this._controlProperty] = this._value;
+    if (this._value !== null && this._value !== undefined) this._link.value = this._value;
   }
 }
-
-function guessProperty(control: Control): string {
-  if (typeof control['checked'] === 'boolean') return 'checked';
-  if ('selected' in control && 'items' in control) return 'selected';
-  return 'value';
-}
-
-const eventsFor = (property: string): string[] => [`${property}-changed`, 'change', 'input'];
 
 declare global {
   interface HTMLElementTagNameMap {

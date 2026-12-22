@@ -1,63 +1,39 @@
 /**
- * `paper-color-picker`: un selector de color con degradado, tono, transparencia
- * y campo hexadecimal.
+ * `paper-color-picker`: un selector de color con degradado o rueda, tono,
+ * transparencia y campo hexadecimal.
  *
  * Propio de Paper (Polymer no tiene selector de color). `paper-swatch-picker`
- * elige entre colores ya hechos; este deja elegir cualquiera. El
+ * elige entre colores ya hechos y monta este para elegir cualquiera. El
  * funcionamiento es el de los selectores de color corrientes (saturación y
- * brillo en un área, tono en una franja); el aspecto es el de Paper.
+ * brillo en un área y tono en una franja, o tono y saturación en una rueda); el
+ * aspecto es el de Paper.
  */
-import { css, html, LitElement, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css, html, LitElement, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
+import { followPointer, holdPointer } from '../iron-behaviors/composition.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
 import '../paper-slider/paper-slider.js';
 import type { PaperSlider } from '../paper-slider/paper-slider.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
+import { colorToHex, hsvToRgb, parseColorHex, parseHsva, rgbToHsv, type Hsva } from './color-utils.js';
 
-export interface Hsva {
-  /** 0 a 360 */
-  h: number;
-  /** 0 a 1 */
-  s: number;
-  v: number;
-  a: number;
-}
+export { colorToHex, parseColorHex, type Hsva } from './color-utils.js';
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-const hex2 = (n: number) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0');
 
-/** Lee `#rgb`, `#rrggbb` o `#rrggbbaa` (con o sin `#`); `null` si no es un color. */
-export function parseColorHex(text: string | null | undefined): Hsva | null {
-  let hex = (text ?? '').trim().replace(/^#/, '').toLowerCase();
-  if (/^[0-9a-f]{3,4}$/.test(hex)) hex = [...hex].map((c) => c + c).join('');
-  if (!/^([0-9a-f]{6}|[0-9a-f]{8})$/.test(hex)) return null;
-  const r = parseInt(hex.slice(0, 2), 16) / 255;
-  const g = parseInt(hex.slice(2, 4), 16) / 255;
-  const b = parseInt(hex.slice(4, 6), 16) / 255;
-  const a = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
-  const max = Math.max(r, g, b);
-  const delta = max - Math.min(r, g, b);
-  let h = 0;
-  if (delta) {
-    if (max === r) h = ((g - b) / delta) % 6;
-    else if (max === g) h = (b - r) / delta + 2;
-    else h = (r - g) / delta + 4;
-    h = (h * 60 + 360) % 360;
-  }
-  return { h, s: max === 0 ? 0 : delta / max, v: max, a };
-}
+const stop = (event: Event) => event.stopPropagation();
 
-/** El color como `#rrggbb`, o `#rrggbbaa` si no es del todo opaco. */
-export function colorToHex({ h, s, v, a }: Hsva): string {
-  const f = (n: number) => {
-    const k = (n + h / 60) % 6;
-    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
-  };
-  const base = `#${hex2(f(5) * 255)}${hex2(f(3) * 255)}${hex2(f(1) * 255)}`;
-  return a < 1 ? base + hex2(a * 255) : base;
-}
+/**
+ * `next`, con lo que su color no dice tomado de `last`: un gris no tiene tono y
+ * un negro, además, tampoco saturación.
+ */
+const recall = (next: Hsva, last: Hsva): Hsva => ({
+  ...next,
+  h: next.s && next.v ? next.h : last.h,
+  s: next.v ? next.s : last.s,
+});
 
 /**
  * ```html
@@ -65,23 +41,31 @@ export function colorToHex({ h, s, v, a }: Hsva): string {
  * ```
  *
  * - `value`: el color, `#rrggbb` (con `alpha`, y si no es opaco, `#rrggbbaa`).
- *   También acepta `#rgb`. Uno que no sea un color se ignora.
- * - `alpha`: añade la franja de transparencia.
+ *   Acepta cualquier color CSS. Lo que no sea un color se ignora.
+ * - `alpha`: añade la transparencia.
+ * - `color-wheel`: en lugar del área y las franjas, la rueda de tono y
+ *   saturación, y un canal con su número para el rojo, el verde, el azul, el
+ *   brillo y, con `alpha`, la opacidad.
+ * - `no-hex`: sin la muestra ni el campo hexadecimal, para quien ya los tenga.
  * - `disabled` y `name`: en un `<form>` envía el color y vuelve al inicial al
  *   restablecer.
  * - Avisos: `value-changed` mientras se arrastra y `change` al soltar o al
  *   escribir el hexadecimal.
  * - Teclado en el área: las flechas mueven la saturación y el brillo de uno en
- *   uno por ciento (con Mayúsculas, de diez en diez).
- * - `area-label`, `hue-label`, `alpha-label`, `hex-label`: los nombres, para
- *   otro idioma.
+ *   uno por ciento (con Mayúsculas, de diez en diez). En la rueda, las laterales
+ *   mueven el tono de cinco en cinco grados, y las otras dos, la saturación de
+ *   cinco en cinco por ciento.
+ * - `area-label`, `hue-label`, `alpha-label`, `hex-label`, `wheel-label`,
+ *   `red-label`, `green-label`, `blue-label`, `brightness-label`: los nombres,
+ *   para otro idioma. `wheel-text`, lo que se lee en la rueda («Tono {hue}°,
+ *   saturación {saturation} %»).
  * - El contenido propio (por ejemplo un `paper-swatch-picker`) va debajo.
  *
- * Variables: `--paper-color-picker-area-height` (150px),
- * `--paper-color-picker-width` (280px). Partes: `area`, `thumb`, `hue`,
- * `alpha`, `hex`, `preview`.
+ * Variables: `--paper-color-picker-area-height` (150px, el alto del área y de la
+ * rueda), `--paper-color-picker-width` (280px). Partes: `area`, `wheel`,
+ * `thumb`, `hue`, `alpha`, `channel`, `hex`, `preview`.
  */
-export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
+export class PaperColorPicker extends IronFormFieldMixin(LitElement) implements IronFormField {
   /** Arrastrar dentro de él es suyo. */
   static readonly keepsOwnDrag: boolean = true;
   static readonly keepsOwnChoices: boolean = true;
@@ -96,7 +80,6 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
         max-width: 100%;
         color: var(--primary-text-color, #212121);
       }
-
 
       :host([hidden]) {
         display: none !important;
@@ -129,7 +112,23 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
         background: linear-gradient(to top, #000, rgba(0, 0, 0, 0));
       }
 
-      #area:focus-visible {
+      #wheel {
+        position: relative;
+        width: var(--paper-color-picker-area-height, 150px);
+        max-width: 100%;
+        aspect-ratio: 1;
+        margin: 0 auto 8px;
+        border-radius: 50%;
+        touch-action: none;
+        cursor: crosshair;
+        background:
+          radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0)),
+          conic-gradient(red, #ff0, #0f0, #0ff, #00f, #f0f, red);
+        outline: none;
+      }
+
+      #area:focus-visible,
+      #wheel:focus-visible {
         box-shadow: 0 0 0 2px var(--primary-color, #3f51b5);
       }
 
@@ -146,7 +145,40 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
         pointer-events: none;
       }
 
-      paper-slider {
+      #wheel > #thumb {
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        border-color: #212121;
+        box-shadow: 0 0 0 1px #fff;
+      }
+
+      /* El campo del deslizador es más alto que su fila: se aprietan. */
+      .channel {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 40px;
+        font-size: 13px;
+      }
+
+      .channel > span {
+        flex: none;
+        width: 12px;
+        color: var(--secondary-text-color, #757575);
+      }
+
+      :host(:disabled) .channel > span {
+        color: var(--disabled-text-color, #9b9b9b);
+      }
+
+      .channel > paper-slider {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+      }
+
+      .strip {
         width: 100%;
         margin: 4px 0 0;
         --paper-slider-height: 12px;
@@ -154,17 +186,17 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
         --paper-slider-active-color: transparent;
       }
 
-      paper-slider#hue {
+      #hue {
         --paper-slider-knob-color: hsl(var(--_hue, 0), 100%, 50%);
       }
 
-      paper-slider#hue::part(bar) {
+      #hue::part(bar) {
         background-image: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
         background-clip: content-box;
         border-radius: 6px;
       }
 
-      paper-slider#alpha::part(bar) {
+      #alpha::part(bar) {
         background-image:
           linear-gradient(to right, transparent, var(--_opaque, #000)),
           conic-gradient(#ccc 25%, #fff 0 50%, #ccc 0 75%, #fff 0);
@@ -175,12 +207,12 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
         border-radius: 6px;
       }
 
-      :host(:disabled) :is(#area, #preview),
-      :host(:disabled) paper-slider::part(bar) {
+      :host(:disabled) :is(#area, #wheel, #preview),
+      :host(:disabled) .strip::part(bar) {
         opacity: 0.33;
       }
 
-      :host(:disabled) paper-slider {
+      :host(:disabled) .strip {
         --paper-slider-disabled-active-color: transparent;
       }
 
@@ -218,17 +250,19 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
       @media (forced-colors: active) {
         /* Aquí el color es lo que se enseña. */
         #area,
+        #wheel,
         #preview,
-        paper-slider::part(bar) {
+        .strip::part(bar) {
           forced-color-adjust: none;
         }
 
-        #area:focus-visible {
+        #area:focus-visible,
+        #wheel:focus-visible {
           outline: 2px solid Highlight;
           outline-offset: 2px;
         }
 
-        paper-slider {
+        .strip {
           --_forced-track: transparent;
           --_forced-done: transparent;
         }
@@ -241,35 +275,60 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
     alpha: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     name: { type: String, reflect: true },
+    colorWheel: { type: Boolean, attribute: 'color-wheel', reflect: true },
+    noHex: { type: Boolean, attribute: 'no-hex', reflect: true },
     areaLabel: { type: String, attribute: 'area-label' },
     hueLabel: { type: String, attribute: 'hue-label' },
     alphaLabel: { type: String, attribute: 'alpha-label' },
     hexLabel: { type: String, attribute: 'hex-label' },
+    wheelLabel: { type: String, attribute: 'wheel-label' },
+    wheelText: { type: String, attribute: 'wheel-text' },
+    redLabel: { type: String, attribute: 'red-label' },
+    greenLabel: { type: String, attribute: 'green-label' },
+    blueLabel: { type: String, attribute: 'blue-label' },
+    brightnessLabel: { type: String, attribute: 'brightness-label' },
     _hsva: { state: true },
   };
 
   declare alpha: boolean;
   declare disabled: boolean;
   declare name: string | undefined;
+  declare colorWheel: boolean;
+  declare noHex: boolean;
   declare areaLabel: string;
   declare hueLabel: string;
   declare alphaLabel: string;
   declare hexLabel: string;
+  declare wheelLabel: string;
+  /** Lo que se lee en la rueda, con `{hue}` y `{saturation}`. */
+  declare wheelText: string;
+  declare redLabel: string;
+  declare greenLabel: string;
+  declare blueLabel: string;
+  declare brightnessLabel: string;
   declare _hsva: Hsva;
 
   private _value = '#3f51b5';
   private _default: string | undefined;
-  private _dragging = false;
+  private _stopDrag: (() => void) | undefined;
   private readonly _control = new IronControlState(this);
 
   constructor() {
     super();
     this.alpha = false;
     this.disabled = false;
+    this.colorWheel = false;
+    this.noHex = false;
     this.areaLabel = 'Saturación y brillo';
     this.hueLabel = 'Tono';
-    this.alphaLabel = 'Transparencia';
+    this.alphaLabel = 'Opacidad';
     this.hexLabel = 'Hexadecimal';
+    this.wheelLabel = 'Tono y saturación';
+    this.wheelText = 'Tono {hue}°, saturación {saturation} %';
+    this.redLabel = 'Rojo';
+    this.greenLabel = 'Verde';
+    this.blueLabel = 'Azul';
+    this.brightnessLabel = 'Brillo';
     this._hsva = parseColorHex(this._value)!;
   }
 
@@ -304,26 +363,32 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
     this._syncForm();
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._stopDrag?.();
+  }
+
   /** Envía el color; uno que no lo sea se va a ignorar, así que envía el de ahora. */
   override _syncForm(): void {
-    const { a, ...solid } = parseColorHex(this.value) ?? this._hsva;
+    const { a, ...solid } = parseHsva(this.value) ?? this._hsva;
     this._internals.setFormValue(colorToHex({ ...solid, a: this.alpha ? a : 1 }));
     this._setValidity(null, '', this._area);
   }
 
+  /** El área o la rueda. */
   private get _area(): HTMLElement | null {
-    return this.renderRoot?.querySelector<HTMLElement>('#area') ?? null;
+    return this.renderRoot?.querySelector<HTMLElement>('#area, #wheel') ?? null;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('value')) {
-      const parsed = parseColorHex(this.value);
+      const parsed = parseHsva(this.value);
       if (!parsed) {
         // Lo que no es un color se ignora: se vuelve al anterior.
         this.value = colorToHex(this._hsva);
       } else if (colorToHex(this._hsva) !== colorToHex(parsed)) {
-        // Sin perder el tono de un gris o un negro.
-        this._hsva = parsed.s === 0 || parsed.v === 0 ? { ...parsed, h: this._hsva.h } : parsed;
+        // Recién creado no hay saturación que recordar: la que hay es la del color de serie.
+        this._hsva = recall(parsed, this.hasUpdated ? this._hsva : { ...this._hsva, s: 0 });
       }
     }
   }
@@ -331,15 +396,37 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
   protected override updated(changed: PropertyValues): void {
     if (changed.has('disabled') || changed.has('_formDisabled')) {
       this._control.applyDisabled(this._isDisabled);
-      if (this._isDisabled) this._dragging = false;
+      if (this._isDisabled) this._stopDrag?.();
     }
     this._syncForm();
   }
 
   override render() {
-    const { h, s, v, a } = this._hsva;
     const hex = this.hex;
-    const opaque = colorToHex({ h, s, v, a: 1 });
+    return html`<div @change=${stop} @input=${stop} @value-change=${stop} @immediate-value-change=${stop}>
+        ${this.colorWheel ? this._renderWheel() : this._renderArea()}
+        ${this.noHex
+          ? nothing
+          : html`<div class="row">
+              <div id="preview" part="preview" style="--_color: ${hex}"></div>
+              <paper-input
+                id="hexfield"
+                part="hex"
+                label=${this.hexLabel}
+                allowed-pattern="[#0-9a-fA-F]"
+                maxlength="9"
+                .disabled=${this._isDisabled}
+                .value=${hex}
+                @change=${this._onHexChange}
+              ></paper-input>
+            </div>`}
+      </div>
+      <div ?inert=${this._isDisabled}><slot></slot></div>`;
+  }
+
+  /** Saturación y brillo en el área; tono y transparencia, en franjas. */
+  private _renderArea(): TemplateResult {
+    const { h, s, v, a } = this._hsva;
     return html`<div
         id="area"
         part="area"
@@ -353,15 +440,13 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
         aria-valuenow=${Math.round(s * 100)}
         aria-valuetext="${Math.round(s * 100)} %, ${Math.round(v * 100)} %"
         @pointerdown=${this._onAreaDown}
-        @pointermove=${this._onAreaMove}
-        @pointerup=${this._onAreaUp}
-        @pointercancel=${this._onAreaUp}
         @keydown=${this._onAreaKey}
       >
         <div id="thumb" part="thumb" style="left: ${s * 100}%; top: ${(1 - v) * 100}%"></div>
       </div>
       <paper-slider
         id="hue"
+        class="strip"
         part="hue"
         style="--_hue: ${h}"
         aria-label=${this.hueLabel}
@@ -377,8 +462,9 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
       ${this.alpha
         ? html`<paper-slider
             id="alpha"
+            class="strip"
             part="alpha"
-            style="--_opaque: ${opaque}"
+            style="--_opaque: ${colorToHex({ h, s, v, a: 1 })}"
             aria-label=${this.alphaLabel}
             .disabled=${this._isDisabled}
             min="0"
@@ -389,21 +475,53 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
             @value-change=${this._onAlpha}
             @change=${this._commit}
           ></paper-slider>`
-        : nothing}
-      <div class="row">
-        <div id="preview" part="preview" style="--_color: ${hex}"></div>
-        <paper-input
-          id="hexfield"
-          part="hex"
-          label=${this.hexLabel}
-          allowed-pattern="[#0-9a-fA-F]"
-          maxlength="9"
-          .disabled=${this._isDisabled}
-          .value=${hex}
-          @change=${this._onHexChange}
-        ></paper-input>
+        : nothing}`;
+  }
+
+  /** Tono y saturación en la rueda; lo demás, en canales con su número. */
+  private _renderWheel(): TemplateResult {
+    const { h, s, v, a } = this._hsva;
+    const { r, g, b } = hsvToRgb(this._hsva);
+    const angle = (h * Math.PI) / 180;
+    const channels: Array<[id: string, label: string, value: number, max: number]> = [
+      ['r', this.redLabel, r, 255],
+      ['g', this.greenLabel, g, 255],
+      ['b', this.blueLabel, b, 255],
+      ['v', this.brightnessLabel, Math.round(v * 100), 100],
+    ];
+    if (this.alpha) channels.push(['a', this.alphaLabel, Math.round(a * 100), 100]);
+    return html`<div
+        id="wheel"
+        part="wheel"
+        tabindex=${this._isDisabled ? nothing : 0}
+        role="slider"
+        aria-disabled=${this._isDisabled ? 'true' : nothing}
+        aria-label=${this.wheelLabel}
+        aria-valuemin="0"
+        aria-valuemax="360"
+        aria-valuenow=${Math.round(h)}
+        aria-valuetext=${this.wheelText.replace('{hue}', String(Math.round(h))).replace('{saturation}', String(Math.round(s * 100)))}
+        @pointerdown=${this._onWheelDown}
+        @keydown=${this._onWheelKey}
+      >
+        <div id="thumb" part="thumb" style="left: ${50 + Math.sin(angle) * s * 50}%; top: ${50 - Math.cos(angle) * s * 50}%"></div>
       </div>
-      <div ?inert=${this._isDisabled}><slot></slot></div>`;
+      ${channels.map(
+        ([id, label, value, max]) => html`<div class="channel">
+          <span aria-hidden="true">${id.toUpperCase()}</span>
+          <paper-slider
+            editable
+            part="channel"
+            data-channel=${id}
+            aria-label=${label}
+            max=${max}
+            .disabled=${this._isDisabled}
+            .value=${value}
+            @immediate-value-change=${this._onChannelMove}
+            @change=${this._onChannelChange}
+          ></paper-slider>
+        </div>`,
+      )}`;
   }
 
   /* ---------- cambios ---------- */
@@ -441,45 +559,79 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) {
   }
 
   private _onHexChange(event: Event): void {
-    event.stopPropagation();
     const field = event.currentTarget as PaperInput;
     const parsed = parseColorHex(String(field.value));
     if (!parsed) {
       field.value = this.hex;
       return;
     }
-    this._hsva = parsed.s === 0 || parsed.v === 0 ? { ...parsed, h: this._hsva.h } : parsed;
-    if (!this.alpha) this._hsva = { ...this._hsva, a: 1 };
-    this._set({}, true);
+    this._set(recall({ ...parsed, a: this.alpha ? parsed.a : 1 }, this._hsva), true);
   }
 
-  /* ---------- el área ---------- */
+  private _setChannel(slider: PaperSlider, value: number): void {
+    const id = slider.dataset['channel']!;
+    if (id === 'v' || id === 'a') this._set({ [id]: value / 100 });
+    else {
+      const color = { ...hsvToRgb(this._hsva), [id]: value };
+      this._set(recall({ ...rgbToHsv(color), a: this._hsva.a }, this._hsva));
+    }
+  }
 
-  private _fromPointer(event: PointerEvent): void {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this._set({
-      s: clamp((event.clientX - box.left) / box.width, 0, 1),
-      v: 1 - clamp((event.clientY - box.top) / box.height, 0, 1),
-    });
+  private _onChannelMove(event: Event): void {
+    const slider = event.currentTarget as PaperSlider;
+    if (slider.dragging) this._setChannel(slider, slider.immediateValue);
+  }
+
+  private _onChannelChange(event: Event): void {
+    const slider = event.currentTarget as PaperSlider;
+    this._setChannel(slider, slider.value);
+    this._commit();
+  }
+
+  /* ---------- el área y la rueda ---------- */
+
+  /** Elige con `pick` desde que se pulsa hasta que se suelta; le da el punto, de 0 a 1. */
+  private _drag(event: PointerEvent, pick: (x: number, y: number) => Partial<Hsva>): void {
+    if (event.button !== 0 || this._isDisabled) return;
+    const target = event.currentTarget as HTMLElement;
+    const at = (one: PointerEvent) => {
+      const box = target.getBoundingClientRect();
+      this._set(pick((one.clientX - box.left) / box.width, (one.clientY - box.top) / box.height));
+    };
+    event.preventDefault();
+    holdPointer(target, event.pointerId);
+    target.focus();
+    at(event);
+    this._stopDrag?.();
+    this._stopDrag = followPointer(event, at, this._commit);
   }
 
   private _onAreaDown(event: PointerEvent): void {
-    if (event.button !== 0) return;
-    this._dragging = true;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    (event.currentTarget as HTMLElement).focus();
-    this._fromPointer(event);
+    this._drag(event, (x, y) => ({ s: clamp(x, 0, 1), v: 1 - clamp(y, 0, 1) }));
+  }
+
+  private _onWheelDown(event: PointerEvent): void {
+    this._drag(event, (x, y) => ({
+      h: ((Math.atan2(x - 0.5, 0.5 - y) * 180) / Math.PI + 360) % 360,
+      s: Math.min(1, Math.hypot(x - 0.5, y - 0.5) * 2),
+      // Con brillo cero todo es negro: elegir en la rueda lo repone.
+      v: this._hsva.v || 1,
+    }));
+  }
+
+  private _onWheelKey(event: KeyboardEvent): void {
+    const moves: Record<string, [hue: number, saturation: number]> = {
+      ArrowLeft: [-5, 0],
+      ArrowRight: [5, 0],
+      ArrowDown: [0, -0.05],
+      ArrowUp: [0, 0.05],
+    };
+    const move = moves[event.key];
+    if (!move || this._isDisabled) return;
     event.preventDefault();
-  }
-
-  private _onAreaMove(event: PointerEvent): void {
-    if (this._dragging) this._fromPointer(event);
-  }
-
-  private _onAreaUp(): void {
-    if (!this._dragging) return;
-    this._dragging = false;
-    this._commit();
+    event.stopPropagation();
+    const { h, s, v } = this._hsva;
+    this._set({ h: (h + move[0] + 360) % 360, s: clamp(s + move[1], 0, 1), v: v || 1 }, true);
   }
 
   private _onAreaKey(event: KeyboardEvent): void {

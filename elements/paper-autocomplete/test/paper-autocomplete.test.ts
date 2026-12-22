@@ -355,4 +355,10 @@ await test('lo de slot="prefix" y "suffix" no se trata como título de grupo', a
   equal(getComputedStyle(prefix).fontSize !== '12px', true, 'sin la letra pequeña de los títulos');
 });
 
+test('no descarga nada de los selectores de fecha: el idioma lo elige una función común', async () => {
+  const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+  equal(loaded.some((name) => name.includes('/iron-behaviors/')), true, 'se ve lo que se descarga');
+  equal(loaded.filter((name) => name.includes('/paper-date-picker/')).length, 0, 'archivos de los selectores de fecha');
+});
+
 run();

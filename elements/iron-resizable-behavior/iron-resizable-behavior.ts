@@ -45,6 +45,9 @@ const orphans = new Set<{ findParentResizable(): void }>();
  *
  * El elemento debe tener caja (`display: block`, `inline-block`…): el navegador
  * no mide los elementos en línea.
+ *
+ * Evento interno: `iron-request-resize-notifications` (con él se da a conocer a
+ * quien lo contiene).
  */
 export function IronResizableMixin<T extends Constructor<HTMLElement>>(Base: T): T & Constructor<IronResizable> {
   const Parent = Base as unknown as new (...args: any[]) => Lifecycle;

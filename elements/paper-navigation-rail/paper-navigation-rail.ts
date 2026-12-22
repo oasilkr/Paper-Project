@@ -42,7 +42,8 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * Evento `expanded-changed` (`detail.value`). Variables:
  * `--paper-navigation-rail-background-color`, `--paper-navigation-rail-width`
  * (72px), `--paper-navigation-rail-expanded-width` (256px),
- * `--paper-navigation-rail-z-index`. Partes: `panel`, `items`, `scrim`.
+ * `--paper-navigation-rail-z-index`, `--paper-navigation-rail-scrim-background`
+ * (la capa, con `modal`). Partes: `panel`, `items`, `scrim`.
  */
 export class PaperNavigationRail extends NavigationBase {
   static override styles = [

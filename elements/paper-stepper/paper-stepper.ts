@@ -61,6 +61,9 @@ const COMMANDS = '[stepper-next], [stepper-previous], [stepper-reset]';
  * Eventos: `selected-changed` y `paper-stepper-change` (`detail`:
  * `{ selected, previous }`).
  *
+ * Partes (sin `vertical`): `headers` (la fila de cabeceras), `content`, y las de
+ * `paper-step`, que son las de cada cabecera.
+ *
  * @slot - Los `paper-step`.
  */
 export class PaperStepper extends LitElement implements StepOwner {

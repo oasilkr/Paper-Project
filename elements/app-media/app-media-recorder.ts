@@ -28,9 +28,11 @@ export const mediaRecorderSupported = typeof MediaRecorder !== 'undefined';
  *
  * Añadido propio: `from="id"` toma `stream` de un `app-media-stream`.
  *
- * Solo lectura, con eventos `*-changed`: `recorder`, `mimeType`, `elapsed`
- * (ms), `data`. También `recording-changed` y `app-media-recorder-stopped`.
- * No se ve.
+ * Solo lectura: `recorder`, `mimeType`, `elapsed` (ms), `data`. Eventos
+ * (`detail.value`, no burbujean): `recorder-changed`, `mime-type-changed`,
+ * `elapsed-changed`, `data-changed`, `recording-changed`. Eventos
+ * `app-media-recorder-chunk`, con cada trozo, y `app-media-recorder-stopped`, al
+ * parar. No se ve.
  */
 export class AppMediaRecorder extends LitElement {
   static override styles = css`

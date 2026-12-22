@@ -9,9 +9,9 @@
  */
 import { css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import { GESTURE_GAP, WheelPager } from '../iron-behaviors/wheel-pager.js';
 import { IronSelectableElement } from '../iron-selector/iron-selectable.js';
-import { resolveLocale } from '../paper-date-picker/date-utils.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
 const asides = unsafeCSS(ASIDE_SELECTOR);

@@ -52,7 +52,12 @@ export interface AppScrollEffects extends IronScrollTarget {
 
 type Constructor<T> = abstract new (...args: any[]) => T;
 
-/** Añade el comportamiento a un elemento de Lit. */
+/**
+ * Añade el comportamiento a un elemento de Lit.
+ *
+ * Evento `threshold-triggered-changed` (`detail.value`, no burbujea): el
+ * desplazamiento ha pasado de `threshold`, o ha vuelto.
+ */
 export function AppScrollEffectsMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<AppScrollEffects> {
   const Parent = IronScrollTargetMixin(Base) as unknown as typeof LitElement & Constructor<IronScrollTarget>;
   class ScrollEffects extends Parent {

@@ -63,7 +63,11 @@ const SEPARATOR = /\s*[–—]\s*|\s+(?:-|a|al|to)\s+/i;
  * intervalo; `value-changed`, `opened-changed`, `compact-changed` e
  * `invalid-changed` (`detail.value`, no burbujean).
  *
- * Partes: `field`, `card`, `summary`.
+ * Variables: `--paper-date-picker-range-width` (320px, el panel) y las de
+ * `paper-date-picker`. Partes: `field`, `card`, `summary`.
+ *
+ * @slot prefix - Contenido antes del campo.
+ * @slot suffix - Contenido después del campo, antes del botón.
  */
 export class PaperDatePickerRange extends PaperDatePickerBase {
   static override styles = [

@@ -870,8 +870,9 @@ test('arrastrar la rueda o el tirador de un selector no descarta su tarjeta ni s
   await mount(
     '<iron-swipeable-container style="width:500px"><paper-card dismissible><paper-swatch-picker inline view="custom" storage-key=""></paper-swatch-picker></paper-card><paper-card dismissible><paper-swatch-picker inline view="list" storage-key=""></paper-swatch-picker></paper-card></iron-swipeable-container>',
   );
-  const [wheel, list] = all('paper-swatch-picker');
-  for (const target of [part(wheel!, '.wheel'), part(list!, '.grip'), part(wheel!, 'paper-slider')]) {
+  const [first, list] = all('paper-swatch-picker');
+  const custom = part(first!, 'paper-color-picker');
+  for (const target of [part(custom, '#wheel'), part(list!, '.grip'), part(custom, 'paper-slider')]) {
     slide(target, 400)();
     await wait(60);
   }

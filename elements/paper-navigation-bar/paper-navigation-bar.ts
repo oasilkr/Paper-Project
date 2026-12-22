@@ -34,7 +34,8 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  *   tiene el foco dentro.
  *
  * Variables: `--paper-navigation-bar-background-color`,
- * `--paper-navigation-bar-height` (56px). Parte: `container`.
+ * `--paper-navigation-bar-height` (56px), `--paper-navigation-bar-z-index` (5,
+ * con `fixed`). Parte: `container`.
  */
 export class PaperNavigationBar extends NavigationBase {
   static override styles = [

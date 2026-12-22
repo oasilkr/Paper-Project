@@ -32,9 +32,10 @@ export interface MediaRect {
  * Añadido propio: `from="id"` toma `source` del `stream` de un
  * `app-media-stream` o del `data` de un `app-media-recorder`.
  *
- * Solo lectura, con eventos `*-changed`: `sourceRect` (la parte del vídeo que
- * se ve, en píxeles del vídeo) y `viewportRect`. Fondo
- * `--app-media-video-background` (negro). Parte `video`.
+ * Solo lectura: `sourceRect` (la parte del vídeo que se ve, en píxeles del vídeo)
+ * y `viewportRect`. Eventos (`detail.value`, no burbujean): `source-changed`,
+ * `source-rect-changed`, `viewport-rect-changed`. Variable
+ * `--app-media-video-background` (el fondo, negro). Parte `video`.
  */
 export class AppMediaVideo extends IronResizableMixin(LitElement) implements IronResizable {
   static override styles = css`

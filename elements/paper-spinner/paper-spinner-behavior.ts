@@ -33,6 +33,13 @@ const MAX_DELAY = 2147483647;
  * Es un `progressbar` sin valor. Su nombre es `alt` (por omisión `loading`, o el
  * `aria-label` que ya traiga); con `alt=""` se toma por decorativo. Inactivo
  * lleva `aria-hidden`.
+ *
+ * Parte `container` (la caja que gira). Variables: `--paper-spinner-color` (solo
+ * en `paper-spinner-lite`) y, para el ritmo del arco original,
+ * `--paper-spinner-container-rotation-duration` (cada vuelta),
+ * `--paper-spinner-expand-contract-duration`,
+ * `--paper-spinner-full-cycle-duration` y `--paper-spinner-cooldown-duration` (al
+ * parar).
  */
 export abstract class PaperSpinnerElement extends LitElement {
   static override styles = [paperSpinnerStyles, paperSpinnerVariantStyles, helperSlotStyles];

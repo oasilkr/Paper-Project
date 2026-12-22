@@ -37,8 +37,9 @@ interface Track {
  * (`detail.value`, no burbujea).
  *
  * Variables: `--paper-toggle-button-{unchecked,checked,invalid}-bar-color`,
- * `…-button-color`, `…-ink-color`, `--paper-toggle-button-label-color`,
- * `--paper-toggle-button-label-spacing` (8px).
+ * `--paper-toggle-button-{unchecked,checked,invalid}-button-color`,
+ * `--paper-toggle-button-{unchecked,checked,invalid}-ink-color`,
+ * `--paper-toggle-button-label-color`, `--paper-toggle-button-label-spacing` (8px).
  *
  * Partes (en lugar de los mixins del original): `bar`, `button`, `ink` y
  * `label`; el estado se elige con `paper-toggle-button[checked]::part(bar)`.

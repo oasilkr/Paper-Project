@@ -1,7 +1,10 @@
 /**
  * `app-box` sobre Lit: un bloque con fondo que reacciona al desplazamiento
- * con los mismos efectos que `app-header` (`effects`). El fondo va en el
- * hueco `background` o se pinta con `::part(background-front-layer)`.
+ * con los mismos efectos que `app-header` (`effects`). El fondo va en
+ * `slot="background"` o se pinta con `::part(background-front-layer)`.
+ *
+ * Partes: `background` (la caja del fondo) y `background-front-layer` (la capa
+ * que se pinta).
  *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,

@@ -30,6 +30,7 @@ export abstract class PaperRippleBehavior extends IronButtonStateElement {
     });
   }
 
+  /** Sin onda al pulsar. */
   get noink(): boolean {
     return this._noink;
   }

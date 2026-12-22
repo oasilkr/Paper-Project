@@ -31,8 +31,11 @@ let currentToast: PaperToast | null = null;
  * Con el puntero encima o el foco dentro, el plazo se para, para que dé tiempo a
  * leerlo o a usar su botón; al salir vuelve a empezar (añadido propio).
  *
- * Clases: `capsule` y `fit-bottom`. Propiedades CSS:
- * `--paper-toast-background-color` y `--paper-toast-color`.
+ * Evento `iron-announce` (burbujea; `detail.text`) al mostrarse: con él un
+ * `iron-a11y-announcer` lo lee en voz alta.
+ *
+ * Clases: `capsule` y `fit-bottom`. Variables: `--paper-toast-background-color` y
+ * `--paper-toast-color`. Parte `label` (el texto).
  */
 export class PaperToast extends IronOverlayBehavior {
   /* Un aviso no deja sin cerrar, ni sin su foco, al diálogo que haya debajo. */

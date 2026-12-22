@@ -318,53 +318,8 @@ export const paperSwatchPickerStyles = css`
 
   /* ------------------------------------------------------- personalizado */
 
-  .wheel {
-    position: relative;
-    width: 150px;
-    height: 150px;
-    margin: 0 auto 8px;
-    border-radius: 50%;
-    cursor: crosshair;
-    touch-action: none;
-    outline: none;
-    background:
-      radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0)),
-      conic-gradient(red, #ff0, #0f0, #0ff, #00f, #f0f, red);
-  }
-
-  .wheel:focus-visible {
-    box-shadow: 0 0 0 2px var(--swatch-accent);
-  }
-
-  .thumb {
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    margin: -6px;
-    border: 2px solid #212121;
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px #fff;
-    pointer-events: none;
-  }
-
-  /* El campo del deslizador es más alto que su fila: se aprietan. */
-  .channel {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 40px;
-  }
-
-  .channel > span {
-    flex: none;
-    width: 12px;
-    color: var(--swatch-muted);
-  }
-
-  .channel paper-slider {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
+  .custom paper-color-picker {
+    width: 100%;
   }
 
   /* ---------------------------------------------------------------- pie */
@@ -524,13 +479,11 @@ export const paperSwatchPickerStyles = css`
   @media (forced-colors: active) {
     /* Aquí el color es lo que se enseña. */
     .swatch,
-    .wheel,
     .preview {
       forced-color-adjust: none;
     }
 
     .swatch:focus-visible,
-    .wheel:focus-visible,
     .grip:focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 2px;

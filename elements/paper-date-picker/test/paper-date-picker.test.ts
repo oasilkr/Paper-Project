@@ -241,6 +241,64 @@ test('calendario con intervalo: arrastrar lo marca, y arrastrar un extremo lo mu
   equal(element.value, '2020-05-08/2020-05-22', 'mueve el inicio');
 });
 
+const ripples = (element: Element) => every(element, 'paper-ripple') as unknown as PaperRipple[];
+const pointer = (target: Element, type: string, at: EventTarget = target) => {
+  const box = target.getBoundingClientRect();
+  at.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, composed: true, button: 0, pointerId: 1, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }),
+  );
+};
+
+test('calendario: la onda se crea al pulsar un día, solo en ese día, y se quita al acabar', async () => {
+  const element = await calendar('value="2026-12-04"');
+  equal(ripples(element).length, 0, 'recién creado no hay ninguna');
+  pointer(day(element, '2026-12-10'), 'pointerdown');
+  const [ripple] = ripples(element);
+  equal(`${ripples(element).length} ${ripple!.parentElement === day(element, '2026-12-10')}`, '1 true', 'la del día pulsado');
+  equal(`${ripple!.ripples.length} ${ripple!.center} ${ripple!.className}`, '1 true circle', 'con su onda, redonda y desde el centro');
+  pointer(day(element, '2026-12-10'), 'pointerup', window);
+  day(element, '2026-12-10').click();
+  await settle(element);
+  equal(`${element.value} ${ripple!.isConnected}`, '2026-12-10 true', 'elegir el día no la corta');
+  await until(() => ripples(element).length === 0, 'se quita sola');
+});
+
+test('calendario: onda con Intro y Espacio, no con las flechas; también en los meses y en los años', async () => {
+  const element = await calendar('value="2026-12-04"');
+  element.focus();
+  await press(element, 'ArrowRight');
+  equal(ripples(element).length, 0, 'moverse no la hace');
+  key(day(element, '2026-12-05'), 'keydown', ' ');
+  equal(ripples(element).map((one) => one.ripples.length).join(), '1', 'Espacio');
+  key(day(element, '2026-12-05'), 'keyup', ' ');
+  await until(() => ripples(element).length === 0, 'se quita sola');
+  element.view = 'year';
+  await settle(element);
+  equal(ripples(element).length, 0, 'los meses, sin ondas');
+  pointer(inside(element, '.choice'), 'pointerdown');
+  equal(`${ripples(element).map((one) => one.ripples.length).join()} ${ripples(element)[0]!.center}`, '1 false', 'desde donde se pulsa');
+  pointer(inside(element, '.choice'), 'pointerup', window);
+});
+
+test('calendario: sin onda en un día que no se puede elegir ni con readonly', async () => {
+  const element = await calendar('value="2026-12-04" max="2026-12-20"');
+  pointer(day(element, '2026-12-10'), 'pointerdown');
+  equal(ripples(element).length, 1, 'uno que sí');
+  // El mismo botón pasa a ser un día fuera de los límites antes de que la onda acabe.
+  const button = day(element, '2026-12-10');
+  element.max = '2026-12-08';
+  await settle(element);
+  pointer(button, 'pointerup', window);
+  pointer(button, 'pointerdown');
+  equal(ripples(element).length, 0, 'ya no');
+  pointer(day(element, '2026-12-15'), 'pointerdown');
+  equal(ripples(element).length, 0, 'pasado el límite');
+  element.readonly = true;
+  await settle(element);
+  pointer(day(element, '2026-12-04'), 'pointerdown');
+  equal(ripples(element).length, 0, 'solo lectura');
+});
+
 test('calendario centrado: mes y año entre las flechas, meses vecinos y franja continua', async () => {
   const element = await calendar('range centered solid-range show-adjacent value="2026-04-05/2026-04-10"');
   equal(period(element), 'abril 2026', 'con el año');

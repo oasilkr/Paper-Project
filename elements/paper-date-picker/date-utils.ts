@@ -4,6 +4,11 @@
  * que no las mueva el cambio de hora. Calendario gregoriano.
  */
 
+import { splitList } from '../iron-behaviors/lists.js';
+
+// Estaba aquí; sigue saliendo por aquí para quien ya la importe.
+export { resolveLocale } from '../iron-behaviors/locale.js';
+
 /** Medianoche UTC del día. `month` va de 0 a 11; admite desbordes. */
 export function makeDate(year: number, month: number, day: number): Date {
   const date = new Date(Date.UTC(2000, 0, 1));
@@ -66,26 +71,6 @@ export function localDate(date: Date): Date {
   const local = new Date(2000, 0, 1, 12);
   local.setFullYear(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
   return local;
-}
-
-function canonical(tag: string | null | undefined): string | undefined {
-  if (!tag) return undefined;
-  try {
-    const found = Intl.getCanonicalLocales(tag.replace(/_/g, '-'))[0];
-    return found && Intl.DateTimeFormat.supportedLocalesOf(found).length ? found : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** El idioma pedido; si no, el del marcado (`lang`), o el del navegador. */
-export function resolveLocale(locale: string | null | undefined, element: Element): string {
-  let lang: string | null | undefined;
-  for (let one: Element | null = element; one && !lang; ) {
-    lang = one.getAttribute('lang');
-    one = one.parentElement ?? (one.getRootNode() as Partial<ShadowRoot>).host ?? null;
-  }
-  return canonical(locale) ?? canonical(lang) ?? canonical(navigator.language) ?? 'es';
 }
 
 /** Primer día de la semana del idioma: 0 domingo … 6 sábado. */
@@ -358,8 +343,6 @@ export interface DateLimits {
   dateFilter?: ((date: Date, iso: string) => boolean) | undefined;
 }
 
-const listed = (list: string | undefined, item: string) => Boolean(list) && list!.split(/[\s,]+/).includes(item);
-
 export type DateProblem = 'rangeUnderflow' | 'rangeOverflow' | 'unavailable';
 
 /** Por qué no se puede elegir el día, o `null`. */
@@ -369,6 +352,6 @@ export function dateProblem(date: Date, limits: DateLimits): DateProblem | null 
   const max = cleanIso(limits.max);
   if (min && iso < min) return 'rangeUnderflow';
   if (max && iso > max) return 'rangeOverflow';
-  if (listed(limits.disabledWeekdays, String(date.getUTCDay())) || listed(limits.disabledDates, iso)) return 'unavailable';
+  if (splitList(limits.disabledWeekdays).includes(String(date.getUTCDay())) || splitList(limits.disabledDates).includes(iso)) return 'unavailable';
   return limits.dateFilter && !limits.dateFilter(localDate(date), iso) ? 'unavailable' : null;
 }

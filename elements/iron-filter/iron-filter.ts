@@ -153,6 +153,8 @@ export function whereFromCondition(clause: WhereFromClause, value: unknown): Rec
  * cumplirse), `operators` (operadores solo para este filtro).
  * Solo lectura: `filtered` y `count`. Método `refilter()`.
  * Eventos (`detail.value`, sin burbujeo): `filtered-changed`, `count-changed`.
+ * Evento `iron-filter-error` (burbujea; `detail.error`) si `query` o una condición
+ * no se entiende: la lista se queda como estaba.
  *
  * `IronFilter.defineOperator('$par', (valor) => valor % 2 === 0)` añade un
  * operador a todos. El motor (`filterItems`, `compileFilter`, `parseSearch`)

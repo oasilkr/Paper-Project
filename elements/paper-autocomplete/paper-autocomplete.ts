@@ -11,10 +11,11 @@
 import { LitElement, css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { ASIDE_SELECTOR, isAside, isSeparator } from '../iron-behaviors/composition.js';
-import { dataProperty } from '../iron-behaviors/element-link.js';
+import { changedEvent, dataProperty } from '../iron-behaviors/element-link.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
 import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
@@ -25,7 +26,6 @@ import '../paper-item/paper-item-body.js';
 import '../paper-listbox/paper-listbox.js';
 import type { PaperListbox } from '../paper-listbox/paper-listbox.js';
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
-import { resolveLocale } from '../paper-date-picker/date-utils.js';
 
 export interface AutocompleteLabels {
   choose: string;
@@ -71,8 +71,6 @@ const searchText = (item: Element): string => foldText(`${item.getAttribute('lab
 
 /** Rótulos que se prueban, en orden, si no se da `item-label`. */
 const LABEL_KEYS = ['label', 'name', 'nombre', 'title', 'titulo', 'text', 'texto'];
-
-const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 type Source = HTMLElement & Record<string, unknown> & { params?: Record<string, unknown>; auto?: boolean; loading?: boolean; generateRequest?: () => unknown };
 
@@ -144,13 +142,16 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  *
  * Variables: las de `paper-input`; `--paper-autocomplete-max-height` (256 px),
  * `--paper-autocomplete-background` y `--paper-autocomplete-active-background`.
+ * Partes: `field` (el `paper-input`) y, de él, `input`, `label`, `error` y
+ * `outline`.
  *
  * @slot - Las opciones, divisores y títulos.
  * @slot empty - Lo que se ve si ninguna opción coincide.
+ * @slot loading - Lo que se ve mientras se piden las opciones.
  * @slot prefix - Antes del campo.
  * @slot suffix - Después del campo.
  */
-export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
+export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronFormField, IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override properties: PropertyDeclarations = {
@@ -247,6 +248,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     }
   `;
 
+  /** La etiqueta del campo. */
   declare label: string | undefined;
   declare placeholder: string;
   declare requireSelection: boolean;
@@ -828,7 +830,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     }
     this._source = found;
     this._sourceProperty = this.fromProperty || dataProperty(found);
-    found.addEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    found.addEventListener(changedEvent(this._sourceProperty), this._onData);
     found.addEventListener('loading-changed', this._onLoading);
     this._loading = Boolean(found.loading);
     if (found[this._sourceProperty] != null) this._applyData();
@@ -837,7 +839,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   private _disconnectSource(): void {
     const source = this._source;
     if (!source) return;
-    source.removeEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    source.removeEventListener(changedEvent(this._sourceProperty), this._onData);
     source.removeEventListener('loading-changed', this._onLoading);
     this._source = null;
   }

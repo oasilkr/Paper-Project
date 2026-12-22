@@ -47,7 +47,8 @@ import './paper-side-sheet-icons.js';
  *
  * Eventos: `opened-changed` (`detail.value`) y `side-sheet-back`. Variables:
  * `--paper-side-sheet-width` (360px), `--paper-side-sheet-background-color`,
- * `--paper-side-sheet-z-index`. Partes: `sheet`, `header`, `content`,
+ * `--paper-side-sheet-z-index`, `--paper-side-sheet-scrim-background` (la capa,
+ * si es modal). Partes: `sheet`, `header`, `content`,
  * `actions`, `scrim`.
  */
 export class PaperSideSheet extends LitElement implements ManagedOverlay {

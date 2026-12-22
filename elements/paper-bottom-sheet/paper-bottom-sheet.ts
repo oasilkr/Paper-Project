@@ -38,6 +38,9 @@ import { paperDialogSharedStyles } from '../paper-dialog-behavior/paper-dialog-s
  * - No pasa de `--paper-bottom-sheet-max-height` (80 % del alto); lo demás se
  *   desplaza dentro.
  * - `no-animation`: aparece sin moverse.
+ *
+ * Variables, además de esas dos: `--paper-bottom-sheet-background-color` (el
+ * fondo) y `--paper-bottom-sheet-radius` (las esquinas, `4px 4px 0 0`).
  */
 export class PaperBottomSheet extends PaperDialog {
   static override properties: PropertyDeclarations = {

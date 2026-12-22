@@ -7,7 +7,7 @@
  */
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import { PaperInkyFocusBehavior } from './paper-inky-focus-behavior.js';
 
@@ -24,7 +24,7 @@ import { PaperInkyFocusBehavior } from './paper-inky-focus-behavior.js';
  */
 export abstract class PaperCheckedElementBehavior
   extends IronFormFieldMixin(IronValidatableMixin(PaperInkyFocusBehavior))
-  implements IronValidatable
+  implements IronFormField, IronValidatable
 {
   static override properties: PropertyDeclarations = {
     checked: { type: Boolean, noAccessor: true },

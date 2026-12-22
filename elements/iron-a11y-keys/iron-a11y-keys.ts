@@ -13,6 +13,9 @@ import {
   type KeyComboDetail,
 } from '../iron-a11y-keys-behavior/iron-a11y-keys-behavior.js';
 
+/* Con su tipo escrito, la declaración nombra el constructor en vez del índice de la colección. */
+const IronA11yKeysBase: typeof LitElement & IronA11yKeysConstructor = IronA11yKeysMixin(LitElement);
+
 /**
  * Avisa con `keys-pressed` cuando se pulsa una combinación de teclas sobre su
  * destino.
@@ -31,9 +34,6 @@ import {
  * Evento `keys-pressed` (burbujea), con `detail.combo`, `key`, `event` y
  * `keyboardEvent`.
  */
-/* Con su tipo escrito, la declaración nombra el constructor en vez del índice de la colección. */
-const IronA11yKeysBase: typeof LitElement & IronA11yKeysConstructor = IronA11yKeysMixin(LitElement);
-
 export class IronA11yKeysElement extends IronA11yKeysBase implements IronA11yKeys {
   static override styles = css`
     :host {

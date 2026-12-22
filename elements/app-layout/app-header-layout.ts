@@ -4,6 +4,8 @@
  * se desplaza el propio contenido en vez de la página; con `fullbleed`
  * ocupa toda la caja que lo contiene.
  *
+ * Parte `content` (la caja del contenido).
+ *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).

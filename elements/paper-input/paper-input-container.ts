@@ -26,15 +26,16 @@ type Control = HTMLElement & {
  * Atributos: `no-label-float`, `always-float-label`, `attr-for-value`,
  * `auto-validate`, `invalid`, `inline`, `disabled`, `outlined`; reflejado,
  * `focused`.
- * Eventos: `focused-changed`.
+ * Evento `focused-changed` (`detail.value`, no burbujea).
  *
  * Con `outlined` el campo lleva borde en vez de subrayado y la etiqueta
  * flotante se posa sobre el borde, en un hueco a su medida (el texto del hueco
  * se toma de la etiqueta). No está en el original.
  *
- * Estilo: `--paper-input-container-color`, `-focus-color`, `-invalid-color`,
- * `-input-color`, `-input-align`; partes `input-wrapper`, `unfocused-line`,
- * `focused-line`, `outline` y `add-on`.
+ * Variables: `--paper-input-container-color` (la etiqueta y la línea en reposo),
+ * `--paper-input-container-focus-color`, `--paper-input-container-invalid-color`,
+ * `--paper-input-container-input-color` y `--paper-input-container-input-align`.
+ * Partes: `input-wrapper`, `unfocused-line`, `focused-line`, `outline` y `add-on`.
  */
 export class PaperInputContainer extends LitElement {
   static override styles = css`
@@ -420,7 +421,7 @@ export class PaperInputContainer extends LitElement {
     `;
   }
 
-  protected override updated(changed: PropertyValues): void {
+  protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('outlined')) this._watchLabel();
   }
 
@@ -436,10 +437,16 @@ export class PaperInputContainer extends LitElement {
     if (this.outlined) this._watchLabel();
   }
 
+  /** La etiqueta, también si la pasa el slot de quien lo envuelve. Se busca aquí: aún puede no estar dibujado. */
+  private get _labelElement(): HTMLElement | null {
+    const given = [...this.children].filter((one) => one.slot === 'label');
+    const [first] = given.flatMap((one) => (one instanceof HTMLSlotElement ? one.assignedElements({ flatten: true }) : [one]));
+    return (first as HTMLElement | undefined) ?? null;
+  }
+
   /** Sigue el texto de la etiqueta mientras haya borde. */
   private _watchLabel(): void {
-    const slot = this.renderRoot?.querySelector<HTMLSlotElement>('slot[name="label"]');
-    const label = this.outlined ? ((slot?.assignedElements({ flatten: true })[0] as HTMLElement | undefined) ?? null) : null;
+    const label = this.outlined ? this._labelElement : null;
     if (label !== this._label) {
       this._labelObserver?.disconnect();
       this._label = label;

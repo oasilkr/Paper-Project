@@ -25,6 +25,10 @@ import '../paper-checkbox/paper-checkbox.js';
  * - `selected`, `expanded`, `disabled`: se reflejan, para el CSS.
  * - `item`: el dato de la fila, si viene de datos.
  *
+ * Eventos: `selected-changed` y `expanded-changed` (`detail.value`, no burbujean).
+ * Eventos internos: `paper-row-select`, `paper-row-expand` y `paper-row-cells`
+ * (para la tabla que la contiene).
+ *
  * Variables: `--paper-row-background`, `--paper-row-hover-background`,
  * `--paper-row-selected-background`, `--paper-row-selected-hover-background`,
  * `--paper-row-expanded-background`

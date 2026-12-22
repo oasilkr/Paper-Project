@@ -254,6 +254,17 @@ test('iron-ajax con cache: con credenciales o cabeceras propias, solo en memoria
   ajax.headers = { Accept: 'application/json' };
   await ajax.generateRequest().completes;
   equal(ours(localStorage, 'prueba-ajax'), 2, 'Accept no dice quién pide');
+  const header = XMLHttpRequest.prototype.getResponseHeader;
+  XMLHttpRequest.prototype.getResponseHeader = function (this: XMLHttpRequest, name: string) {
+    return name.toLowerCase() === 'cache-control' ? 'private' : header.call(this, name);
+  };
+  try {
+    ajax.headers = { 'Accept-Language': 'es' };
+    await ajax.generateRequest().completes;
+    equal(ours(localStorage, 'prueba-ajax'), 2, 'private: solo en memoria');
+  } finally {
+    XMLHttpRequest.prototype.getResponseHeader = header;
+  }
   cache.clear();
   cleanWebStorage();
 });
@@ -407,6 +418,38 @@ test('iron-paginate con cache: no-store no se guarda; lo renovado se ve sin bucl
     equal(`${fetches.calls()} ${ns(pager.paged).slice(0, 11)}`, '3 101,102,103', 'una renovación, sin bucles');
   } finally {
     fetches.restore();
+  }
+});
+
+test('iron-paginate con cache: con credenciales, cabeceras propias o private, solo en memoria', async () => {
+  cleanWebStorage();
+  let control: string | null = null;
+  const fetches = countFetch('/paginas/', (_, response) => {
+    const headers = new Headers(response.headers);
+    if (control) headers.set('cache-control', control);
+    return new Response(response.body, { status: response.status, headers });
+  });
+  const saved = async (options: RequestInit) => {
+    const pager = document.createElement('iron-paginate');
+    Object.assign(pager, { src: PAGES, itemsPath: 'data', totalPath: 'meta.total', cache: 'paginas', fetchOptions: options });
+    const before = cache.size;
+    fixture.append(pager);
+    await until(() => pager.paged.length === 10, 'primera página');
+    pager.remove();
+    return `${cache.size - before} ${ours(localStorage, 'prueba-paginas')}`;
+  };
+  const cache = await mountElement<IronCache>('iron-cache', '<iron-cache id="paginas" persist="local" namespace="prueba-paginas"></iron-cache>');
+  try {
+    equal(await saved({}), '1 1', 'una página pública se guarda también fuera');
+    equal(await saved({ credentials: 'include' }), '1 1', 'con credenciales: solo en memoria');
+    equal(await saved({ headers: { Authorization: 'Bearer prueba' } }), '1 1', 'con Authorization: solo en memoria');
+    equal(await saved({ headers: { Accept: 'application/json' } }), '1 2', 'Accept no dice quién pide');
+    control = 'private, max-age=60';
+    equal(await saved({ headers: { 'Accept-Language': 'es' } }), '1 2', 'private: solo en memoria');
+  } finally {
+    fetches.restore();
+    cache.clear();
+    cleanWebStorage();
   }
 });
 

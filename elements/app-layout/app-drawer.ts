@@ -6,8 +6,11 @@
  * `swipe-open` deja un borde de 20px para abrirlo arrastrando.
  *
  * Mientras está abierto (sin `persistent`) la tecla Tab no sale de él y la
- * página no se desplaza. Evento `app-drawer-transitioned` al terminar de
- * abrir o cerrar.
+ * página no se desplaza.
+ *
+ * Eventos: `opened-changed` (`detail.value`, no burbujea) en cuanto cambia, y
+ * `app-drawer-transitioned` (burbujea) al terminar de abrir o cerrar.
+ * Evento interno: `app-reset-layout` (para que se recoloque quien lo contiene).
  *
  * Añadidos propios: un elemento de la página con `drawer-toggle="id"` abre y
  * cierra el cajón de ese `id` al pulsarlo, sin script; y con
@@ -15,9 +18,9 @@
  * algo dentro (evento `iron-activate` de una lista o un selector).
  *
  * Variables: `--app-drawer-width` (256px), `--app-drawer-content-padding`
- * (120px 0), `--app-drawer-scrim-background`. La caja del contenido es
- * `::part(content-container)` (en el original, la mezcla
- * `--app-drawer-content-container`); la capa, `::part(scrim)`.
+ * (120px 0), `--app-drawer-scrim-background`. Partes: `content-container` (la
+ * caja del contenido; en el original, la mezcla
+ * `--app-drawer-content-container`) y `scrim` (la capa).
  *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,

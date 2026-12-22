@@ -6,6 +6,7 @@
  * y los botones para pasar de página; el aspecto es el de Paper.
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { splitList } from '../iron-behaviors/lists.js';
 import '../iron-icon/iron-icon.js';
 import '../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../paper-icon-button/paper-icon-button.js';
@@ -60,7 +61,7 @@ type Move = 'first' | 'previous' | 'next' | 'last';
  * Va bien en cualquier sitio: debajo de una lista o en la barra de abajo de
  * una `paper-table` (`slot="summary-end"`). Variables:
  * `--paper-paginator-color` y `--paper-paginator-size-width` (72px).
- * Partes: `size`, `info`, `buttons`.
+ * Partes: `root` (el conjunto), `size`, `info`, `buttons`.
  */
 export class PaperPaginator extends LitElement {
   static override styles = [
@@ -253,8 +254,7 @@ export class PaperPaginator extends LitElement {
 
   /** Los tamaños que se ofrecen, con el de ahora aunque no esté en la lista. */
   private _sizes(current: number): number[] {
-    const listed = (this.pageSizes ?? '')
-      .split(/[\s,]+/)
+    const listed = splitList(this.pageSizes)
       .map(Number)
       .filter((size) => Number.isFinite(size) && size >= 1)
       .map(Math.floor);

@@ -4,6 +4,7 @@
  */
 import { LitElement, css, type PropertyDeclarations } from 'lit';
 import { notify } from '../iron-behaviors/element-link.js';
+import { splitList } from '../iron-behaviors/lists.js';
 import {
   CacheCore,
   parseCacheDuration,
@@ -47,12 +48,6 @@ export { cacheJsonCodec, indexedDbStore, mapStore, webStorageStore } from '../ir
 export type { CacheCodec, IndexedDbStoreOptions, WebStorageStoreOptions } from '../iron-cache-adapters/iron-cache-adapters.js';
 
 type Action = 'clear' | 'invalidate' | 'prune';
-
-const ids = (value: string | null | undefined): string[] =>
-  (value ?? '')
-    .split(/[\s,]+/)
-    .map((one) => one.trim())
-    .filter(Boolean);
 
 /** Un `id` como espacio de nombres: lo que no vale se cambia por «_». */
 const asNamespace = (value: string): string => value.replace(/[^\w.-]/g, '_').slice(0, 64);
@@ -400,7 +395,7 @@ export class IronCache extends LitElement {
     if (!this.isConnected) return;
     const root = this.getRootNode() as Document | ShadowRoot;
     const add = (list: string | null | undefined, action: Action) => {
-      for (const id of ids(list)) {
+      for (const id of splitList(list)) {
         const element = root.getElementById?.(id) as HTMLElement | null;
         if (!element) continue;
         const handler: EventListener = () => {

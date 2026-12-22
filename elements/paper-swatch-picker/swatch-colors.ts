@@ -1,90 +1,11 @@
 /**
- * Colores de `paper-swatch-picker`: lectura de cualquier color CSS, paso entre
- * RGB y HSV, y la paleta Material Design.
+ * Colores de `paper-swatch-picker`: las maneras de escribir uno y la paleta
+ * Material Design. Leerlos y convertirlos lo hace `paper-color-picker`.
  */
+import { rgbToHsv, toHex, type Rgba } from '../paper-color-picker/color-utils.js';
 
-/** Rojo, verde y azul de 0 a 255; transparencia (`a`) de 0 a 1. */
-export interface Rgba {
-  readonly r: number;
-  readonly g: number;
-  readonly b: number;
-  readonly a: number;
-}
-
-/** Tono de 0 a 360; saturación y brillo de 0 a 1. */
-export interface Hsv {
-  readonly h: number;
-  readonly s: number;
-  readonly v: number;
-}
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
-const pair = (value: number) => Math.round(clamp(value, 0, 255)).toString(16).padStart(2, '0');
-
-/** `#rrggbb`, o `#rrggbbaa` si no es opaco. */
-export function toHex({ r, g, b, a }: Rgba): string {
-  const alpha = Math.round(clamp(a, 0, 1) * 255);
-  return `#${pair(r)}${pair(g)}${pair(b)}${alpha < 255 ? pair(alpha) : ''}`;
-}
-
-function fromHex(text: string): Rgba | null {
-  const match = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text);
-  if (!match) return null;
-  let digits = match[1]!;
-  if (digits.length < 6) digits = [...digits].map((digit) => digit + digit).join('');
-  const at = (index: number) => parseInt(digits.slice(index, index + 2), 16);
-  return { r: at(0), g: at(2), b: at(4), a: digits.length === 8 ? at(6) / 255 : 1 };
-}
-
-let context: CanvasRenderingContext2D | null | undefined;
-
-/** Cualquier color CSS (`#f00`, `rgb()`, `red`…); `null` si no se entiende. */
-export function parseColor(value: unknown): Rgba | null {
-  if (typeof value !== 'string') return null;
-  const text = value.trim();
-  if (!text) return null;
-  const direct = fromHex(text);
-  if (direct) return direct;
-  if (!CSS.supports('color', text)) return null;
-  context ??= document.createElement('canvas').getContext('2d');
-  if (!context) return null;
-  context.fillStyle = '#000';
-  context.fillStyle = text;
-  // El lienzo devuelve `#rrggbb` o `rgba(r, g, b, a)`.
-  const read = String(context.fillStyle);
-  const parts = /^rgba?\(([^)]+)\)$/.exec(read);
-  if (!parts) return fromHex(read);
-  const [r, g, b, a = 1] = parts[1]!.split(',').map(Number);
-  return { r: r!, g: g!, b: b!, a };
-}
-
-/** El color en `#rrggbb` o `#rrggbbaa`; `null` si no se entiende. */
-export function normalizeColor(value: unknown): string | null {
-  const parsed = parseColor(value);
-  return parsed ? toHex(parsed) : null;
-}
-
-export function rgbToHsv({ r, g, b }: Rgba): Hsv {
-  const [red, green, blue] = [r / 255, g / 255, b / 255];
-  const max = Math.max(red, green, blue);
-  const range = max - Math.min(red, green, blue);
-  let h = 0;
-  if (range) {
-    if (max === red) h = ((green - blue) / range + 6) % 6;
-    else if (max === green) h = (blue - red) / range + 2;
-    else h = (red - green) / range + 4;
-  }
-  return { h: h * 60, s: max ? range / max : 0, v: max };
-}
-
-export function hsvToRgb({ h, s, v }: Hsv, a = 1): Rgba {
-  const channel = (n: number) => {
-    const k = (n + h / 60) % 6;
-    return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))));
-  };
-  return { r: channel(5), g: channel(3), b: channel(1), a };
-}
+export { hsvToRgb, normalizeColor, parseColor, rgbToHsv, toHex } from '../paper-color-picker/color-utils.js';
+export type { Hsv, Rgba } from '../paper-color-picker/color-utils.js';
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -103,7 +24,7 @@ export interface ColorCodes {
 }
 
 export function colorCodes(color: Rgba): ColorCodes {
-  const [r, g, b] = [color.r, color.g, color.b].map((value) => Math.round(clamp(value, 0, 255))) as [number, number, number];
+  const [r, g, b] = [color.r, color.g, color.b].map((value) => Math.round(Math.min(255, Math.max(0, value)))) as [number, number, number];
   const hsv = rgbToHsv({ r, g, b, a: 1 });
   const hue = `${Math.round(hsv.h) % 360}°`;
   const max = Math.max(r, g, b) / 255;

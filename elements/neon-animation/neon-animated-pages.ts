@@ -31,6 +31,8 @@ type Page = HTMLElement & SharedElementOwner & { getAnimationConfig?: unknown };
  *
  * Usa `iron-resizable-behavior`: al terminar un relevo avisa con `iron-resize`
  * a quien lo use dentro de la página elegida, no al de las ocultas.
+ *
+ * Evento `neon-animation-finish` (no burbujea): ha terminado el relevo.
  */
 export class NeonAnimatedPages extends IronResizableMixin(IronSelectableElement) implements IronResizable {
   static readonly choosesForItself: boolean = true;

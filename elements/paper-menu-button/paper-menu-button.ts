@@ -29,7 +29,9 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  * Solo cuentan las elecciones del menú: las de una pieza anidada en él (un
  * grupo de opciones, unas pestañas, otro desplegable) no lo cierran.
  *
- * Eventos: `opened-changed`, `paper-dropdown-open`, `paper-dropdown-close`.
+ * Eventos: `opened-changed` (`detail.value`, no burbujea), `paper-dropdown-open`
+ * y `paper-dropdown-close`. Variable `--paper-menu-button-dropdown-background`
+ * (el fondo del menú).
  */
 export class PaperMenuButton extends LitElement {
   static readonly keepsOwnChoices: boolean = true;

@@ -7,7 +7,7 @@
  * cortas en una sola pieza. El aspecto es el de Paper.
  */
 import { css, html, type PropertyDeclarations } from 'lit';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import type { IronSelectableValue } from '../iron-selector/iron-selectable.js';
 import { IronMenuElement } from '../iron-menu-behavior/iron-menu-behavior.js';
 import './../paper-segment/paper-segment.js';
@@ -38,7 +38,7 @@ import type { PaperSegment } from '../paper-segment/paper-segment.js';
  * Variables: `--paper-segmented-button-height` (40px),
  * `--paper-segmented-button-border-color`. Parte: `container`.
  */
-export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) {
+export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) implements IronFormField {
   static override styles = css`
     :host {
       display: inline-flex;

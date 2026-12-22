@@ -100,10 +100,16 @@ class FrameCapture implements ImageCaptureLike {
  * `<img>`). Sin la API Image Capture (Firefox, Safari), o si la cámara no
  * hace fotos, copia el fotograma del vídeo; el original no hacía nada.
  *
- * Solo lectura, con eventos `*-changed`: `videoTrack`, `imageCapture`,
- * `lastPhoto`, `lastFrame`, `photoCapabilities`, `trackCapabilities`,
- * `photoSettings`, `trackConstraints`. `image-capture-capabilities-error` si
- * no se pueden leer las capacidades. No se ve.
+ * Solo lectura: `videoTrack`, `imageCapture`, `lastPhoto`, `lastFrame`,
+ * `photoCapabilities`, `trackCapabilities`, `photoSettings`,
+ * `trackConstraints`.
+ *
+ * Eventos (`detail.value`, no burbujean): `video-track-changed`,
+ * `image-capture-changed`, `last-photo-changed`, `last-frame-changed`,
+ * `photo-capabilities-changed`, `track-capabilities-changed`,
+ * `photo-settings-changed`, `track-constraints-changed`. Evento
+ * `image-capture-capabilities-error` si no se pueden leer las capacidades. No se
+ * ve.
  */
 export class AppMediaImageCapture extends LitElement {
   static override styles = css`
@@ -170,7 +176,7 @@ export class AppMediaImageCapture extends LitElement {
   /** Copia del fotograma si la cámara no hace fotos. */
   private _fallback: FrameCapture | undefined;
   private readonly _source = new ElementLink(this, (value) => (this.stream = (value as MediaStream) ?? null));
-  private readonly _target = new ElementLink(this, () => {});
+  private readonly _target = new ElementLink(this, () => {}, () => this._toTarget());
 
   constructor() {
     super();

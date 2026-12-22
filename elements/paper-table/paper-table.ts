@@ -9,7 +9,7 @@
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { aggregate } from '../iron-aggregate/iron-aggregate.js';
 import { fromNestedPopup } from '../iron-behaviors/composition.js';
-import { dataProperty, guessProperty } from '../iron-behaviors/element-link.js';
+import { changedEvent, dataProperty, guessProperty } from '../iron-behaviors/element-link.js';
 import { isControl } from '../iron-behaviors/row-action.js';
 import {
   applyBindings,
@@ -69,7 +69,6 @@ interface SortState {
   desc: boolean;
 }
 
-const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 const isObject = (value: unknown): value is object => value !== null && typeof value === 'object';
 const AGGREGATES: readonly Aggregate[] = ['sum', 'avg', 'min', 'max', 'count'];
 const SUMMARY_SLOTS = ['summary', 'summary-center', 'summary-end'];
@@ -168,10 +167,15 @@ const sameValues = (a: unknown[], b: unknown[]): boolean =>
  * Con altura (`height`, o `--paper-table-max-height`), la cabecera y el pie
  * quedan fijos al desplazar.
  *
+ * Eventos: `selected-items-changed`, `selected-changed` y `sort-by-changed`
+ * (`detail.value`, no burbujean), `row-toggle` al abrir o cerrar una fila y
+ * `row-activate` (cancelable) al activarla.
+ *
  * Variables: `--paper-table-background`, `--paper-table-color`,
  * `--paper-table-header-color`, `--paper-table-header-background`,
  * `--paper-table-header-height` (42px), `--paper-table-row-height` (42px),
- * `--paper-table-divider-color`, `--paper-table-max-height`, y las de
+ * `--paper-table-divider-color`, `--paper-table-checkbox-color`,
+ * `--paper-table-max-height`, y las de
  * `paper-row` y `paper-cell`. Partes: `scroller`, `grid`, `header`,
  * `header-cell`, `sort-button`, `select-all`, `footer`, `footer-cell`,
  * `loading`, `empty`, `summary`.
@@ -652,12 +656,13 @@ export class PaperTable extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    // Antes de dibujar: traen `items`, `loading` y `columns`.
+    if (changed.has('from') || changed.has('fromProperty') || changed.has('itemsPath')) this._connectSource();
+    if (changed.has('columnsFrom')) this._connectColumns();
     if (changed.has('sortBy')) this._sort = parseSortBy(this.sortBy);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has('from') || changed.has('fromProperty') || changed.has('itemsPath')) this._connectSource();
-    if (changed.has('columnsFrom')) this._connectColumns();
     if (changed.has('sortBy')) {
       const value = this.sortBy ?? '';
       if (value !== (this._fromSorter ?? null)) this._sortWithSorter();
@@ -953,7 +958,7 @@ export class PaperTable extends LitElement {
     }
     this._source = found;
     this._sourceProperty = this.fromProperty || dataProperty(found);
-    found.addEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    found.addEventListener(changedEvent(this._sourceProperty), this._onData);
     // La cadena hacia atrás (`from` de `from`…): quién carga y quién ordena.
     const chain: HTMLElement[] = [found];
     for (let one: HTMLElement | null = found; one && chain.length < 8; ) {
@@ -974,7 +979,7 @@ export class PaperTable extends LitElement {
 
   private _disconnectSource(): void {
     const source = this._source;
-    if (source) source.removeEventListener(`${kebab(this._sourceProperty)}-changed`, this._onData);
+    if (source) source.removeEventListener(changedEvent(this._sourceProperty), this._onData);
     for (const one of this._chain) one.removeEventListener('loading-changed', this._onLoading);
     this._loadingObserver.disconnect();
     this._source = null;

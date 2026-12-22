@@ -68,11 +68,15 @@ export function accordionOf(panel: Element): ExpansionGroup | null {
  * además flechas, Inicio y Fin.
  *
  * Eventos: `opened-changed` (`detail.value`, no burbujea) en cuanto cambia, y
- * `paper-expansion-panel-opened` / `-closed` cuando termina de moverse.
+ * `paper-expansion-panel-opened` o `paper-expansion-panel-closed` cuando termina
+ * de moverse. Evento interno: `paper-expansion-panel-opening` (con él, un
+ * `paper-accordion` cierra los demás).
  *
  * Variables: las de `paper-card` (`--paper-card-background-color`) y las de
  * `paper-item` (`--paper-item-min-height`, `--paper-item-disabled-color`).
- * Partes: `header`, `toggle`, `content`, `actions`.
+ * Partes: `header`, `toggle`, `content`, `content-action` (la caja de
+ * `item-action`), `actions`. Ranura interna: `helpers` (ahí pone el panel los
+ * rótulos y las insignias, para que se vean también cerrado).
  *
  * @slot - El contenido.
  * @slot heading - El título, si no basta el atributo.

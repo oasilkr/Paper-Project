@@ -40,7 +40,7 @@ export type PaperButtonChangedEvent = CustomEvent<{ value: boolean }>;
  *
  * Estilo: se aplica desde fuera sobre `paper-button`, `paper-button[disabled]`
  * o `paper-button:focus-visible`. Variables: `--paper-button-ink-color`,
- * `--paper-material-elevation-1..5`, `--shadow-elevation-{2,4,6,8,16}dp`.
+ * `--paper-material-elevation-{1,2,3,4,5}`, `--shadow-elevation-{2,4,6,8,16}dp`.
  *
  * @slot - Contenido del botón.
  */
@@ -129,6 +129,7 @@ export class PaperButton extends IronButtonStateElement {
   };
 
   declare raised: boolean;
+  /** Sin onda al pulsar. */
   declare noink: boolean;
   declare type: 'button' | 'submit' | 'reset' | undefined;
 

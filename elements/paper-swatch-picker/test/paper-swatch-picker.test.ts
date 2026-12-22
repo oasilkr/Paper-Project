@@ -1,6 +1,7 @@
 import { count, equal, fixture, key, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 import '../paper-swatch-picker.js';
 import type { PaperSwatchPicker, SwatchPickerLabels } from '../paper-swatch-picker.js';
+import type { PaperColorPicker } from '../../paper-color-picker/paper-color-picker.js';
 import type { PaperSlider } from '../../paper-slider/paper-slider.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
 
@@ -33,7 +34,11 @@ const one = <T extends Element = HTMLElement>(element: PaperSwatchPicker, select
 const swatch = (element: PaperSwatchPicker, color: string) => one(element, `.swatch[data-color="${color}"]`);
 const focused = (element: PaperSwatchPicker) => element.shadowRoot!.activeElement as HTMLElement | null;
 const footer = (element: PaperSwatchPicker) => `${one(element, '.chosen-name').textContent} ${one(element, '.code').textContent!.trim()}`;
-const slider = (element: PaperSwatchPicker, channel: string) => one<PaperSlider>(element, `paper-slider[data-channel="${channel}"]`);
+/** La vista «Personalizado», y lo de dentro de ella. */
+const custom = (element: PaperSwatchPicker) => one<PaperColorPicker>(element, 'paper-color-picker');
+const inCustom = <T extends Element = HTMLElement>(element: PaperSwatchPicker, selector: string) =>
+  custom(element).shadowRoot!.querySelector(selector) as unknown as T;
+const slider = (element: PaperSwatchPicker, channel: string) => inCustom<PaperSlider>(element, `paper-slider[data-channel="${channel}"]`);
 
 async function channel(element: PaperSwatchPicker, id: string, value: number): Promise<void> {
   const control = slider(element, id);
@@ -223,7 +228,7 @@ test('views quita vistas; con una sola no hay pestañas', async () => {
   element.views = 'custom';
   await ready(element);
   equal(one(element, 'paper-tabs'), null, 'sin pestañas');
-  equal(one(element, '.wheel') !== null, true, 'la rueda');
+  equal(inCustom(element, '#wheel') !== null, true, 'la rueda');
 });
 
 test('las pestañas cambian de vista sin avisar fuera', async () => {
@@ -304,6 +309,40 @@ test('el tirador se arrastra y avisa con iron-resize', async () => {
   equal(one(element, '.scroller').offsetHeight, 340, 'soltado');
 });
 
+test('el tirador: un segundo dedo releva al primero', async () => {
+  const element = await panel('view="list"');
+  await wait(100);
+  const grip = one(element, '.grip');
+  const send = async (type: string, pointerId: number, clientY: number) => {
+    const init: PointerEventInit = { button: 0, pointerId, clientY, bubbles: true, composed: true, cancelable: true };
+    (type === 'pointerdown' ? grip : window).dispatchEvent(new PointerEvent(type, init));
+    await ready(element);
+    return one(element, '.scroller').offsetHeight;
+  };
+  await send('pointerdown', 41, 100);
+  await send('pointerdown', 42, 200);
+  equal(await send('pointermove', 41, 160), 280, 'el primero ya no lo mueve');
+  equal(await send('pointermove', 42, 230), 310, 'el segundo, sí');
+  await send('pointerup', 41, 160);
+  equal(grip.classList.contains('dragging'), true, 'sigue el segundo');
+  await send('pointerup', 42, 230);
+  equal(grip.classList.contains('dragging'), false, 'soltado');
+});
+
+test('personalizado es un paper-color-picker con la rueda, y sus avisos no salen', async () => {
+  const element = await panel('view="custom" color="#ff203080"');
+  const inside = custom(element);
+  equal(`${inside.colorWheel} ${inside.noHex} ${inside.alpha} ${inside.value}`, 'true true true #ff203080', 'montado así');
+  equal(all(element, '[role="slider"], paper-slider').length, 0, 'sin otra rueda ni otros canales');
+  const leaked = ['value-changed', 'value-change', 'immediate-value-change'].map((type) => count(fixture, type));
+  await channel(element, 'g', 200);
+  equal(element.color, '#ffc83080', 'color');
+  equal(leaked.map((read) => read()).join(), '0,0,0', 'avisos');
+  element.color = '#00ff00';
+  await ready(element);
+  equal(inside.value, '#00ff00', 'sigue al color');
+});
+
 test('personalizado: los canales componen el color y avisan', async () => {
   const element = await panel('view="custom" color="#102030"');
   const changes = count(element, 'change');
@@ -325,14 +364,46 @@ test('con brillo cero no se pierden el tono ni la saturación', async () => {
   equal(element.color, '#ff8000', 'vuelve');
 });
 
+test('personalizado sin color parte del blanco, pero no lo elige ni avisa', async () => {
+  const element = document.createElement('paper-swatch-picker');
+  element.setAttribute('storage-key', '');
+  element.setAttribute('view', 'custom');
+  element.setAttribute('name', 'color');
+  element.inline = true;
+  const notices = ['color-changed', 'change', 'color-picker-selected'].map((type) => count(element, type));
+  const form = document.createElement('form');
+  form.append(element);
+  fixture.replaceChildren(form);
+  await ready(element);
+  equal(custom(element).value, '#ffffff', 'la rueda, en blanco');
+  equal(element.color, undefined, 'sin color');
+  equal(new FormData(form).get('color'), null, 'no envía nada');
+  equal(notices.map((read) => read()).join(), '0,0,0', 'avisos');
+  // Soltar en el mismo blanco sí es elegirlo.
+  custom(element).dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  equal(`${element.color} ${notices.map((read) => read()).join()}`, '#ffffff 1,1,1', 'elegido');
+});
+
+test('con no-alpha un color translúcido no cambia hasta que se edita', async () => {
+  const element = await panel('view="custom" no-alpha color="#e91e6380"');
+  equal(element.color, '#e91e6380', 'al dibujarse');
+  element.view = 'grid';
+  await ready(element);
+  element.view = 'custom';
+  await ready(element);
+  equal(element.color, '#e91e6380', 'al volver a la vista');
+  await channel(element, 'g', 200);
+  equal(element.color, '#e9c863', 'editado, opaco');
+});
+
 test('no-alpha quita la opacidad', async () => {
   const element = await panel('view="custom" no-alpha');
-  equal(all(element, 'paper-slider').length, 4, 'canales');
+  equal(custom(element).shadowRoot!.querySelectorAll('paper-slider').length, 4, 'canales');
 });
 
 test('la rueda elige con el puntero y con las flechas', async () => {
   const element = await panel('view="custom"');
-  const wheel = one(element, '.wheel');
+  const wheel = inCustom(element, '#wheel');
   const changes = count(element, 'change');
   const box = wheel.getBoundingClientRect();
   const init: PointerEventInit = { button: 0, pointerId: 33, bubbles: true, composed: true, cancelable: true };
@@ -735,6 +806,12 @@ test('el idioma sale de lang o de locale: en inglés no queda español; labels m
   element.color = undefined;
   await ready(element);
   equal(one(element, '.chosen-name').textContent, 'Nada', 'y labels sobre los dos');
+});
+
+test('no descarga nada de los selectores de fecha: el idioma lo elige una función común', async () => {
+  const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+  equal(loaded.some((name) => name.includes('/iron-behaviors/')), true, 'se ve lo que se descarga');
+  equal(loaded.filter((name) => name.includes('/paper-date-picker/')).length, 0, 'archivos de los selectores de fecha');
 });
 
 await run();

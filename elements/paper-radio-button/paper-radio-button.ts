@@ -19,7 +19,8 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  *
  * Eventos: `change` (lo cambió el usuario; en un grupo lo emite al elegirlo,
  * también con las flechas), `iron-change` (cambió, por cualquier vía) y
- * `checked-changed` (`detail.value`, no burbujea).
+ * `checked-changed` (`detail.value`, no burbujea). Evento interno:
+ * `paper-radio-button-reset` (al restaurar el formulario, para su grupo).
  *
  * Variables: `--paper-radio-button-size` (16px), `--paper-radio-button-ink-size`
  * (el triple), `--paper-radio-button-checked-color`,

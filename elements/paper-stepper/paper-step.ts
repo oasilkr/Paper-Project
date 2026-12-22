@@ -229,6 +229,10 @@ let panels = 0;
  * Un clic en algo con `stepper-next`, `stepper-previous` o `stepper-reset`
  * pasa de paso sin JavaScript.
  *
+ * Partes (con `vertical`; en horizontal son del `paper-stepper`): `header`,
+ * `current`, `done`, `error` e `idle` (la cabecera y su estado), `number` (el
+ * círculo), `label` y `note` (la segunda línea).
+ *
  * @slot - El contenido del paso.
  */
 export class PaperStep extends LitElement {

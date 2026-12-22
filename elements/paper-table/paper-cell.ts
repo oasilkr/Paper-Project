@@ -24,7 +24,8 @@ import { LitElement, css, html, type PropertyDeclarations } from 'lit';
  * La tabla le pone lo que diga su `paper-column` (`align`, `strong`, `mono`,
  * `sticky`) si la celda no lo trae.
  *
- * Variables: `--paper-cell-padding` (4px 16px), `--paper-cell-icon-color`.
+ * Variables: `--paper-cell-padding` (4px 16px), `--paper-cell-icon-color`. Parte
+ * `content` (el texto, sin el icono).
  */
 export class PaperCell extends LitElement {
   static override styles = css`

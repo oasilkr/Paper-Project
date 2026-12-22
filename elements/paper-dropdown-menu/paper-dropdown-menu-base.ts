@@ -10,7 +10,7 @@ import { isNestedChoice } from '../iron-behaviors/composition.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
 import { itemText } from '../iron-behaviors/row-action.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
 import type { PaperMenuButton } from '../paper-menu-button/paper-menu-button.js';
@@ -35,7 +35,7 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  * Eventos con `detail.value`, sin burbujeo: `value-changed`, `opened-changed`,
  * `invalid-changed`, `selected-item-changed`, `selected-item-label-changed`.
  */
-export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValidatableMixin(PaperRippleBehavior)) implements IronValidatable {
+export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValidatableMixin(PaperRippleBehavior)) implements IronFormField, IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override shadowRootOptions: ShadowRootInit = { ...PaperRippleBehavior.shadowRootOptions, delegatesFocus: true };
@@ -60,6 +60,7 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     restoreFocusOnClose: { attribute: false },
   };
 
+  /** La etiqueta del campo. */
   declare label: string | undefined;
   declare placeholder: string | undefined;
   declare errorMessage: string | undefined;

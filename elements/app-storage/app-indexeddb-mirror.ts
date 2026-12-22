@@ -129,7 +129,7 @@ export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(Li
   private _persistedData: unknown;
   private _ready = false;
   private readonly _source = new ElementLink(this, (value) => (this.data = value));
-  private readonly _target = new ElementLink(this, () => {});
+  private readonly _target = new ElementLink(this, () => {}, () => this._toTarget());
 
   constructor() {
     super();

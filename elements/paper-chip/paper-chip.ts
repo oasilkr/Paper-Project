@@ -228,7 +228,11 @@ export class PaperChip extends LitElement {
   private readonly _internals = this.attachInternals();
   private _palette = new Map<string, string>();
   /** El texto cambia (una plantilla lo rellena): vuelve a buscar su color. */
-  private readonly _text = new MutationObserver(() => this._applyColor());
+  private readonly _text = new MutationObserver(() => {
+    // El nombre del botón lleva el texto: se rehace con él.
+    if (this.removable) this.requestUpdate();
+    this._applyColor();
+  });
 
   constructor() {
     super();
@@ -300,8 +304,6 @@ export class PaperChip extends LitElement {
   }
 
   private readonly _applyColor = (): void => {
-    // El nombre del botón lleva el texto: se rehace con él.
-    if (this.removable) this.requestUpdate();
     const color = this.effectiveColor;
     if (color) {
       this.style.setProperty('--paper-chip-own-color', color);

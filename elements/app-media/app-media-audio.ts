@@ -21,8 +21,9 @@ import { ElementLink, notify } from '../iron-behaviors/element-link.js';
  * `app-media-stream`. El `AudioContext` se crea con la primera fuente (el
  * original lo creaba siempre) y se reanuda al cambiarla.
  *
- * Solo lectura, con eventos `*-changed`: `context`, `analyser`, `sourceNode`.
- * No se ve.
+ * Solo lectura: `context`, `analyser`, `sourceNode`. Eventos (`detail.value`, no
+ * burbujean): `context-changed`, `analyser-changed`, `source-node-changed`. No se
+ * ve.
  */
 export class AppMediaAudio extends LitElement {
   static override styles = css`

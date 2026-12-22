@@ -347,4 +347,10 @@ test('lego: en un paper-dialog la lista se abre encima y Escape no cierra el di�
   equal(dialog.opened, true, 'el diálogo sigue');
 });
 
+test('no descarga nada de los selectores de fecha: el idioma lo elige una función común', async () => {
+  const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+  equal(loaded.some((name) => name.includes('/iron-behaviors/')), true, 'se ve lo que se descarga');
+  equal(loaded.filter((name) => name.includes('/paper-date-picker/')).length, 0, 'archivos de los selectores de fecha');
+});
+
 run();

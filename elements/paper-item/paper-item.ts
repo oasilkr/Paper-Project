@@ -17,8 +17,9 @@ import { PaperItemBase } from './paper-item-base.js';
  * Se cambia con `paper-item { cursor: default }`.
  *
  * Variables: `--paper-item-min-height`, `--paper-item-selected-weight`,
+ * `--paper-item-icon-width` (56px, la columna de `item-icon`),
  * `--paper-item-disabled-color`, `--dark-divider-opacity` (velo del foco),
- * `--paper-material-elevation-1..5`.
+ * `--paper-material-elevation-{1,2,3,4,5}`.
  *
  * Una fila elevada toma como fondo `--paper-listbox-background-color` (o
  * `--primary-background-color`) y se separa sola de las demás (`margin: 8px

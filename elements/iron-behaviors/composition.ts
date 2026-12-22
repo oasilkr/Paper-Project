@@ -168,3 +168,28 @@ export function holdPointer(element: Element, pointerId: number): void {
     // El puntero ya se soltó, o no es de verdad.
   }
 }
+
+/** Sigue el puntero de `down` hasta que se suelta o se cancela; devuelve cómo dejarlo. */
+export function followPointer(
+  down: PointerEvent,
+  move: (event: PointerEvent) => void,
+  end: (event: PointerEvent) => void,
+): () => void {
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerId === down.pointerId) move(event);
+  };
+  const onEnd = (event: PointerEvent) => {
+    if (event.pointerId !== down.pointerId) return;
+    stop();
+    end(event);
+  };
+  const stop = () => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onEnd);
+    window.removeEventListener('pointercancel', onEnd);
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onEnd);
+  window.addEventListener('pointercancel', onEnd);
+  return stop;
+}

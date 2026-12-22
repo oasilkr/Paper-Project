@@ -8,8 +8,9 @@
 import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
 import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
@@ -30,7 +31,6 @@ import {
   dateProblem,
   formatDate,
   fromIso,
-  resolveLocale,
   type DateLabels,
   type DateLimits,
   type DateStyle,
@@ -59,7 +59,7 @@ const PRIVATE_EVENTS = [
   'paper-dropdown-close',
 ] as const;
 
-export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
+export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronFormField, IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override properties: PropertyDeclarations = {
@@ -103,10 +103,11 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     noink: { type: Boolean },
     opened: { type: Boolean, noAccessor: true },
     _used: { state: true },
-    _draft: { state: true },
+    _draft: { state: true, hasChanged: (now: DatePair, old?: DatePair) => now[0] !== old?.[0] || now[1] !== old[1] },
     _bad: { state: true },
   };
 
+  /** La etiqueta del campo. */
   declare label: string | undefined;
   declare placeholder: string;
   declare min: string | undefined;
@@ -302,6 +303,8 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    // En este mismo dibujo; `_load`, al terminar, lo lleva también al calendario.
+    if (this._dirty) this._draft = [this._start, this._end];
     if ((changed.has('modal') && this.hasUpdated) || (this._opened && this._blocked)) this.close();
   }
 

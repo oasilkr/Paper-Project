@@ -187,6 +187,7 @@ export class PaperTabs extends IronMenubarElement {
     _rightHidden: { state: true },
   };
 
+  /** Sin onda al pulsar. */
   declare noink: boolean;
   declare noBar: boolean;
   declare noSlide: boolean;

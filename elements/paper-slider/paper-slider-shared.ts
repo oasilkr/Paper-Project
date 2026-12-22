@@ -1,18 +1,24 @@
 /**
- * Lo común de `paper-slider` y `paper-slider-range`: dibujo del control, globo,
- * halo de foco, marcas y seguimiento del puntero.
+ * Lo común de `paper-slider` y `paper-slider-range`: `PaperSliderMixin`, dibujo
+ * del control, globo, halo de foco y marcas.
  *
  * Estilos tomados de `@polymer/paper-slider` 3.x.
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt). El halo fijo no está en el original,
  * que usa una onda.
  */
-import { css, type ReactiveControllerHost } from 'lit';
+import { css, type LitElement, type PropertyDeclarations, type ReactiveControllerHost } from 'lit';
+import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
+import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 
 /** Lo que hay que moverse, en píxeles, para que una pulsación sea un arrastre. */
 export const DRAG_START = 5;
 /** Lo que tarda en crecer el control al pulsar la barra. */
-export const EXPAND_DELAY = 60;
+const EXPAND_DELAY = 60;
+
+/** Los nombres de clase que toca poner, en una cadena. */
+export const classNames = (list: ReadonlyArray<string | false>): string => list.filter(Boolean).join(' ');
 
 /**
  * Ancho del campo editable: 50px, o lo que pidan las cifras de los extremos y
@@ -26,29 +32,16 @@ export function sliderInputWidth(min: number, max: number, step: number): string
   return `${Math.max(50, chars * 10 + 22)}px`;
 }
 
-/** Sigue el puntero de `down` hasta que se suelta o se cancela; devuelve cómo dejarlo. */
-export function followPointer(
-  down: PointerEvent,
-  move: (event: PointerEvent) => void,
-  end: (event: PointerEvent) => void,
-): () => void {
-  const onMove = (event: PointerEvent) => {
-    if (event.pointerId === down.pointerId) move(event);
-  };
-  const onEnd = (event: PointerEvent) => {
-    if (event.pointerId !== down.pointerId) return;
-    stop();
-    end(event);
-  };
-  const stop = () => {
-    window.removeEventListener('pointermove', onMove);
-    window.removeEventListener('pointerup', onEnd);
-    window.removeEventListener('pointercancel', onEnd);
-  };
-  window.addEventListener('pointermove', onMove);
-  window.addEventListener('pointerup', onEnd);
-  window.addEventListener('pointercancel', onEnd);
-  return stop;
+/** Una entrada por marca: con `snaps`, una por escalón y como mucho `maxMarkers`. */
+export function sliderMarkers(slider: {
+  min: number;
+  max: number;
+  step: number;
+  snaps: boolean;
+  maxMarkers: number;
+}): undefined[] {
+  const steps = Math.min(Math.round((slider.max - slider.min) / slider.step), slider.maxMarkers);
+  return new Array(slider.snaps && Number.isFinite(steps) && steps > 0 ? steps : 0).fill(undefined);
 }
 
 /**
@@ -105,6 +98,233 @@ export class SliderFocus {
   };
 }
 
+/** Lo que `PaperSliderMixin` pone en los dos deslizadores. */
+export interface PaperSliderShared {
+  snaps: boolean;
+  pin: boolean;
+  editable: boolean;
+  maxMarkers: number;
+  ignoreBarTouch: boolean;
+  noink: boolean;
+  focusHalo: boolean;
+  name: string | undefined;
+  disabled: boolean;
+  /** `true` mientras se arrastra. */
+  readonly dragging: boolean;
+
+  /* Los que siguen son para los deslizadores, no para usarlos desde fuera. */
+  readonly _focus: SliderFocus;
+  /** Falso hasta conectarse: antes pueden faltar atributos por leer. */
+  readonly _ready: boolean;
+  /** Qué control está agrandado por una pulsación, o `null`. */
+  readonly _expanded: number | null;
+  /** Si el control va hacia el punto pulsado en la barra. */
+  readonly _transiting: boolean;
+  readonly _isRtl: boolean;
+  /** El recorrido del control. La barra no vale: en el mínimo se acorta. */
+  readonly _course: HTMLElement;
+  /** Abandona una pulsación a medias (al deshabilitar o quitar el elemento). La pone cada uno. */
+  _cancelGesture(): void;
+  _applyDisabled(): void;
+  _setDragging(value: boolean): void;
+  _setExpanded(index: number | null): void;
+  /** Lo mismo, cuando el control ya va de camino al punto pulsado. */
+  _expandSoon(index: number): void;
+  _setTransiting(value: boolean): void;
+  readonly _onTransitionEnd: (event: TransitionEvent) => void;
+  /** El valor, sin ajustar, del punto del recorrido que está en `x`; `null` si no ocupa sitio. */
+  _valueAt(x: number): number | null;
+  /** Adónde lleva la tecla un control que está en `value`, y la da por atendida; `null` si no es suya. */
+  _keyTarget(event: KeyboardEvent, value: number): number | null;
+  /** Aviso con `detail.value`, que no burbujea. */
+  _emit(type: string, value: unknown): void;
+  /** Aviso como los nativos: burbujea y sale de los shadow roots. */
+  _fire(type: string): void;
+}
+
+// Las mezclas de TypeScript exigen este constructor. Abstracto: también valen
+// las bases abstractas.
+type Constructor<T> = abstract new (...args: any[]) => T;
+
+/** Lo que la mezcla espera de su base o de quien la usa. */
+declare class SliderBase extends LitElement {
+  min: number;
+  max: number;
+  step: number;
+}
+
+/**
+ * Lo que los dos deslizadores hacen igual: sus atributos comunes, deshabilitar,
+ * los estados de una pulsación y las teclas. Cada uno pone sus valores y sus
+ * gestos, que con uno y con dos controles son distintos.
+ */
+export function PaperSliderMixin<T extends Constructor<LitElement>>(
+  Base: T,
+): T & Constructor<IronFormField & PaperSliderShared> {
+  class SharedSlider extends IronFormFieldMixin(Base as unknown as typeof SliderBase) implements PaperSliderShared {
+    /** El arrastre que empieza aquí es suyo: no desliza la fila que lo contenga. */
+    static readonly keepsOwnDrag: boolean = true;
+
+    static override properties: PropertyDeclarations = {
+      snaps: { type: Boolean },
+      pin: { type: Boolean, reflect: true },
+      editable: { type: Boolean, reflect: true },
+      maxMarkers: { type: Number, attribute: 'max-markers' },
+      ignoreBarTouch: { type: Boolean, attribute: 'ignore-bar-touch' },
+      noink: { type: Boolean },
+      focusHalo: { type: Boolean, attribute: 'focus-halo' },
+      name: { type: String, reflect: true },
+      disabled: { type: Boolean, noAccessor: true },
+    };
+
+    declare snaps: boolean;
+    declare pin: boolean;
+    declare editable: boolean;
+    declare maxMarkers: number;
+    declare ignoreBarTouch: boolean;
+    declare noink: boolean;
+    declare focusHalo: boolean;
+    declare name: string | undefined;
+
+    private readonly _control = new IronControlState(this);
+    readonly _focus = new SliderFocus(this);
+    _ready = false;
+    _expanded: number | null = null;
+    _transiting = false;
+    private _dragging = false;
+    private _disabled = false;
+    private _expandTimer: ReturnType<typeof setTimeout> | undefined;
+
+    constructor() {
+      super();
+      this.snaps = false;
+      this.pin = false;
+      this.editable = false;
+      this.maxMarkers = 0;
+      this.ignoreBarTouch = false;
+      this.noink = false;
+      this.focusHalo = false;
+    }
+
+    get disabled(): boolean {
+      return this._disabled;
+    }
+
+    set disabled(value: boolean) {
+      const next = Boolean(value);
+      if (next === this._disabled) return;
+      this._disabled = next;
+      // Sin `reflect`: en un elemento de formulario el atributo avisa de vuelta.
+      this.toggleAttribute('disabled', next);
+      this._applyDisabled();
+      this.requestUpdate('disabled', !next);
+    }
+
+    get dragging(): boolean {
+      return this._dragging;
+    }
+
+    override connectedCallback(): void {
+      super.connectedCallback();
+      this._ready = true;
+    }
+
+    override disconnectedCallback(): void {
+      super.disconnectedCallback();
+      this._cancelGesture();
+    }
+
+    override formDisabledCallback(disabled: boolean): void {
+      super.formDisabledCallback(disabled);
+      this._applyDisabled();
+    }
+
+    get _isRtl(): boolean {
+      return getComputedStyle(this).direction === 'rtl';
+    }
+
+    get _course(): HTMLElement {
+      return this.renderRoot.querySelector<HTMLElement>('#sliderContainer')!;
+    }
+
+    _cancelGesture(): void {}
+
+    _applyDisabled(): void {
+      if (this._isDisabled) this._cancelGesture();
+      // Antes de conectarse aún no tiene el `tabindex` que habrá que devolver.
+      if (this._ready) this._control.applyDisabled(this._isDisabled);
+    }
+
+    _setDragging(value: boolean): void {
+      if (value === this._dragging) return;
+      this._dragging = value;
+      this.requestUpdate();
+      this._emit('dragging-changed', value);
+    }
+
+    _setExpanded(index: number | null): void {
+      clearTimeout(this._expandTimer);
+      if (index === this._expanded) return;
+      this._expanded = index;
+      this.requestUpdate();
+    }
+
+    _expandSoon(index: number): void {
+      this._expandTimer = setTimeout(() => this._setExpanded(index), EXPAND_DELAY);
+    }
+
+    _setTransiting(value: boolean): void {
+      // Con menos movimiento va de golpe: no habrá `transitionend` que lo quite.
+      if (value === this._transiting || (value && reducedMotion())) return;
+      this._transiting = value;
+      this.requestUpdate();
+    }
+
+    readonly _onTransitionEnd = (event: TransitionEvent): void => {
+      if (event.target === event.currentTarget && event.propertyName === 'left') this._setTransiting(false);
+    };
+
+    _valueAt(x: number): number | null {
+      const box = this._course.getBoundingClientRect();
+      if (!box.width) return null;
+      const part = (x - box.left) / box.width;
+      return this.min + (this.max - this.min) * (this._isRtl ? 1 - part : part);
+    }
+
+    _keyTarget(event: KeyboardEvent, value: number): number | null {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+      const sideways = this._isRtl ? -this.step : this.step;
+      const targets: Record<string, number> = {
+        ArrowLeft: value - sideways,
+        ArrowRight: value + sideways,
+        ArrowDown: value - this.step,
+        PageDown: value - this.step,
+        ArrowUp: value + this.step,
+        PageUp: value + this.step,
+        Home: this.min,
+        End: this.max,
+      };
+      const target = targets[event.key];
+      if (target === undefined || this._isDisabled) return null;
+      event.preventDefault();
+      // Dentro de una lista o de unas pestañas, estas teclas son del deslizador.
+      event.stopPropagation();
+      this._focus.usedKeys();
+      return target;
+    }
+
+    _emit(type: string, value: unknown): void {
+      this.dispatchEvent(new CustomEvent(type, { detail: { value } }));
+    }
+
+    _fire(type: string): void {
+      this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+    }
+  }
+
+  return SharedSlider as unknown as T & Constructor<IronFormField & PaperSliderShared>;
+}
+
 export const paperSliderStyles = css`
   :host {
     display: flex;
@@ -154,6 +374,30 @@ export const paperSliderStyles = css`
 
   #sliderContainer.disabled {
     pointer-events: none;
+  }
+
+  #sliderBar {
+    touch-action: none;
+    background-color: var(--paper-slider-bar-color, transparent);
+  }
+
+  #sliderBar.touch-scrolls {
+    touch-action: auto;
+  }
+
+  /*
+   * Los colores del progreso se ponen aquí y no en el anfitrión, para que
+   * quien lo envuelva (una barra) no los cambie por su cuenta.
+   */
+  paper-progress {
+    --paper-progress-height: var(--calculated-paper-slider-height);
+    --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-400, #bdbdbd));
+    --paper-progress-active-color: var(--paper-slider-active-color, var(--paper-indigo-500, #3f51b5));
+    --paper-progress-disabled-active-color: var(--paper-slider-disabled-active-color, var(--paper-grey-400, #bdbdbd));
+  }
+
+  .focused paper-progress {
+    --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-500, #9e9e9e));
   }
 
   .slider-markers {

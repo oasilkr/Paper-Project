@@ -20,8 +20,9 @@ import { notify } from '../iron-behaviors/element-link.js';
  * Los nombres (`label`) solo aparecen tras dar permiso a la página. La lista
  * se rehace sola al conectar o quitar un aparato (no estaba en el original).
  *
- * Solo lectura, con eventos `*-changed` (`detail.value`): `devices`,
- * `selectedDevice` y `selectedDeviceIndex`. No se ve.
+ * Solo lectura: `devices`, `selectedDevice` y `selectedDeviceIndex`. Eventos
+ * (`detail.value`, no burbujean): `devices-changed`, `selected-device-changed`,
+ * `selected-device-index-changed`. No se ve.
  */
 export class AppMediaDevices extends LitElement {
   static override styles = css`

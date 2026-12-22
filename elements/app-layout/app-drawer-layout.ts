@@ -8,6 +8,9 @@
  * sin valor se ocultan solos (en el original lo tenía que hacer el CSS de
  * la página); los que nombran otro cajón siguen a la vista.
  *
+ * Evento `narrow-changed` (`detail.value`, no burbujea): ha dejado de haber
+ * sitio, o lo vuelve a haber.
+ *
  * Variables: `--app-drawer-width` (256px), `--app-drawer-layout-content-transition`.
  *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.

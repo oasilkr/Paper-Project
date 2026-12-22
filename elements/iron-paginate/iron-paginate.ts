@@ -3,7 +3,9 @@
  * Polymer.
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { applyCacheControl, isPersonalRequest, type CacheLoadContext, type CacheProvider } from '../iron-behaviors/cached-request.js';
 import { ElementLink, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
+import { splitList } from '../iron-behaviors/lists.js';
 import { Paginator, fetchSource, type PageInfo, type PageResult, type PageSource, type PageState } from '../iron-paginator/iron-paginator.js';
 
 export { Paginator, arraySource, fetchSource, iterableSource, pageWindow, paginate } from '../iron-paginator/iron-paginator.js';
@@ -11,28 +13,6 @@ export type { FetchSourceOptions, PageInfo, PageRequest, PageResult, PageSource,
 
 type Linked = HTMLElement & Record<string, unknown>;
 type Action = 'next' | 'previous' | 'first' | 'last' | 'more';
-
-/** Lo que `iron-paginate` necesita de una caché (un `iron-cache`). */
-interface CacheProvider extends HTMLElement {
-  load(key: unknown, loader: (context: CacheLoadContext) => unknown, options?: { signal?: AbortSignal; persist?: boolean; revalidate?: boolean }): Promise<unknown>;
-  keyOf(key: unknown): string;
-  delete(target: unknown): number;
-}
-
-interface CacheLoadContext {
-  readonly signal: AbortSignal;
-  cacheable: boolean;
-  persist: boolean;
-}
-
-/** Cabeceras que no dicen quién pide: con otras (o con credenciales), las páginas solo se guardan en memoria. */
-const PUBLIC_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'content-language']);
-
-const ids = (value: string | null | undefined): string[] =>
-  (value ?? '')
-    .split(/[\s,]+/)
-    .map((one) => one.trim())
-    .filter(Boolean);
 
 /**
  * Pagina datos locales o remotos sin dibujar nada.
@@ -141,6 +121,7 @@ export class IronPaginate extends LitElement {
   /** Atributo `append` (la propiedad no puede llamarse así: `append()` es de todos los elementos). */
   declare appendMode: boolean;
   declare keepPage: boolean;
+  /** No guarda las páginas recibidas: las pide cada vez. */
   declare noCache: boolean;
   declare prefetch: boolean;
   declare itemsPath: string | null | undefined;
@@ -345,7 +326,7 @@ export class IronPaginate extends LitElement {
   private _bindControls(root: Document | ShadowRoot): void {
     this._unbindControls();
     const add = (list: string | null | undefined, action: Action) => {
-      for (const id of ids(list)) {
+      for (const id of splitList(list)) {
         const element = root.getElementById?.(id) as HTMLElement | null;
         if (!element) continue;
         const threshold = element.localName === 'iron-scroll-threshold';
@@ -426,9 +407,7 @@ export class IronPaginate extends LitElement {
           ? (input, init) =>
               fetch(input, init).then((response) => {
                 const context = init?.signal ? contexts.get(init.signal) : undefined;
-                const control = (response.headers.get('cache-control') ?? '').toLowerCase();
-                if (context && /\b(no-store|no-cache)\b/.test(control)) context.cacheable = false;
-                if (context && /\bprivate\b/.test(control)) context.persist = false;
+                if (context) applyCacheControl(context, response.headers.get('cache-control'));
                 return response;
               })
           : undefined,
@@ -437,7 +416,7 @@ export class IronPaginate extends LitElement {
       const init = this.fetchOptions ?? {};
       const headers: Record<string, string> = {};
       new Headers(init.headers ?? {}).forEach((value, name) => (headers[name] = value));
-      const memoryOnly = init.credentials === 'include' || Object.keys(headers).some((name) => !PUBLIC_HEADERS.has(name));
+      const memoryOnly = isPersonalRequest(headers, init.credentials === 'include');
       const prefix: unknown[] = [
         'iron-paginate',
         this.src,

@@ -11,7 +11,7 @@ import './paper-input-container.js';
 import './paper-input-error.js';
 import './paper-input-char-counter.js';
 import type { PaperInputContainer } from './paper-input-container.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronValidatableMixin, type IronValidatable, type IronValidator } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 
 /** Evento de los avisos `*-changed`. */
@@ -36,7 +36,7 @@ const VALIDITY_FLAGS = [
 export const opt = <T>(value: T | null | undefined | '') =>
   value === null || value === undefined || value === '' ? nothing : value;
 
-export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
+export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronFormField, IronValidatable {
 
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
@@ -63,6 +63,7 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     _focused: { state: true },
   };
 
+  /** La etiqueta del campo. */
   declare label: string | undefined;
   declare errorMessage: string | undefined;
   declare charCounter: boolean;
@@ -111,6 +112,7 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
   /** El `<input>` o `<textarea>` real. */
   abstract get nativeInput(): HTMLInputElement | HTMLTextAreaElement | null;
 
+  /** Lo escrito. */
   get value(): string {
     return this._value;
   }

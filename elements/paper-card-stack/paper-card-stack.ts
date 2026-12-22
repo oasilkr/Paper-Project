@@ -64,6 +64,7 @@ interface Before {
  * `--paper-card-stack-inset` (lo que entra por cada lado, entre 12px y
  * 32px), `--paper-card-stack-indicator-inset` (16px, del indicador al
  * borde). Eventos: los de la selección (`selected-changed`, `iron-select`…).
+ * Partes: `deck` (el mazo) e `indicator` (el sitio del indicador).
  */
 export class PaperCardStack extends IronSelectableElement {
   static readonly choosesForItself: boolean = true;

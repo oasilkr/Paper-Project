@@ -5,22 +5,27 @@
  * programación vienen de `@polymer/paper-swatch-picker` 3.x.
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
- * El panel (pestañas, lista, color propio y paletas) es un rediseño.
+ * El panel (pestañas, lista, color propio y paletas) es un rediseño; el color
+ * propio lo elige `paper-color-picker`.
  */
 import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { followPointer } from '../iron-behaviors/composition.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+import { chunks, splitList } from '../iron-behaviors/lists.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import '../iron-collapse/iron-collapse.js';
 import '../iron-icon/iron-icon.js';
 import '../iron-icons/editor-icons.js';
 import '../iron-icons/iron-icons.js';
 import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
-import { resolveLocale } from '../paper-date-picker/date-utils.js';
 import '../paper-button/paper-button.js';
+import '../paper-color-picker/paper-color-picker.js';
+import type { PaperColorPicker } from '../paper-color-picker/paper-color-picker.js';
 import '../paper-dropdown-menu/paper-dropdown-menu.js';
 import '../paper-expansion-panel/paper-expansion-panel.js';
 import '../paper-icon-button/paper-icon-button.js';
@@ -30,12 +35,10 @@ import '../paper-item/paper-item.js';
 import '../paper-listbox/paper-listbox.js';
 import '../paper-menu-button/paper-menu-button.js';
 import type { PaperMenuButton } from '../paper-menu-button/paper-menu-button.js';
-import '../paper-slider/paper-slider.js';
-import type { PaperSlider } from '../paper-slider/paper-slider.js';
 import '../paper-tabs/paper-tab.js';
 import '../paper-tabs/paper-tabs.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
-import { colorCodes, hsvToRgb, normalizeColor, parseColor, rgbToHsv, toHex, type Hsv, type Rgba } from './swatch-colors.js';
+import { colorCodes, normalizeColor, parseColor } from './swatch-colors.js';
 import {
   DEFAULT_PALETTE,
   PaletteStore,
@@ -63,12 +66,12 @@ const STATUS_MS = 2000;
 /** Alto que los colores conservan al menos, con los valores desplegados. */
 const COLORS_MIN = 96;
 const CODES = ['rgb', 'cmyk', 'hsv', 'hsl'] as const;
-/** Cómo se llama un color sin nombre. */
 
 /* Lo que pasa entre las piezas del panel se queda en el panel. */
 const PRIVATE_EVENTS = [
   'change',
   'input',
+  'value-changed',
   'value-change',
   'immediate-value-change',
   'iron-select',
@@ -119,9 +122,6 @@ const colorListConverter = {
   },
 };
 
-const chunks = <T>(items: readonly T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
-
 /**
  * Un botón que despliega los colores; con `inline`, el panel fijo en la página.
  *
@@ -130,8 +130,8 @@ const chunks = <T>(items: readonly T[], size: number): T[][] =>
  * `palette-name` cambia el nombre de la paleta de serie («Colores»).
  * El panel tiene tres vistas: `grid` (cuadrícula), `list` (por nombres, con
  * grupos que se pliegan, barra de desplazamiento y un tirador para cambiar su
- * alto) y `custom` (rueda y canales). `views` dice cuáles hay y `view`, la que
- * se ve.
+ * alto) y `custom` (un `paper-color-picker` con su rueda y sus canales). `views`
+ * dice cuáles hay y `view`, la que se ve.
  *
  * Como en el original: `color-list` (matriz o JSON) y `column-count` (columnas
  * de esa lista: cada una, un color y sus tonos), `icon`, `noink`,
@@ -165,7 +165,7 @@ const chunks = <T>(items: readonly T[], size: number): T[][] =>
  * `--paper-swatch-picker-color-radius` (0), `--paper-swatch-picker-list-height`
  * (280px). Partes: `trigger`, `panel`, `swatch`, `list`, `values`.
  */
-export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(LitElement)) implements IronResizable {
+export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(LitElement)) implements IronFormField, IronResizable {
   static readonly keepsOwnChoices: boolean = true;
   static readonly keepsOwnDrag: boolean = true;
 
@@ -209,6 +209,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   declare horizontalAlign: HorizontalAlign;
   declare verticalAlign: VerticalAlign;
   declare icon: string;
+  /** Sin onda al pulsar. */
   declare noink: boolean;
   declare inline: boolean;
   declare keepOpen: boolean;
@@ -223,6 +224,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   /** Nombre de la paleta de serie; sin él, «Colores». */
   declare paletteName: string | undefined;
   declare disabled: boolean;
+  /** El nombre del selector: lo dice un lector de pantalla. */
   declare label: string | undefined;
   declare locale: string | undefined;
   declare labels: Partial<SwatchPickerLabels> | undefined;
@@ -241,9 +243,6 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   private _view: SwatchView | undefined;
   private _palette = DEFAULT_PALETTE;
   private _lastOwn: string | undefined;
-  /** Tono y saturación se conservan aunque el color sea gris o negro. */
-  private _hsv: Hsv = { h: 0, s: 0, v: 1 };
-  private _alpha = 1;
   private _opened = false;
   /** El panel desplegable no se dibuja hasta que hace falta. */
   private _used = false;
@@ -665,54 +664,34 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     return html`<div class="body"><div class="empty">${this._texts.empty}</div></div>`;
   }
 
+  /** Sin color todavía, desde el blanco. */
   private _renderCustom() {
     const texts = this._texts;
-    const rgb = this._rgb;
-    const { h, s, v } = this._hsv;
-    const angle = (h * Math.PI) / 180;
-    const channels: Array<[string, string, number, number]> = [
-      ['r', texts.red, rgb.r, 255],
-      ['g', texts.green, rgb.g, 255],
-      ['b', texts.blue, rgb.b, 255],
-      ['v', texts.brightness, Math.round(v * 100), 100],
-    ];
-    if (!this.noAlpha) channels.push(['a', texts.opacity, Math.round(this._alpha * 100), 100]);
     return html`<div class="body custom">
-      <div
-        class="wheel"
-        role="slider"
-        tabindex="0"
-        aria-label=${texts.wheel}
-        aria-valuemin="0"
-        aria-valuemax="360"
-        aria-valuenow=${Math.round(h)}
-        aria-valuetext=${texts.wheelValue.replace('{hue}', String(Math.round(h))).replace('{saturation}', String(Math.round(s * 100)))}
-        @pointerdown=${this._onWheelDown}
-        @keydown=${this._onWheelKey}
-      >
-        <span class="thumb" style="left: ${50 + Math.sin(angle) * s * 50}%; top: ${50 - Math.cos(angle) * s * 50}%"></span>
-      </div>
-      ${channels.map(
-        ([id, text, value, max]) => html`<div class="channel">
-          <span aria-hidden="true">${id.toUpperCase()}</span>
-          <paper-slider
-            editable
-            data-channel=${id}
-            aria-label=${text}
-            max=${max}
-            .value=${value}
-            @immediate-value-change=${this._onChannelMove}
-            @change=${this._onChannelChange}
-          ></paper-slider>
-        </div>`,
-      )}
+      <paper-color-picker
+        color-wheel
+        no-hex
+        ?alpha=${!this.noAlpha}
+        .value=${this._color ?? '#ffffff'}
+        aria-label=${texts.custom}
+        wheel-label=${texts.wheel}
+        wheel-text=${texts.wheelValue}
+        red-label=${texts.red}
+        green-label=${texts.green}
+        blue-label=${texts.blue}
+        brightness-label=${texts.brightness}
+        alpha-label=${texts.opacity}
+        @value-changed=${this._onCustom}
+        @change=${this._onCustomChange}
+      ></paper-color-picker>
     </div>`;
   }
 
   private _renderFooter() {
     const texts = this._texts;
     const color = this._color;
-    const alpha = color && this._alpha < 1 ? ` · ${Math.round(this._alpha * 100)} %` : '';
+    const opacity = parseColor(color)?.a ?? 1;
+    const alpha = opacity < 1 ? ` · ${Math.round(opacity * 100)} %` : '';
     const own = !this.currentPalette.builtIn;
     const saved = own && this.currentPalette.groups.some((group) => group.colors.some((one) => one.color === color));
     return html`<div class="footer">
@@ -792,7 +771,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   }
 
   private get _offeredViews(): SwatchView[] {
-    const asked = (this.views ?? '').split(/[\s,]+/);
+    const asked = splitList(this.views);
     const known = VIEWS.filter((id) => asked.includes(id));
     return known.length ? known : ['grid'];
   }
@@ -889,36 +868,25 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     return this._knownName(color) ?? this._texts.customColor;
   }
 
-  private get _rgb(): Rgba {
-    return hsvToRgb(this._hsv, this._alpha);
-  }
-
   private _setColor(value: string | undefined): void {
-    const parsed = value === undefined ? null : parseColor(value);
-    const next = parsed ? toHex(parsed) : undefined;
+    const next = normalizeColor(value) ?? undefined;
     if (next === this._color) return;
     const old = this._color;
     this._color = next;
-    if (parsed) {
-      this._alpha = parsed.a;
-      const shown = hsvToRgb(this._hsv);
-      if (shown.r !== Math.round(parsed.r) || shown.g !== Math.round(parsed.g) || shown.b !== Math.round(parsed.b)) {
-        const read = rgbToHsv(parsed);
-        this._hsv = { h: read.s && read.v ? read.h : this._hsv.h, s: read.v ? read.s : this._hsv.s, v: read.v };
-      }
-    } else this._alpha = 1;
     this._syncForm();
     this.requestUpdate('color', old);
     this._announce('color-changed', next);
   }
 
-  /** Color a partir de tono, saturación y brillo, que mandan sobre él. */
-  private _fromHsv(hsv: Hsv, alpha = this._alpha): void {
-    this._hsv = hsv;
-    this._alpha = alpha;
-    this._setColor(toHex(hsvToRgb(hsv, alpha)));
-    this.requestUpdate();
-  }
+  private readonly _onCustom = (event: Event): void => {
+    this._setColor((event as CustomEvent<{ value: string }>).detail.value);
+  };
+
+  private readonly _onCustomChange = (event: Event): void => {
+    // También si se elige el blanco del que parte cuando no hay color.
+    this._setColor((event.currentTarget as PaperColorPicker).value);
+    this._commit();
+  };
 
   /** El usuario ha terminado de elegir. */
   private _commit(): void {
@@ -1071,16 +1039,21 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   private readonly _onGripDown = (event: PointerEvent): void => {
     if (event.button !== 0) return;
     event.preventDefault();
+    this._stopDrag?.();
     const grip = event.currentTarget as HTMLElement;
     grip.focus();
     grip.classList.add('dragging');
     const from = this._scroller!.offsetHeight;
     const limits = this._listLimits();
-    this._follow(
-      event,
-      (move) => this._resizeList(from + move.clientY - event.clientY, limits),
-      () => grip.classList.remove('dragging'),
-    );
+    const end = () => {
+      this._stopDrag = null;
+      grip.classList.remove('dragging');
+    };
+    const stop = followPointer(event, (move) => this._resizeList(from + move.clientY - event.clientY, limits), end);
+    this._stopDrag = () => {
+      stop();
+      end();
+    };
   };
 
   private readonly _onGripKey = (event: KeyboardEvent): void => {
@@ -1098,77 +1071,6 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     if (height === undefined) return;
     event.preventDefault();
     this._resizeList(height, limits);
-  };
-
-  /* -------------------------------------------------------------- rueda */
-
-  /** Sigue un puntero hasta que se suelta. */
-  private _follow(start: PointerEvent, move: (event: PointerEvent) => void, end: () => void): void {
-    this._stopDrag?.();
-    const onMove = (event: PointerEvent) => event.pointerId === start.pointerId && move(event);
-    const onEnd = (event: PointerEvent) => event.pointerId === start.pointerId && stop();
-    const stop = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onEnd);
-      window.removeEventListener('pointercancel', onEnd);
-      this._stopDrag = null;
-      end();
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onEnd);
-    window.addEventListener('pointercancel', onEnd);
-    this._stopDrag = stop;
-  }
-
-  private readonly _onWheelDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    const wheel = event.currentTarget as HTMLElement;
-    wheel.focus();
-    const pick = (at: PointerEvent) => {
-      const box = wheel.getBoundingClientRect();
-      const x = at.clientX - box.left - box.width / 2;
-      const y = at.clientY - box.top - box.height / 2;
-      const h = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
-      const s = Math.min(1, Math.hypot(x, y) / (box.width / 2));
-      // Con brillo cero todo es negro: elegir en la rueda lo repone.
-      this._fromHsv({ h, s, v: this._hsv.v || 1 });
-    };
-    pick(event);
-    this._follow(event, pick, () => this._commit());
-  };
-
-  private readonly _onWheelKey = (event: KeyboardEvent): void => {
-    const { h, s, v } = this._hsv;
-    const moves: Record<string, [number, number]> = {
-      ArrowLeft: [-5, 0],
-      ArrowRight: [5, 0],
-      ArrowDown: [0, -0.05],
-      ArrowUp: [0, 0.05],
-    };
-    const move = moves[event.key];
-    if (!move) return;
-    event.preventDefault();
-    this._fromHsv({ h: (h + move[0] + 360) % 360, s: Math.min(1, Math.max(0, s + move[1])), v: v || 1 });
-    this._commit();
-  };
-
-  private _channel(slider: PaperSlider, value: number): void {
-    const id = slider.dataset['channel']!;
-    if (id === 'a') this._fromHsv(this._hsv, value / 100);
-    else if (id === 'v') this._fromHsv({ ...this._hsv, v: value / 100 });
-    else this._setColor(toHex({ ...this._rgb, [id]: value }));
-  }
-
-  private readonly _onChannelMove = (event: Event): void => {
-    const slider = event.currentTarget as PaperSlider;
-    if (slider.dragging) this._channel(slider, slider.immediateValue);
-  };
-
-  private readonly _onChannelChange = (event: Event): void => {
-    const slider = event.currentTarget as PaperSlider;
-    this._channel(slider, slider.value);
-    this._commit();
   };
 
   /* ------------------------------------------------------------- paletas */
@@ -1264,7 +1166,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     const root = this.renderRoot;
     return (
       root?.querySelector<HTMLElement>('.swatch[tabindex="0"]') ??
-      root?.querySelector<HTMLElement>('.wheel') ??
+      root?.querySelector<HTMLElement>('paper-color-picker') ??
       root?.querySelector<HTMLElement>('paper-tab.iron-selected') ??
       null
     );
@@ -1273,7 +1175,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   /** Las piezas del panel dibujan después que este. */
   private async _settled(): Promise<void> {
     await this.updateComplete;
-    const parts = [...this.renderRoot.querySelectorAll<LitElement>('paper-tabs, paper-slider, paper-input, iron-collapse')];
+    const parts = [...this.renderRoot.querySelectorAll<LitElement>('paper-tabs, paper-color-picker, paper-input, iron-collapse')];
     await Promise.all(parts.map((one) => one.updateComplete));
   }
 

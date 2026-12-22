@@ -1,12 +1,13 @@
 /**
  * Enlace con una propiedad de otro elemento, buscado por `id` en la misma
  * raíz. Lo usan los atributos `from` y `for` que unen piezas sin script
- * (`app-localstorage-document`, `app-indexeddb-mirror`, `app-media-*`).
+ * (`iron-localstorage`, `iron-filter`, `app-localstorage-document`…).
  */
 
 type Linked = HTMLElement & Record<string, unknown>;
 
-const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+/** El aviso de que cambió una propiedad: `selectedValues` → `selected-values-changed`. */
+export const changedEvent = (property: string): string => `${property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-changed`;
 
 /**
  * Qué propiedad de un control guarda su valor: `checked` en casillas e
@@ -41,10 +42,18 @@ export function dataProperty(element: HTMLElement): string {
 export class ElementLink {
   element: Linked | null = null;
   property = '';
+  /** El que se busca, mientras no esté definido. */
+  private _awaited: HTMLElement | null = null;
 
+  /**
+   * `late` se llama en vez de `changed` si el otro se definió después de
+   * enlazarlo: quien ya tiene un valor para él (el que guardó) se lo da ahí, en
+   * lugar de tomar el inicial del otro.
+   */
   constructor(
     private readonly host: HTMLElement,
     private readonly changed: (value: unknown) => void,
+    private readonly late: () => void = () => this._on(),
   ) {}
 
   /** Busca el elemento; `false` si no está. Si aún no está definido, espera. */
@@ -55,7 +64,10 @@ export class ElementLink {
     const element = (root.getElementById?.(id) ?? null) as Linked | null;
     if (!element) return false;
     if (!element.matches(':defined')) {
-      void customElements.whenDefined(element.localName).then(() => this.connect(id, property, guess) && this._on());
+      this._awaited = element;
+      void customElements.whenDefined(element.localName).then(() => {
+        if (this._awaited === element && this.connect(id, property, guess)) this.late();
+      });
       return false;
     }
     this.element = element;
@@ -65,6 +77,7 @@ export class ElementLink {
   }
 
   disconnect(): void {
+    this._awaited = null;
     if (!this.element) return;
     for (const type of this._events()) this.element.removeEventListener(type, this._on);
     this.element = null;
@@ -79,7 +92,7 @@ export class ElementLink {
   }
 
   private _events(): string[] {
-    return [`${kebab(this.property)}-changed`, 'change', 'input'];
+    return [changedEvent(this.property), 'change', 'input'];
   }
 
   private readonly _on = (): void => this.changed(this.value);

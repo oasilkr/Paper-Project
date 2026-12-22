@@ -9,8 +9,10 @@
 import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import { holdPointer } from '../iron-behaviors/composition.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import { chunks, splitList } from '../iron-behaviors/lists.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import '../iron-icon/iron-icon.js';
 import '../iron-icons/iron-icons.js';
 import '../paper-button/paper-button.js';
@@ -31,7 +33,6 @@ import {
   inRange,
   makeDate,
   monthName,
-  resolveLocale,
   splitRange,
   toIso,
   todayDate,
@@ -58,9 +59,6 @@ const COLUMNS = 4;
 const HANDLE_TRAVEL = 20;
 
 const modulo = (value: number, size: number) => ((value % size) + size) % size;
-
-const chunks = <T>(items: readonly T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
 
 interface Drag {
   pointerId: number;
@@ -121,7 +119,7 @@ interface Choice {
  *
  * @slot actions - Botones propios, bajo «Borrar» y «Hoy».
  */
-export class PaperCalendar extends IronFormFieldMixin(LitElement) {
+export class PaperCalendar extends IronFormFieldMixin(LitElement) implements IronFormField {
   static readonly keepsOwnFocus: boolean = true;
   static readonly keepsOwnChoices: boolean = true;
   static readonly keepsOwnDrag: boolean = true;
@@ -361,7 +359,13 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) {
           : [texts.previousYears, texts.nextYears];
     const period = this._period(locale);
     return html`
-      <div class="content" ?inert=${this._isDisabled}>
+      <div
+        class="content"
+        ?inert=${this._isDisabled}
+        @pointerdown=${this._ink}
+        @keydown=${this._ink}
+        @ripple-end=${this._onRippleEnd}
+      >
         <div class="header" part="header">
           ${this.centered ? this._renderStep(-1, previous) : nothing}
           <paper-button
@@ -521,7 +525,7 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) {
       : '';
     const today = iso === toIso(todayDate());
     const outside = date.getUTCMonth() !== active.getUTCMonth() && !this.compact;
-    const marked = Boolean(this.marked?.split(/[\s,]+/).includes(iso));
+    const marked = splitList(this.marked).includes(iso);
     const unavailable = dateProblem(date, this._limits) !== null;
     const own = this.dayParts?.(iso) ?? '';
     const label = formatDate(date, locale, DATE_FORMATS.full);
@@ -542,7 +546,6 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) {
         @click=${() => this._onDay(date)}
       >
         <span>${date.getUTCDate()}</span>
-        ${unavailable || this.readonly ? nothing : html`<paper-ripple class="circle" center></paper-ripple>`}
       </button>
     </div>`;
   }
@@ -562,7 +565,6 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) {
               @click=${() => this._open(choice)}
             >
               <span>${choice.text}</span>
-              ${choice.disabled ? nothing : html`<paper-ripple></paper-ripple>`}
             </button>
           </div>`,
         )}
@@ -783,6 +785,35 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) {
   private readonly _keepKeys = (event: Event): void => {
     const { key } = event as KeyboardEvent;
     if (key !== 'Tab' && key !== 'Escape') event.stopPropagation();
+  };
+
+  /**
+   * La onda de un día o de un mes. Se pone al pulsarlo: con una en cada botón,
+   * el calendario tardaba en crearse casi la mitad más. Con `capture` llega
+   * antes que el aviso a su botón, y ella misma lo atiende.
+   */
+  private readonly _ink = {
+    capture: true,
+    handleEvent: (event: Event): void => {
+      if (event.type === 'keydown' && !['Enter', ' '].includes((event as KeyboardEvent).key)) return;
+      const button = (event.target as Element).closest<HTMLElement>('.day, .choice');
+      if (!button) return;
+      const day = button.matches('.day');
+      const last = button.querySelector('paper-ripple');
+      if (button.hasAttribute('aria-disabled') || (day && this.readonly)) last?.remove();
+      else if (!last) {
+        const ripple = document.createElement('paper-ripple');
+        ripple.center = day;
+        if (day) ripple.className = 'circle';
+        button.append(ripple);
+      }
+    },
+  };
+
+  /** Las de los botones de la cabecera y del pie son suyas: aquí llegan con ellos como origen. */
+  private readonly _onRippleEnd = (event: Event): void => {
+    const ripple = event.target as Element;
+    if (ripple.localName === 'paper-ripple') ripple.remove();
   };
 
   private readonly _onKey = (event: KeyboardEvent): void => {

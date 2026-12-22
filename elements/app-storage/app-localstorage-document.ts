@@ -30,7 +30,8 @@ import { AppStorageMixin, getPath } from './app-storage-behavior.js';
  *
  * `saveValue(clave)` guarda en otra clave y la adopta; `reset()` quita la
  * clave; `destroy()` borra lo guardado. Eventos `data-changed` y
- * `key-changed` (`detail.value`). No se ve.
+ * `key-changed` (`detail.value`). Evento interno: `app-local-storage-changed` (en
+ * la ventana, para los otros documentos con la misma clave). No se ve.
  */
 export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
   static override styles = css`
@@ -55,15 +56,17 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
   private _key: string | null = null;
   private _sessionOnly = false;
   private _ready = false;
-  private readonly _link = new ElementLink(this, (value) => {
-    if (value !== this.data) this.data = value;
-  });
+  private readonly _link = new ElementLink(
+    this,
+    (value) => {
+      if (value !== this.data) this.data = value;
+    },
+    () => this._toControl(),
+  );
 
   constructor() {
     super();
-    this.addEventListener('data-changed', () => {
-      if (this._link.element && this.data !== undefined && this.data !== null) this._link.value = this.data;
-    });
+    this.addEventListener('data-changed', () => this._toControl());
   }
 
   get key(): string | null {
@@ -177,9 +180,11 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
   }
 
   private _connectLink(): void {
-    if (this._link.connect(this.for, this.property) && this.data !== undefined && this.data !== null) {
-      this._link.value = this.data;
-    }
+    if (this._link.connect(this.for, this.property)) this._toControl();
+  }
+
+  private _toControl(): void {
+    if (this.data !== undefined && this.data !== null) this._link.value = this.data;
   }
 
   private readonly _onStorage = (event: StorageEvent): void => {

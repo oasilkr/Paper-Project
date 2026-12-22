@@ -30,7 +30,8 @@ import './paper-tree-icons.js';
  *
  * Variables: `--paper-tree-node-selected-background`,
  * `--paper-tree-node-selected-color`, `--paper-tree-node-indent` (24px),
- * `--paper-tree-node-height` (36px). Partes: `row`, `toggle`, `icon`, `label`.
+ * `--paper-tree-node-height` (36px), `--paper-tree-node-icon-color`. Partes:
+ * `row`, `toggle`, `icon`, `label`.
  */
 export class PaperTreeNode extends LitElement {
   static override styles = [

@@ -10,8 +10,9 @@
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
-import { IronFormFieldMixin } from '../iron-behaviors/iron-form-field.js';
+import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
 import '../iron-icons/iron-icons.js';
@@ -23,7 +24,6 @@ import '../paper-item/paper-item.js';
 import '../paper-listbox/paper-listbox.js';
 import type { PaperListbox } from '../paper-listbox/paper-listbox.js';
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
-import { resolveLocale } from '../paper-date-picker/date-utils.js';
 import { formatTime, fromClock, parseInterval, parseTime, timeOptions, toClock } from './time-utils.js';
 
 /** Una columna con más valores que estos no se acaba al desplazarla. */
@@ -109,12 +109,15 @@ const PRIVATE_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-c
  * `opened-changed` (`detail.value`, no burbujean).
  *
  * Variables: las de `paper-input`; `--paper-timepicker-max-height` (alto de
- * la lista, 256 px) y `--paper-timepicker-icon-color`.
+ * la lista, 256 px), `--paper-timepicker-background` (fondo de la lista),
+ * `--paper-timepicker-icon-color` y, con `columns`, las de lo elegido:
+ * `--paper-timepicker-selected-background` y `--paper-timepicker-selected-color`.
+ * Parte `field` (el `paper-input`).
  *
  * @slot prefix - Contenido antes del campo.
  * @slot suffix - Contenido después del campo, antes del botón.
  */
-export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronValidatable {
+export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronFormField, IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
 
   static override properties: PropertyDeclarations = {
@@ -235,6 +238,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     `,
   ];
 
+  /** La etiqueta del campo. */
   declare label: string | undefined;
   declare placeholder: string;
   declare interval: string;

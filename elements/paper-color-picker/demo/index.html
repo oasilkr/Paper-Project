@@ -56,6 +56,15 @@
       </div>
     </paper-card>
 
+    <h2>Con rueda y canales</h2>
+    <p><code>color-wheel</code> cambia el área por una rueda de tono y saturación, y las franjas por canales con su número. Es lo que monta <code>paper-swatch-picker</code> en su vista «Personalizado», con <code>no-hex</code> porque ya enseña el color al pie.</p>
+    <paper-card>
+      <div class="card-content fila">
+        <paper-color-picker value="#ff7043" alpha color-wheel></paper-color-picker>
+        <paper-color-picker value="#009688" color-wheel no-hex></paper-color-picker>
+      </div>
+    </paper-card>
+
     <h2>En un diálogo</h2>
     <paper-card>
       <div class="card-content fila"><paper-button raised id="abrir">Elegir color</paper-button><span id="resultado">#009688</span></div>

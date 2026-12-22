@@ -6,9 +6,10 @@
  * `seconds` lo detiene solo y `for` lo arranca desde un botón, sin script.
  * Con `variant` cambia de forma, alternando también los cuatro colores.
  *
- * Variables: `--paper-spinner-layer-1-color` a `-4-color` (azul, rojo, amarillo
- * y verde) y `--paper-spinner-stroke-width` (3px). Se agranda con `width` y
- * `height`.
+ * Variables: `--paper-spinner-layer-1-color` (azul),
+ * `--paper-spinner-layer-2-color` (rojo), `--paper-spinner-layer-3-color`
+ * (amarillo), `--paper-spinner-layer-4-color` (verde) y
+ * `--paper-spinner-stroke-width` (3px). Se agranda con `width` y `height`.
  *
  * Comportamiento y estilos tomados de `@polymer/paper-spinner` 3.x.
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
