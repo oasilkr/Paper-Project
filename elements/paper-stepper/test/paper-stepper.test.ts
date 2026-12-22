@@ -28,6 +28,15 @@ const headers = (stepper: PaperStepper): HTMLElement[] =>
     ? stepper.steps.map((step) => step.renderRoot.querySelector<HTMLElement>('.step-header')!)
     : [...stepper.renderRoot.querySelectorAll<HTMLElement>('.step-header')];
 const states = (stepper: PaperStepper) => headers(stepper).map((header) => header.classList[1]).join(' ');
+/** Lo que un lector de pantalla recibe de cada cabecera: su texto, sin lo que se le oculta. */
+const spoken = (stepper: PaperStepper) =>
+  headers(stepper)
+    .map((header) => {
+      const copy = header.cloneNode(true) as HTMLElement;
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+      return copy.textContent!.replace(/\s+/g, ' ').trim();
+    })
+    .join('|');
 const visible = (stepper: PaperStepper) => stepper.steps.map((step) => (step.getClientRects().length ? 1 : 0)).join('');
 const update = async (stepper: PaperStepper) => {
   await settle(stepper);
@@ -148,6 +157,29 @@ test('completed, error e icon puestos a mano; las cabeceras siguen a los atribut
   equal(states(stepper), 'done current error', 'error');
   equal(headers(stepper)[0]!.querySelector('.step-label')?.textContent, 'Primero', 'nombre nuevo');
 });
+
+for (const way of ['', 'vertical']) {
+  test(`${way || 'horizontal'}: un paso hecho o con error también lo dice con palabras, sin que se vean`, async () => {
+    const stepper = await mount(`<paper-stepper ${way} selected="1">
+      <paper-step label="Cliente" completed>a</paper-step><paper-step label="Cliente">b</paper-step><paper-step label="Cliente">c</paper-step>
+      <paper-step label="Pago" error>d</paper-step><paper-step label="Datos" error error-message="Falta el correo">e</paper-step>
+      <paper-step label="Regalo" optional completed>f</paper-step><paper-step label="Foto" icon="icons:face" completed>g</paper-step>
+    </paper-stepper>`);
+    equal(spoken(stepper), 'Cliente Hecho|Cliente|Cliente|Pago Error|Datos Error Falta el correo|Regalo Hecho Opcional|Foto Hecho', 'textos');
+    const [done, , idle] = headers(stepper).map((header) => {
+      const { width, height } = header.querySelector('.step-text')!.getBoundingClientRect();
+      return `${width} ${height}`;
+    });
+    equal(done, idle, 'el nombre ocupa lo mismo que en un paso sin hacer');
+    stepper.next();
+    await update(stepper);
+    equal(spoken(stepper).split('|').slice(0, 3).join('|'), 'Cliente Hecho|Cliente Hecho|Cliente', 'al avanzar, el que deja');
+    stepper.setAttribute('completed-label', 'Done');
+    stepper.setAttribute('error-label', 'Failed');
+    await update(stepper);
+    equal(spoken(stepper), 'Cliente Done|Cliente Done|Cliente|Pago Failed|Datos Failed Falta el correo|Regalo Done Opcional|Foto Done', 'traducidos');
+  });
+}
 
 test('teclado: flechas, Inicio y Fin mueven el foco; Intro elige; tabindex itinerante', async () => {
   const stepper = await mount(`<paper-stepper>${THREE}</paper-stepper>`);

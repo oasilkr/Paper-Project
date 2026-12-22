@@ -21,6 +21,8 @@ export interface StepInfo {
   /** Texto pequeño bajo el nombre: «Opcional» o el mensaje de error. */
   note: string;
   state: StepState;
+  /** El estado con palabras, para el lector de pantalla: «Hecho», «Error» o nada. */
+  status: string;
   icon: string;
   /** Se puede ir a él con un clic. */
   reachable: boolean;
@@ -69,16 +71,27 @@ export function renderStepHeader(info: StepInfo, panel: string | Element, onClic
     aria-disabled=${String(!info.reachable)}
     @click=${onClick}
   >
-    <span class="step-number" part="number" aria-hidden=${symbol ? 'false' : 'true'}>
-      ${symbol ? html`<iron-icon icon=${symbol} aria-hidden="true"></iron-icon>` : info.index + 1}
+    <span class="step-number" part="number" aria-hidden="true">
+      ${symbol ? html`<iron-icon icon=${symbol}></iron-icon>` : info.index + 1}
     </span>
     <span class="step-text">
       <span class="step-label" part="label">${info.label}</span>
+      ${info.status ? html`<span class="step-status">${info.status}</span>` : nothing}
       ${info.note ? html`<span class="step-note" part="note">${info.note}</span>` : nothing}
     </span>
     <paper-ripple ?noink=${!info.reachable}></paper-ripple>
   </button>`;
 }
+
+/** No se ve, pero el lector de pantalla lo lee. */
+export const stepUnseenStyles = css`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+`;
 
 /**
  * Aspecto de las cabeceras. Variables: `--paper-stepper-active-color`
@@ -178,6 +191,10 @@ export const stepHeaderStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .step-status {
+    ${stepUnseenStyles}
   }
 
   .step-note {

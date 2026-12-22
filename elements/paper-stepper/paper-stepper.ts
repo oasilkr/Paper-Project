@@ -10,7 +10,7 @@
 import { LitElement, css, html, type PropertyDeclarations } from 'lit';
 import { isAside, pressPath } from '../iron-behaviors/composition.js';
 import { notify } from '../iron-behaviors/element-link.js';
-import { PaperStep, stepperOf, renderStepHeader, stepHeaderStyles, type StepInfo, type StepOwner, type StepState } from './paper-step.js';
+import { PaperStep, stepperOf, renderStepHeader, stepHeaderStyles, stepUnseenStyles, type StepInfo, type StepOwner, type StepState } from './paper-step.js';
 
 export { PaperStep } from './paper-step.js';
 
@@ -46,6 +46,9 @@ const COMMANDS = '[stepper-next], [stepper-previous], [stepper-reset]';
  * - `header-position="bottom"`: las cabeceras debajo del contenido
  *   (horizontal).
  * - `optional-label`: el texto de los pasos opcionales («Opcional»).
+ * - `completed-label` y `error-label`: lo que dice el lector de pantalla de un
+ *   paso hecho («Hecho») y de uno con error («Error»), que a la vista solo se
+ *   distinguen por el icono y el color.
  * - `no-animation`: sin movimiento al cambiar de paso.
  *
  * En poco ancho (menos de 600 px), las cabeceras horizontales muestran solo
@@ -75,6 +78,8 @@ export class PaperStepper extends LitElement implements StepOwner {
     labelPosition: { type: String, attribute: 'label-position' },
     headerPosition: { type: String, attribute: 'header-position' },
     optionalLabel: { type: String, attribute: 'optional-label' },
+    completedLabel: { type: String, attribute: 'completed-label' },
+    errorLabel: { type: String, attribute: 'error-label' },
     noAnimation: { type: Boolean, attribute: 'no-animation' },
     _steps: { state: true },
   };
@@ -119,11 +124,7 @@ export class PaperStepper extends LitElement implements StepOwner {
       @container (max-width: 600px) {
         /* No se ve, pero sigue siendo el nombre de la pestaña. */
         .headers > .step-header:not(.current) .step-text {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip-path: inset(50%);
+          ${stepUnseenStyles}
         }
 
         .headers > .step-header:not(.bottom) {
@@ -144,6 +145,8 @@ export class PaperStepper extends LitElement implements StepOwner {
   declare labelPosition: StepLabelPosition;
   declare headerPosition: StepHeaderPosition;
   declare optionalLabel: string;
+  declare completedLabel: string;
+  declare errorLabel: string;
   declare noAnimation: boolean;
   declare private _steps: PaperStep[];
 
@@ -158,6 +161,8 @@ export class PaperStepper extends LitElement implements StepOwner {
     this.labelPosition = 'end';
     this.headerPosition = 'top';
     this.optionalLabel = 'Opcional';
+    this.completedLabel = 'Hecho';
+    this.errorLabel = 'Error';
     this.noAnimation = false;
     this._steps = [];
     this.addEventListener('click', this._onCommand);
@@ -242,6 +247,7 @@ export class PaperStepper extends LitElement implements StepOwner {
       label: step.label,
       note: failed && step.errorMessage ? step.errorMessage : step.optional ? this.optionalLabel : '',
       state,
+      status: failed ? this.errorLabel : state === 'done' ? this.completedLabel : '',
       icon: step.icon ?? '',
       reachable: index === this.selected || this._canReach(index, false),
       selected: index === this._clamped,
