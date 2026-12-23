@@ -63,7 +63,7 @@ export class PaperButton extends IronButtonStateElement {
       font-family: 'Roboto', 'Noto', sans-serif;
       -webkit-font-smoothing: antialiased;
       text-transform: uppercase;
-      outline-width: 0;
+      outline: none;
       -webkit-tap-highlight-color: transparent;
       -webkit-user-select: none;
       user-select: none;

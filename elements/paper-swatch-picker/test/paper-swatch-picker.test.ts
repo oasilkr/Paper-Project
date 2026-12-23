@@ -643,10 +643,13 @@ const size = (element: PaperSwatchPicker) => `${one(element, '.panel').offsetWid
 
 async function unfold(element: PaperSwatchPicker): Promise<void> {
   const open = !values(element).opened;
+  // Al terminar la animación y no a los tantos milisegundos: con el equipo cargado tarda más.
+  let settled = false;
+  values(element).addEventListener(`paper-expansion-panel-${open ? 'opened' : 'closed'}`, () => (settled = true), { once: true });
   values(element).shadowRoot!.querySelector('button')!.click();
   const panelOf = () => one(element, '.panel');
-  await until(() => panelOf().classList.contains('valued') === open && values(element).opened === open, open ? 'despliega' : 'pliega');
-  await wait(450);
+  await until(() => settled && panelOf().classList.contains('valued') === open && values(element).opened === open, open ? 'despliega' : 'pliega');
+  await wait(50);
 }
 
 test('los valores del color: HEX, RGB, CMYK, HSV y HSL, al día', async () => {

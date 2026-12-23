@@ -41,6 +41,11 @@ import { PaperItemBase } from './paper-item-base.js';
  * su fila, con o sin `dismissible`, con los mismos eventos. La conservan un
  * `preventDefault()` en ese clic o en `paper-item-dismiss`.
  *
+ * Con `href` es un enlace de verdad, que se puede abrir en otra pestaña
+ * (`target`, como en `<a>`): lo sigue al pulsarla o con Intro, y quien la
+ * contiene se entera igual que con cualquier fila. Fuera de una lista o de un
+ * menú le corresponde `role="link"`. No está en el original.
+ *
  * Con `checkbox` lleva al final un `paper-checkbox`, marcado mientras la fila
  * está elegida en su lista (o activa, con `toggles`). No es un control aparte:
  * no toma el foco ni los clics, que son de la fila. Se ajusta con las variables

@@ -190,4 +190,40 @@ test('las filas que se añaden o quitan después cuentan: se eligen y las flecha
   await until(() => menu.items.length === 1, 'la quitada ya no');
 });
 
+test('una acción con href es un enlace: se elige una vez, cierra el menú y se sigue', async () => {
+  const { menu, button } = await mount('<paper-button id="b">B</paper-button><paper-menu id="m" for="b"><paper-item href="#uno">Uno</paper-item><paper-item value="dos" href="#dos">Dos</paper-item></paper-menu>');
+  const chosen: string[] = [];
+  menu.addEventListener('menu-select', (event) => chosen.push((event as CustomEvent<{ value: string }>).detail.value));
+  const ways: [string, (item: HTMLElement) => void][] = [
+    ['el puntero', (item) => item.shadowRoot!.querySelector('a')!.click()],
+    ['Intro', (item) => key(item, 'keydown', 'Enter')],
+  ];
+  for (const [name, act] of ways) {
+    history.replaceState(null, '', '#');
+    chosen.length = 0;
+    button.click();
+    await settle(menu);
+    equal(menu.items[1]!.getAttribute('role'), 'menuitem', 'role');
+    act(menu.items[1]!);
+    await wait(0);
+    equal(`${chosen.join()} ${menu.opened} ${location.hash}`, 'dos false #dos', name);
+  }
+  history.replaceState(null, '', '#');
+});
+
+test('sus acciones son siempre menuitem: las creadas antes que él y las que llegan después', async () => {
+  fixture.innerHTML = '<paper-item>Uno</paper-item><paper-item role="menuitemradio">Dos</paper-item>';
+  const before = [...fixture.children] as HTMLElement[];
+  equal(before[0]!.getAttribute('role'), 'option', 'suelta, la de serie');
+  const menu = document.createElement('paper-menu') as PaperMenu;
+  menu.append(...before);
+  fixture.append(menu);
+  await until(() => menu.items.length === 2, 'elementos');
+  menu.insertAdjacentHTML('beforeend', '<paper-item>Tres</paper-item>');
+  await until(() => menu.items.length === 3, 'la nueva');
+  await wait(0);
+  equal(menu.items.map((item) => item.getAttribute('role')).join(), 'menuitem,menuitemradio,menuitem', 'roles; el de la página se respeta');
+  equal(menu.querySelectorAll('[aria-selected]').length, 0, 'sin aria-selected, que no es de un menú');
+});
+
 await run();

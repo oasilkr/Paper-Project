@@ -123,7 +123,7 @@ export class PaperStepper extends LitElement implements StepOwner {
 
       @container (max-width: 600px) {
         /* No se ve, pero sigue siendo el nombre de la pestaña. */
-        .headers > .step-header:not(.current) .step-text {
+        .headers > .step-header:not([aria-selected='true']) .step-text {
           ${stepUnseenStyles}
         }
 
@@ -131,8 +131,13 @@ export class PaperStepper extends LitElement implements StepOwner {
           justify-content: center;
         }
 
-        .headers > .step-header.current {
-          flex-grow: 3;
+        .headers > .step-header:not([aria-selected='true']) {
+          min-width: min-content;
+        }
+
+        /* Primero, lo que ocupa su nombre; de lo que sobra, más que los demás. */
+        .headers > .step-header[aria-selected='true'] {
+          flex: 3 1 max-content;
           justify-content: flex-start;
         }
       }

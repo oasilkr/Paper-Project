@@ -11,8 +11,8 @@ import { paperDatePickerStyles } from './paper-date-picker-styles.js';
 
 /**
  * Un `paper-input` con un botón que despliega `paper-calendar`. Se puede
- * escribir la fecha, en el orden del idioma o con el mes en letra, o elegirla;
- * al elegir se cierra (`keep-open` lo evita).
+ * escribir la fecha, en el orden del idioma, con el mes en letra o solo con
+ * cifras (`15061990`), o elegirla; al elegir se cierra (`keep-open` lo evita).
  *
  * `value` es `AAAA-MM-DD`, vacío sin fecha. `format` (`numeric`, `medium`,
  * `long`, `full`) y `locale` dicen cómo se escribe.

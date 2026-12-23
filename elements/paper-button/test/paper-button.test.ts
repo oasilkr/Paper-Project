@@ -394,7 +394,8 @@ test('foco por teclado: como en el original, negrita y sombra, sin contorno', as
   b.focus({ focusVisible: true } as FocusOptions);
   await settle(b);
   equal(b.matches(':focus-visible'), true, 'precondición :focus-visible (recargue sin hacer clic antes)');
-  equal(style.outlineWidth, '0px', 'sin contorno');
+  // Un ancho 0 no basta: con el estilo `auto`, el navegador pinta su anillo azul igual.
+  equal(style.outlineStyle, 'none', 'sin contorno');
   equal(style.fontWeight, '700', 'negrita');
   equal(b.getAttribute('elevation'), '3', 'sombra');
   b.blur();

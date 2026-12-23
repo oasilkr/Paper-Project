@@ -76,7 +76,8 @@ test('modal: encima del contenido sin moverlo, con capa; la capa y Escape cierra
   equal(`${w(body)} ${w(part(sheet, '#sheet'))} ${part(sheet, '#sheet').getAttribute('role')}`, '900 360 dialog', 'sin mover el cuerpo');
   equal(!!part(sheet, '#scrim'), true, 'con capa');
   const rect = part(sheet, '#sheet').getBoundingClientRect();
-  equal(Math.round(rect.right), innerWidth, 'pegada al borde del final');
+  // Sin contar la barra de desplazamiento, si el sistema la deja siempre a la vista.
+  equal(Math.round(rect.right), document.documentElement.clientWidth, 'pegada al borde del final');
   equal(sheet.matches(':focus-within') || sheet.shadowRoot!.activeElement !== null, true, 'el foco entra');
   part(sheet, '#scrim').click();
   await wait(50);

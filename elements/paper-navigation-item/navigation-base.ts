@@ -13,7 +13,9 @@ type Pages = HTMLElement & { selected?: unknown };
  * Atributos comunes:
  *
  * - `selected` / `attr-for-selected` (`value`): el destino activo, como en
- *   `iron-selector`. Siempre hay uno: si no se elige ninguno, el primero.
+ *   `iron-selector`. Siempre hay uno: si no se elige ninguno, el primero. Con
+ *   `attr-for-selected`, un valor que no es de ninguno deja a todos sin
+ *   activar: la página está en otro sitio.
  * - `for="id"`: unas páginas (`iron-pages`, `neon-animated-pages`) que siguen
  *   al destino activo y lo siguen a él. Las páginas no activas siguen en la
  *   página, así que conservan su estado (el desplazamiento, la pestaña…).
@@ -73,6 +75,8 @@ export abstract class NavigationBase extends IronMenuElement {
 
   protected override firstUpdated(changed: PropertyValues): void {
     super.firstUpdated(changed);
+    // Los destinos que lleguen o se vayan después también cuentan.
+    this.renderRoot.addEventListener('slotchange', () => this.forceSynchronousItemUpdate());
     this._link();
     this._ensureOne();
   }
@@ -104,9 +108,10 @@ export abstract class NavigationBase extends IronMenuElement {
     return true;
   }
 
-  /** Siempre hay un destino activo. */
+  /** Siempre hay un destino activo, salvo que se diga otro que no está aquí. */
   private _ensureOne(): void {
     if (!this.hasUpdated || this.selectedItem) return;
+    if (this.attrForSelected && this.selected !== undefined && this.selected !== null) return;
     const index = this.items.findIndex((item) => !item.hasAttribute('disabled'));
     if (index >= 0) this.selectIndex(index);
   }

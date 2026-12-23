@@ -143,6 +143,18 @@ export const paperItemSlotStyles = css`
   }
 `;
 
+/** Con `href`, las acciones van por encima del enlace, que ocupa la fila. */
+export const paperItemLinkStyles = css`
+  :where(#link) ~ .content-action {
+    position: relative;
+  }
+
+  .content-icon.has-action:where(:has(~ #link)) {
+    position: relative;
+    z-index: 1;
+  }
+`;
+
 /**
  * Casilla al final de la fila (`checkbox`): un `paper-checkbox`, con sus
  * variables, sin etiqueta. Solo muestra la selección, que ya anuncia la fila.

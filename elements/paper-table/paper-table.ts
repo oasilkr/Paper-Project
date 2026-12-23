@@ -8,7 +8,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { aggregate } from '../iron-aggregate/iron-aggregate.js';
-import { fromNestedPopup } from '../iron-behaviors/composition.js';
+import { fromNestedPopup, isAside } from '../iron-behaviors/composition.js';
 import { changedEvent, dataProperty, guessProperty } from '../iron-behaviors/element-link.js';
 import { isControl, isRowControl } from '../iron-behaviors/row-action.js';
 import {
@@ -45,6 +45,7 @@ interface ColumnSpec {
   id: string;
   key: string;
   label: string;
+  ariaLabel: string;
   format: string;
   secondary: string;
   secondaryFormat: string;
@@ -73,6 +74,11 @@ interface SortState {
 const isObject = (value: unknown): value is object => value !== null && typeof value === 'object';
 const AGGREGATES: readonly Aggregate[] = ['sum', 'avg', 'min', 'max', 'count'];
 const SUMMARY_SLOTS = ['summary', 'summary-center', 'summary-end'];
+/** El nombre de la casilla de una fila que no dice otro. */
+const DEFAULT_SELECT_LABEL = 'Elegir fila';
+/** Avisos de lo que se abre por encima desde una celda. En captura: el de `paper-menu` no burbujea. */
+const POPUP_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-closed'];
+
 const COLUMNS_EVENTS = ['selected-changed', 'selected-values-changed', 'value-changed', 'iron-select', 'iron-deselect', 'change', 'input'];
 
 /** `vence` o `-vence` → columna y sentido. */
@@ -118,7 +124,9 @@ const sameValues = (a: unknown[], b: unknown[]): boolean =>
  * el `id` de otra pieza que las elige: de una lista de elección múltiple,
  * las marcadas, en el orden de la tabla; de unas pestañas o una lista de
  * una sola, el valor elegido (`value="nombre, peso"`). Sin columnas, una por
- * cada campo del primer dato.
+ * cada campo del primer dato. En las filas escritas va una celda por cada
+ * `paper-column`, en su orden: la de una columna que no se ve no se ve, y si
+ * `columns` cambia el orden, la siguen.
  *
  * - `sort-by`: la columna por la que se ordena (`vence`, `-vence` al revés).
  *   Pulsar una cabecera `sortable` lo cambia: sube, baja, sin orden. Si los
@@ -127,7 +135,8 @@ const sameValues = (a: unknown[], b: unknown[]): boolean =>
  * - `multi`: una casilla por fila y otra en la cabecera para todas.
  *   `select-by`: con qué se elige con `multi`: `row` (por defecto), la
  *   casilla o pulsar la fila; `checkbox`, solo la casilla (pulsar la fila no
- *   la elige; Espacio con la fila enfocada sí, como la casilla).
+ *   la elige; Espacio con la fila enfocada sí, como la casilla). Una fila con
+ *   `no-select` no se elige de ninguna forma, pero se abre y se activa.
  *   `selectable`: se elige una al pulsarla. `selectedItems` y `selected`
  *   (con `selected-items-changed`, `selected-changed`). `row-key`: la ruta
  *   que identifica cada dato, para no perder la elección ni lo abierto
@@ -208,6 +217,13 @@ export class PaperTable extends LitElement {
       overflow: auto;
       /* Con \`virtual\` los huecos cambian a la vez que las filas: el navegador no debe «corregirlo». */
       overflow-anchor: none;
+      /* Las capas de lo fijo son de la tabla: no tapan lo de fuera. */
+      isolation: isolate;
+    }
+
+    /* Con un menú o un diálogo de una celda abierto: ese sí va por encima de lo que rodea a la tabla. */
+    #scroller.open {
+      isolation: auto;
     }
 
     #grid {
@@ -237,6 +253,8 @@ export class PaperTable extends LitElement {
 
     #footer {
       bottom: 0;
+      /* Su raya tapa la de la última fila: si no, saldría doble. */
+      margin-top: -1px;
       min-height: var(--paper-table-row-height, 42px);
       border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
       font-weight: 500;
@@ -249,7 +267,15 @@ export class PaperTable extends LitElement {
       gap: 4px;
       box-sizing: border-box;
       min-width: 0;
-      padding: 0 16px;
+      /* A lo ancho, como las celdas. */
+      padding: var(--paper-cell-padding, 4px 16px);
+      padding-block: 0;
+    }
+
+    /* Sin \`width\`, la columna mide al menos lo que su rótulo y su total. */
+    .th[auto],
+    .tf[auto] {
+      min-width: min-content;
     }
 
     .th[data-align='end'],
@@ -266,7 +292,7 @@ export class PaperTable extends LitElement {
     }
 
     .select {
-      padding: 0 12px 0 16px;
+      padding-inline-end: 12px;
     }
 
     .th[sticky],
@@ -279,6 +305,16 @@ export class PaperTable extends LitElement {
     .label {
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* No se ve, pero el lector de pantalla lo lee. */
+    .unseen {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
       white-space: nowrap;
     }
 
@@ -354,8 +390,9 @@ export class PaperTable extends LitElement {
     }
 
     ::slotted(paper-row) {
-      scroll-margin-top: var(--paper-table-header-height, 42px);
-      scroll-margin-bottom: var(--paper-table-row-height, 42px);
+      /* Lo que tapan la cabecera y el pie, con su raya. */
+      scroll-margin-top: calc(var(--paper-table-header-height, 42px) + 1px);
+      scroll-margin-bottom: calc(var(--paper-table-row-height, 42px) + 1px);
     }
 
     ::slotted([slot='empty']) {
@@ -375,6 +412,10 @@ export class PaperTable extends LitElement {
       flex-wrap: wrap;
       align-items: center;
       gap: 0 16px;
+      position: relative;
+      /* Como en el pie. */
+      margin-top: -1px;
+      background: var(--paper-table-background, var(--primary-background-color, #fff));
       min-height: 40px;
       padding: 4px 8px 4px 16px;
       box-sizing: border-box;
@@ -493,6 +534,8 @@ export class PaperTable extends LitElement {
   private _measured = 0;
   private _frame = 0;
   private _allState: 'none' | 'some' | 'all' = 'none';
+  /** Si hay alguna fila que se pueda elegir. */
+  private _choosable = false;
   private _agg: Array<Record<Aggregate, string>> = [];
   /** Los últimos valores calculados, por columna, y su resultado sin formato. */
   private _totals: { values: unknown[][]; result: Record<string, unknown> } | null = null;
@@ -507,6 +550,9 @@ export class PaperTable extends LitElement {
   private readonly _prepared = new WeakMap<HTMLTemplateElement, PreparedTemplate>();
   private readonly _written = new WeakMap<Element, Set<string>>();
   private readonly _seen = new WeakSet<PaperRow>();
+  /** Lo que la tabla dejó en `selected` y `select-label` de cada fila: si dice otra cosa, es de la página. */
+  private readonly _marked = new WeakMap<PaperRow, boolean>();
+  private readonly _labelled = new WeakMap<PaperRow, string>();
   private readonly _original = new WeakMap<PaperRow, number>();
   private _originalCount = 0;
   private _markupSorted = false;
@@ -518,6 +564,8 @@ export class PaperTable extends LitElement {
   private _pending = false;
   /** Ya terminó la primera actualización. */
   private _shown = false;
+  /** Los menús y diálogos de las celdas que están a la vista. */
+  private readonly _popups = new Set<Element>();
   /** Ya se leyeron las columnas una vez. */
   private _read = false;
   private _sortPending = false;
@@ -553,6 +601,7 @@ export class PaperTable extends LitElement {
     this.addEventListener('paper-row-expand', this._onRowExpand);
     this.addEventListener('paper-row-cells', this._onRowCells);
     this.addEventListener('paper-column-change', this._onColumnChange);
+    for (const type of POPUP_EVENTS) this.addEventListener(type, this._onPopup, true);
   }
 
   /* ------------------------------------------------------------ lectura */
@@ -595,10 +644,11 @@ export class PaperTable extends LitElement {
   /** Lo que se puede elegir, clave y dato: todos los datos con `virtual`, las filas a la vista si no. */
   private _entries(): Array<[unknown, unknown]> {
     if (this.virtual) return this._all.map((item, index) => [this._keyOfItem(item, index), item]);
-    return this.visibleRows.filter((row) => !row.disabled).map((row) => [this._keyFor(row), this._valueFor(row)]);
+    return this.visibleRows.filter((row) => !row.disabled && !row.selectBlocked).map((row) => [this._keyFor(row), this._valueFor(row)]);
   }
 
   clearSelection(): void {
+    for (const row of this.rows) this._learn(row);
     if (!this._selection.size) return;
     this._selection.clear();
     this._selectionChanged();
@@ -634,7 +684,7 @@ export class PaperTable extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    this._observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-label'] });
     if (this.hasUpdated) {
       this._connectSource();
       this._connectColumns();
@@ -690,6 +740,7 @@ export class PaperTable extends LitElement {
     }
     const watched = ['items', 'columns', 'rowKey', 'multi', 'selectable', 'activatable', 'multiExpand', 'sortBy', 'locale', 'noHeader', 'selectLabel', 'virtual', 'overscan', 'rowHeight'];
     if (watched.some((name) => changed.has(name as keyof PaperTable))) this._schedule();
+    if (this._popups.size > 0) this._syncLayers();
     this._layoutSticky();
     if (this.virtual) this._measure();
     this._syncStop();
@@ -729,7 +780,7 @@ export class PaperTable extends LitElement {
               part="select-all"
               .checked=${this._allState === 'all'}
               .indeterminate=${this._allState === 'some'}
-              ?disabled=${this._visibleCount === 0}
+              ?disabled=${!this._choosable}
               aria-label=${this.selectAllLabel}
               @change=${this._onSelectAll}
             ></paper-checkbox>
@@ -738,13 +789,19 @@ export class PaperTable extends LitElement {
       ${this._specs.map((spec, index) => {
         const active = sort !== null && sort.id === spec.id;
         const order = active ? (sort.desc ? 'descending' : 'ascending') : 'none';
+        const label =
+          spec.label || !spec.ariaLabel
+            ? html`<span class="label">${spec.label}</span>`
+            : html`<span class="unseen">${spec.ariaLabel}</span>`;
         return html`<div
           class="th"
           part="header-cell"
           role=${role}
           data-align=${this._alignOf(spec)}
+          aria-label=${(spec.label && spec.ariaLabel) || nothing}
           aria-sort=${spec.sortable ? order : nothing}
           ?sticky=${spec.sticky !== null}
+          ?auto=${!spec.width}
           style=${this._stickyStyle(index)}
         >
           ${spec.sortable
@@ -755,9 +812,9 @@ export class PaperTable extends LitElement {
                 ?descending=${active && sort.desc}
                 @click=${() => this._cycleSort(spec)}
               >
-                <span class="label">${spec.label}</span><iron-icon class="arrow" icon="paper-table:arrow-upward"></iron-icon>
+                ${label}<iron-icon class="arrow" icon="paper-table:arrow-upward"></iron-icon>
               </button>`
-            : html`<span class="label">${spec.label}</span>`}
+            : label}
         </div>`;
       })}
     </div>`;
@@ -769,7 +826,7 @@ export class PaperTable extends LitElement {
       ${this.multi ? html`<div class="tf select" role=${role} ?sticky=${this._specs[0]?.sticky === 'start'} style=${this._stickyStyle(-1)}></div>` : nothing}
       ${this._specs.map(
         (spec, index) =>
-          html`<div class="tf" part="footer-cell" role=${role} data-align=${this._alignOf(spec)} ?sticky=${spec.sticky !== null} style=${this._stickyStyle(index)}>
+          html`<div class="tf" part="footer-cell" role=${role} data-align=${this._alignOf(spec)} ?sticky=${spec.sticky !== null} ?auto=${!spec.width} style=${this._stickyStyle(index)}>
             <span class="label">${this._footerText(spec, index)}</span>
           </div>`,
       )}
@@ -781,7 +838,7 @@ export class PaperTable extends LitElement {
   private _readColumns(): ColumnSpec[] {
     const elements = [...this.children].filter((child): child is PaperColumn => child.localName === 'paper-column');
     this._allSpecs = elements.length ? elements.map((column, index) => this._specOf(column, index)) : this._autoSpecs();
-    let specs = elements.length ? this._allSpecs.filter((_, index) => !elements[index]!.hidden) : this._allSpecs;
+    let specs = elements.length ? this._allSpecs.filter((_, index) => elements[index]!.shown) : this._allSpecs;
     const wanted = this._wanted();
     if (wanted && this.columns !== null && this.columns === this._columnsChosen) {
       specs = specs.filter((spec) => wanted.includes(spec.id));
@@ -846,6 +903,7 @@ export class PaperTable extends LitElement {
       id: column.columnId || `c${index}`,
       key: text(column.key),
       label: column.headerText || text(column.key),
+      ariaLabel: text(column.getAttribute('aria-label')),
       format: text(column.format),
       secondary: text(column.secondary),
       secondaryFormat: text(column.secondaryFormat),
@@ -876,6 +934,7 @@ export class PaperTable extends LitElement {
       id: key || `c${index}`,
       key,
       label: key,
+      ariaLabel: '',
       format: '',
       secondary: '',
       secondaryFormat: '',
@@ -899,8 +958,9 @@ export class PaperTable extends LitElement {
 
   private _tracks(): string {
     const tracks = this.multi ? ['min-content'] : [];
+    // Las celdas escritas que no tienen `paper-column` también ocupan su pista.
     const markup = Math.max(0, ...this.rows.filter((row) => !this._isDataRow(row)).map((row) => row.cells.length));
-    const count = Math.max(this._specs.length, markup);
+    const count = this._specs.length + Math.max(0, markup - this._allSpecs.length);
     for (let i = 0; i < count; i++) tracks.push(this._specs[i]?.width || 'auto');
     return tracks.join(' ') || 'auto';
   }
@@ -1079,10 +1139,9 @@ export class PaperTable extends LitElement {
       sorter.by = path ? `${sort.desc ? '-' : ''}${path}` : '';
       return;
     }
-    const index = this._specs.indexOf(spec);
     const compare = compileSort(`${sort.desc ? '-' : ''}v`, { locale: this._localeOf(spec) });
     sorter.by = (a: unknown, b: unknown) =>
-      compare({ v: this._isRow(a) ? this._valueOf(a, spec, index) : undefined }, { v: this._isRow(b) ? this._valueOf(b, spec, index) : undefined });
+      compare({ v: this._isRow(a) ? this._valueOf(a, spec) : undefined }, { v: this._isRow(b) ? this._valueOf(b, spec) : undefined });
   }
 
   /** Los datos en el orden de `sort-by`, si nadie más los ordena. */
@@ -1105,9 +1164,8 @@ export class PaperTable extends LitElement {
     const original = (row: PaperRow) => this._original.get(row) ?? 0;
     let next: PaperRow[];
     if (sort && spec) {
-      const index = this._specs.indexOf(spec);
       const compare = compileSort(`${sort.desc ? '-' : ''}v`, { locale: this._localeOf(spec) });
-      next = [...rows].sort((a, b) => compare({ v: this._valueOf(a, spec, index) }, { v: this._valueOf(b, spec, index) }) || original(a) - original(b));
+      next = [...rows].sort((a, b) => compare({ v: this._valueOf(a, spec) }, { v: this._valueOf(b, spec) }) || original(a) - original(b));
       this._markupSorted = true;
     } else {
       if (!this._markupSorted) return;
@@ -1196,7 +1254,7 @@ export class PaperTable extends LitElement {
         row = document.createElement('paper-row');
         row.setAttribute('data-from', '');
         this._rowKeys.set(row, key);
-        row.selected = this._selection.has(key);
+        this._mark(row, this._selection.has(key));
         row.expanded = this._expanded.has(key);
       }
       if (this._selection.has(key)) this._selection.set(key, item);
@@ -1282,15 +1340,15 @@ export class PaperTable extends LitElement {
     });
   };
 
-  /** Lleva el dato `index` a la vista y devuelve su fila. */
+  /** Lleva a la vista el dato, o la fila escrita, que esté en `index` y devuelve su fila. */
   scrollToIndex(index: number): PaperRow | null {
-    const total = this._all.length;
+    const rows = this.virtual ? [] : this.visibleRows;
+    const total = this.virtual ? this._all.length : rows.length;
     if (!total) return null;
     const at = Math.min(Math.max(0, Math.round(index)), total - 1);
     if (!this.virtual) {
-      const row = this.visibleRows[at] ?? null;
-      row?.scrollIntoView({ block: 'nearest' });
-      return row;
+      rows[at]!.scrollIntoView({ block: 'nearest' });
+      return rows[at]!;
     }
     const scroller = this.renderRoot.querySelector<HTMLElement>('#scroller');
     if (!scroller) return null;
@@ -1465,6 +1523,15 @@ export class PaperTable extends LitElement {
     mine.add(name);
   }
 
+  /** El sitio de una celda escrita cuando las columnas van en otro orden que el suyo. */
+  private _place(cell: PaperCell, place: number | null): void {
+    const mine = this._written.get(cell)!;
+    if (place !== null) {
+      cell.style.order = String(place);
+      mine.add('order');
+    } else if (mine.delete('order')) cell.style.removeProperty('order');
+  }
+
   private _interactive(): boolean {
     return this.multi || this.selectable || this.activatable || this.rows.some((row) => row.expandable);
   }
@@ -1477,15 +1544,17 @@ export class PaperTable extends LitElement {
       if (!data && !this._seen.has(row)) {
         // Lo que trae escrito una fila nueva cuenta como elegido o abierto.
         this._seen.add(row);
-        if (row.selected) this._selection.set(row, row);
         if (row.expanded) this._expanded.add(row);
       }
       const key = this._keyFor(row);
+      this._learn(row);
       row.checkbox = this.multi;
       row.selectable = this.multi || this.selectable;
       row.expandable = data ? detail || row.hasDetail : row.hasDetail;
-      row.selectLabel = this.selectLabel;
-      row.selected = this._selection.has(key);
+      if (row.selectLabel === (this._labelled.get(row) ?? DEFAULT_SELECT_LABEL)) {
+        this._labelled.set(row, this.selectLabel);
+        row.selectLabel = this.selectLabel;
+      }
       const open = this._expanded.has(key) && row.expandable;
       if (row.expanded !== open) {
         this._ack.set(row, open);
@@ -1493,16 +1562,24 @@ export class PaperTable extends LitElement {
         row.expanded = open;
       }
     }
+    for (const row of rows) this._mark(row, this._selection.has(this._keyFor(row)));
     const interactive = this._interactive();
     const role = interactive ? 'gridcell' : 'cell';
+    // Las celdas escritas van con los `paper-column` en su orden; las de datos, con los que se ven.
+    const places = this._allSpecs.map((spec) => this._specs.indexOf(spec));
+    const moved = places.filter((place) => place >= 0).some((place, i) => place !== i);
     const stickySelect = this.multi && this._specs[0]?.sticky === 'start';
     for (const row of rows) {
-      row.interactive = interactive && !row.disabled;
+      row.interactive = interactive && !row.disabled && (this.activatable || row.expandable || !row.selectBlocked);
       this._inherit(row, 'sticky-select', stickySelect);
       const place = this.virtual ? this._rowPlace.get(row) : undefined;
       this._inherit(row, 'aria-rowindex', place ? String(place.index + (this.noHeader ? 1 : 2)) : null);
-      (row.cells as PaperCell[]).forEach((cell, index) => {
+      const data = this._isDataRow(row);
+      (row.cells as PaperCell[]).forEach((cell, at) => {
+        const index = data ? at : (places[at] ?? this._specs.length);
         const spec = this._specs[index];
+        this._inherit(cell, 'hidden', index < 0);
+        this._place(cell, !data && moved && index >= 0 ? index : null);
         this._inherit(cell, 'role', role);
         this._inherit(cell, 'column', spec ? spec.id : null);
         this._inherit(cell, 'align', spec ? (this._alignOf(spec) === 'start' ? null : this._alignOf(spec)) : null);
@@ -1544,16 +1621,16 @@ export class PaperTable extends LitElement {
     return path ? readPath(item, path) : isObject(item) ? undefined : item;
   }
 
-  private _valueOf(row: PaperRow, spec: ColumnSpec, index: number): unknown {
+  private _valueOf(row: PaperRow, spec: ColumnSpec): unknown {
     if (this._isDataRow(row)) return this._valueOfItem(row.item, spec);
-    const cell = row.cells[index] as PaperCell | undefined;
+    const cell = row.cells[this._allSpecs.indexOf(spec)] as PaperCell | undefined;
     if (!cell) return undefined;
     const raw = cell.value !== null && cell.value !== undefined && cell.value !== '' ? cell.value : cell.text;
     return isNumericCellFormat(spec.format) ? (toCellNumber(raw) ?? parseCellNumber(raw) ?? raw) : raw;
   }
 
   /** Los totales de cada columna; recorre todos los datos, así que solo si algo los enseña. */
-  private _aggregate(count: number, valueAt: (record: number, spec: ColumnSpec, column: number) => unknown): void {
+  private _aggregate(count: number, valueAt: (record: number, spec: ColumnSpec) => unknown): void {
     const summary = this._slotTemplate('summary') !== null;
     if (!summary && !this._specs.some((spec) => spec.footer)) {
       this._agg = [];
@@ -1561,8 +1638,8 @@ export class PaperTable extends LitElement {
       return;
     }
     // La barra puede enseñar cualquier columna; el pie, solo la suya.
-    const values = this._specs.map((spec, column) =>
-      Array.from({ length: summary || spec.footer ? count : 0 }, (_, record) => snapshot(valueAt(record, spec, column))),
+    const values = this._specs.map((spec) =>
+      Array.from({ length: summary || spec.footer ? count : 0 }, (_, record) => snapshot(valueAt(record, spec))),
     );
     // Elegir una fila no cambia los datos: leerlos y compararlos cuesta mucho menos que calcular.
     const before = this._totals?.values;
@@ -1667,6 +1744,7 @@ export class PaperTable extends LitElement {
     this._read = true;
     this._watchSorter(this._findSorter());
     if (this._sortPending) this._sortWithSorter();
+    this._forget();
     this._syncDataRows();
     this._sortMarkup();
     const rows = this.rows;
@@ -1678,11 +1756,12 @@ export class PaperTable extends LitElement {
       this._stampSummary(this._all.length, this._all.length);
     } else {
       this._visibleCount = visible.length;
-      this._aggregate(visible.length, (record, spec, column) => this._valueOf(visible[record]!, spec, column));
+      this._aggregate(visible.length, (record, spec) => this._valueOf(visible[record]!, spec));
       this._stampSummary(visible.length, rows.length);
     }
     const entries = this._entries();
     const chosen = entries.filter(([key]) => this._selection.has(key)).length;
+    this._choosable = entries.length > 0;
     this._allState = chosen === 0 ? 'none' : chosen === entries.length ? 'all' : 'some';
     this._notifySelection();
     this._observer.takeRecords();
@@ -1708,8 +1787,39 @@ export class PaperTable extends LitElement {
 
   /* --------------------------------------------------------- selección */
 
+  /** Deja `selected` en una fila y lo recuerda. */
+  private _mark(row: PaperRow, selected: boolean): void {
+    this._marked.set(row, selected);
+    row.selected = selected;
+  }
+
+  /** Si la página cambió `selected` de una fila (o la trae escrita así), cuenta. */
+  private _learn(row: PaperRow): void {
+    if (row.selected === (this._marked.get(row) ?? false)) return;
+    this._marked.set(row, row.selected);
+    const key = this._keyFor(row);
+    if (!row.selected) this._selection.delete(key);
+    else {
+      if (!this.multi && this.selectable) this._selection.clear();
+      this._selection.set(key, this._valueFor(row));
+    }
+  }
+
+  /** Las filas escritas que ya no están aquí dejan de estar elegidas y abiertas. */
+  private _forget(): void {
+    const gone = (key: unknown) => key instanceof Element && key.localName === 'paper-row' && !this._isRow(key);
+    for (const key of this._selection.keys()) {
+      if (!gone(key)) continue;
+      this._selection.delete(key);
+      this._marked.delete(key as PaperRow);
+    }
+    for (const key of this._expanded) if (gone(key)) this._expanded.delete(key);
+  }
+
   private _selectionChanged(): void {
-    for (const row of this.rows) row.selected = this._selection.has(this._keyFor(row));
+    // Lo que la página cambió en otras filas a la vez no se pierde.
+    for (const row of this.rows) this._learn(row);
+    for (const row of this.rows) this._mark(row, this._selection.has(this._keyFor(row)));
     this._notifySelection();
     this._schedule();
   }
@@ -1725,6 +1835,7 @@ export class PaperTable extends LitElement {
   }
 
   private _toggleSelect(row: PaperRow): void {
+    if (row.selectBlocked) return;
     const key = this._keyFor(row);
     if (this._selection.has(key)) this._selection.delete(key);
     else this._selection.set(key, this._valueFor(row));
@@ -1732,6 +1843,7 @@ export class PaperTable extends LitElement {
   }
 
   private _selectOnly(row: PaperRow): void {
+    if (row.selectBlocked) return;
     const key = this._keyFor(row);
     if (this._selection.size === 1 && this._selection.has(key)) return;
     this._selection.clear();
@@ -1753,6 +1865,8 @@ export class PaperTable extends LitElement {
     if (!this._isRow(row)) return;
     event.stopPropagation();
     const key = this._keyFor(row);
+    // Un aviso de lo que la propia tabla puso.
+    if (this._selection.has(key) === selected && this._marked.get(row) === selected) return;
     if (selected && !this.multi) this._selection.clear();
     if (selected) this._selection.set(key, this._valueFor(row));
     else this._selection.delete(key);
@@ -1787,6 +1901,24 @@ export class PaperTable extends LitElement {
     if (this._isRow(row) && !this._isDataRow(row)) this._schedule();
   };
 
+  /**
+   * Un menú o un diálogo de una celda se ve por encima de lo que rodea a la
+   * tabla: desde que se abre hasta que termina de cerrarse, la tabla no
+   * encierra sus capas.
+   */
+  private readonly _onPopup = (event: Event): void => {
+    const popup = event.composedPath()[0] as Element & { opened?: boolean };
+    if (popup.opened && isAside(popup)) this._popups.add(popup);
+    // Lo que se cierra con animación avisa al terminar.
+    else if (event.type === 'iron-overlay-closed' || !('closingReason' in popup)) this._popups.delete(popup);
+    this._syncLayers();
+  };
+
+  private _syncLayers(): void {
+    for (const popup of this._popups) if (!popup.isConnected) this._popups.delete(popup);
+    this.renderRoot.querySelector('#scroller')?.classList.toggle('open', this._popups.size > 0);
+  }
+
   private readonly _onColumnChange = (event: Event): void => {
     if ((event.target as Element).parentElement === this) this._schedule();
   };
@@ -1818,6 +1950,11 @@ export class PaperTable extends LitElement {
     if (!row || row.disabled) return;
     const path = event.composedPath();
     const inside = path.slice(0, path.indexOf(row));
+    // La celda de la casilla es de la casilla: pulsar a su lado no abre la fila.
+    if (inside.some((node) => node instanceof Element && node.matches('.select') && node.getRootNode() === row.renderRoot)) {
+      if (!inside.some((node) => node instanceof Element && isControl(node))) this._toggleSelect(row);
+      return;
+    }
     // Un control de la celda, el detalle o una ventana de dentro son suyos.
     if (inside.some((node) => node instanceof Element && (isControl(node) || row.inDetail(node)))) return;
     if (fromNestedPopup(event, row)) return;

@@ -5,10 +5,17 @@
  * Material Design con las piezas de Paper.
  */
 import { LitElement, css, html, type PropertyDeclarations } from 'lit';
+import { isControl } from '../iron-behaviors/row-action.js';
+
+/** `true` si `element` puede dibujar fuera de su caja: un control que no sea un enlace, o una insignia. */
+const drawsOutside = (element: Element): boolean =>
+  element.localName === 'paper-badge' || (isControl(element) && !element.matches('a, [role="link"]'));
 
 /**
  * Una celda. Su texto va centrado en vertical y recortado con puntos si no
  * cabe; dentro caben un `paper-item-body` de dos líneas, pastillas, botones…
+ * Con un campo, una casilla, un botón o una insignia no se recorta: se ven
+ * enteros su error, su onda o su sombra.
  *
  *     <paper-row><paper-cell>#2391</paper-cell><paper-cell align="end">25,000.00</paper-cell></paper-row>
  *
@@ -24,8 +31,9 @@ import { LitElement, css, html, type PropertyDeclarations } from 'lit';
  * La tabla le pone lo que diga su `paper-column` (`align`, `strong`, `mono`,
  * `sticky`) si la celda no lo trae.
  *
- * Variables: `--paper-cell-padding` (4px 16px), `--paper-cell-icon-color`. Parte
- * `content` (el texto, sin el icono).
+ * Variables: `--paper-cell-padding` (4px 16px; puesta en la tabla, la cabecera,
+ * el pie y las casillas siguen su margen a lo ancho), `--paper-cell-icon-color`.
+ * Parte `content` (el texto, sin el icono).
  */
 export class PaperCell extends LitElement {
   static override styles = css`
@@ -94,6 +102,11 @@ export class PaperCell extends LitElement {
       flex-shrink: 1;
     }
 
+    /* Lo que un control dibuja fuera de su caja (el error de un campo, una onda, una sombra) se ve entero. */
+    .content.whole {
+      overflow: visible;
+    }
+
     ::slotted([slot='icon']) {
       flex: none;
       --iron-icon-width: 18px;
@@ -113,6 +126,7 @@ export class PaperCell extends LitElement {
     mono: { type: Boolean, reflect: true },
     nowrap: { type: Boolean, reflect: true },
     column: { type: String, reflect: true },
+    _whole: { state: true },
   };
 
   declare align: string | null | undefined;
@@ -121,12 +135,15 @@ export class PaperCell extends LitElement {
   declare mono: boolean;
   declare nowrap: boolean;
   declare column: string | null | undefined;
+  /** Lleva algo que dibuja fuera de su caja: no se recorta. */
+  declare private _whole: boolean;
 
   constructor() {
     super();
     this.strong = false;
     this.mono = false;
     this.nowrap = false;
+    this._whole = false;
   }
 
   /** El texto de la celda, sin espacios de más. */
@@ -135,7 +152,14 @@ export class PaperCell extends LitElement {
   }
 
   override render() {
-    return html`<slot name="icon"></slot><div class="content" part="content"><slot></slot></div>`;
+    return html`<slot name="icon"></slot>
+      <div class=${this._whole ? 'content whole' : 'content'} part="content"><slot @slotchange=${this._onSlotChange}></slot></div>`;
+  }
+
+  private _onSlotChange(event: Event): void {
+    this._whole = (event.target as HTMLSlotElement)
+      .assignedElements({ flatten: true })
+      .some((node) => [node, ...node.querySelectorAll('*')].some(drawsOutside));
   }
 }
 

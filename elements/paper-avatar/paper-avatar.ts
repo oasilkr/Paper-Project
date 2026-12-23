@@ -39,7 +39,9 @@ export function colorOf(name: string | null | undefined): string {
  * <paper-avatar icon="account-circle"></paper-avatar>
  * ```
  *
- * - `src`: la foto. Si no carga, se muestran las iniciales.
+ * - `src`: la foto. Si no carga, se muestran las iniciales. `referrerpolicy`, como
+ *   en `<img>`: qué se le dice de la página a quien la sirve (las fotos de
+ *   cuentas de Google necesitan `no-referrer`).
  * - `name`: el nombre. De ahí salen las iniciales, el color (siempre el mismo
  *   para el mismo nombre) y el nombre accesible (`role="img"`). Sin él, ni
  *   `aria-label`, es un adorno: un lector de pantalla no lo anuncia.
@@ -68,7 +70,6 @@ export class PaperAvatar extends LitElement {
         vertical-align: middle;
         font-size: calc(var(--_size, 40px) * 0.4);
         line-height: 1;
-        color: var(--paper-avatar-color, #fff);
       }
 
       :host([hidden]) {
@@ -83,6 +84,8 @@ export class PaperAvatar extends LitElement {
         justify-content: center;
         border-radius: 50%;
         background: var(--paper-avatar-background, var(--_color, ${unsafeCSS(NAMELESS)}));
+        /* Aquí y no en el elemento: lo que lo contiene (una celda) puede dar color a sus iconos. */
+        color: var(--paper-avatar-color, #fff);
         user-select: none;
       }
 
@@ -118,6 +121,7 @@ export class PaperAvatar extends LitElement {
 
   static override properties: PropertyDeclarations = {
     src: { type: String },
+    referrerPolicy: { type: String, attribute: 'referrerpolicy' },
     name: { type: String },
     icon: { type: String },
     size: { type: Number },
@@ -128,6 +132,7 @@ export class PaperAvatar extends LitElement {
   };
 
   declare src: string | null | undefined;
+  declare referrerPolicy: string | null | undefined;
   declare name: string | null | undefined;
   declare icon: string | null | undefined;
   declare size: number;
@@ -195,7 +200,7 @@ export class PaperAvatar extends LitElement {
       >${this._custom
         ? nothing
         : photo
-          ? html`<img part="image" src=${this.src!} alt="" @error=${() => (this._failed = true)} />`
+          ? html`<img part="image" referrerpolicy=${this.referrerPolicy || nothing} src=${this.src!} alt="" @error=${() => (this._failed = true)} />`
           : letters
             ? html`<span class="initials" part="initials">${letters}</span>`
             : this.icon

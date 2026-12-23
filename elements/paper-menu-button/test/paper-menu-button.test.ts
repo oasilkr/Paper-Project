@@ -171,6 +171,38 @@ test('se coloca respecto del elemento y respeta vertical-offset="0"', async () =
   await closed(menu, () => menu.close());
 });
 
+test('si su contenido cambia de tamaño con el menú abierto, el desplegable se ajusta solo', async () => {
+  for (const attributes of ['no-animations', '']) {
+    const menu = await mountElement<PaperMenuButton>(
+      'paper-menu-button',
+      `<paper-menu-button ${attributes} vertical-align="bottom" style="position:fixed;left:100px;top:300px">
+         <paper-button slot="dropdown-trigger">Avisos</paper-button>
+         <div slot="dropdown-content" style="width:200px"><p style="margin:0;height:60px">Uno</p></div>
+       </paper-menu-button>`,
+    );
+    await settle(dropdown(menu));
+    const content = menu.querySelector<HTMLElement>('div')!;
+    const add = () => content.insertAdjacentHTML('beforeend', '<p style="margin:0;height:60px">Otro</p>');
+    const size = () => `${panel(menu).clientHeight} de ${panel(menu).scrollHeight}`;
+    const bottom = () => Math.round(panel(menu).getBoundingClientRect().bottom);
+
+    // Lo que llega mientras se abre también cuenta.
+    await opened(menu, () => {
+      menu.open();
+      requestAnimationFrame(() => requestAnimationFrame(add));
+    });
+    await until(() => size() === '120 de 120', `lo que llega al abrirse cabe (${attributes})`);
+    const edge = bottom();
+    add();
+    await until(() => size() === '180 de 180', `crece con el contenido (${attributes})`);
+    equal(bottom(), edge, `y sigue alineado abajo (${attributes})`);
+    content.lastElementChild!.remove();
+    content.lastElementChild!.remove();
+    await until(() => size() === '60 de 60' && bottom() === edge, `encoge con él, alineado abajo (${attributes})`);
+    await closed(menu, () => menu.close());
+  }
+});
+
 test('abre y cierra con las animaciones de neon-animation', async () => {
   const menu = await mount('');
   const done = count(menu, 'iron-overlay-opened');

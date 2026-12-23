@@ -239,6 +239,26 @@
       </paper-table>
     </paper-card>
 
+    <h2>Filas que no se pueden elegir y columnas según la pantalla</h2>
+    <p>
+      Con <code>no-select</code> la casilla sale deshabilitada, y su texto dice por qué al pasar por ella; la fila se abre igual. «Teléfono» lleva
+      <code>media="(min-width: 600px)"</code>: en una pantalla más estrecha no está.
+    </p>
+    <paper-card>
+      <paper-table multi select-by="checkbox">
+        <paper-column label="Cliente" strong></paper-column>
+        <paper-column label="Teléfono" media="(min-width: 600px)"></paper-column>
+        <paper-column label="Saldo" format="number:2"></paper-column>
+        <paper-row select-label="Elegir a Ana"><paper-cell>Ana</paper-cell><paper-cell>5555-0101</paper-cell><paper-cell>0</paper-cell></paper-row>
+        <paper-row select-label="Elegir a Luis" no-select="Tiene un apartado sin cancelar">
+          <paper-cell>Luis</paper-cell><paper-cell>5555-0102</paper-cell><paper-cell>25000</paper-cell>
+          <div slot="detail">Un apartado, vence el 12 de enero.</div>
+        </paper-row>
+        <paper-row select-label="Elegir a Sofía"><paper-cell>Sofía</paper-cell><paper-cell>5555-0103</paper-cell><paper-cell>0</paper-cell></paper-row>
+        <template slot="summary"><span>[[selected]] de [[count]] elegidos</span></template>
+      </paper-table>
+    </paper-card>
+
     <h2>Columnas a elegir</h2>
     <p><code>columns-from</code> toma las columnas de una lista de elección múltiple, en el orden de la tabla.</p>
     <paper-card>

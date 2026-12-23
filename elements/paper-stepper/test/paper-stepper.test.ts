@@ -259,6 +259,28 @@ test('poco ancho: solo el paso actual muestra su nombre', async () => {
   equal(current!.getBoundingClientRect().width > other!.getBoundingClientRect().width * 2, true, 'el actual, más ancho');
 });
 
+test('poco ancho: el paso actual muestra su nombre también con error o ya hecho', async () => {
+  for (const state of ['error', 'completed']) {
+    const stepper = await mount(`<paper-stepper style="width:360px">${THREE.replace('label="Uno"', `label="Uno" ${state}`)}</paper-stepper>`);
+    const seen = headers(stepper).map((header) => (header.querySelector('.step-text')!.getBoundingClientRect().width > 1 ? 1 : 0));
+    equal(seen.join(''), '100', state);
+    equal(headers(stepper)[0]!.getBoundingClientRect().width > headers(stepper)[1]!.getBoundingClientRect().width * 2, true, `${state}: más ancho`);
+  }
+});
+
+test('poco ancho: el nombre del paso actual se ve entero si hay sitio, por muchos pasos que haya', async () => {
+  const names = ['Cliente', 'Vencimiento', 'Productos', 'Abono inicial', 'Resumen'];
+  const stepper = await mount(`<paper-stepper style="width:302px">${names.map((name) => `<paper-step label="${name}">x</paper-step>`).join('')}</paper-stepper>`);
+  for (const [index, name] of names.entries()) {
+    stepper.selected = index;
+    await update(stepper);
+    const label = headers(stepper)[index]!.querySelector<HTMLElement>('.step-label')!;
+    equal(label.scrollWidth <= label.clientWidth, true, name);
+  }
+  const bar = stepper.renderRoot.querySelector('.headers')!;
+  equal(bar.scrollWidth <= bar.clientWidth, true, 'y no se desplaza');
+});
+
 test('lego: un paper-stepper dentro de otro tiene sus propios botones', async () => {
   const stepper = await mount(`<paper-stepper>
     <paper-step label="Fuera">

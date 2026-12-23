@@ -4,6 +4,7 @@
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
+import { ItemLinkMixin, itemLinkStyles, type ItemLink } from '../iron-behaviors/item-link.js';
 import {
   ROW_ACTION_PART,
   ROW_ACTION_SLOT,
@@ -18,6 +19,7 @@ import {
   paperItemCheckStyles,
   paperItemElevationStyles,
   paperItemHostStyles,
+  paperItemLinkStyles,
   paperItemSharedStyles,
   paperItemSlotStyles,
   paperItemSwipeStyles,
@@ -28,6 +30,8 @@ export const paperItemElementStyles = [
   paperItemSharedStyles,
   paperItemHostStyles,
   paperItemSlotStyles,
+  itemLinkStyles,
+  paperItemLinkStyles,
   paperMaterialElevation,
   paperItemElevationStyles,
   paperItemSwipeStyles,
@@ -36,7 +40,7 @@ export const paperItemElementStyles = [
 
 const stop = (event: Event): void => event.stopPropagation();
 
-export abstract class PaperItemBase extends IronButtonStateElement {
+export abstract class PaperItemBase extends ItemLinkMixin(IronButtonStateElement) implements ItemLink {
   static override styles = paperItemElementStyles;
 
   static override properties: PropertyDeclarations = {
@@ -153,6 +157,7 @@ export abstract class PaperItemBase extends IronButtonStateElement {
         <slot name=${ROW_ICON_SLOT} @slotchange=${this._onIconSlot}></slot>
       </div>
       <slot></slot>
+      ${this._renderLink()}
       <div class="content-action" part=${ROW_ACTION_PART} ?hidden=${!this._hasAction}>
         <slot name=${ROW_ACTION_SLOT} @slotchange=${this._onActionSlot}></slot>
       </div>

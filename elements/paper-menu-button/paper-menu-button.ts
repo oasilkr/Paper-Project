@@ -32,6 +32,9 @@ type Named = HTMLElement & { ariaLabelledByElements?: readonly Element[] | null 
  * Solo cuentan las elecciones del menú: las de una pieza anidada en él (un
  * grupo de opciones, unas pestañas, otro desplegable) no lo cierran.
  *
+ * Si su contenido cambia de tamaño mientras está abierto, el desplegable se
+ * ajusta (en el original se queda con el alto que tenía al abrirse).
+ *
  * Eventos: `opened-changed` (`detail.value`, no burbujea), `paper-dropdown-open`
  * y `paper-dropdown-close`. Variable `--paper-menu-button-dropdown-background`
  * (el fondo del menú).
@@ -129,6 +132,8 @@ export class PaperMenuButton extends LitElement {
 
   private _opened = false;
   private readonly _controlState = new IronControlState(this);
+  /** Abierto, sigue el tamaño de su contenido. */
+  private readonly _resizes = new ResizeObserver(() => this.refit());
 
   constructor() {
     super();
@@ -160,6 +165,7 @@ export class PaperMenuButton extends LitElement {
     if (next === this._opened) return;
     this._opened = next;
     this.requestUpdate('opened', !next);
+    if (!next) this._resizes.disconnect();
     const dropdown = this._dropdown;
     if (next) this._nameContent();
     if (dropdown) {
@@ -203,7 +209,7 @@ export class PaperMenuButton extends LitElement {
     else this.open();
   }
 
-  /** Recoloca el desplegable abierto cuando su contenido cambia de tamaño. */
+  /** Recoloca el desplegable abierto. Si su contenido cambia de tamaño lo hace solo. */
   refit(): void {
     if (this.opened) this._dropdown?.requestRefit();
   }
@@ -211,6 +217,11 @@ export class PaperMenuButton extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._resizes.disconnect();
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -242,6 +253,7 @@ export class PaperMenuButton extends LitElement {
         .restoreFocusOnClose=${this.restoreFocusOnClose}
         .expandSizingTargetForScrollbars=${this.expandSizingTargetForScrollbars}
         @opened-changed=${this._onDropdownOpened}
+        @iron-overlay-opened=${this._watchContent}
         @iron-overlay-canceled=${this._onCanceled}
       >
         <div slot="dropdown-content" class="dropdown-content">
@@ -281,7 +293,14 @@ export class PaperMenuButton extends LitElement {
 
   private _onContentChange(): void {
     this.requestUpdate();
+    this._watchContent();
     this._dropdown?.requestRefit();
+  }
+
+  /** Al terminar de abrirse: lo que cambió mientras tanto también cuenta. */
+  private _watchContent(): void {
+    this._resizes.disconnect();
+    if (this.opened && this.contentElement) this._resizes.observe(this.contentElement);
   }
 
   private _onDropdownOpened(event: Event): void {

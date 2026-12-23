@@ -8,7 +8,7 @@
  * estándar (a un lado del contenido, siempre visible o plegable) lo decide el
  * `app-drawer` que lo contiene, que ya lo hace.
  */
-import { css, html } from 'lit';
+import { css, html, type PropertyDeclarations } from 'lit';
 import { NavigationBase } from '../paper-navigation-item/navigation-base.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
@@ -68,7 +68,7 @@ export class PaperNavigationDrawer extends NavigationBase {
         color: var(--primary-text-color, #212121);
       }
 
-      #headline:not(:has(::slotted(*))) {
+      #headline[hidden] {
         display: none;
       }
 
@@ -96,6 +96,18 @@ export class PaperNavigationDrawer extends NavigationBase {
     `,
   ];
 
+  static override properties: PropertyDeclarations = {
+    _headed: { state: true },
+  };
+
+  /** `true` si hay titular. */
+  declare private _headed: boolean;
+
+  constructor() {
+    super();
+    this._headed = false;
+  }
+
   protected override get vertical(): boolean {
     return true;
   }
@@ -105,9 +117,13 @@ export class PaperNavigationDrawer extends NavigationBase {
   }
 
   override render() {
-    return html`<div id="headline" part="headline"><slot name="headline"></slot></div>
+    return html`<div id="headline" part="headline" ?hidden=${!this._headed}><slot name="headline" @slotchange=${this._onHeadline}></slot></div>
       <div id="items" part="items"><slot></slot></div>`;
   }
+
+  private readonly _onHeadline = (event: Event): void => {
+    this._headed = (event.target as HTMLSlotElement).assignedElements().length > 0;
+  };
 }
 
 if (!customElements.get('paper-navigation-drawer')) customElements.define('paper-navigation-drawer', PaperNavigationDrawer);

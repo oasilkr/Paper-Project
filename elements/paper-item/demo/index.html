@@ -58,6 +58,11 @@
       <paper-item>Sin icono, solo acción<paper-icon-button slot="item-action" icon="delete" alt="quitar"></paper-icon-button></paper-item>
       <paper-item><paper-icon-button slot="item-icon" icon="star-border" active-icon="star" alt="destacar" toggles></paper-icon-button>Dos acciones<paper-button slot="item-action">Abrir</paper-button></paper-item>
     </paper-listbox>
+    <h2>Que llevan a otra página</h2>
+    <paper-listbox class="box" aria-label="Enlaces">
+      <paper-item href="../../paper-menu/demo/index.html">href: la demo de paper-menu</paper-item>
+      <paper-icon-item href="../../paper-listbox/demo/index.html" target="_blank"><iron-icon slot="item-icon" icon="open-in-new"></iron-icon>target: la de paper-listbox, en otra pestaña</paper-icon-item>
+    </paper-listbox>
     <h2>Con elevación</h2>
     <paper-listbox aria-label="Elevadas">
       <paper-item elevation="1">elevation="1"</paper-item>

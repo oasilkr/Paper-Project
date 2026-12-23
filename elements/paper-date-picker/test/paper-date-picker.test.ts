@@ -93,6 +93,18 @@ test('lee fechas escritas en el orden del idioma, con el mes en letra o en ISO',
   equal(`${firstDayOfWeek('es-ES')} ${firstDayOfWeek('en-US')}`, '1 0', 'primer día de la semana');
 });
 
+test('lee fechas escritas solo con cifras, en el orden del idioma', async () => {
+  const read = (value: string, locale = 'es-ES') => {
+    const date = parseDate(value, locale);
+    return date ? toIso(date) : 'nada';
+  };
+  equal(read('15061990'), '1990-06-15', 'ocho cifras');
+  equal(read('150690'), '1990-06-15', 'seis: año de dos');
+  equal(read('06151990', 'en-US'), '1990-06-15', 'mes delante');
+  equal(read('19900615', 'ja-JP'), '1990-06-15', 'año delante');
+  for (const wrong of ['31021990', '99999999', '1506199', '15061', '150619901']) equal(read(wrong), 'nada', wrong);
+});
+
 /* -------------------------------------------------------------- calendario */
 
 test('calendario: el mes del valor, desde el lunes, con su nombre, y «Borrar» y «Hoy»', async () => {

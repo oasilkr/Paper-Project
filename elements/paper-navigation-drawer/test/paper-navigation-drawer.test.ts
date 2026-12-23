@@ -39,6 +39,17 @@ test('lista vertical con un destino activo; separadores y secciones no cuentan c
   equal(nav.shadowRoot!.querySelector<HTMLElement>('#headline')!.getBoundingClientRect().height > 0, true, 'titular a la vista');
 });
 
+test('sin titular no queda un hueco arriba; si llega después, se ve', async () => {
+  const { nav } = await mount();
+  const gap = () => Math.round(items(nav)[0]!.getBoundingClientRect().top - nav.getBoundingClientRect().top);
+  equal(gap() > 40, true, 'con titular');
+  const headline = nav.querySelector('[slot=headline]')!;
+  headline.remove();
+  await until(() => gap() === 8, 'sin él, solo el margen de la lista');
+  nav.prepend(headline);
+  await until(() => gap() > 40, 'y vuelve');
+});
+
 test('modal: elegir un destino cierra el cajón; el teclado recorre y Intro elige', async () => {
   const { drawer, nav } = await mount();
   drawer.opened = true;

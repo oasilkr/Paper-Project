@@ -139,7 +139,7 @@ export class PaperAppBar extends LitElement {
         align-items: center;
       }
 
-      #fab:not(:has(::slotted(*))) {
+      #fab[hidden] {
         display: none;
       }
 
@@ -200,6 +200,7 @@ export class PaperAppBar extends LitElement {
     noElevation: { type: Boolean, reflect: true, attribute: 'no-elevation' },
     moreLabel: { type: String, attribute: 'more-label' },
     _hidden: { state: true },
+    _hasFab: { state: true },
   };
 
   declare variant: 'docked' | 'floating';
@@ -209,6 +210,7 @@ export class PaperAppBar extends LitElement {
   declare noElevation: boolean;
   declare moreLabel: string;
   declare private _hidden: HTMLElement[];
+  declare private _hasFab: boolean;
 
   private _observer: ResizeObserver | null = null;
   private _frame = 0;
@@ -222,6 +224,7 @@ export class PaperAppBar extends LitElement {
     this.noElevation = false;
     this.moreLabel = 'Más acciones';
     this._hidden = [];
+    this._hasFab = false;
   }
 
   /** Las acciones, de más a menos importantes. */
@@ -267,9 +270,14 @@ export class PaperAppBar extends LitElement {
           </paper-listbox>
         </paper-menu-button>
       </div>
-      <div id="fab"><slot name="fab"></slot></div>
+      <div id="fab" ?hidden=${!this._hasFab}><slot name="fab" @slotchange=${this._onFab}></slot></div>
     </div>`;
   }
+
+  private readonly _onFab = (event: Event): void => {
+    this._hasFab = (event.target as HTMLSlotElement).assignedElements().length > 0;
+    this._schedule();
+  };
 
   private readonly _schedule = (): void => {
     cancelAnimationFrame(this._frame);

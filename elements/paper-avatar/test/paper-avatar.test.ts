@@ -48,6 +48,17 @@ test('foto, y si no carga vuelve a las iniciales', async () => {
   equal(!!avatar.shadowRoot!.querySelector('img'), true, 'con otra foto, la intenta de nuevo');
 });
 
+test('referrerpolicy: pide la foto como diga la página, y al cambiarlo', async () => {
+  const avatar = await mount(
+    '<paper-avatar name="Ana" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" referrerpolicy="no-referrer"></paper-avatar>',
+  );
+  const image = () => avatar.shadowRoot!.querySelector('img')!;
+  equal(image().referrerPolicy, 'no-referrer', 'el de la página');
+  avatar.removeAttribute('referrerpolicy');
+  await settle(avatar);
+  equal(image().hasAttribute('referrerpolicy'), false, 'sin él, el normal');
+});
+
 test('icono sin nombre; sin nada, solo el círculo', async () => {
   const avatar = await mount('<paper-avatar icon="icons:store"></paper-avatar>');
   equal(!!avatar.shadowRoot!.querySelector('iron-icon'), true, 'icono');

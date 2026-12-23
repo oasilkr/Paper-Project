@@ -28,6 +28,16 @@ test('acoplada: a todo el ancho, esquinas rectas, role toolbar y huecos en orden
   equal(Math.round(part(bar, '#bar').getBoundingClientRect().height), 64, 'altura');
 });
 
+test('sin botón flotante, las acciones llegan hasta el margen de la barra', async () => {
+  const bar = await mount('', `<span>Titular</span>${actions(1)}`);
+  const end = () => Math.round(bar.getBoundingClientRect().right - bar.querySelector('#a1')!.getBoundingClientRect().right);
+  equal(end(), 16, 'sin hueco de más');
+  const fab = document.createElement('paper-fab');
+  fab.slot = 'fab';
+  bar.append(fab);
+  await until(() => end() > 60, 'si llega después, se ve');
+});
+
 test('flotante: cápsula con sombra que no ocupa todo el ancho; no-elevation la quita; vibrant cambia el color', async () => {
   const bar = await mount('variant="floating"', `<paper-icon-button slot="actions" icon="add"></paper-icon-button><paper-icon-button slot="actions" icon="add"></paper-icon-button>`);
   const box = part(bar, '#bar');

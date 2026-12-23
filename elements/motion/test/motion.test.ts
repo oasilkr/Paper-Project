@@ -21,6 +21,7 @@ import '../../paper-input/paper-input.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-listbox/paper-listbox.js';
 import '../../paper-menu-button/paper-menu-button.js';
+import '../../paper-navigation-rail/paper-navigation-rail.js';
 import '../../paper-progress/paper-progress.js';
 import '../../paper-radio-button/paper-radio-button.js';
 import '../../paper-ripple/paper-ripple.js';
@@ -68,6 +69,7 @@ type Any = HTMLElement & Record<string, any>;
 const get = (selector: string) => fixture.querySelector(selector) as Any;
 const inside = (host: Element, selector: string) => host.shadowRoot!.querySelector(selector) as Any;
 const items = '<paper-item>Uno</paper-item><paper-item>Dos</paper-item>';
+const RAIL = '<paper-navigation-rail><paper-navigation-item>Uno</paper-navigation-item></paper-navigation-rail>';
 
 /** Nombre, marcado y lo que hace la persona. */
 const CASES: Array<[name: string, markup: string, act: () => unknown]> = [
@@ -100,6 +102,8 @@ const CASES: Array<[name: string, markup: string, act: () => unknown]> = [
   ['neon-animated-pages', '<neon-animated-pages selected="0" entry-animation="slide-from-right-animation" exit-animation="slide-left-animation" style="height:80px"><neon-animatable>Uno</neon-animatable><neon-animatable>Dos</neon-animatable></neon-animated-pages>', () => (get('neon-animated-pages')['selected'] = 1)],
   ['app-drawer', '<app-drawer><p>Uno</p></app-drawer>', () => get('app-drawer')['open']()],
   ['app-drawer-layout', '<app-drawer-layout style="height:200px;--app-drawer-layout-content-transition:margin 0.2s"><app-drawer slot="drawer"></app-drawer><p>Uno</p></app-drawer-layout>', () => inside(get('app-drawer-layout'), '#contentContainer').style.setProperty('margin-left', '90px')],
+  ['paper-navigation-rail', RAIL, () => get('paper-navigation-rail')['toggle']()],
+  ['paper-navigation-rail modal', RAIL.replace('>', ' modal>'), () => get('paper-navigation-rail')['toggle']()],
   ['app-header', '<app-header reveals>Uno</app-header>', () => Object.assign(get('app-header').style, { transitionDuration: '200ms', transform: 'translateY(-40px)' })],
 ];
 

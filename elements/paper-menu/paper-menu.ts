@@ -279,7 +279,9 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
   protected override _itemsChanged(added: HTMLElement[], removed: HTMLElement[]): void {
     super._itemsChanged(added, removed);
     for (const item of added) {
-      if (!item.hasAttribute('role')) item.setAttribute('role', 'menuitem');
+      const role = item.getAttribute('role');
+      // `option` es la de serie de `paper-item`, si se creó antes de llegar aquí.
+      if (!role || role === 'option') item.setAttribute('role', 'menuitem');
       if (this._subOf(item)) {
         item.setAttribute('aria-haspopup', 'menu');
         item.setAttribute('aria-expanded', 'false');

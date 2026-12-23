@@ -22,7 +22,12 @@ import '../paper-checkbox/paper-checkbox.js';
  * (`checkbox`, con `multi`) y la deja elegir (`selectable`) o abrir
  * (`expandable`, si tiene detalle).
  *
- * - `selected`, `expanded`, `disabled`: se reflejan, para el CSS.
+ * - `selected`, `expanded`, `disabled`: se reflejan, para el CSS. Lo que la
+ *   página ponga en `selected` cuenta como elegido en la tabla.
+ * - `no-select`: no se puede elegir (su casilla sale deshabilitada), pero sí
+ *   abrir y activar. Con texto (`no-select="Tiene apartados sin cancelar"`),
+ *   es el motivo: se lee al pasar por la casilla.
+ * - `select-label`: el nombre de su casilla; sin él, el que diga la tabla.
  * - `item`: el dato de la fila, si viene de datos.
  *
  * Eventos: `selected-changed` y `expanded-changed` (`detail.value`, no burbujean).
@@ -111,7 +116,14 @@ export class PaperRow extends LitElement {
     .select {
       display: flex;
       align-items: center;
-      padding: 0 12px 0 16px;
+      padding: var(--paper-cell-padding, 4px 16px);
+      padding-block: 0;
+      padding-inline-end: 12px;
+    }
+
+    /* Deshabilitada no toma el puntero, pero su motivo se lee al pasar por ella. */
+    paper-checkbox[title] {
+      pointer-events: auto;
     }
 
     :host([sticky-select]) .select {
@@ -162,6 +174,7 @@ export class PaperRow extends LitElement {
     expandable: { type: Boolean, reflect: true },
     interactive: { type: Boolean, reflect: true },
     selectLabel: { type: String, attribute: 'select-label' },
+    noSelect: { type: String, attribute: 'no-select' },
     item: { attribute: false },
   };
 
@@ -173,6 +186,8 @@ export class PaperRow extends LitElement {
   declare expandable: boolean;
   declare interactive: boolean;
   declare selectLabel: string;
+  /** `no-select`, con el motivo si lo dice. */
+  declare noSelect: string | boolean | null | undefined;
   declare item: unknown;
 
   constructor() {
@@ -190,6 +205,11 @@ export class PaperRow extends LitElement {
   /** Sus celdas, en orden. */
   get cells(): Element[] {
     return [...this.children].filter((child) => child.localName === 'paper-cell');
+  }
+
+  /** `true` si no se puede elegir. */
+  get selectBlocked(): boolean {
+    return this.noSelect !== null && this.noSelect !== undefined && this.noSelect !== false;
   }
 
   /** `true` si tiene detalle que abrir. */
@@ -222,8 +242,8 @@ export class PaperRow extends LitElement {
       if (this.expandable) this.setAttribute('aria-expanded', String(this.expanded));
       else this.removeAttribute('aria-expanded');
     }
-    if (changed.has('selectable') || changed.has('checkbox') || changed.has('selected')) {
-      if (this.selectable || this.checkbox) this.setAttribute('aria-selected', String(this.selected));
+    if (changed.has('selectable') || changed.has('checkbox') || changed.has('selected') || changed.has('noSelect')) {
+      if ((this.selectable || this.checkbox) && !this.selectBlocked) this.setAttribute('aria-selected', String(this.selected));
       else this.removeAttribute('aria-selected');
     }
     if (changed.has('disabled')) {
@@ -232,7 +252,10 @@ export class PaperRow extends LitElement {
     }
     if (changed.has('selected') && changed.get('selected') !== undefined) {
       this.dispatchEvent(new CustomEvent('selected-changed', { detail: { value: this.selected } }));
+      // Si la puso la página, la tabla aún no lo sabe.
+      this._notifySelect();
     }
+    if (changed.has('noSelect') && changed.get('noSelect') !== undefined) this._onCells();
     if (changed.has('expanded') && changed.get('expanded') !== undefined) {
       this.dispatchEvent(new CustomEvent('expanded-changed', { detail: { value: this.expanded } }));
     }
@@ -246,8 +269,9 @@ export class PaperRow extends LitElement {
               <paper-checkbox
                 part="checkbox"
                 .checked=${this.selected}
-                ?disabled=${this.disabled}
+                ?disabled=${this.disabled || this.selectBlocked}
                 aria-label=${this.selectLabel}
+                title=${typeof this.noSelect === 'string' && this.noSelect ? this.noSelect : nothing}
                 @change=${this._onCheck}
               ></paper-checkbox>
             </div>`
@@ -263,7 +287,11 @@ export class PaperRow extends LitElement {
   private _onCheck(event: Event): void {
     const checked = (event.target as HTMLElement & { checked: boolean }).checked;
     this.selected = checked;
-    this.dispatchEvent(new CustomEvent('paper-row-select', { detail: { row: this, selected: checked }, bubbles: true }));
+    this._notifySelect();
+  }
+
+  private _notifySelect(): void {
+    this.dispatchEvent(new CustomEvent('paper-row-select', { detail: { row: this, selected: this.selected }, bubbles: true }));
   }
 
   private _onCells(): void {

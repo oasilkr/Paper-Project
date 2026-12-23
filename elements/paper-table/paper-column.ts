@@ -4,7 +4,9 @@
  * No está en los originales de Polymer. Las columnas declaradas siguen a
  * `matColumnDef` de Angular Material (MIT); sin dibujo propio.
  */
-import { LitElement, css, type PropertyDeclarations } from 'lit';
+import { LitElement, css, html, nothing, type PropertyDeclarations } from 'lit';
+import '../iron-media-query/iron-media-query.js';
+import type { IronMediaQuery } from '../iron-media-query/iron-media-query.js';
 
 /**
  * Qué va en una columna de `paper-table`: su cabecera, cómo se escribe cada
@@ -17,7 +19,8 @@ import { LitElement, css, type PropertyDeclarations } from 'lit';
  *
  * - `key`: la ruta del valor en cada dato (`cliente.nombre`). `name` la
  *   nombra en `columns` de la tabla si no tiene `key` (una de botones).
- * - `label`: la cabecera; sin él, el texto de la columna.
+ * - `label`: la cabecera; sin él, el texto de la columna. Si no lleva rótulo
+ *   (una de botones), `aria-label` la nombra para el lector de pantalla.
  * - `format`: `number:2`, `integer`, `percent`, `currency:CRC`,
  *   `unit:day`, `plural:vencida:vencidas`, `date`, `datetime:24h`, `time`,
  *   `relative`… (ver `formatCellValue`). Los de números van a la derecha.
@@ -31,15 +34,18 @@ import { LitElement, css, type PropertyDeclarations } from 'lit';
  *   `[[selected]]`, `[[expanded]]` y `[[text.id]]` (el texto formateado de
  *   otra columna).
  * - `align` (`start`, `center`, `end`), `width` (una pista de la rejilla:
- *   `120px`, `2fr`, `minmax(8rem, 1fr)`; por defecto `auto`), `strong`
- *   (letra media), `mono` (de ancho fijo y gris, para códigos), `nowrap`
- *   (el texto no se parte), `locale`.
+ *   `120px`, `2fr`, `minmax(8rem, 1fr)`; por defecto `auto`, nunca más
+ *   estrecha que su rótulo y su pie), `strong` (letra media), `mono` (de
+ *   ancho fijo y gris, para códigos), `nowrap` (el texto no se parte),
+ *   `locale`.
  * - `sortable`: se ordena al pulsar la cabecera; `sort-key`, otra ruta.
  * - `sticky` (al inicio) o `sticky="end"`: queda fija al desplazar de lado.
  * - `footer`: el pie, con `{sum}`, `{avg}`, `{min}`, `{max}` o `{count}`
  *   de las filas a la vista, con el formato de la columna.
  * - `hidden`: no se muestra; su texto sigue en `[[text.id]]` de las
  *   plantillas (una fecha formateada para el detalle, por ejemplo).
+ * - `media`: solo se muestra si la pantalla cumple esa consulta, como en
+ *   `<link media>`: `media="(min-width: 600px)"`.
  *
  * Avisa a la tabla con `paper-column-change` (burbujea) al cambiar.
  */
@@ -71,6 +77,7 @@ export class PaperColumn extends LitElement {
     sortKey: { type: String, attribute: 'sort-key' },
     sticky: { type: String },
     footer: { type: String },
+    media: { type: String },
   };
 
   declare key: string | null | undefined;
@@ -96,6 +103,8 @@ export class PaperColumn extends LitElement {
   /** El texto de sus celdas no se parte en líneas (los de `format`, nunca). */
   declare nowrap: boolean;
   declare footer: string | null | undefined;
+  /** La consulta de medios que la deja ver (`(min-width: 600px)`). */
+  declare media: string | null | undefined;
 
   constructor() {
     super();
@@ -121,6 +130,12 @@ export class PaperColumn extends LitElement {
       .trim();
   }
 
+  /** Si toca mostrarla: sin `hidden` y, con `media`, si la pantalla la cumple. */
+  get shown(): boolean {
+    if (this.hidden) return false;
+    return !this.media || (this.renderRoot?.querySelector<IronMediaQuery>('iron-media-query')?.queryMatches ?? false);
+  }
+
   /** La plantilla de la celda, si la tiene. */
   get template(): HTMLTemplateElement | null {
     return [...this.children].find((child): child is HTMLTemplateElement => child instanceof HTMLTemplateElement) ?? null;
@@ -133,6 +148,16 @@ export class PaperColumn extends LitElement {
   }
 
   protected override updated(): void {
+    this._changed();
+  }
+
+  override render() {
+    return this.media
+      ? html`<iron-media-query full .query=${this.media} @query-matches-changed=${this._changed}></iron-media-query>`
+      : nothing;
+  }
+
+  private _changed(): void {
     this.dispatchEvent(new Event('paper-column-change', { bubbles: true }));
   }
 }

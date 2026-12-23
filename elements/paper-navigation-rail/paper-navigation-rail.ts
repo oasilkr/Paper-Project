@@ -31,10 +31,10 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  *   repliega y la expande al pulsarlo. Con `expanded-icon="conjunto:nombre"`
  *   cambia de icono mientras está expandida. Siempre arriba, igual que
  *   `slot="fab"` (un botón de acción) y por encima de los destinos.
- * - `expanded`: expandida (los destinos en horizontal, 256px). Con `modal`,
- *   se abre por encima del contenido, con una capa que lo tapa y sin mover el
- *   contenido; se cierra con la capa, Escape o al elegir un destino, y Tab no
- *   sale de ella.
+ * - `expanded`: expandida (los destinos en horizontal, 256px). El ancho cambia
+ *   poco a poco, como el de un cajón (`0.2s ease`). Con `modal`, se abre por
+ *   encima del contenido, con una capa que lo tapa y sin mover el contenido; se
+ *   cierra con la capa, Escape o al elegir un destino, y Tab no sale de ella.
  * - Un destino con `secondary` solo se ve con la riel expandida.
  * - `align="center"`: los destinos al centro de la columna (por defecto, arriba).
  * - `slot="footer"`: lo que va abajo del todo.
@@ -56,36 +56,49 @@ export class PaperNavigationRail extends NavigationBase {
         box-sizing: border-box;
         /* El navegador toma el atributo align como alineación del texto. */
         text-align: inherit;
-        width: var(--paper-navigation-rail-width, 72px);
+        /* El ancho lo pone el panel, que cambia poco a poco. */
+        width: fit-content;
       }
 
       :host([hidden]) {
         display: none !important;
       }
 
-      :host([expanded]:not([modal])) {
-        width: var(--paper-navigation-rail-expanded-width, 256px);
+      :host([modal]) {
+        width: var(--paper-navigation-rail-width, 72px);
       }
 
       #panel {
         display: flex;
         flex: 1 1 auto;
         flex-direction: column;
+        inset-block: 0;
+        inset-inline-start: 0;
         box-sizing: border-box;
+        width: var(--paper-navigation-rail-width, 72px);
         min-width: 0;
         padding: 8px 0;
         background: var(--paper-navigation-rail-background-color, var(--primary-background-color, #fff));
         border-inline-end: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
         overflow: hidden;
+        transition: width 0.2s ease;
+        /* Con modal, al cerrarse sigue por encima del contenido hasta que acaba de estrecharse. */
+        transition:
+          width 0.2s ease,
+          box-shadow 0.2s ease,
+          position 0s 0.2s allow-discrete,
+          z-index 0s 0.2s allow-discrete;
+      }
+
+      :host([expanded]) #panel {
+        width: var(--paper-navigation-rail-expanded-width, 256px);
       }
 
       :host([expanded][modal]) #panel {
         position: fixed;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: var(--paper-navigation-rail-expanded-width, 256px);
         z-index: calc(var(--paper-navigation-rail-z-index, 10) + 1);
         box-shadow: 0 0 16px rgba(0, 0, 0, 0.3);
+        transition-delay: 0s;
       }
 
       #scrim {
@@ -93,6 +106,17 @@ export class PaperNavigationRail extends NavigationBase {
         inset: 0;
         z-index: var(--paper-navigation-rail-z-index, 10);
         background: var(--paper-navigation-rail-scrim-background, rgba(0, 0, 0, 0.4));
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.2s ease,
+          visibility 0s 0.2s;
+      }
+
+      :host([expanded]) #scrim {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
       }
 
       #top {
@@ -102,10 +126,6 @@ export class PaperNavigationRail extends NavigationBase {
         align-items: flex-start;
         gap: 12px;
         padding: 0 12px;
-      }
-
-      #top:not(:has(::slotted(*))) {
-        display: none;
       }
 
       #top ::slotted([slot='menu']) {
@@ -122,6 +142,11 @@ export class PaperNavigationRail extends NavigationBase {
         overflow-y: auto;
       }
 
+      /* Replegada, su ancho final: los iconos no se mueven mientras el panel se estrecha. */
+      :host(:not([expanded])) #items {
+        width: calc(var(--paper-navigation-rail-width, 72px) - 1px);
+      }
+
       :host([align='center']) #items {
         justify-content: center;
       }
@@ -136,6 +161,13 @@ export class PaperNavigationRail extends NavigationBase {
 
       #bottom {
         flex: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #panel,
+        #scrim {
+          transition: none !important;
+        }
       }
 
       @media (forced-colors: active) {
@@ -196,7 +228,7 @@ export class PaperNavigationRail extends NavigationBase {
   }
 
   override render() {
-    return html`${this.modal && this.expanded ? html`<div id="scrim" part="scrim" @click=${() => this.toggle(false)}></div>` : ''}
+    return html`${this.modal ? html`<div id="scrim" part="scrim" @click=${() => this.toggle(false)}></div>` : ''}
       <div id="panel" part="panel">
         <div id="top" @click=${this._onTopClick}><slot name="menu"></slot><slot name="fab"></slot></div>
         <div id="items" part="items"><slot></slot></div>

@@ -161,10 +161,16 @@ function fullYear(text: string): number {
   return guess > now + 19 ? guess - 100 : guess < now - 80 ? guess + 100 : guess;
 }
 
+/** Las cifras de `15061990` o `150690`, repartidas en el orden del idioma. */
+function splitDigits(digits: string, locale: string): string[] {
+  let at = 0;
+  return order(locale).map((field) => digits.slice(at, (at += field === 'year' ? digits.length - 4 : 2)));
+}
+
 /**
  * Lee una fecha escrita a mano en el orden del idioma, con el mes en número o en
- * letra; también `AAAA-MM-DD`. Sin año vale el actual. `null` si no se
- * entiende.
+ * letra, o solo con sus seis u ocho cifras; también `AAAA-MM-DD`. Sin año vale
+ * el actual. `null` si no se entiende.
  */
 export function parseDate(text: string, locale: string): Date | null {
   const written = text.trim();
@@ -173,7 +179,7 @@ export function parseDate(text: string, locale: string): Date | null {
 
   const tokens = written.toLocaleLowerCase(locale).match(/[\p{L}\p{M}]+\.?|\p{Nd}+/gu) ?? [];
   const { months, ignored } = words(locale);
-  const numbers: string[] = [];
+  let numbers: string[] = [];
   let month: number | undefined;
   for (const token of tokens) {
     if (/^\p{Nd}/u.test(token)) {
@@ -189,6 +195,7 @@ export function parseDate(text: string, locale: string): Date | null {
     if (named !== undefined && month === undefined) month = named;
     else if (!ignored.has(word)) return null;
   }
+  if (month === undefined && numbers.length === 1 && /^(\d{6}|\d{8})$/.test(numbers[0]!)) numbers = splitDigits(numbers[0]!, locale);
   if (numbers.some((number) => !/^\d{1,4}$/.test(number))) return null;
 
   let day: string | undefined;

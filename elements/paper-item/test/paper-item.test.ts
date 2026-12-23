@@ -2,8 +2,10 @@ import '../paper-item.js';
 import '../paper-icon-item.js';
 import '../paper-item-body.js';
 import '../../paper-button/paper-button.js';
+import '../../paper-listbox/paper-listbox.js';
 import '../../paper-ripple/paper-ripple.js';
 import type { PaperButton } from '../../paper-button/paper-button.js';
+import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
 import type { PaperRipple } from '../../paper-ripple/paper-ripple.js';
 import type { PaperItem } from '../paper-item.js';
 import type { PaperCheckbox } from '../../paper-checkbox/paper-checkbox.js';
@@ -405,6 +407,79 @@ test('checkbox en una fila con toggles: sigue a active', async () => {
   await settle(mark);
   equal(mark.checked, true, 'marcada');
   equal(getComputedStyle(mark.shadowRoot!.querySelector('#checkbox')!).backgroundColor, 'rgb(63, 81, 181)', 'en índigo');
+});
+
+/** Lo que hay bajo el puntero en el centro de `target`, dentro de la sombra de `row`. */
+function under(row: Element, target: Element = row): Element | null {
+  const area = box(target);
+  return row.shadowRoot!.elementFromPoint(area.left + area.width / 2, area.top + area.height / 2);
+}
+
+/** Pone a cero la dirección de la página y dice si después de `act` se siguió el enlace. */
+async function follows(act: () => void): Promise<boolean> {
+  history.replaceState(null, '', '#');
+  act();
+  await wait(0);
+  return location.hash === '#destino';
+}
+
+test('href: la fila entera es un enlace de verdad, menos sus acciones', async () => {
+  const { element, button } = await mountRow(withBoth.replace('<paper-item>', '<paper-item href="#destino" target="_self">'));
+  element.scrollIntoView();
+  for (const [name, target] of [['el icono', element.children[0]!], ['el texto', element.children[1]!], ['el centro', element]] as const) {
+    const link = under(element, target) as HTMLAnchorElement;
+    equal(`${link.localName} ${link.getAttribute('href')} ${link.target}`, 'a #destino _self', name);
+  }
+  equal(under(element, button), button, 'la acción queda por encima');
+  const first = await mountRow(start().replace('<paper-item toggles>', '<paper-item href="#destino">'));
+  equal(under(first.element, first.button), first.button, 'también la del inicio');
+  const plain = await mount('<paper-item>Uno</paper-item>');
+  equal(plain.shadowRoot!.querySelector('a'), null, 'sin href no hay enlace');
+});
+
+test('href: se sigue una sola vez con un clic, Intro, Espacio o un lector de pantalla; la página puede evitarlo', async () => {
+  const { element, button } = await mountRow(withBoth.replace('<paper-item>', '<paper-item href="#destino">'));
+  const link = element.shadowRoot!.querySelector('a')!;
+  const clicks = count(fixture, 'click');
+  const ways: [string, () => void][] = [
+    ['el puntero', () => link.click()],
+    ['click()', () => element.click()],
+    ['Intro', () => key(element, 'keydown', 'Enter')],
+    ['Espacio', () => (key(element, 'keydown', ' '), key(element, 'keyup', ' '))],
+    // Un lector de pantalla pulsa la fila, no lo que hay dentro.
+    ['un clic en la fila', () => element.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }))],
+  ];
+  for (const [name, act] of ways) {
+    const before = clicks();
+    equal(`${await follows(act)} ${clicks() - before}`, 'true 1', name);
+  }
+  equal(await follows(() => button.click()), false, 'una acción no lo sigue');
+  element.addEventListener('click', (event) => event.preventDefault(), { once: true });
+  equal(await follows(() => element.click()), false, 'preventDefault() lo evita');
+  element.disabled = true;
+  await settle(element);
+  equal(await follows(() => element.click()), false, 'deshabilitada no lleva a ningún sitio');
+});
+
+test('href: el foco es siempre de la fila, y abrirlo en otra pestaña no la elige', async () => {
+  fixture.innerHTML = '<paper-listbox><paper-item href="#uno">Uno</paper-item><paper-item href="#destino">Dos</paper-item></paper-listbox>';
+  const list = fixture.querySelector('paper-listbox') as PaperListbox;
+  await settle(list);
+  const [one, two] = [...list.children] as PaperItem[];
+  await settle(two!);
+  const link = two!.shadowRoot!.querySelector('a')!;
+  link.focus();
+  equal(document.activeElement === two && two!.shadowRoot!.activeElement === null, true, 'pulsarlo deja el foco en la fila');
+  equal(`${two!.focused} ${one!.tabIndex} ${two!.tabIndex} ${link.tabIndex}`, 'true -1 0 -1', 'una sola parada con Tab');
+  // El navegador lo abre aparte: aquí no ha cambiado nada. Se evita para no abrir una pestaña de verdad.
+  const heard = count(two!, 'click');
+  two!.addEventListener('click', (event) => event.preventDefault());
+  for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, ...init }));
+  }
+  equal(`${heard()} ${list.selected}`, '3 undefined', 'la fila se entera; la lista no elige');
+  link.click();
+  equal(list.selected, 1, 'un clic normal, sí');
 });
 
 await run();

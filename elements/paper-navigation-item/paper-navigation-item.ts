@@ -8,6 +8,7 @@
  * es el de Paper.
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { ItemLinkMixin, itemLinkStyles, type ItemLink } from '../iron-behaviors/item-link.js';
 import '../iron-icon/iron-icon.js';
 import '../paper-badge/paper-badge.js';
 import { PaperRippleBehavior } from '../paper-behaviors/paper-ripple-behavior.js';
@@ -20,6 +21,8 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * ```
  *
  * - El texto es el rótulo (una o dos palabras; no se corta ni se encoge).
+ * - `href`: la dirección del destino. Es un enlace de verdad, que se puede abrir
+ *   en otra pestaña (`target`, como en `<a>`).
  * - `icon` y `active-icon` (`conjunto:nombre`): con el destino activo se muestra
  *   el segundo, si lo hay. `slot="icon"` pone otra cosa en su lugar.
  * - `badge`: una insignia (`paper-badge`) sobre el icono, con ese texto o
@@ -35,9 +38,10 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * `--paper-navigation-item-focus-background` y `--paper-navigation-item-ink` (la
  * onda, `--primary-color`). Partes: `icon`, `label`.
  */
-export class PaperNavigationItem extends PaperRippleBehavior {
+export class PaperNavigationItem extends ItemLinkMixin(PaperRippleBehavior) implements ItemLink {
   static override styles = [
     paperFontCommonBase,
+    itemLinkStyles,
     css`
       :host {
         display: flex;
@@ -83,8 +87,13 @@ export class PaperNavigationItem extends PaperRippleBehavior {
         background: var(--paper-navigation-item-selected-background, transparent);
       }
 
-      :host(:focus) {
+      /* Encima del fondo del activo, que no lo pierde. */
+      :host(:focus)::before {
+        position: absolute;
+        inset: 0;
         background: var(--paper-navigation-item-focus-background, rgba(0, 0, 0, 0.06));
+        content: '';
+        pointer-events: none;
       }
 
       :host([disabled]) {
@@ -183,9 +192,8 @@ export class PaperNavigationItem extends PaperRippleBehavior {
     this.selected = false;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'link');
+  protected override get _defaultRole(): string {
+    return 'link';
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -208,7 +216,7 @@ export class PaperNavigationItem extends PaperRippleBehavior {
     return html`<span id="icon" part="icon"
         ><slot name="icon">${showing ? html`<iron-icon icon=${showing}></iron-icon>` : ''}</slot
         >${trailing ? '' : disc}</span
-      ><span id="label" part="label"><slot></slot></span>${trailing ? disc : ''}`;
+      ><span id="label" part="label"><slot></slot></span>${trailing ? disc : ''}${this._renderLink()}`;
   }
 }
 
