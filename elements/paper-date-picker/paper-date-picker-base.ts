@@ -22,8 +22,8 @@ import '../paper-dialog/paper-dialog.js';
 import '../paper-icon-button/paper-icon-button.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
-import '../paper-ripple/paper-ripple.js';
-import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
+import { paperFieldRipple, pressFieldRipple } from '../paper-behaviors/paper-field-ripple.js';
+import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
 import {
   DATE_FORMATS,
@@ -497,14 +497,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     if (!path.includes(this.renderRoot.querySelector('.toggle')!)) {
       if (!this.noTyping || path.some((node) => node instanceof Element && node.matches('paper-icon-button, paper-button, button, a[href]'))) return;
     }
-    ripple.uiDownAction(event as RipplePoint);
-    const release = () => {
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
-      ripple.uiUpAction();
-    };
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
+    pressFieldRipple(ripple, event);
   }
 
   /* Con el teclado el botón no baja el puntero: la onda nace en el centro. */
@@ -531,7 +524,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
       @click=${this._onToggle}
     ></paper-icon-button>`;
     return html`<div class="trigger" @pointerdown=${this._ink}>
-      <paper-ripple .target=${null} .noink=${this.noink || this._blocked} aria-hidden="true"></paper-ripple>
+      ${paperFieldRipple(this.noink || this._blocked)}
       <paper-input
         class="field"
         part="field"

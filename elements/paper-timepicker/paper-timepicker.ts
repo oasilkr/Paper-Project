@@ -17,12 +17,14 @@ import '../iron-dropdown/iron-dropdown.js';
 import type { IronDropdown } from '../iron-dropdown/iron-dropdown.js';
 import '../iron-icons/iron-icons.js';
 import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-behavior/iron-validatable-behavior.js';
+import { paperFieldRipple, paperFieldRippleStyles, pressFieldRipple } from '../paper-behaviors/paper-field-ripple.js';
 import '../paper-icon-button/paper-icon-button.js';
 import '../paper-input/paper-input.js';
 import type { PaperInput } from '../paper-input/paper-input.js';
 import '../paper-item/paper-item.js';
 import '../paper-listbox/paper-listbox.js';
 import type { PaperListbox } from '../paper-listbox/paper-listbox.js';
+import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
 import { formatTime, fromClock, parseInterval, parseTime, timeOptions, toClock } from './time-utils.js';
 
@@ -97,6 +99,9 @@ const PRIVATE_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-c
  *   `auto-validate`, `no-label-float`, `always-float-label`, `required`,
  *   `readonly`, `disabled`, `name`.
  *
+ * Pulsar lo que abre la lista hace sobre todo el campo la onda de
+ * `paper-dropdown-menu`, como en `paper-date-picker` (`noink` la quita).
+ *
  * En un `<form>` envía `value` con `name` y participa en la validación:
  * `problem` dice qué falla (`badInput`, `valueMissing`, `rangeUnderflow`,
  * `rangeOverflow`).
@@ -144,6 +149,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     noOpenOnClick: { type: Boolean, attribute: 'no-open-on-click' },
     keepOpen: { type: Boolean, attribute: 'keep-open' },
     noAnimations: { type: Boolean, attribute: 'no-animations' },
+    noink: { type: Boolean },
     labels: { attribute: false },
     _opened: { state: true },
     _used: { state: true },
@@ -151,6 +157,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
   static override styles = [
     helperSlotStyles,
+    paperFieldRippleStyles,
     css`
       :host {
         display: block;
@@ -261,6 +268,8 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
   declare noOpenOnClick: boolean;
   declare keepOpen: boolean;
   declare noAnimations: boolean;
+  /** Sin la onda al pulsar el campo. */
+  declare noink: boolean;
   declare labels: Partial<TimepickerLabels> | undefined;
   declare private _opened: boolean;
   declare private _used: boolean;
@@ -294,6 +303,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     this.noOpenOnClick = false;
     this.keepOpen = false;
     this.noAnimations = false;
+    this.noink = false;
     this._opened = false;
     this._used = false;
   }
@@ -487,38 +497,42 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     const times = this._used ? this._times : [];
     const chosen = this._time === null ? -1 : times.indexOf(this._time);
     return html`
-      <paper-input
-        class="field"
-        part="field"
-        aria-label=${this._pageName || nothing}
-        .label=${this.label}
-        .placeholder=${this.placeholder}
-        .noLabelFloat=${this.noLabelFloat}
-        .alwaysFloatLabel=${this.alwaysFloatLabel}
-        .disabled=${this._isDisabled}
-        .readonly=${this.readonly}
-        .required=${this.required}
-        .invalid=${this.invalid}
-        .errorMessage=${this.invalid ? this._errorText : this.errorMessage}
-        .value=${this._shown}
-        @change=${this._onFieldChange}
-        @input=${this._stop}
-        @keydown=${this._onFieldKey}
-        @click=${this._onFieldClick}
-      >
-        <slot name="prefix" slot="prefix"></slot>
-        <slot name="suffix" slot="suffix"></slot>
-        <paper-icon-button
-          class="toggle"
-          slot="suffix"
-          icon="icons:schedule"
-          .alt=${texts.open}
-          .disabled=${this._blocked}
-          aria-haspopup="listbox"
-          aria-expanded=${this._opened ? 'true' : 'false'}
-          @click=${this._onToggle}
-        ></paper-icon-button>
-      </paper-input>
+      <div class="trigger" @pointerdown=${this._ink}>
+        ${paperFieldRipple(this.noink || this._blocked)}
+        <paper-input
+          class="field"
+          part="field"
+          aria-label=${this._pageName || nothing}
+          .label=${this.label}
+          .placeholder=${this.placeholder}
+          .noLabelFloat=${this.noLabelFloat}
+          .alwaysFloatLabel=${this.alwaysFloatLabel}
+          .disabled=${this._isDisabled}
+          .readonly=${this.readonly}
+          .required=${this.required}
+          .invalid=${this.invalid}
+          .errorMessage=${this.invalid ? this._errorText : this.errorMessage}
+          .value=${this._shown}
+          @change=${this._onFieldChange}
+          @input=${this._stop}
+          @keydown=${this._onFieldKey}
+          @click=${this._onFieldClick}
+        >
+          <slot name="prefix" slot="prefix"></slot>
+          <slot name="suffix" slot="suffix"></slot>
+          <paper-icon-button
+            class="toggle"
+            slot="suffix"
+            icon="icons:schedule"
+            .alt=${texts.open}
+            .disabled=${this._blocked}
+            aria-haspopup="listbox"
+            aria-expanded=${this._opened ? 'true' : 'false'}
+            noink
+            @click=${this._onToggle}
+          ></paper-icon-button>
+        </paper-input>
+      </div>
       <iron-dropdown
         class="surface"
         restore-focus-on-close
@@ -769,18 +783,41 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     if (field && path.includes(field)) event.preventDefault();
   }
 
+  private get _ripple(): PaperRipple | null {
+    return this.renderRoot.querySelector<PaperRipple>('.trigger paper-ripple');
+  }
+
+  /*
+   * La onda, al pulsar lo que abre la lista: su botón y, si está cerrada, el
+   * texto. Pulsar solo para escribir no la hace.
+   */
+  private _ink(event: PointerEvent): void {
+    const ripple = this._ripple;
+    if (event.button !== 0 || this.noink || this._blocked || !ripple) return;
+    if (event.composedPath().includes(this.renderRoot.querySelector('.toggle')!) || this._opensByText(event)) pressFieldRipple(ripple, event);
+  }
+
+  /* Con el teclado no baja el puntero: la onda nace en el centro. */
+  private _simulateInk(): void {
+    if (!this.noink && !this._blocked) this._ripple?.simulatedRipple();
+  }
+
   private _onToggle(event: Event): void {
     event.stopPropagation();
     this._byKeyboard = (event as MouseEvent).detail === 0;
+    if (this._byKeyboard) this._simulateInk();
     this.toggle();
   }
 
+  /** Si pulsar ahí, en el texto, abre la lista. */
+  private _opensByText(event: Event): boolean {
+    return !this.noOpenOnClick && !this._opened && event.composedPath().some((node) => node instanceof Element && node.localName === 'input');
+  }
+
   private _onFieldClick(event: Event): void {
-    if (this.noOpenOnClick || this._opened) return;
-    if (event.composedPath().some((node) => node instanceof Element && node.localName === 'input')) {
-      this._byKeyboard = false;
-      this.open();
-    }
+    if (!this._opensByText(event)) return;
+    this._byKeyboard = false;
+    this.open();
   }
 
   private _onFieldKey(event: KeyboardEvent): void {
@@ -790,7 +827,10 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
       event.preventDefault();
       this._byKeyboard = true;
       if (this._opened) this._focusList();
-      else this.open();
+      else {
+        this._simulateInk();
+        this.open();
+      }
     } else if (event.key === 'Escape' && this._opened) {
       event.preventDefault();
       this.close();

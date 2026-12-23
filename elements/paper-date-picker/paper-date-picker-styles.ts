@@ -2,9 +2,11 @@
 import { css } from 'lit';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+import { paperFieldRippleStyles } from '../paper-behaviors/paper-field-ripple.js';
 
 export const paperDatePickerStyles = [
   helperSlotStyles,
+  paperFieldRippleStyles,
   css`
     :host {
       display: block;
@@ -14,22 +16,6 @@ export const paperDatePickerStyles = [
     :host([hidden]),
     [hidden] {
       display: none !important;
-    }
-
-    /* La onda ocupa el campo, sin el sitio del rótulo de arriba ni el de abajo. */
-    .trigger {
-      position: relative;
-    }
-
-    .trigger paper-ripple {
-      top: 12px;
-      right: 0;
-      bottom: 8px;
-      left: 0;
-    }
-
-    :host([no-label-float]) .trigger paper-ripple {
-      top: 8px;
     }
 
     /* El botón no hace el campo más alto que los demás. */

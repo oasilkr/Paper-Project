@@ -4,6 +4,7 @@ import '../../paper-stepper/paper-stepper.js';
 import type { PaperTimepicker } from '../paper-timepicker.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
 import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
+import type { PaperRipple } from '../../paper-ripple/paper-ripple.js';
 import type { PaperStepper } from '../../paper-stepper/paper-stepper.js';
 import { formatTime, parseInterval, parseTime, timeOptions } from '../time-utils.js';
 import { equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
@@ -33,6 +34,12 @@ async function type(picker: PaperTimepicker, text: string): Promise<void> {
   own.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   await settle(picker);
 }
+
+const toggle = (picker: PaperTimepicker) => picker.shadowRoot!.querySelector<HTMLElement>('.toggle')!;
+const ripple = (picker: PaperTimepicker) => picker.shadowRoot!.querySelector<PaperRipple>('.trigger paper-ripple')!;
+const waves = (picker: PaperTimepicker) => ripple(picker).ripples.length;
+const down = (target: Element) => target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0 }));
+const up = () => window.dispatchEvent(new PointerEvent('pointerup'));
 
 test('leer lo escrito', async () => {
   const read = (text: string) => {
@@ -171,6 +178,69 @@ test('un clic en el campo abre; no-open-on-click no; disabled y readonly no abre
     picker.open();
     equal(picker.opened, false, attribute);
     picker.toggleAttribute(attribute, false);
+  }
+});
+
+test('el icono ondula todo el campo, como en paper-date-picker', async () => {
+  for (const [attributes, top] of [['', 12], ['columns infinite', 12], ['no-label-float', 8]] as const) {
+    const picker = await mount(`<paper-timepicker label="Hora" ${attributes}></paper-timepicker>`);
+    const box = ripple(picker).getBoundingClientRect();
+    const around = field(picker).getBoundingClientRect();
+    equal(`${box.top - around.top} ${around.bottom - box.bottom} ${box.width === around.width}`, `${top} 8 true`, `${attributes}: sitio`);
+    down(toggle(picker));
+    equal(`${waves(picker)} ${toggle(picker).shadowRoot!.querySelectorAll('paper-ripple').length}`, '1 0', `${attributes}: el icono, sin onda propia`);
+    up();
+    await until(() => waves(picker) === 0, `${attributes}: se desvanece`);
+    toggle(picker).click();
+    equal(waves(picker), 1, `${attributes}: el icono con el teclado`);
+    picker.close();
+    await until(() => waves(picker) === 0, `${attributes}: se desvanece la del teclado`);
+    input(picker).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true, cancelable: true }));
+    equal(waves(picker), 1, `${attributes}: al abrir con la flecha`);
+    picker.close();
+  }
+});
+
+test('el texto también hace la onda, porque abre la lista; escribir, no', async () => {
+  const picker = await mount('<paper-timepicker label="Hora"><paper-icon-button slot="suffix" icon="icons:clear"></paper-icon-button></paper-timepicker>');
+  down(input(picker));
+  equal(waves(picker), 1, 'al pulsar el texto');
+  up();
+  await until(() => waves(picker) === 0, 'se desvanece');
+  input(picker).click();
+  await dropdownOpen(picker);
+  down(input(picker));
+  equal(waves(picker), 0, 'ya abierta, pulsar es para escribir');
+  up();
+  picker.close();
+  const extra = picker.querySelector('paper-icon-button')!;
+  await settle(extra);
+  down(extra);
+  equal(waves(picker), 0, 'otro botón tiene la suya');
+  up();
+  const decorated = await mount('<paper-timepicker label="Hora"><iron-icon slot="prefix" icon="icons:alarm"></iron-icon></paper-timepicker>');
+  const icon = decorated.querySelector('iron-icon') as HTMLElement;
+  down(icon);
+  icon.click();
+  equal(`${waves(decorated)} ${decorated.opened}`, '0 false', 'un icono de adorno no abre ni la hace');
+  up();
+  const typed = await mount('<paper-timepicker label="Hora" no-open-on-click></paper-timepicker>');
+  down(input(typed));
+  equal(waves(typed), 0, 'con no-open-on-click el texto no abre');
+  up();
+  down(toggle(typed));
+  equal(waves(typed), 1, 'y el icono, sí');
+  up();
+});
+
+test('sin onda con noink, readonly o disabled', async () => {
+  for (const attribute of ['noink', 'readonly', 'disabled']) {
+    const picker = await mount(`<paper-timepicker label="Hora" ${attribute}></paper-timepicker>`);
+    for (const target of [toggle(picker), input(picker)]) {
+      down(target);
+      equal(waves(picker), 0, attribute);
+      up();
+    }
   }
 });
 
