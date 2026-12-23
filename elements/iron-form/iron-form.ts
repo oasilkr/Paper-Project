@@ -241,6 +241,9 @@ export class IronForm extends LitElement {
    * Un botón de enviar valida antes de que haya `submit`. Los campos nuestros
    * muestran su propio error: se quita el globo del navegador, se avisa con
    * `iron-form-invalid` y se enfoca el primero. Los nativos lo conservan.
+   *
+   * Todo una vez, cuando ya se sabe de todos. En una microtarea no: con un clic
+   * de verdad corren entre el aviso de un campo y el del siguiente.
    */
   private readonly _onInvalid = (event: Event): void => {
     if (this._checking) return;
@@ -249,7 +252,7 @@ export class IronForm extends LitElement {
     if (own) event.preventDefault();
     if (!this._invalidBatch) {
       this._invalidBatch = { first: null, native: false };
-      queueMicrotask(() => {
+      setTimeout(() => {
         const batch = this._invalidBatch!;
         this._invalidBatch = null;
         for (const one of this._fields(true)) if (typeof one.validate === 'function') one.validate();

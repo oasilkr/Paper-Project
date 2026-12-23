@@ -46,7 +46,6 @@ export abstract class PaperCheckedElementBehavior
     this.addEventListener('active-changed', () => {
       if (!this.disabled) this.checked = this.active;
     });
-    this.addEventListener('invalid', () => (this.invalid = true));
   }
 
   get checked(): boolean {

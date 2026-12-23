@@ -35,7 +35,8 @@ const TYPES_WITH_TEXT = ['date', 'datetime', 'datetime-local', 'month', 'time', 
  * El `input` nativo sale del elemento con `value` ya actualizado.
  *
  * En un `<form>` envía su valor con `name`, participa en la validación y en el
- * reinicio, y Enter envía el formulario.
+ * reinicio, y Enter envía el formulario. Si al enviar no vale, se marca y recibe
+ * el foco, sin el globo del navegador: el motivo se escribe en `error-message`.
  *
  * Variables: las de `paper-input-container`. Partes: `container`, `label`,
  * `input`, `error`, `char-counter`, `input-wrapper`, `unfocused-line`,

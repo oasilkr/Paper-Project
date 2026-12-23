@@ -142,6 +142,16 @@ for (const tag of ['paper-dropdown-menu', 'paper-dropdown-menu-light']) {
     await until(() => element.value === 'gato', 'gato');
     equal(element.validate(), true, 'gato');
   });
+
+  test(`${tag}: validate(valor) responde por ese valor, y su rojo se queda aunque el elegido valga`, async () => {
+    const element = await mountElement<PaperDropdownMenu>(tag, menu(tag, 'validator="solo-gatos"'));
+    (element.contentElement as HTMLElement & { selected: unknown }).selected = 1;
+    await until(() => element.value === 'gato', 'gato');
+    equal(element.validate('perro'), false, 'perro');
+    await settle(element);
+    equal(element.invalid, true, 'pintado');
+    equal(element.validate(), true, 'el elegido');
+  });
 }
 
 test('paper-dropdown-menu-multi: el validador recibe los textos elegidos', async () => {

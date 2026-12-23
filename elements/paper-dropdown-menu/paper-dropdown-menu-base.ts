@@ -110,8 +110,6 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     this.addEventListener('click', this._onHostClick);
     this.addEventListener('keydown', this._onTriggerKeyDown);
     this.addEventListener('keyup', this._onTriggerKeyUp);
-    // Lo emite el navegador cuando un formulario encuentra el campo no válido.
-    this.addEventListener('invalid', () => (this.invalid = true));
   }
 
   get value(): string {

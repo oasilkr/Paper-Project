@@ -17,6 +17,7 @@ import '../../paper-date-picker/paper-date-picker.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-multi.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu.js';
+import type { PaperInput } from '../../paper-input/paper-input.js';
 import '../../paper-input/paper-input.js';
 import '../../paper-input/paper-textarea.js';
 import '../../paper-item/paper-item.js';
@@ -44,6 +45,7 @@ type Control = LitElement & {
   validate?(): boolean;
   invalid?: boolean;
   formStateRestoreCallback(state: unknown, mode: string): void;
+  readonly _internals: ElementInternals;
 };
 
 interface Case {
@@ -235,6 +237,191 @@ for (const [name, one] of Object.entries(CONTROLS)) {
     if (control.validate) equal(`${control.validate()} ${control.invalid}`, 'true false', 'validate() lo desmarca');
   });
 }
+
+/** Pide enviar el formulario, como un botón; `true` si sale. */
+function submit(): boolean {
+  let out = false;
+  const onSubmit = (event: Event) => {
+    event.preventDefault();
+    out = true;
+  };
+  form().addEventListener('submit', onSubmit);
+  form().requestSubmit();
+  form().removeEventListener('submit', onSubmit);
+  return out;
+}
+
+/** El mismo control, sin nada puesto. */
+const blank = (one: Case): Case => ({
+  ...one,
+  attributes: '',
+  content: (one.content ?? '').replace(/ selected(-values)?=("[^"]*"|'[^']*')/, ''),
+});
+
+/** Lo cambia una persona: escribe y sale, elige de la lista o pulsa. */
+const write = (value: string) => (control: Control) => {
+  const field = control.shadowRoot!.querySelector<PaperInput>('paper-input.field') ?? (control as unknown as PaperInput);
+  const input = field.nativeInput!;
+  input.value = value;
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const choose = (control: Control) => control.querySelectorAll<HTMLElement>('paper-item')[1]!.click();
+const press = (control: Control) => control.click();
+
+/** Los que se marcan en rojo, y cómo los llena una persona. */
+const BY_HAND: Record<string, (control: Control) => void> = {
+  'paper-input': write('Eva'),
+  'paper-textarea': write('Eva'),
+  'paper-autocomplete': write('Eva'),
+  'paper-search': write('Eva'),
+  'paper-timepicker': write('17:00'),
+  'paper-date-picker': write('6/2/2026'),
+  'paper-date-picker-range': write('6/2/2026 – 8/2/2026'),
+  'paper-dropdown-menu': choose,
+  'paper-dropdown-menu-light': choose,
+  'paper-dropdown-menu-multi': choose,
+  'paper-checkbox': press,
+  'paper-toggle-button': press,
+  'paper-radio-button': press,
+};
+
+for (const [name, byHand] of Object.entries(BY_HAND)) {
+  const one = CONTROLS[name]!;
+  const byCode = (control: Control) => ('checked' in control ? void (control.checked = true) : one.change(control));
+  const ways = [['a mano', byHand], ['por código', byCode]] as const;
+  const red = async (control: Control) => {
+    await settle(control);
+    // Lo de dentro va con él: ni se queda atrás ni se adelanta.
+    const inner = control.shadowRoot!.querySelector<Control>('paper-input');
+    return inner && inner.invalid !== control.invalid ? `dentro ${inner.invalid}, fuera ${control.invalid}` : control.invalid;
+  };
+
+  for (const [how, fill] of ways) {
+    test(`${name}: el rojo de un envío se quita al llenarlo ${how}`, async () => {
+      const control = await mount(markup(blank(one), 'required'));
+      equal(`${submit()} ${await red(control)}`, 'false true', 'vacío no sale y se marca');
+      fill(control);
+      equal(await red(control), false, 'lleno');
+      equal(`${submit()} ${await red(control)}`, 'true false', 'sale');
+    });
+
+    test(`${name}: el rojo que pone la página se queda al cambiarlo ${how}`, async () => {
+      const control = await mount(markup(one, 'invalid'));
+      equal(await red(control), true, 'al pintarse, con un valor que vale');
+      fill(control);
+      equal(await red(control), true, 'cambiado');
+      control.invalid = false;
+      equal(await red(control), false, 'lo quita la página');
+    });
+
+    test(`${name}: marcado por la página y por un envío, el rojo es de la página: sigue al llenarlo ${how}`, async () => {
+      for (const first of ['la página', 'el envío']) {
+        const control = await mount(markup(blank(one), 'required'));
+        if (first === 'el envío') submit();
+        control.invalid = true;
+        if (first === 'la página') submit();
+        fill(control);
+        equal(await red(control), true, `lleno; antes ${first}`);
+        equal(submit(), true, 'sale: manda el valor');
+      }
+    });
+  }
+
+  test(`${name}: lo que marca validate() se quita al corregirlo o al dejar de ser obligatorio, no antes`, async () => {
+    const control = await mount(markup(blank(one), 'required')) as Control & { required: boolean };
+    equal(`${control.validate!()} ${await red(control)}`, 'false true', 'vacío');
+    await takesFocus(control);
+    (document.activeElement as HTMLElement | null)?.blur();
+    equal(await red(control), true, 'sigue vacío');
+    byCode(control);
+    equal(await red(control), false, 'lleno');
+    const other = await mount(markup(blank(one), 'required')) as Control & { required: boolean };
+    other.validate!();
+    other.required = false;
+    equal(await red(other), false, 'ya no es obligatorio');
+  });
+
+  test(`${name}: con un mensaje de setCustomValidity() el rojo dura lo que el mensaje`, async () => {
+    const control = await mount(markup(one));
+    control.setCustomValidity('Ya está cogido');
+    equal(`${control.validate!()} ${await red(control)}`, 'false true', 'con el mensaje');
+    byCode(control);
+    equal(await red(control), true, 'cambiado, con el mensaje');
+    control.setCustomValidity('');
+    equal(await red(control), false, 'sin él');
+  });
+}
+
+for (const [name, one] of Object.entries(CONTROLS)) {
+  test(`${name}: si no vale, el navegador lleva a él el foco al enviar`, async () => {
+    const control = await mount(markup(blank(one), 'required'));
+    // Sin `checkValidity()`, que pondría al día lo que aquí se comprueba.
+    if (control.validity.valid) control.setCustomValidity('No vale');
+    (document.activeElement as HTMLElement | null)?.blur();
+    equal(submit(), false, 'no sale');
+    equal(control.matches(':focus-within'), true, 'el foco');
+  });
+}
+
+for (const [name, one] of Object.entries(CONTROLS)) {
+  test(`${name}: el navegador no tiene mensaje que enseñar en su globo; se lee en validationMessage`, async () => {
+    const control = await mount(markup(blank(one), 'required'));
+    if (control.validity.valid) control.setCustomValidity('No vale');
+    submit();
+    const { validationMessage } = control;
+    equal(`«${control._internals.validationMessage.trim()}» ${validationMessage !== ''}`, '«» true', 'en blanco para él');
+    control.setCustomValidity('Otro');
+    equal(`«${control._internals.validationMessage.trim()}» ${control.validationMessage}`, '«» Otro', 'cambiado');
+  });
+}
+
+test('en Firefox, que abre el globo aunque esté en blanco, el navegador se queda con el mensaje', async () => {
+  Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0' });
+  try {
+    const control = await mount('<paper-checkbox name="c" aria-label="c"></paper-checkbox>');
+    control.setCustomValidity('No vale');
+    equal(`${control._internals.validationMessage}|${control.validationMessage}`, 'No vale|No vale', 'el mismo');
+  } finally {
+    delete (navigator as { userAgent?: string }).userAgent;
+  }
+});
+
+for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-search', 'paper-timepicker', 'paper-date-picker', 'paper-date-picker-range']) {
+  test(`${name}: al pasar el ratón por él vacío y obligatorio el navegador no enseña su mensaje, y sí el title de la página`, async () => {
+    // Lo enseña si no hay ningún `title`, ni en blanco, desde el campo nativo hacia arriba.
+    const titles = (control: Control) => {
+      const field = control.shadowRoot!.querySelector<PaperInput>('paper-input.field') ?? (control as unknown as PaperInput);
+      const found: string[] = [];
+      for (let node: Element | null | undefined = field.nativeInput; node; node = node.parentElement ?? (node.getRootNode() as Partial<ShadowRoot>).host) {
+        const title = node.getAttribute('title');
+        if (title !== null) found.push(`«${title}»`);
+      }
+      return found[0] ?? 'ninguno';
+    };
+    const one = CONTROLS[name]!;
+    const control = await mount(markup(blank(one), 'required'));
+    equal(titles(control), '«»', 'vacío');
+    one.change(control);
+    await settle(control);
+    equal(titles(control), 'ninguno', 'lleno');
+    equal(titles(await mount(markup(blank(one), 'required title="Ayuda"'))), '«Ayuda»', 'con el suyo');
+    fixture.innerHTML = `<form><fieldset title="Datos">${markup(blank(one), 'required')}</fieldset></form>`;
+    const inside = fixture.querySelector('fieldset')!.firstElementChild as Control;
+    await settle(inside);
+    await wait(30);
+    equal(titles(inside), '«Datos»', 'con el de lo que lo contiene');
+  });
+}
+
+test('paper-calendar: el foco va al día de ahora aunque se haya cambiado de mes', async () => {
+  const control = await mount('<paper-calendar name="c" aria-label="c" required></paper-calendar>');
+  control.shadowRoot!.querySelector('.grid')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, composed: true }));
+  await settle(control);
+  (document.activeElement as HTMLElement | null)?.blur();
+  submit();
+  equal((control.shadowRoot!.activeElement as HTMLElement | null)?.tabIndex, 0, 'un día al que llega el tabulador');
+});
 
 for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-timepicker', 'paper-date-picker', 'paper-date-picker-range', 'paper-dropdown-menu', 'paper-dropdown-menu-light', 'paper-dropdown-menu-multi']) {
   test(`${name}: el mensaje de setCustomValidity se lee en el campo, en vez de error-message`, async () => {

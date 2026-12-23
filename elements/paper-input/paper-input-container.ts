@@ -103,10 +103,21 @@ export class PaperInputContainer extends LitElement {
       position: relative;
     }
 
+    /* La etiqueta hereda su color: puesto en ella por clase, Chromium no siempre lo
+       cambia mientras la etiqueta se mueve, y se queda con el del foco. */
     .input-content {
       flex: 1 1 auto;
       position: relative;
       max-width: 100%;
+      --_label: var(--paper-input-container-color, var(--secondary-text-color, #737373));
+    }
+
+    .input-content.label-is-highlighted {
+      --_label: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
+    }
+
+    .input-content.is-invalid {
+      --_label: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
     }
 
     .input-content ::slotted(label),
@@ -115,7 +126,7 @@ export class PaperInputContainer extends LitElement {
       top: 0;
       left: 0;
       width: 100%;
-      color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      color: var(--_label);
       transition: transform 0.25s, width 0.25s;
       transform-origin: left top;
       min-height: 1px;
@@ -137,16 +148,6 @@ export class PaperInputContainer extends LitElement {
       right: 0;
       left: auto;
       transform-origin: right top;
-    }
-
-    .input-content.label-is-highlighted ::slotted(label),
-    .input-content.label-is-highlighted ::slotted(.paper-input-label) {
-      color: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
-    }
-
-    .input-content.is-invalid ::slotted(label),
-    .input-content.is-invalid ::slotted(.paper-input-label) {
-      color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
     }
 
     .input-content.label-is-hidden ::slotted(label),

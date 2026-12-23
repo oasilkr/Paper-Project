@@ -296,7 +296,6 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     this.noAnimations = false;
     this._opened = false;
     this._used = false;
-    this.addEventListener('invalid', () => (this.invalid = true));
   }
 
   /* ------------------------------------------------------------- valor */
@@ -455,7 +454,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
       this._committed = this.value;
       for (const type of ['input', 'change']) this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
     }
-    if (this.autoValidate || this.invalid) this.validate();
+    if (this.autoValidate) this.validate();
     this.requestUpdate();
   }
 
@@ -467,7 +466,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
       return;
     }
     const flags: ValidityStateFlags = problem ? { [problem]: true } : { customError: true };
-    this._setValidity(flags, this._errorText || this._texts.badInput, this._field);
+    this._setValidity(flags, this._errorText || this._texts.badInput, this._field?.nativeInput);
   }
 
   /** La opción que se marca al abrir: la elegida o la primera que no queda antes. */

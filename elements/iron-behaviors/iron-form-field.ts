@@ -48,9 +48,18 @@ type Constructor<T> = abstract new (...args: any[]) => T;
 declare class FieldBase extends LitElement {
   disabled: boolean;
   _passesValidator?(value: unknown): boolean;
+  _markInvalid?(value: boolean): void;
+  _unmarkInvalid?(): void;
 }
 
 type Named = Element & { ariaLabelledByElements?: readonly Element[] | null };
+
+/**
+ * El mensaje que se le da al navegador. Su globo no admite estilos, y en blanco
+ * no lo abre: solo lleva el foco al campo. Firefox lo abriría vacío: ahí va el
+ * de verdad.
+ */
+const nativeMessage = (message: string): string => (navigator.userAgent.includes('Firefox/') ? message : ' ');
 
 /** El texto de un rótulo, sin el del campo si lo lleva dentro. */
 function titleText(title: Node, field: Element): string {
@@ -64,7 +73,11 @@ function titleText(title: Node, field: Element): string {
  * si lo que se recupera al volver atrás no es su `value`,
  * `formStateRestoreCallback()`.
  *
- * Con `IronValidatableMixin`, va por fuera de ella.
+ * Con `IronValidatableMixin`, va por fuera de ella: se marca con `invalid`
+ * cuando un formulario lo encuentra no válido, y se desmarca en cuanto vale.
+ *
+ * El navegador no saca su globo (salvo Firefox). El motivo queda en
+ * `validationMessage`.
  */
 export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<IronFormField> {
   const Parent = Base as unknown as typeof FieldBase;
@@ -74,6 +87,7 @@ export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): 
 
     readonly _internals: ElementInternals = this.attachInternals();
     _customMessage = '';
+    private _message = '';
     private _formDisabled = false;
 
     static override get observedAttributes(): string[] {
@@ -84,6 +98,12 @@ export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): 
       super();
       // El texto de un rótulo de fuera puede haber cambiado: se relee al llegar el foco.
       this.addEventListener('focusin', () => this.requestUpdate());
+      // Lo emite el navegador cuando un formulario encuentra el campo no válido. Luego
+      // lleva el foco al primero: se le repite a qué parte, que ahora ya está pintada.
+      this.addEventListener('invalid', () => {
+        this._syncForm();
+        this._markInvalid?.(true);
+      });
     }
 
     override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
@@ -106,7 +126,7 @@ export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): 
     }
 
     get validationMessage(): string {
-      return this._internals.validationMessage;
+      return this._internals.validationMessage && this._message;
     }
 
     get willValidate(): boolean {
@@ -155,9 +175,13 @@ export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): 
 
     _setValidity(flags: ValidityStateFlags | null, message = '', anchor?: HTMLElement | null): void {
       const custom = this._customMessage;
-      if (custom) this._internals.setValidity({ ...flags, customError: true }, custom, anchor ?? undefined);
-      else if (flags) this._internals.setValidity(flags, message, anchor ?? undefined);
-      else this._internals.setValidity({});
+      if (custom || flags) {
+        this._message = custom || message;
+        this._internals.setValidity(custom ? { ...flags, customError: true } : flags!, nativeMessage(this._message), anchor ?? undefined);
+      } else {
+        this._internals.setValidity({});
+        this._unmarkInvalid?.();
+      }
     }
 
     /** El mensaje de `setCustomValidity()` cuenta como un `validator` que no pasa. */

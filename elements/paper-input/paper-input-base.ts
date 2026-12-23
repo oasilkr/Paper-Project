@@ -36,6 +36,14 @@ const VALIDITY_FLAGS = [
 export const opt = <T>(value: T | null | undefined | '') =>
   value === null || value === undefined || value === '' ? nothing : value;
 
+/** `true` si la página le puso `title`, a él o a algo que lo contiene. */
+function hasTitle(element: Element): boolean {
+  for (let one: Element | null | undefined = element; one; one = one.parentElement ?? (one.getRootNode() as Partial<ShadowRoot>).host) {
+    if (one.hasAttribute('title')) return true;
+  }
+  return false;
+}
+
 export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronFormField, IronValidatable {
 
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -102,8 +110,6 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     this._focused = false;
     this.addEventListener('focusin', () => this._setFocused(true));
     this.addEventListener('focusout', () => this._setFocused(false));
-    // Lo emite el navegador cuando un formulario encuentra el campo no válido.
-    this.addEventListener('invalid', () => (this.invalid = true));
   }
 
   /** El elemento interno que enlaza el valor y valida. */
@@ -160,7 +166,7 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
   override validate(): boolean {
     this._flush();
     const custom = Boolean(this._customMessage) && this.willValidate;
-    if (custom) this.invalid = true;
+    if (custom) this._markInvalid(true);
     const valid = !custom && (this.inputElement?.validate() ?? true);
     this._syncForm();
     return valid;
@@ -265,7 +271,7 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
   }
 
   protected _onInvalid(event: Event): void {
-    this.invalid = (event as CustomEvent<{ value: boolean }>).detail.value;
+    this._markInvalid((event as CustomEvent<{ value: boolean }>).detail.value);
   }
 
   override _syncForm(): void {
@@ -278,6 +284,9 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
       this._internals.setFormValue(this.value);
     }
     if (!input) return;
+
+    // Sin ningún `title`, el navegador enseña su mensaje al pasar el ratón por un campo que no vale.
+    if (!input.title) input.toggleAttribute('title', !input.validity.valid && !hasTitle(this));
 
     if (!input.validity.valid) {
       const flags: ValidityStateFlags = {};

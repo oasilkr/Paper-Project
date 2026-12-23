@@ -319,7 +319,6 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     this.noAnimations = false;
     this._opened = false;
     this._empty = false;
-    this.addEventListener('invalid', () => (this.invalid = true));
   }
 
   /* ------------------------------------------------------------- valor */
@@ -578,7 +577,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
       this._committed = this._value;
       this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     }
-    if (this.autoValidate || this.invalid) this.validate();
+    if (this.autoValidate) this.validate();
   }
 
   /** Oculta lo que no coincide con lo escrito. */
@@ -809,7 +808,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     this._setActive(null);
     this.open();
     this.requestUpdate();
-    if (this.autoValidate || this.invalid) this.validate();
+    if (this.autoValidate) this.validate();
     if (this._serverSide) {
       clearTimeout(this._requestTimer);
       if (text.length >= this.minLength) this._requestTimer = setTimeout(() => this._request(), Math.max(0, this.debounce));

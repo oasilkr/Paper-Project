@@ -194,8 +194,6 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     this._used = false;
     this._draft = ['', ''];
     this._bad = null;
-    // Lo emite el navegador cuando un formulario encuentra el campo no válido.
-    this.addEventListener('invalid', () => (this.invalid = true));
   }
 
   /* ----------------------------------------------- lo que pone cada uno */
@@ -392,10 +390,8 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
       this._committed = this.value;
       for (const type of ['input', 'change']) this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
     }
-    if (this.autoValidate || this.invalid) {
-      this.validate();
-      this.requestUpdate();
-    }
+    if (this.autoValidate) this.validate();
+    if (this.invalid) this.requestUpdate();
   }
 
   override _syncForm(): void {
@@ -409,7 +405,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
       problem === 'badInput' || problem === 'valueMissing' || problem === 'rangeUnderflow' || problem === 'rangeOverflow'
         ? { [problem]: true }
         : { customError: true };
-    this._setValidity(flags, this._errorText || this._texts.badInput, this._field ?? this.calendar);
+    this._setValidity(flags, this._errorText || this._texts.badInput, this._field?.nativeInput);
   }
 
   /** Pone en el calendario las fechas del selector. */

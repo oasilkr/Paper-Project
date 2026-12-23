@@ -137,6 +137,23 @@ test('un botón de enviar con campos inválidos: sin globo, iron-form-invalid y 
   equal(`${sent()} ${prevented} ${second.invalid} ${document.activeElement === second}`, '0 1 true true', 'aviso propio');
 });
 
+test('al pulsar con el ratón un botón nativo: un solo iron-form-invalid y el foco en el primero, no en el último', async () => {
+  const element = await form('<paper-input name="a" required></paper-input><paper-input name="b" required></paper-input><paper-input name="c" required></paper-input><button>Enviar</button>');
+  const invalid = count(element, 'iron-form-invalid');
+  const fields = [...fixture.querySelectorAll('paper-input')];
+  const focused: number[] = [];
+  element.addEventListener('focusin', (event) => focused.push(fields.indexOf(event.target as (typeof fields)[number])));
+  // Con un clic de verdad no hay código en marcha: entre un aviso y el siguiente
+  // corren las microtareas. Con `click()` no, así que se avisa a mano.
+  for (const field of fields) {
+    field.dispatchEvent(new Event('invalid', { cancelable: true }));
+    await null;
+  }
+  await until(() => invalid() > 0, 'aviso');
+  await wait(20);
+  equal(`${invalid()} ${focused.join()}`, '1 0', 'avisos y focos');
+});
+
 test('reset: valores iniciales, sin errores; saveResetValues guarda otros', async () => {
   const element = await form('<paper-input name="n" value="Ana" required></paper-input><paper-checkbox name="c"></paper-checkbox><fields-inside></fields-inside>');
   const input = $('paper-input');

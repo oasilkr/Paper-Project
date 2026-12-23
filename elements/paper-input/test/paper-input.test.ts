@@ -121,6 +121,23 @@ test('foco: llega al input, se refleja y resalta', async () => {
   equal(changes.join(), 'true,false', 'avisos');
 });
 
+test('la etiqueta vuelve a su color aunque se salga del campo mientras aún se mueve', async () => {
+  // El fallo iba y venía: varias veces, para no darlo por bueno por suerte.
+  for (let turn = 1; turn <= 3; turn++) {
+    const element = await mount('<paper-input label="L"></paper-input>');
+    const label = part(element, 'label');
+    const color = () => getComputedStyle(label).color;
+    const still = color();
+    element.focus();
+    await type(element, '5');
+    await wait(80);
+    equal(label.getAnimations().length > 0 && color() !== still, true, `${turn}: moviéndose, con el color del foco`);
+    element.nativeInput!.blur();
+    await wait(60);
+    equal(color(), still, `${turn}: fuera`);
+  }
+});
+
 test('pasar el foco entre prefijo e input no sale del campo', async () => {
   const element = await mount('<paper-input label="L"><button slot="prefix">p</button></paper-input>');
   const changes = count(element, 'focused-changed');

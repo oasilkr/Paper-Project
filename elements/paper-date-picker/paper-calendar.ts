@@ -963,7 +963,7 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     this._internals.setFormValue(this.value || null);
     if (this.required && !this.value) {
       const texts = this._texts;
-      this._setValidity({ valueMissing: true }, this._start ? texts.incomplete : texts.valueMissing);
+      this._setValidity({ valueMissing: true }, this._start ? texts.incomplete : texts.valueMissing, this._activeButton);
     } else this._setValidity(null);
   }
 

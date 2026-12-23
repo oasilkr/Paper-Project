@@ -33,7 +33,10 @@ export function resolveValidator(validator: IronValidator | null | undefined): I
  * para redefinirlos en el elemento, no para usarlos desde fuera.
  */
 export interface IronValidatable {
-  /** Resultado de la última validación; reflejado, con `aria-invalid`. */
+  /**
+   * Resultado de la última validación; reflejado, con `aria-invalid`. El que pone
+   * la página se queda hasta que ella lo quite o se llame a `validate()`.
+   */
   invalid: boolean;
   /** Atributo `validator` (un nombre) o propiedad (también función u objeto). */
   validator: IronValidator | undefined;
@@ -51,6 +54,10 @@ export interface IronValidatable {
   readonly _announcesInvalid: boolean;
   /** Atributos y aviso de un cambio de `invalid`. */
   _invalidChanged(value: boolean): void;
+  /** Pone `invalid` el propio elemento, y recuerda que es suyo y no de la página. */
+  _markInvalid(value: boolean): void;
+  /** Quita `invalid` si es suyo; el de la página se queda. */
+  _unmarkInvalid(): void;
 }
 
 // Las mezclas de TypeScript exigen este constructor. Abstracto: también valen
@@ -74,12 +81,15 @@ export function IronValidatableMixin<T extends Constructor<LitElement>>(Base: T)
     declare validator: IronValidator | undefined;
 
     _invalidState = false;
+    /** El `invalid` de ahora lo puso el propio elemento, no la página. */
+    _ownInvalid = false;
 
     get invalid(): boolean {
       return this._invalidState;
     }
 
     set invalid(value: boolean) {
+      this._ownInvalid = false;
       const next = Boolean(value);
       if (next === this._invalidState) return;
       this._invalidState = next;
@@ -99,8 +109,21 @@ export function IronValidatableMixin<T extends Constructor<LitElement>>(Base: T)
     }
 
     validate(value?: unknown): boolean {
-      this.invalid = !this._getValidity(value === undefined ? this._validationValue : value);
+      this._markInvalid(!this._getValidity(value === undefined ? this._validationValue : value));
+      // Con un valor dado, no habla del que tiene: que ese valga no lo quita.
+      if (value !== undefined) this._ownInvalid = false;
       return !this.invalid;
+    }
+
+    _markInvalid(value: boolean): void {
+      const own = value && (this._ownInvalid || !this.invalid);
+      this.invalid = value;
+      // Después: reflejar el atributo vuelve a pasar por `invalid`.
+      this._ownInvalid = own;
+    }
+
+    _unmarkInvalid(): void {
+      if (this._ownInvalid) this.invalid = false;
     }
 
     _getValidity(value: unknown): boolean {
