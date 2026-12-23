@@ -358,6 +358,19 @@ test('columns: flechas izquierda y derecha cambian de columna; 12 horas y minute
   equal(picker.value, '07:40', 'a. m.');
 });
 
+test('Escape cierra también si se abrió con el ratón, con el foco en el botón o en el campo', async () => {
+  const picker = await mount('<paper-timepicker value="10:00"></paper-timepicker>');
+  for (const [name, from] of [['botón', toggle(picker)], ['campo', input(picker)]] as const) {
+    from.focus();
+    from.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+    await dropdownOpen(picker);
+    from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+    await wait(60);
+    equal(picker.opened, false, name);
+    await until(() => getComputedStyle(picker.shadowRoot!.querySelector('iron-dropdown')!).display === 'none', `${name}: quitada`);
+  }
+});
+
 test('keep-open: elegir no cierra, en lista y en columnas; Escape sí', async () => {
   const picker = await mount('<paper-timepicker keep-open value="10:00"></paper-timepicker>');
   picker.open();

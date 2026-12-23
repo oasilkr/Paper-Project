@@ -13,6 +13,7 @@ import '../../paper-checkbox/paper-checkbox.js';
 import '../../paper-color-picker/paper-color-picker.js';
 import '../../paper-date-picker/paper-calendar.js';
 import '../../paper-date-picker/paper-date-picker-range.js';
+import '../../paper-country-picker/paper-country-picker.js';
 import '../../paper-date-picker/paper-date-picker.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-multi.js';
@@ -84,6 +85,7 @@ const CONTROLS: Record<string, Case> = {
   'paper-textarea': { tag: 'paper-textarea', ...text('Ana', 'Eva') },
   'paper-autocomplete': { tag: 'paper-autocomplete', ...text('Ana', 'Eva') },
   'paper-search': { tag: 'paper-search', ...text('Ana', 'Eva') },
+  'paper-country-picker': { tag: 'paper-country-picker', ...text('CR', 'MX') },
   'paper-timepicker': { tag: 'paper-timepicker', ...text('09:30', '17:00') },
   'paper-date-picker': { tag: 'paper-date-picker', ...text('2026-01-05', '2026-02-06') },
   'paper-date-picker-range': { tag: 'paper-date-picker-range', ...text('2026-01-05/2026-01-09', '2026-02-06/2026-02-08') },
@@ -266,6 +268,12 @@ const write = (value: string) => (control: Control) => {
   input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
 };
+/** Busca, y elige con Intro. */
+const search = (text: string) => (control: Control) => {
+  write(text)(control);
+  const input = control.shadowRoot!.querySelector<PaperInput>('paper-input.field')!.nativeInput!;
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+};
 const choose = (control: Control) => control.querySelectorAll<HTMLElement>('paper-item')[1]!.click();
 const press = (control: Control) => control.click();
 
@@ -275,6 +283,7 @@ const BY_HAND: Record<string, (control: Control) => void> = {
   'paper-textarea': write('Eva'),
   'paper-autocomplete': write('Eva'),
   'paper-search': write('Eva'),
+  'paper-country-picker': search('méxico'),
   'paper-timepicker': write('17:00'),
   'paper-date-picker': write('6/2/2026'),
   'paper-date-picker-range': write('6/2/2026 – 8/2/2026'),
@@ -387,7 +396,7 @@ test('en Firefox, que abre el globo aunque esté en blanco, el navegador se qued
   }
 });
 
-for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-search', 'paper-timepicker', 'paper-date-picker', 'paper-date-picker-range']) {
+for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-search', 'paper-country-picker', 'paper-timepicker', 'paper-date-picker', 'paper-date-picker-range']) {
   test(`${name}: al pasar el ratón por él vacío y obligatorio el navegador no enseña su mensaje, y sí el title de la página`, async () => {
     // Lo enseña si no hay ningún `title`, ni en blanco, desde el campo nativo hacia arriba.
     const titles = (control: Control) => {
@@ -423,7 +432,7 @@ test('paper-calendar: el foco va al día de ahora aunque se haya cambiado de mes
   equal((control.shadowRoot!.activeElement as HTMLElement | null)?.tabIndex, 0, 'un día al que llega el tabulador');
 });
 
-for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-timepicker', 'paper-date-picker', 'paper-date-picker-range', 'paper-dropdown-menu', 'paper-dropdown-menu-light', 'paper-dropdown-menu-multi']) {
+for (const name of ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-country-picker', 'paper-timepicker', 'paper-date-picker', 'paper-date-picker-range', 'paper-dropdown-menu', 'paper-dropdown-menu-light', 'paper-dropdown-menu-multi']) {
   test(`${name}: el mensaje de setCustomValidity se lee en el campo, en vez de error-message`, async () => {
     const control = await mount(markup(CONTROLS[name]!, 'error-message="Otro"'));
     /** El texto que se ve, con sus raíces de sombra. */

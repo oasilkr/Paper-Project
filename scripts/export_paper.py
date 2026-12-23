@@ -60,6 +60,7 @@ DESCRIPTIONS = {
     "paper-tabs": "Pestañas con barra de selección, desplazables y enlazables con páginas",
     "paper-autocomplete": "Campo de texto que sugiere opciones al escribir, con filtro, grupos y elección obligatoria",
     "paper-timepicker": "Campo de hora con lista o columnas de horas y minutos, límites e intervalo",
+    "paper-country-picker": "Selector de país, con bandera y prefijo telefónico, que se busca escribiendo en el campo",
     "paper-chip": "Pastilla para estados, etiquetas y filtros: color por su texto, icono y botón para quitarla",
     "paper-paginator": "Controles de paginación: filas por página, qué filas se ven y botones, ligados a iron-paginate",
     "paper-page-indicator": "Puntos que dicen en qué página se está y llevan a otra, también con la rueda",

@@ -26,6 +26,7 @@ import '../../paper-divider/paper-divider.js';
 import '../../paper-stepper/paper-stepper.js';
 import '../../paper-timepicker/paper-timepicker.js';
 import '../../paper-autocomplete/paper-autocomplete.js';
+import '../../paper-country-picker/paper-country-picker.js';
 import '../../paper-chip/paper-chip.js';
 import '../../paper-page-indicator/paper-page-indicator.js';
 import '../../paper-table/paper-table.js';
@@ -238,6 +239,7 @@ const controls: Array<[string, (slot: string) => string]> = [
   ['deslizador doble', (slot) => `<paper-slider-range ${slot} value-start="20" value-end="60" aria-label="r"></paper-slider-range>`],
   ['selector de color', (slot) => `<paper-swatch-picker ${slot} storage-key="" color="#009688"></paper-swatch-picker>`],
   ['fecha', (slot) => `<paper-date-picker ${slot} label="Fecha"></paper-date-picker>`],
+  ['país', (slot) => `<paper-country-picker ${slot} label="País" value="CR"></paper-country-picker>`],
   ['intervalo de fechas', (slot) => `<paper-date-picker-range ${slot} label="Fechas"></paper-date-picker-range>`],
   ['calendario', (slot) => `<paper-calendar ${slot}></paper-calendar>`],
   ['botón flotante mini', (slot) => `<paper-fab ${slot} mini icon="add" label="a"></paper-fab>`],
@@ -425,6 +427,9 @@ const hosts: Array<[string, string]> = [
   ['paper-expansion-panel', 'style="width:200px" heading="h" opened'],
   ['paper-accordion', 'style="width:200px"'],
   ['paper-date-picker', 'label="n" style="width:200px"'],
+  ['paper-country-picker', 'label="n" style="width:200px"'],
+  ['paper-autocomplete', 'label="n" style="width:200px"'],
+  ['paper-search', 'placeholder="n" style="width:200px"'],
   ['paper-date-picker-range', 'label="n" style="width:200px"'],
   ['paper-calendar', ''],
   ['app-toolbar', 'style="width:300px"'],
@@ -1498,6 +1503,26 @@ test('paper-autocomplete en una fila: escribir, flechas, Intro y clic no tocan l
   (auto.visibleOptions[0] as HTMLElement).click();
   await until(() => !auto.opened, 'cerrada con clic');
   equal(`${auto.value} ${listbox.selected ?? 'nada'}`, 'a nada', 'el clic tampoco');
+});
+
+test('paper-country-picker en una fila: abrir, buscar, Intro y clic no tocan la lista', async () => {
+  await mount(`<paper-listbox style="width:500px"><paper-item>Uno<paper-country-picker slot="item-action" label="País" value="CR" no-animations></paper-country-picker></paper-item><paper-item>Dos</paper-item></paper-listbox>`);
+  const picker = $('paper-country-picker') as PaperAutocomplete;
+  const listbox = $<PaperListbox>('paper-listbox');
+  const native = inside(inside(picker, 'paper-input'), 'input') as HTMLInputElement;
+  native.focus();
+  native.click();
+  await until(() => picker.opened && box(inside(picker, '.popup')).height > 0, 'abierta');
+  typeIn(picker, 'guinea');
+  key(native, 'keydown', 'ArrowDown');
+  key(native, 'keydown', 'Enter');
+  await until(() => !picker.opened, 'cerrada');
+  equal(`${picker.value} ${listbox.selected ?? 'nada'}`, 'GQ nada', 'Intro elige el país; la lista no se entera');
+  native.click();
+  await until(() => picker.opened && box(inside(picker, '.popup')).height > 0, 'abierta otra vez');
+  picker.visibleOptions[0]!.click();
+  await until(() => !picker.opened, 'cerrada con clic');
+  equal(`${picker.value} ${listbox.selected ?? 'nada'}`, 'AI nada', 'el clic tampoco');
 });
 
 test('paper-autocomplete en un diálogo: elegir con clic no lo cierra; Escape cierra solo las sugerencias', async () => {

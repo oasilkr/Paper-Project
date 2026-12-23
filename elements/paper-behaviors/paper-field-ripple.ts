@@ -1,8 +1,8 @@
 /**
- * La onda de `paper-dropdown-menu` sobre todo un campo, para los que abren un
- * panel con un botón de dentro: `paper-date-picker` y `paper-timepicker`. Una
- * sola, del campo: el botón va con `noink`. No está en los originales de
- * Polymer.
+ * La onda de `paper-dropdown-menu` sobre todo un campo, para los que abren algo
+ * al pulsarlos: `paper-date-picker`, `paper-timepicker` y
+ * `paper-country-picker`. Una sola, del campo: si lleva botón, va con `noink`.
+ * No está en los originales de Polymer.
  *
  * El campo va en un `.trigger`, detrás de `paperFieldRipple()`. Cada componente
  * decide qué pulsaciones la hacen (lo que abre su panel) y llama a
@@ -27,6 +27,16 @@ export const paperFieldRippleStyles = css`
 
   :host([no-label-float]) .trigger paper-ripple {
     top: 8px;
+  }
+
+  /* Con borde, lo que hay dentro de él. */
+  :host([outlined]) .trigger paper-ripple {
+    top: 16px;
+    border-radius: 4px;
+  }
+
+  :host([outlined][no-label-float]) .trigger paper-ripple {
+    top: 0;
   }
 `;
 

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>paper-country-picker: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 380px; max-width: 640px; background: #fff; color: #212121; }
+      body > h2 { font-size: 18px; margin: 40px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+      body > p { margin: 4px 0 8px; color: #616161; }
+      paper-card { width: 100%; }
+      .row { display: flex; gap: 16px; }
+      .row > * { flex: 1; }
+      paper-dialog { width: 360px; max-width: calc(100% - 32px); }
+    </style>
+  </head>
+  <body>
+    <h1>paper-country-picker</h1>
+
+    <h2>Básico</h2>
+    <p>Se escribe en el propio campo: el nombre (<code>peru</code>), el código (<code>pe</code>) o el prefijo (<code>51</code>, <code>+51</code>). Las flechas mueven la marca e Intro elige; Escape, o salir sin elegir, deja el país que había.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-country-picker label="País" value="CR"></paper-country-picker>
+      </div>
+    </paper-card>
+
+    <h2>Junto a un teléfono</h2>
+    <paper-card>
+      <div class="card-content row">
+        <paper-country-picker label="País" value="MX"></paper-country-picker>
+        <paper-input label="Teléfono" type="tel"></paper-input>
+      </div>
+    </paper-card>
+
+    <h2>Solo algunos: <code>countries</code></h2>
+    <paper-card>
+      <div class="card-content">
+        <paper-country-picker label="Enviar a" countries="BZ, CR, GT, HN, NI, PA, SV, ES"></paper-country-picker>
+      </div>
+    </paper-card>
+
+    <h2>De un servidor: un <code>iron-ajax</code> dentro</h2>
+    <p>Aquí el servidor manda <code>codigo</code> y <code>nombre</code>, y lo dicen <code>item-value</code> e <code>item-label</code>. El prefijo y el continente los pone el elemento.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-country-picker label="País" value="CI" items-path="paises" item-value="codigo" item-label="nombre">
+          <iron-ajax auto url="paises.json"></iron-ajax>
+        </paper-country-picker>
+      </div>
+    </paper-card>
+
+    <h2>Con borde: <code>outlined</code></h2>
+    <paper-card>
+      <div class="card-content">
+        <paper-country-picker label="País" value="ES" outlined></paper-country-picker>
+      </div>
+    </paper-card>
+
+    <h2>En otro idioma: <code>locale</code></h2>
+    <p>Sin él, el de la página.</p>
+    <paper-card>
+      <div class="card-content">
+        <paper-country-picker label="Country" value="DE" locale="en"></paper-country-picker>
+      </div>
+    </paper-card>
+
+    <h2>En un formulario</h2>
+    <p>Obligatorio: al enviar sin país, se marca.</p>
+    <paper-card>
+      <iron-form class="card-content">
+        <form method="get" action="registro.json">
+          <div class="row">
+            <paper-input label="Nombre" name="nombre" required></paper-input>
+            <paper-country-picker label="País" name="pais" required></paper-country-picker>
+          </div>
+          <paper-button type="submit" raised>Registrar</paper-button>
+        </form>
+      </iron-form>
+    </paper-card>
+
+    <h2>En un diálogo</h2>
+    <paper-button id="open" raised>Cambiar país</paper-button>
+    <paper-dialog for="open">
+      <h2>Cambiar país</h2>
+      <paper-country-picker label="País" value="CR"></paper-country-picker>
+      <div class="buttons">
+        <paper-button dialog-dismiss>Cancelar</paper-button>
+        <paper-button dialog-confirm>Guardar</paper-button>
+      </div>
+    </paper-dialog>
+
+    <h2>Deshabilitado</h2>
+    <paper-country-picker label="País" value="PA" disabled></paper-country-picker>
+
+    <script type="module">
+      import '/dist/elements/paper-country-picker/paper-country-picker.js';
+      import '/dist/elements/iron-ajax/iron-ajax.js';
+      import '/dist/elements/iron-form/iron-form.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-dialog/paper-dialog.js';
+      import '/dist/elements/paper-input/paper-input.js';
+    </script>
+  </body>
+</html>

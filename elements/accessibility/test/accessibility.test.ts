@@ -154,6 +154,7 @@ const FIELDS: Record<string, string> = {
   'paper-textarea': '',
   'paper-autocomplete': ITEMS,
   'paper-search': ITEMS,
+  'paper-country-picker': '',
   'paper-date-picker': '',
   'paper-date-picker-range': '',
   'paper-timepicker': '',

@@ -776,11 +776,11 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     if (event.target === event.currentTarget && !event.detail.value && this._opened) this._setOpened(false);
   }
 
-  /** Pulsar lo que la abre no la cierra por clic fuera: ya lo hace él. */
+  /** Pulsar lo que la abre no la cierra por clic fuera: ya lo hace él. Escape sí, aunque el foco esté ahí. */
   private _onCanceled(event: CustomEvent<Event | undefined>): void {
-    const path = event.detail?.composedPath() ?? [];
+    const cause = event.detail;
     const field = this._field;
-    if (field && path.includes(field)) event.preventDefault();
+    if (field && cause?.type !== 'keydown' && cause?.composedPath().includes(field)) event.preventDefault();
   }
 
   private get _ripple(): PaperRipple | null {

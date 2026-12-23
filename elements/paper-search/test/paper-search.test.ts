@@ -1,6 +1,7 @@
 /** Pruebas de `paper-search`. */
 import '../paper-search.js';
 import type { PaperSearch } from '../paper-search.js';
+import '../../paper-card/paper-card.js';
 import '../../paper-item/paper-item.js';
 import '../../paper-icon-button/paper-icon-button.js';
 import { contrast, equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
@@ -28,14 +29,31 @@ const type = async (search: PaperSearch, text: string) => {
 };
 const visible = (search: PaperSearch) => [...search.querySelectorAll<HTMLElement>('paper-item')].filter((item) => !item.hidden).map((item) => item.textContent!.trim());
 
-test('barra: pastilla con lupa delante, ayuda y sin subrayado', async () => {
+test('barra: con lupa delante, ayuda y sin subrayado', async () => {
   const search = await mount();
   const lead = search.querySelector<HTMLElement>('[data-search-lead]')!;
   equal(lead.getAttribute('icon'), 'paper-search:search', 'icono de lupa');
   equal(input(search).placeholder, 'Buscar en el correo', 'ayuda, y su nombre si la página no le da otro');
   const field = search.shadowRoot!.querySelector<HTMLElement>('.field')!;
-  equal(parseInt(getComputedStyle(field).borderRadius) >= 28, true, 'pastilla');
   equal(Math.round(field.getBoundingClientRect().height) >= 56, true, 'altura');
+});
+
+test('la barra y su lista tienen las esquinas de paper-card, y la lista deja lo mismo arriba que abajo', async () => {
+  const search = await mount(`<paper-card><div class="card-content">${MARKUP.replace('<paper-search', '<paper-search no-animations')}</div></paper-card>`);
+  const corners = (element: Element) => getComputedStyle(element).borderRadius;
+  const corner = corners(fixture.querySelector('paper-card')!);
+  const bar = search.shadowRoot!.querySelector('.field')!;
+  const list = search.shadowRoot!.querySelector('.popup')!;
+  equal(corners(bar), corner, 'barra');
+  input(search).focus();
+  search.open();
+  await until(() => list.getBoundingClientRect().height > 0, 'lista abierta');
+  await settle(search);
+  equal(corners(bar), `${corner} ${corner} 0px 0px`, 'barra con la lista abierta: recta por donde se unen');
+  equal(corners(list), `0px 0px ${corner} ${corner}`, 'lista');
+  const rows = [...search.querySelectorAll('paper-item')].map((row) => row.getBoundingClientRect());
+  const { top, bottom } = list.getBoundingClientRect();
+  equal(Math.round(bottom - rows.at(-1)!.bottom), Math.round(rows[0]!.top - top - list.clientTop), 'hueco de abajo, como el de arriba');
 });
 
 test('un hijo slot=prefix reemplaza la lupa', async () => {

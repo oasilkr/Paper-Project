@@ -72,7 +72,7 @@ async function findings(): Promise<string> {
 }
 
 const LONG = '<p>Un texto largo que no cabe.</p>'.repeat(60);
-const FIELDS = ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-date-picker', 'paper-date-picker-range', 'paper-timepicker'];
+const FIELDS = ['paper-input', 'paper-textarea', 'paper-autocomplete', 'paper-country-picker', 'paper-date-picker', 'paper-date-picker-range', 'paper-timepicker'];
 const MENUS = ['paper-dropdown-menu', 'paper-dropdown-menu-light', 'paper-dropdown-menu-multi'];
 const menu = (tag: string, attributes = '') => `<${tag} label="Color" ${attributes}><paper-listbox slot="dropdown-content">${ITEMS}</paper-listbox></${tag}>`;
 /** Los tonos 500 de Material, de los más claros a los más oscuros. */
@@ -114,6 +114,7 @@ const OPENED: Record<string, string> = {
   'app-drawer': '<app-drawer aria-label="Cajón"><paper-item role="link">Uno</paper-item></app-drawer>',
   'paper-autocomplete': MARKUP['paper-autocomplete']!,
   'paper-bottom-sheet': `<paper-bottom-sheet modal aria-label="Hoja">${LONG}</paper-bottom-sheet>`,
+  'paper-country-picker': MARKUP['paper-country-picker']!,
   'paper-date-picker': MARKUP['paper-date-picker']!,
   'paper-date-picker-range': '<paper-date-picker-range label="Fechas" value="2026-12-04/2026-12-11"></paper-date-picker-range>',
   'paper-dialog': `<paper-dialog modal><h2>Título</h2><paper-dialog-scrollable>${LONG}</paper-dialog-scrollable><div class="buttons"><paper-button dialog-confirm>Sí</paper-button></div></paper-dialog>`,

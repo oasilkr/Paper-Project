@@ -226,6 +226,38 @@ test('sin empty y sin coincidencias, se cierra; no-filter no oculta', async () =
   box.close();
 });
 
+test('si la lista no cabe debajo sale encima del campo, no al lado', async () => {
+  const box = await mount(`<div style="position:fixed;left:8px;bottom:8px;width:200px"><paper-autocomplete label="Cliente" no-animations>${CLIENTS}</paper-autocomplete></div>`);
+  input(box).focus();
+  await dropdownOpen(box);
+  const own = field(box).getBoundingClientRect();
+  const list = box.shadowRoot!.querySelector('.popup')!.getBoundingClientRect();
+  equal(`${Math.round(list.left - own.left)} ${Math.round(own.top - list.bottom)}`, '0 0', 'a la izquierda y pegada');
+  box.close();
+});
+
+test('Tab cierra la lista, y mientras se cierra ya no puede quedarse con el foco', async () => {
+  const box = await mount(`<paper-autocomplete label="Cliente">${CLIENTS}</paper-autocomplete>`);
+  input(box).focus();
+  await dropdownOpen(box);
+  press(box, 'Tab');
+  await settle(box);
+  equal(getComputedStyle(box.shadowRoot!.querySelector('iron-dropdown')!).display === 'none', false, 'aún se ve');
+  box.options[0]!.focus();
+  equal(document.activeElement === box, true, 'el foco no entra en una opción');
+});
+
+test('opened-changed avisa una vez al abrir y otra al cerrar', async () => {
+  const box = await mount(`<paper-autocomplete label="Cliente" no-animations>${CLIENTS}</paper-autocomplete>`);
+  const told: boolean[] = [];
+  box.addEventListener('opened-changed', (event) => told.push((event as CustomEvent<{ value: boolean }>).detail.value));
+  input(box).focus();
+  await dropdownOpen(box);
+  box.close();
+  await settle(box);
+  equal(told.join(), 'true,false', 'avisos');
+});
+
 test('opciones que llegan después: value puesto antes, y la lista se actualiza abierta', async () => {
   const box = await mount('<paper-autocomplete value="118230456"></paper-autocomplete>');
   equal(`${box.value}|${box.text}`, '118230456|118230456', 'sin opciones todavía');

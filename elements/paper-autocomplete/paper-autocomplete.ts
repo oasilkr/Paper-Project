@@ -10,7 +10,8 @@
  */
 import { LitElement, css, html, nothing, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
-import { ASIDE_SELECTOR, isAside, isSeparator } from '../iron-behaviors/composition.js';
+import { ASIDE_SELECTOR, isAside, isHelper, isSeparator } from '../iron-behaviors/composition.js';
+import { foldText } from '../iron-behaviors/fold-text.js';
 import { changedEvent, dataProperty } from '../iron-behaviors/element-link.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
 import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
@@ -25,6 +26,7 @@ import '../paper-item/paper-item.js';
 import '../paper-item/paper-item-body.js';
 import '../paper-listbox/paper-listbox.js';
 import type { PaperListbox } from '../paper-listbox/paper-listbox.js';
+import type { AnimationConfig } from '../neon-animation/neon-animation-behavior.js';
 import { paperMenuCloseAnimation, paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
 
 export interface AutocompleteLabels {
@@ -43,9 +45,7 @@ const OPTION = 'paper-item, paper-icon-item';
 /** Avisos de las piezas de dentro que no deben salir del campo. */
 const PRIVATE_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-closed', 'iron-overlay-canceled', 'iron-select', 'iron-deselect', 'iron-activate', 'iron-items-changed', 'selected-changed'];
 
-/** Para comparar: sin mayúsculas, sin tildes y con un espacio entre palabras. */
-export const foldText = (text: string): string =>
-  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+export { foldText };
 
 /** El texto de un elemento, con un espacio entre sus partes. */
 function textOf(node: Node): string {
@@ -143,7 +143,8 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  * Variables: las de `paper-input`; `--paper-autocomplete-max-height` (256 px),
  * `--paper-autocomplete-background` y `--paper-autocomplete-active-background`.
  * Partes: `field` (el `paper-input`) y, de él, `input`, `label`, `error` y
- * `outline`.
+ * `outline`. Ranura interna: `helpers` (ahí pone el campo los rótulos y las
+ * insignias, para que se vean también con la lista cerrada).
  *
  * @slot - Las opciones, divisores y títulos.
  * @slot empty - Lo que se ve si ninguna opción coincide.
@@ -222,6 +223,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     }
 
     /* La opción marcada con las flechas: el foco sigue en el campo. */
+    [data-active],
     ::slotted([data-active]) {
       background: var(--paper-autocomplete-active-background, rgba(0, 0, 0, 0.12));
     }
@@ -277,16 +279,17 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   declare noAnimations: boolean;
   declare locale: string | undefined;
   declare labels: Partial<AutocompleteLabels> | undefined;
-  declare private _opened: boolean;
+  declare protected _opened: boolean;
   /** Abierta sin opciones que se vean: solo el texto de `empty`. */
   declare private _empty: boolean;
 
   /** Lo que hay escrito. */
-  private _text = '';
-  private _value = '';
-  private _chosen: HTMLElement | null = null;
+  protected _text = '';
+  protected _value = '';
+  protected _chosen: HTMLElement | null = null;
   private _active: HTMLElement | null = null;
-  private _committed = '';
+  /** El último `value` del que se avisó con `change`. */
+  protected _committed = '';
   private _default: string | null = null;
   /** Lo que ocultó el filtro: solo eso se vuelve a mostrar. */
   private readonly _hidden = new Set<Element>();
@@ -296,7 +299,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   private _requestTimer: ReturnType<typeof setTimeout> | undefined;
   private _requested = false;
   private readonly _controlState = new IronControlState(this);
-  private readonly _openAnimation = paperMenuOpenAnimation();
+  protected readonly _openAnimation: AnimationConfig[] = paperMenuOpenAnimation();
   private readonly _closeAnimation = paperMenuCloseAnimation();
 
   constructor() {
@@ -331,12 +334,11 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     const next = value ?? '';
     const item = this.options.find((one) => optionValue(one) === next) ?? null;
     this._chosen = item;
-    this._text = item ? optionLabel(item) : this.requireSelection ? '' : next;
+    this._text = this._textFor(next, item);
     // Con `require-selection` solo vale una opción; si aún no hay opciones, se espera a ellas.
     this._setValue(item || !this.requireSelection || !this.options.length ? next : '');
     this._committed = this._value;
-    const field = this._field;
-    if (field) field.value = this._text;
+    this._write();
   }
 
   /** Lo escrito en el campo. */
@@ -356,7 +358,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
 
   /** Todas las opciones, se vean o no. */
   get options(): HTMLElement[] {
-    return [...this.children].filter((child): child is HTMLElement => child.matches(OPTION) && !child.hasAttribute('slot'));
+    return this._rows.filter((row) => row.matches(OPTION));
   }
 
   /** Las opciones que deja ver lo escrito. */
@@ -387,27 +389,30 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   open(): void {
     if (this._blocked || !this.isConnected) return;
     if (this._text.length < this.minLength) {
-      this.close();
+      this._shut();
       return;
     }
     this._filter();
     const visible = this.visibleOptions;
     const empty = visible.length === 0;
     const waiting = this._loading && this._hasSlot('loading');
-    if (empty && !waiting && !(this._hasSlot('empty') && this._text)) {
-      this.close();
+    if (empty && !waiting && !((this._emptyText || this._hasSlot('empty')) && this._text)) {
+      this._shut();
       return;
     }
     this._empty = empty && !waiting;
-    if (!this._active || !visible.includes(this._active)) {
-      this._setActive(this.autoActiveFirst ? visible[0] ?? null : null);
-    }
+    if (!this._active || !visible.includes(this._active)) this._setActive(this._startingRow(visible));
     if (this._opened) return;
     this._setOpened(true);
     void this._show();
   }
 
   close(): void {
+    this._shut();
+  }
+
+  /** Esconde la lista. También cuando no hay nada que sugerir, a media escritura. */
+  private _shut(): void {
     if (!this._opened) return;
     this._dropdown?.close();
     this._setActive(null);
@@ -443,7 +448,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     window.removeEventListener('keydown', this._onEscape, true);
     this._disconnectSource();
     clearTimeout(this._requestTimer);
-    if (this._opened) this._setOpened(false);
+    this._setOpened(false);
   }
 
   protected override firstUpdated(): void {
@@ -480,7 +485,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
         autocomplete="off"
         aria-label=${this._pageName || nothing}
         .label=${this.label}
-        .placeholder=${this.placeholder}
+        .placeholder=${this._hint}
         .noLabelFloat=${this.noLabelFloat}
         .alwaysFloatLabel=${this.alwaysFloatLabel}
         .outlined=${this.outlined}
@@ -489,7 +494,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
         .required=${this.required}
         .invalid=${this.invalid}
         .errorMessage=${this.invalid ? this._errorText : this.errorMessage}
-        .value=${this._text}
+        .value=${this._written}
         @input=${this._onInput}
         @change=${this._stop}
         @keydown=${this._onKey}
@@ -499,10 +504,12 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
       >
         <slot name="prefix" slot="prefix"></slot>
         <slot name="suffix" slot="suffix"></slot>
+        ${this._renderSuffix()}
       </paper-input>
       <iron-dropdown
         class="surface"
         no-auto-focus
+        ?inert=${!this._opened}
         .dynamicAlign=${true}
         .noAnimations=${this.noAnimations}
         .openAnimationConfig=${this._openAnimation}
@@ -519,22 +526,111 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
             .selected=${chosen >= 0 ? chosen : undefined}
             @iron-activate=${this._onActivate}
           >
-            <slot @slotchange=${this._onSlotChange}></slot>
+            ${this._renderRows()}
           </paper-listbox>
           <div class="loading" ?hidden=${!this._loading}><slot name="loading"></slot></div>
-          <div class="empty" ?hidden=${!this._empty || this._loading}><slot name="empty" @slotchange=${this._onEmptyChange}></slot></div>
+          <div class="empty" role="status" ?hidden=${!this._empty || this._loading}><slot name="empty" @slotchange=${this._onEmptyChange}>${this._emptyText}</slot></div>
         </div>
       </iron-dropdown>
+      <slot name="helpers"></slot>
     `;
+  }
+
+  /* ----------------------- lo que cambia una variante, como `paper-country-picker` */
+
+  /** Las filas de la lista: opciones, títulos y divisores. */
+  protected get _rows(): HTMLElement[] {
+    return [...this.children].filter((child): child is HTMLElement => !child.hasAttribute('slot') && !isAside(child));
+  }
+
+  protected _renderRows(): unknown {
+    return html`<slot @slotchange=${this._onSlotChange}></slot>`;
+  }
+
+  /** Lo que va al final del campo, detrás de lo de la página. */
+  protected _renderSuffix(): unknown {
+    return nothing;
+  }
+
+  /** Lo que se ve si nada coincide y la página no pone su `slot="empty"`. */
+  protected get _emptyText(): string {
+    return '';
+  }
+
+  /** Lo que se ve escrito en el campo. */
+  protected get _written(): string {
+    return this._text;
+  }
+
+  /** La ayuda que se ve con el campo vacío. */
+  protected get _hint(): string {
+    return this.placeholder;
+  }
+
+  /** Lo que queda escrito con `value` puesto: el rótulo de su opción, si la hay. */
+  protected _textFor(value: string, item: HTMLElement | null): string {
+    return item ? optionLabel(item) : this.requireSelection ? '' : value;
+  }
+
+  /** Si una opción responde a lo buscado, ya sin tildes ni mayúsculas. */
+  protected _matches(row: HTMLElement, query: string): boolean {
+    return searchText(row).includes(query);
+  }
+
+  /** La opción que queda marcada al abrir y al escribir. */
+  protected _startingRow(visible: HTMLElement[]): HTMLElement | null {
+    return this.autoActiveFirst ? (visible[0] ?? null) : null;
+  }
+
+  /** Han escrito `text`: qué queda elegido. */
+  protected _takeText(text: string): void {
+    this._text = text;
+    if (this._chosen && text !== optionLabel(this._chosen)) this._chosen = null;
+    // El texto exacto de una opción la elige.
+    const folded = foldText(text);
+    const exact = folded ? this.options.find((item) => foldText(optionLabel(item)) === folded) : undefined;
+    if (exact) this._chosen = exact;
+    this._setValue(this._chosen ? optionValue(this._chosen) : this.requireSelection ? '' : text);
+    if (this.autoValidate) this.validate();
+  }
+
+  /** Escape con la lista cerrada: borra lo escrito, y con ello lo elegido. */
+  protected _erase(): void {
+    this._chosen = null;
+    this._text = '';
+    this._write();
+    this._setValue('');
+    this.requestUpdate();
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    this.close();
+    this._userDone();
+  }
+
+  /** Lo que ha traído el `iron-ajax`: cada dato, un `paper-item` en lugar de los de antes. */
+  protected _useData(list: unknown): void {
+    for (const old of this.querySelectorAll(':scope > [data-from]')) {
+      this._hidden.delete(old);
+      old.remove();
+    }
+    if (!Array.isArray(list)) return;
+    const items = document.createDocumentFragment();
+    for (const one of list) items.append(this._itemFor(one));
+    this.append(items);
   }
 
   /* --------------------------------------------------------------- datos */
 
-  private get _blocked(): boolean {
+  protected get _blocked(): boolean {
     return this._isDisabled || this.readonly;
   }
 
-  private get _texts(): AutocompleteLabels {
+  /** Pone en el campo lo que se tiene que ver, sin esperar a redibujar. */
+  protected _write(): void {
+    const field = this._field;
+    if (field) field.value = this._written;
+  }
+
+  protected get _texts(): AutocompleteLabels {
     const locale = resolveLocale(this.locale, this);
     return { ...(LABELS[locale.split('-')[0]!] ?? LABELS['es']!), ...this.labels };
   }
@@ -572,7 +668,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   }
 
   /** Avisa con `change` si `value` cambió a mano, y valida si toca. */
-  private _userDone(): void {
+  protected _userDone(): void {
     if (this._value !== this._committed) {
       this._committed = this._value;
       this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
@@ -589,11 +685,11 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     }
     const chosenShown = this._chosen && this._text === optionLabel(this._chosen);
     const query = chosenShown ? '' : foldText(this._text);
-    const rows = [...this.children].filter((child) => !child.hasAttribute('slot') && !isAside(child));
+    const rows = this._rows;
     // Primero las opciones; luego títulos y divisores, según lo que quede.
     for (const row of rows) {
       if (!row.matches(OPTION)) continue;
-      this._hide(row, Boolean(query) && !searchText(row).includes(query));
+      this._hide(row, Boolean(query) && !this._matches(row, query));
     }
     const shown = (row: Element) => row.matches(OPTION) && !row.hasAttribute('hidden');
     for (let i = 0; i < rows.length; i++) {
@@ -627,7 +723,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     this._hidden.clear();
   }
 
-  private _setActive(item: HTMLElement | null): void {
+  protected _setActive(item: HTMLElement | null): void {
     if (item === this._active) return;
     this._active?.removeAttribute('data-active');
     this._active = item;
@@ -639,8 +735,8 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   }
 
   /** Desplaza la lista lo justo para ver `item`. */
-  private _reveal(item: HTMLElement): void {
-    const popup = this.renderRoot?.querySelector<HTMLElement>('.popup');
+  protected _reveal(item: HTMLElement): void {
+    const popup = this._popup;
     if (!popup || !this._opened) return;
     const box = popup.getBoundingClientRect();
     const own = item.getBoundingClientRect();
@@ -658,11 +754,11 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
 
   /** Elige una opción: se escribe, cierra y avisa. */
   private _pick(item: HTMLElement): void {
+    const value = optionValue(item);
     this._chosen = item;
-    this._text = optionLabel(item);
-    const field = this._field;
-    if (field) field.value = this._text;
-    this._setValue(optionValue(item));
+    this._text = this._textFor(value, item);
+    this._write();
+    this._setValue(value);
     this.close();
     this.requestUpdate();
     this.dispatchEvent(new CustomEvent('autocomplete-select', { detail: { value: this._value, item }, bubbles: true, composed: true }));
@@ -681,7 +777,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     }
   }
 
-  private get _field(): PaperInput | null {
+  protected get _field(): PaperInput | null {
     return this.renderRoot?.querySelector<PaperInput>('paper-input.field') ?? null;
   }
 
@@ -689,8 +785,12 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     return this.renderRoot?.querySelector<IronDropdown>('iron-dropdown') ?? null;
   }
 
-  private get _list(): PaperListbox | null {
+  protected get _list(): PaperListbox | null {
     return this.renderRoot?.querySelector<PaperListbox>('paper-listbox') ?? null;
+  }
+
+  protected get _popup(): HTMLElement | null {
+    return this.renderRoot?.querySelector<HTMLElement>('.popup') ?? null;
   }
 
   private async _show(): Promise<void> {
@@ -698,13 +798,14 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     const dropdown = this._dropdown;
     const field = this._field;
     if (!this._opened || !dropdown || !field) return;
-    const popup = dropdown.querySelector<HTMLElement>('.popup')!;
-    popup.style.minWidth = `${field.getBoundingClientRect().width}px`;
+    const { width, height } = field.getBoundingClientRect();
+    this._popup!.style.minWidth = `${width}px`;
     dropdown.positionTarget = field;
     dropdown.noAutoFocus = true;
     // Escape lo decide el campo (`_onEscape`).
     dropdown.noCancelOnEscKey = true;
-    dropdown.noOverlap = true;
+    // Debajo del campo o, si no cabe, encima. Con `noOverlap` podría salir al lado.
+    dropdown.verticalOffset = height;
     dropdown.verticalAlign = 'top';
     dropdown.horizontalAlign = 'left';
     dropdown.open();
@@ -714,7 +815,8 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     });
   }
 
-  private _setOpened(value: boolean): void {
+  protected _setOpened(value: boolean): void {
+    if (this._opened === value) return;
     this._opened = value;
     this._notify('opened-changed', value);
   }
@@ -733,6 +835,8 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   }
 
   private _onSlotChange(): void {
+    // Un rótulo o una insignia del campo no son de la lista: se ven también cerrada.
+    for (const child of this.children) if (isHelper(child) && !child.slot) child.slot = 'helpers';
     this._list?.forceSynchronousItemUpdate();
     // Llegaron las opciones de un `value` puesto antes que ellas.
     if (!this._chosen && this._value) {
@@ -741,8 +845,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
         this._chosen = item;
         if (!this._text || this._text === this._value) {
           this._text = optionLabel(item);
-          const field = this._field;
-          if (field) field.value = this._text;
+          this._write();
         }
       }
     }
@@ -756,7 +859,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     if (this._opened) this.open();
   }
 
-  private get _focused(): boolean {
+  protected get _focused(): boolean {
     return this.matches(':focus-within');
   }
 
@@ -774,12 +877,12 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     if (field && path.includes(field)) event.preventDefault();
   }
 
-  private _onFieldFocus(): void {
+  protected _onFieldFocus(): void {
     if (this._serverSide && !this._requested && this._text.length >= this.minLength) this._request();
     if (!this._opened) this.open();
   }
 
-  private _onFieldClick(): void {
+  protected _onFieldClick(_event: Event): void {
     if (!this._opened) this.open();
   }
 
@@ -789,8 +892,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     this.close();
     if (this.requireSelection && !this._value && this._text) {
       this._text = '';
-      const field = this._field;
-      if (field) field.value = '';
+      this._write();
       this.requestUpdate();
     }
     this._userDone();
@@ -798,17 +900,10 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
 
   private _onInput(): void {
     const text = String(this._field?.nativeInput?.value ?? '');
-    this._text = text;
-    if (this._chosen && text !== optionLabel(this._chosen)) this._chosen = null;
-    // El texto exacto de una opción la elige.
-    const folded = foldText(text);
-    const exact = folded ? this.options.find((item) => foldText(optionLabel(item)) === folded) : undefined;
-    if (exact) this._chosen = exact;
-    this._setValue(this._chosen ? optionValue(this._chosen) : this.requireSelection ? '' : text);
+    this._takeText(text);
     this._setActive(null);
     this.open();
     this.requestUpdate();
-    if (this.autoValidate) this.validate();
     if (this._serverSide) {
       clearTimeout(this._requestTimer);
       if (text.length >= this.minLength) this._requestTimer = setTimeout(() => this._request(), Math.max(0, this.debounce));
@@ -865,18 +960,9 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     if (!source.auto) source.generateRequest?.();
   }
 
-  /** Vuelve los datos `paper-item`: quita los de antes y pone los nuevos. */
   private _applyData(): void {
     const data = this._source?.[this._sourceProperty];
-    const list = this.itemsPath ? readPath(data, this.itemsPath) : data;
-    for (const old of this.querySelectorAll(':scope > [data-from]')) {
-      this._hidden.delete(old);
-      old.remove();
-    }
-    if (!Array.isArray(list)) return;
-    const items = document.createDocumentFragment();
-    for (const one of list) items.append(this._itemFor(one));
-    this.append(items);
+    this._useData(this.itemsPath ? readPath(data, this.itemsPath) : data);
   }
 
   private _itemFor(data: unknown): HTMLElement {
@@ -906,7 +992,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     return item;
   }
 
-  private _onKey(event: KeyboardEvent): void {
+  protected _onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return;
     if ((event.composedPath()[0] as Element).localName !== 'input') return;
     switch (event.key) {
@@ -953,18 +1039,9 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
       holder.handleEsc(event);
       return;
     }
-    if (this._opened) {
-      this.close();
-    } else if (this._text) {
-      this._chosen = null;
-      this._text = '';
-      input.value = '';
-      this._setValue('');
-      this.requestUpdate();
-      this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-      this.close();
-      this._userDone();
-    } else return;
+    if (this._opened) this.close();
+    else if (this._text) this._erase();
+    else return;
     event.preventDefault();
     event.stopPropagation();
   };

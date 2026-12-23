@@ -26,6 +26,7 @@ import '../../paper-chip/paper-chip.js';
 import '../../paper-color-picker/paper-color-picker.js';
 import '../../paper-date-picker/paper-calendar.js';
 import '../../paper-date-picker/paper-date-picker-range.js';
+import '../../paper-country-picker/paper-country-picker.js';
 import '../../paper-date-picker/paper-date-picker.js';
 import '../../paper-dialog/paper-dialog.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
@@ -92,6 +93,7 @@ export const MARKUP: Record<string, string> = {
   'paper-chip que se quita': '<paper-chip removable color="#c62828">Rojo</paper-chip>',
   'paper-color-picker': '<paper-color-picker value="#3f51b5" alpha></paper-color-picker>',
   'paper-color-picker con rueda': '<paper-color-picker value="#3f51b5" alpha color-wheel></paper-color-picker>',
+  'paper-country-picker': '<paper-country-picker label="País" value="CR"></paper-country-picker>',
   'paper-date-picker': '<paper-date-picker label="Fecha" value="2026-12-04"></paper-date-picker>',
   'paper-date-picker-range': '<paper-date-picker-range label="Fechas"></paper-date-picker-range>',
   'paper-date-picker-range fijo': '<paper-date-picker-range inline value="2026-12-04/2026-12-11"></paper-date-picker-range>',

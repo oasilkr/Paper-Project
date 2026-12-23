@@ -29,6 +29,10 @@ de `paper-table` toma de `cdk-virtual-scroll` (CDK de Angular, MIT) la idea de
 dibujar solo la ventana visible entre dos huecos. En ambos, ni código ni
 estilos. `paper-page-indicator` y `paper-card-stack` son propios.
 
+`paper-country-picker` también es propio, sobre `paper-autocomplete`; su icono
+es de `@polymer/iron-icons` (BSD, Copyright (c) 2015 The Polymer Project
+Authors). Los nombres de los países los da el navegador.
+
 `paper-navigation-bar`, `paper-navigation-rail`, `paper-navigation-drawer`
 (con `paper-navigation-item`), `paper-side-sheet`, `paper-carousel`,
 `paper-app-bar` y `paper-search` tampoco vienen de Polymer: toman el

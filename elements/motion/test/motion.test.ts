@@ -15,6 +15,7 @@ import '../../neon-animation/neon-animatable.js';
 import '../../paper-autocomplete/paper-autocomplete.js';
 import '../../paper-button/paper-button.js';
 import '../../paper-checkbox/paper-checkbox.js';
+import '../../paper-country-picker/paper-country-picker.js';
 import '../../paper-dialog/paper-dialog.js';
 import '../../paper-dropdown-menu/paper-dropdown-menu-light.js';
 import '../../paper-input/paper-input.js';
@@ -98,6 +99,7 @@ const CASES: Array<[name: string, markup: string, act: () => unknown]> = [
   ['paper-toolbar', '<paper-toolbar class="animate"><span>Uno</span></paper-toolbar>', () => get('paper-toolbar').classList.add('tall')],
   ['paper-menu-button', `<paper-menu-button><paper-button slot="dropdown-trigger">Uno</paper-button><paper-listbox slot="dropdown-content">${items}</paper-listbox></paper-menu-button>`, () => get('paper-menu-button')['open']()],
   ['paper-timepicker', '<paper-timepicker label="Hora"></paper-timepicker>', () => get('paper-timepicker')['open']()],
+  ['paper-country-picker', '<paper-country-picker label="País"></paper-country-picker>', () => get('paper-country-picker')['open']()],
   ['paper-dialog', '<paper-dialog entry-animation="scale-up-animation"><h2>Uno</h2></paper-dialog>', () => get('paper-dialog')['open']()],
   ['neon-animated-pages', '<neon-animated-pages selected="0" entry-animation="slide-from-right-animation" exit-animation="slide-left-animation" style="height:80px"><neon-animatable>Uno</neon-animatable><neon-animatable>Dos</neon-animatable></neon-animated-pages>', () => (get('neon-animated-pages')['selected'] = 1)],
   ['app-drawer', '<app-drawer><p>Uno</p></app-drawer>', () => get('app-drawer')['open']()],

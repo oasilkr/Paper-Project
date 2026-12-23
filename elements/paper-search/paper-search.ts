@@ -65,7 +65,8 @@ export class PaperSearch extends PaperAutocomplete {
         box-sizing: border-box;
         min-height: var(--paper-search-height, 56px);
         padding: 0 8px 0 16px;
-        border-radius: calc(var(--paper-search-height, 56px) / 2);
+        /* Las de paper-card y las demás listas. */
+        border-radius: 2px;
         background: var(--paper-search-background-color, var(--secondary-background-color, #f2f2f2));
         --paper-input-container-focus-color: var(--primary-text-color, #212121);
         /* El campo mide menos que la barra: va a media altura. */
@@ -96,8 +97,8 @@ export class PaperSearch extends PaperAutocomplete {
 
       /*
        * Con la lista abierta, la barra y la lista son una sola pieza: mismo
-       * color, sin hueco, la barra con las esquinas de abajo rectas y la lista
-       * con las suyas redondeadas, separadas por una línea fina.
+       * color, sin hueco y sin esquinas donde se unen, separadas por una línea
+       * fina.
        */
       :host([list-open]) .field {
         border-end-start-radius: 0;
@@ -107,9 +108,8 @@ export class PaperSearch extends PaperAutocomplete {
       .popup {
         box-sizing: border-box;
         background: var(--paper-search-background-color, var(--secondary-background-color, #f2f2f2));
-        border-radius: 0 0 calc(var(--paper-search-height, 56px) / 2) calc(var(--paper-search-height, 56px) / 2);
+        border-radius: 0 0 2px 2px;
         border-top: 1px solid var(--paper-search-divider-color, rgba(0, 0, 0, 0.12));
-        padding-bottom: 8px;
         box-shadow: var(--paper-search-list-shadow, 0 6px 8px -2px rgba(0, 0, 0, 0.2));
       }
 
