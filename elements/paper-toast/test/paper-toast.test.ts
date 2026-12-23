@@ -224,4 +224,12 @@ test('salir de un aviso sin plazo no lo cierra', async () => {
   await closed(toast);
 });
 
+test('entre el texto y el contenido queda un espacio, como en el original', async () => {
+  const toast = await mount('text="Hola" duration="0"', '<b>más</b>');
+  await opened(toast);
+  const gap = toast.querySelector('b')!.getBoundingClientRect().left - toast.shadowRoot!.getElementById('label')!.getBoundingClientRect().right;
+  equal(gap > 2 && gap < 6, true, `${gap}px`);
+  await closed(toast);
+});
+
 run();

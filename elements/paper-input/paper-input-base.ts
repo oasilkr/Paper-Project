@@ -12,6 +12,7 @@ import './paper-input-error.js';
 import './paper-input-char-counter.js';
 import type { PaperInputContainer } from './paper-input-container.js';
 import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
+import { isControl } from '../iron-behaviors/row-action.js';
 import { IronValidatableMixin, type IronValidatable, type IronValidator } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 
 /** Evento de los avisos `*-changed`. */
@@ -110,6 +111,7 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     this._focused = false;
     this.addEventListener('focusin', () => this._setFocused(true));
     this.addEventListener('focusout', () => this._setFocused(false));
+    this.addEventListener('mousedown', this._onMouseDown);
   }
 
   /** El elemento interno que enlaza el valor y valida. */
@@ -155,6 +157,15 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     if (this.inputElement) this.inputElement.invalid = value;
     if (this._container) this._container.invalid = value;
     super._invalidChanged(value);
+  }
+
+  /**
+   * Va directo al campo, con el cursor donde se dejó. Por `delegatesFocus`, el
+   * navegador seleccionaría lo escrito y la primera tecla lo borraría.
+   */
+  override focus(options?: FocusOptions): void {
+    if (this.nativeInput) this.nativeInput.focus(options);
+    else super.focus(options);
   }
 
   /** `true` si el campo o su contenido tienen el foco. */
@@ -297,6 +308,15 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     } else {
       this._setValidity(null);
     }
+  }
+
+  /** Pulsar la etiqueta o alrededor del campo le da el foco, también sin seleccionar. */
+  private _onMouseDown(event: MouseEvent): void {
+    if (this._focused || !this.value) return;
+    const inside = event.composedPath().slice(0, event.composedPath().indexOf(this));
+    if (inside.some((node) => node instanceof Element && isControl(node))) return;
+    event.preventDefault();
+    this.focus();
   }
 
   private _setFocused(value: boolean): void {

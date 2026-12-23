@@ -169,7 +169,7 @@ export class PaperToast extends IronOverlayBehavior {
   }
 
   override render() {
-    return html`<span id="label" part="label">${this.text}</span><slot></slot>`;
+    return html`<span id="label" part="label">${this.text}</span> <slot></slot>`;
   }
 
   override updated(changed: Map<PropertyKey, unknown>): void {

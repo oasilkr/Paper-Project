@@ -269,6 +269,36 @@ test('updateValueAndPreserveCaret', async () => {
   equal(element.nativeInput!.selectionStart, 2, 'cursor');
 });
 
+/** Lo seleccionado en el campo: con los dos números iguales, solo el cursor. */
+const selection = (element: PaperInput) => `${element.nativeInput!.selectionStart}-${element.nativeInput!.selectionEnd}`;
+
+test('focus() deja el cursor donde estaba, sin seleccionar lo escrito', async () => {
+  const element = await mount('<paper-input label="Monto" value="30000"></paper-input>');
+  element.focus();
+  equal(selection(element), '5-5', 'la primera vez, al final');
+  element.nativeInput!.setSelectionRange(2, 2);
+  element.blur();
+  element.focus();
+  equal(selection(element), '2-2', 'luego, donde se dejó');
+});
+
+test('pulsar la etiqueta o un adorno lleva el cursor al campo, sin seleccionar lo escrito', async () => {
+  const element = await mount(
+    '<paper-input label="Monto" value="30000"><span slot="prefix">$</span><button slot="suffix">x</button></paper-input>',
+  );
+  const press = (target: Element) => !target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true }));
+  const label = part(element, 'label');
+  for (const target of [label, element.querySelector('span')!]) {
+    equal(press(target), true, 'se ocupa el campo');
+    equal(`${element.focused} ${selection(element)}`, 'true 5-5', 'foco y cursor');
+    equal(press(target), false, 'con el foco ya dentro, el navegador');
+    element.blur();
+  }
+  for (const target of [element.nativeInput!, element.querySelector('button')!]) equal(press(target), false, 'el campo y los botones, el navegador');
+  element.value = '';
+  equal(press(label), false, 'sin nada escrito, el navegador');
+});
+
 async function form(markup: string) {
   const element = await mount(`<form>${markup}</form>`);
   const parent = element.closest('form')!;
