@@ -136,6 +136,105 @@ test('linear: no se salta pasos sin hacer con un clic en la cabecera', async () 
   equal(stepper.selected, 1, 'el segundo sí');
 });
 
+for (const way of ['', 'vertical']) {
+  test(`${way || 'horizontal'}: si la página no acepta el cambio y devuelve selected, el paso no queda hecho`, async () => {
+    const stepper = await mount(`<paper-stepper linear ${way}>${THREE}</paper-stepper>`);
+    stepper.next();
+    const refuse = (event: Event): void => {
+      (event.target as PaperStepper).selected = 1;
+    };
+    stepper.addEventListener('paper-stepper-change', refuse);
+    headers(stepper)[2]!.click();
+    await update(stepper);
+    equal(`${stepper.selected} ${states(stepper)} ${stepper.steps[1]!.completed}`, '1 done current idle false', 'sigue en el suyo');
+    stepper.removeEventListener('paper-stepper-change', refuse);
+    stepper.previous();
+    await update(stepper);
+    equal(states(stepper), 'current idle idle', 'al volver atrás no sale como hecho');
+    stepper.next();
+    headers(stepper)[2]!.click();
+    await update(stepper);
+    equal(`${stepper.selected} ${states(stepper)}`, '2 done done current', 'cuando lo acepta, sí');
+  });
+}
+
+test('linear: el error se quita también cuando el campo lo arregla la página', async () => {
+  const stepper = await mount(`<paper-stepper linear>
+    <paper-step label="Fecha"><div><paper-input label="Vence el" required auto-validate></paper-input></div></paper-step><paper-step label="Fin">Fin</paper-step>
+  </paper-stepper>`);
+  stepper.next();
+  await update(stepper);
+  equal(states(stepper), 'error idle', 'no deja salir');
+  stepper.querySelector<PaperInput>('paper-input')!.value = '1 de mayo';
+  await update(stepper);
+  await wait(0);
+  await update(stepper);
+  equal(states(stepper), 'current idle', 'sin que nadie escriba');
+});
+
+test('linear: un paso que se queda sin sus campos no sigue en rojo', async () => {
+  const stepper = await mount(`<paper-stepper linear>
+    <paper-step label="Uno">Uno</paper-step><paper-step label="Dos"><div><paper-input label="Nombre" required></paper-input></div></paper-step><paper-step label="Tres">Tres</paper-step>
+  </paper-stepper>`);
+  stepper.next();
+  stepper.next();
+  await update(stepper);
+  equal(states(stepper), 'done error idle', 'no deja salir');
+  stepper.querySelector('paper-input')!.remove();
+  stepper.previous();
+  await wait(0);
+  await update(stepper);
+  equal(states(stepper), 'current idle idle', 'sin rojo');
+});
+
+test('linear: un paso ya hecho que deja de ser válido no deja pasar por encima', async () => {
+  const stepper = await mount(`<paper-stepper linear>
+    <paper-step label="Uno">Uno</paper-step><paper-step label="Dos"><paper-input label="Nombre" required value="Ana"></paper-input></paper-step><paper-step label="Tres">Tres</paper-step>
+  </paper-stepper>`);
+  stepper.next();
+  stepper.next();
+  stepper.previous();
+  stepper.querySelector<PaperInput>('paper-input')!.value = '';
+  equal(stepper.next(), false, 'desde él no se avanza');
+  stepper.previous();
+  await update(stepper);
+  equal(headers(stepper)[2]!.getAttribute('aria-disabled'), 'true', 'el tercero no se alcanza');
+  headers(stepper)[2]!.click();
+  await update(stepper);
+  equal(stepper.selected, 0, 'ni con un clic en su cabecera');
+});
+
+test('linear: al saltar a un paso se comprueban de verdad los anteriores; lo que la página da por hecho, no', async () => {
+  const markup = (done: string) => `<paper-stepper linear>
+    <paper-step label="Uno">Uno</paper-step><paper-step label="Dos" ${done}><paper-input label="Nombre" required value="Ana"></paper-input></paper-step><paper-step label="Tres">Tres</paper-step>
+  </paper-stepper>`;
+  const stepper = await mount(markup(''));
+  stepper.next();
+  stepper.next();
+  stepper.previous();
+  stepper.querySelector<PaperInput>('paper-input')!.value = '';
+  stepper.previous();
+  await update(stepper);
+  headers(stepper)[2]!.click();
+  await update(stepper);
+  equal(`${stepper.selected} ${states(stepper)}`, '0 current error idle', 'el que se quedó vacío sale en rojo');
+  const said = await mount(markup('completed'));
+  said.querySelector<PaperInput>('paper-input')!.value = '';
+  equal(`${said.select(2)} ${said.selected}`, 'true 2', 'hecho porque lo dice la página');
+});
+
+test('el fondo del foco es para el teclado: un clic lo quita y ya no vuelve con una tecla', async () => {
+  const stepper = await mount(`<paper-stepper>${THREE}</paper-stepper>`);
+  const list = headers(stepper);
+  const painted = () => list.map((header) => (getComputedStyle(header).backgroundColor === 'rgba(0, 0, 0, 0)' ? 0 : 1)).join('');
+  list[0]!.focus();
+  equal(painted(), '100', 'con el teclado');
+  list[0]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+  equal(`${list[0]!.matches(':focus-visible')} ${painted()}`, 'true 000', 'con el ratón, aunque el navegador lo señale');
+  list[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
+  equal(painted(), '010', 'las flechas lo llevan al siguiente');
+});
+
 test('no-edit: hecho, ya no se vuelve a él', async () => {
   const stepper = await mount(`<paper-stepper><paper-step label="Pago" no-edit>P</paper-step><paper-step label="Fin">F</paper-step></paper-stepper>`);
   stepper.next();

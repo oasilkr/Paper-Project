@@ -21,6 +21,15 @@ test('los archivos existen y Roboto carga de verdad', async () => {
   equal(['Roboto 400 normal', 'Roboto 700 italic', 'Roboto Mono 400 normal'].every((one) => loaded.includes(one)), true, `cargadas (${loaded.join(', ')})`);
 });
 
+test('cada archivo está escrito entero, que es como lo encuentran los empaquetadores', async () => {
+  // Vite y webpack siguen `new URL('…', import.meta.url)`; con partes variables, el servidor de Vite lo deja en `undefined`.
+  const module = new URL('../roboto.js', import.meta.url);
+  const code = await (await fetch(module)).text();
+  const written = [...code.matchAll(/new URL\('([^']+\.ttf)', import\.meta\.url\)/g)].map((match) => new URL(match[1]!, module).href);
+  const used = [...robotoFontFaces.matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1]!);
+  equal(used.filter((url) => !written.includes(url)).length, 0, 'sin escribir');
+});
+
 test('el texto cambia de ancho con Roboto', async () => {
   const probe = document.createElement('span');
   probe.textContent = 'Wwwwiiiillll Roboto 0123456789';

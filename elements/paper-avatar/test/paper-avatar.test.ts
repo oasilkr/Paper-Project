@@ -85,10 +85,11 @@ test('una insignia no es contenido; el contenido propio sustituye a todo', async
   await wait(60);
   equal(!!avatar.shadowRoot!.querySelector('.initials'), true, 'las iniciales siguen');
   const badge = avatar.querySelector('paper-badge')!;
-  await until(() => badge.getBoundingClientRect().width > 0, 'insignia a la vista');
-  const own = avatar.getBoundingClientRect();
-  const dot = badge.getBoundingClientRect();
-  equal(Math.abs(dot.left + dot.width / 2 - own.right) < 3, true, 'sobre la esquina derecha');
+  // Se coloca con el primer fotograma, que con el equipo cargado tarda.
+  await until(() => {
+    const dot = badge.getBoundingClientRect();
+    return dot.width > 0 && Math.abs(dot.left + dot.width / 2 - avatar.getBoundingClientRect().right) < 3;
+  }, 'insignia sobre la esquina derecha');
   const custom = await mount('<paper-avatar name="Ana Mora"><span id="mio">X</span></paper-avatar>');
   await until(() => !custom.shadowRoot!.querySelector('.initials'), 'sin iniciales');
   equal(custom.querySelector('#mio')!.getBoundingClientRect().width > 0, true, 'su contenido se ve');

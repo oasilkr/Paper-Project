@@ -63,7 +63,8 @@ const COMMANDS = '[stepper-next], [stepper-previous], [stepper-reset]';
  * contenido va entre ellas, botones que abren su paso.
  *
  * Eventos: `selected-changed` y `paper-stepper-change` (`detail`:
- * `{ selected, previous }`).
+ * `{ selected, previous }`). Si al recibirlos la página devuelve `selected` a
+ * su paso, el cambio no vale: ese paso no queda hecho.
  *
  * Partes (sin `vertical`): `headers` (la fila de cabeceras), `content`, y las de
  * `paper-step`, que son las de cada cabecera.
@@ -184,9 +185,10 @@ export class PaperStepper extends LitElement implements StepOwner {
     return this.steps[this.selected] ?? null;
   }
 
-  /** Cambios en los pasos que se ven en las cabeceras. */
+  /** Cambios en los pasos que se ven en las cabeceras, y campos que dejan de estar mal o que ya no están. */
   private readonly _stepObserver = new MutationObserver((records) => {
-    if (records.some((record) => record.target === this || (record.target as Element).parentElement === this)) this._refresh();
+    const mended = this.steps.filter((step) => step._clearMended()).length > 0;
+    if (mended || records.some((record) => record.target === this || (record.target as Element).parentElement === this)) this._refresh();
   });
 
   override connectedCallback(): void {
@@ -197,7 +199,7 @@ export class PaperStepper extends LitElement implements StepOwner {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['label', 'optional', 'completed', 'no-edit', 'error', 'error-message', 'icon'],
+      attributeFilter: ['label', 'optional', 'completed', 'no-edit', 'error', 'error-message', 'icon', 'invalid'],
     });
   }
 
@@ -233,10 +235,7 @@ export class PaperStepper extends LitElement implements StepOwner {
   reset(): void {
     for (const step of this.steps) {
       step.reset();
-      if (this._autoCompleted.has(step)) {
-        step.completed = false;
-        this._autoCompleted.delete(step);
-      }
+      if (this._autoCompleted.has(step)) this._markDone(step, false);
     }
     if (this.selected !== 0) this._go(0);
     else this._refresh();
@@ -304,21 +303,26 @@ export class PaperStepper extends LitElement implements StepOwner {
       if (i === this.selected) {
         // Sin comprobar, un paso con campos solo pasa si ya quedó hecho.
         if (checking ? !step.validate() : step.invalid || (!step.completed && step.hasFields)) return false;
-      } else if (!step.completed) return false;
+      } else if (!this._isDone(step, checking)) return false;
     }
     return true;
+  }
+
+  /** Si lo dice la página, está hecho; si lo marcó este elemento, mientras sus campos sigan bien. */
+  private _isDone(step: PaperStep, checking: boolean): boolean {
+    if (!step.completed || !this._autoCompleted.has(step)) return step.completed;
+    return checking ? step.validate() : !step.invalid;
   }
 
   private _go(index: number): void {
     const previous = this.selected;
     const leaving = this.steps[previous];
+    let marked = false;
     if (leaving) {
       leaving.interacted = true;
       // Al avanzar, un paso con todo en orden queda hecho.
-      if (index > previous && !leaving.completed && leaving.validate()) {
-        leaving.completed = true;
-        this._autoCompleted.add(leaving);
-      }
+      marked = index > previous && !leaving.completed && leaving.validate();
+      if (marked) this._markDone(leaving, true);
     }
     this.selected = index;
     notify(this, 'selected-changed', index);
@@ -329,7 +333,15 @@ export class PaperStepper extends LitElement implements StepOwner {
         composed: true,
       }),
     );
+    // La página lo devolvió a su paso: no ha salido de él.
+    if (marked && this.selected === previous) this._markDone(leaving!, false);
     void this.updateComplete.then(() => this._focusInside(index));
+  }
+
+  private _markDone(step: PaperStep, done: boolean): void {
+    step.completed = done;
+    if (done) this._autoCompleted.add(step);
+    else this._autoCompleted.delete(step);
   }
 
   /** Si el foco estaba en una cabecera, pasa a la del paso nuevo. */

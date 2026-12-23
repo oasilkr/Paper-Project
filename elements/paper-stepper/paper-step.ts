@@ -46,6 +46,16 @@ export const stepperOf = (step: Element): StepOwner | null => {
 };
 
 /**
+ * El fondo del foco es para quien usa el teclado: lo decide cómo llegó el foco,
+ * igual que en los botones. Con `:focus-visible` a secas, tras un clic lo
+ * encendería cualquier tecla.
+ */
+const markFocus = (event: Event): void => {
+  const header = event.currentTarget as HTMLElement;
+  header.toggleAttribute('data-keyboard-focus', event.type === 'focus' && header.matches(':focus-visible'));
+};
+
+/**
  * Cabecera de un paso: círculo con número o icono, nombre y nota. `panel` es lo
  * que enseña. Si es un elemento (en horizontal está en otro árbol), la cabecera
  * es su pestaña; si es un `id` (en vertical va justo debajo), un botón que lo
@@ -70,6 +80,9 @@ export function renderStepHeader(info: StepInfo, panel: string | Element, onClic
     aria-controls=${tab ? nothing : panel}
     aria-disabled=${String(!info.reachable)}
     @click=${onClick}
+    @focus=${markFocus}
+    @blur=${markFocus}
+    @pointerdown=${markFocus}
   >
     <span class="step-number" part="number" aria-hidden="true">
       ${symbol ? html`<iron-icon icon=${symbol}></iron-icon>` : info.index + 1}
@@ -128,7 +141,7 @@ export const stepHeaderStyles = css`
     cursor: default;
   }
 
-  .step-header:focus-visible {
+  .step-header[data-keyboard-focus] {
     background: var(--paper-stepper-focus-color, rgba(0, 0, 0, 0.06));
   }
 
@@ -223,7 +236,7 @@ export const stepHeaderStyles = css`
       color: HighlightText;
     }
 
-    .step-header:focus-visible {
+    .step-header[data-keyboard-focus] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
@@ -382,6 +395,13 @@ export class PaperStep extends LitElement {
     for (const field of fieldsOf(this)) if (field.validate() === false) valid = false;
     this.invalid = !valid;
     return valid;
+  }
+
+  /** Si estaba en rojo y ya no le queda ningún campo mal, deja de estarlo; `true` si cambió. */
+  _clearMended(): boolean {
+    if (!this.invalid || fieldsOf(this).some((field) => field.invalid)) return false;
+    this.invalid = false;
+    return true;
   }
 
   /** Olvida lo hecho: vuelve al estado inicial y vacía sus formularios. */
