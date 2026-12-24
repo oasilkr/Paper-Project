@@ -67,7 +67,7 @@ type Constructor<T> = abstract new (...args: any[]) => T;
 /**
  * Añade a un elemento `invalid`, `validator` y `validate()`.
  *
- * Evento `invalid-changed` (`detail.value`, no burbujea).
+ * Evento `invalid-changed` (cambió `invalid`; `detail.value`, no burbujea).
  */
 export function IronValidatableMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<IronValidatable> {
   const Parent = Base as unknown as typeof LitElement;

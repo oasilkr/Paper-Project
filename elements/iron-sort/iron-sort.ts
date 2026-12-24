@@ -43,16 +43,13 @@ const truthy = (value: unknown): boolean =>
  * `prioridad:[alta|media|baja]`. En filas, `text` es su texto. Sin `by`,
  * vuelve al orden en que estaban.
  *
- * Atributos: `by`, `reverse` (invierte todo), `case-sensitive`, `no-natural`,
- * `locale`, `nulls` (`first` o `last`), `for`, `from`, `from-property`,
- * `to-property` (por defecto `items`), y, sin script, `by-from="id"` (el valor
- * de un control: la `paper-listbox` de un menú, con `attr-for-selected`, o un
- * campo) y `reverse-from="id"` (un interruptor o una casilla).
+ * Atributos: `by`, `reverse`, `case-sensitive`, `no-natural`, `locale`,
+ * `nulls`, `for`, `from`, `from-property`, `to-property`, `by-from` y
+ * `reverse-from`. Los dos últimos lo gobiernan sin script desde un control.
  *
- * Propiedades: `items`; `by` también acepta criterios (`[{ by: 'edad',
- * order: 'desc' }]`) o un comparador. Solo lectura: `sorted`. Método
- * `resort()`. Eventos (`detail.value`, sin burbujeo): `sorted-changed`; con
- * un criterio que no existe, `iron-sort-error` y el orden no cambia.
+ * Eventos: `sorted-changed` (cambió lo ordenado; `detail.value`, no burbujea) e
+ * `iron-sort-error` (`by` pide un tipo que no existe y el orden se queda como
+ * estaba; `detail.error`, burbujea).
  *
  * `IronSort.defineSortType('talla', (a, b) => …)` añade un tipo a todos. El
  * motor (`sortItems`, `compileSort`) está en `iron-sort-compare`, sin
@@ -86,18 +83,34 @@ export class IronSort extends LitElement {
     defineSortType(name, comparator);
   }
 
+  /** Los datos. Sin ellos ni `from`, se ordenan las filas de `for`. */
   declare items: readonly unknown[] | null | undefined;
+  /**
+   * Los criterios: un texto (`-edad, nombre`), una lista (`[{ by: 'edad', order: 'desc' }]`)
+   * o un comparador. Sin ellos, el orden en que estaban.
+   */
   declare by: SortSpec | null | undefined;
+  /** Le da la vuelta a todo el resultado, también a lo que no tiene valor. */
   declare reverse: boolean;
+  /** Distingue mayúsculas: «A» va antes que «a». Sin él, empatan. */
   declare caseSensitive: boolean;
+  /** Compara letra a letra: `sala 10` va antes que `sala 2`. */
   declare noNatural: boolean;
+  /** Idioma del orden alfabético (`es`, `sv`…). Sin él, el del navegador. */
   declare locale: string | null | undefined;
+  /** Dónde va lo que no tiene valor. Sin él, al final, también en orden descendente. */
   declare nulls: 'first' | 'last' | null | undefined;
+  /** El `id` de la lista cuyas filas se ordenan o, con datos, de la pieza que los recibe. */
   declare for: string | null | undefined;
+  /** El `id` de la pieza que da los datos: un `iron-ajax`, un `iron-filter`… */
   declare from: string | null | undefined;
+  /** La propiedad de `from` que se lee. Sin ella, la que corresponde a cada pieza. */
   declare fromProperty: string | null | undefined;
+  /** La propiedad de `for` que recibe los datos. Sin ella, `items`. */
   declare toProperty: string | null | undefined;
+  /** El `id` del control que elige `by`: un campo, o la `paper-listbox` de un menú con `attr-for-selected`. */
   declare byFrom: string | null | undefined;
+  /** El `id` del interruptor o la casilla que pone `reverse`. */
   declare reverseFrom: string | null | undefined;
 
   private _sorted: unknown[] = [];

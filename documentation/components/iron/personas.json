@@ -1,0 +1,7 @@
+[
+  { "nombre": "Elena Solís", "ciudad": "Lima", "edad": 34, "alta": "2026-03-12" },
+  { "nombre": "Ángel Mora", "ciudad": "Bogotá", "edad": 51, "alta": "2025-11-02" },
+  { "nombre": "Bruno Rojas", "ciudad": "Lima", "edad": 27, "alta": "2026-08-30" },
+  { "nombre": "Carla Núñez", "ciudad": "Quito", "edad": null, "alta": "2026-01-19" },
+  { "nombre": "Daniel Vega", "ciudad": "Bogotá", "edad": 42, "alta": "2024-06-07" }
+]

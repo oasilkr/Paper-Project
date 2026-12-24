@@ -1,0 +1,583 @@
+{
+  "app-layout": {
+    "category": "Navegación",
+    "origin": "Polymer",
+    "description": "Cajón, cabecera que se encoge, barras, cajas con fondo y rejilla"
+  },
+  "app-localize-behavior": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Textos en varios idiomas, compartido"
+  },
+  "app-media": {
+    "category": "Multimedia",
+    "origin": "Polymer",
+    "description": "Cámara y micrófono: dispositivos, vídeo, ondas, grabación y fotos"
+  },
+  "app-route": {
+    "category": "Navegación",
+    "origin": "Polymer",
+    "description": "Rutas: reparte la dirección de la página entre las piezas"
+  },
+  "app-storage": {
+    "category": "Datos",
+    "origin": "Polymer",
+    "description": "Datos guardados en el navegador y copia para trabajar sin conexión"
+  },
+  "font-roboto": {
+    "category": "Iconos y letra",
+    "origin": "Polymer",
+    "description": "La letra Roboto desde Google Fonts"
+  },
+  "font-roboto-local": {
+    "category": "Iconos y letra",
+    "origin": "Polymer",
+    "description": "La letra Roboto incluida, sin conexión"
+  },
+  "iron-a11y-announcer": {
+    "category": "Avisos y espera",
+    "origin": "Polymer",
+    "description": "Región compartida de anuncios para lectores de pantalla"
+  },
+  "iron-a11y-keys": {
+    "category": "Página y teclado",
+    "origin": "Polymer",
+    "description": "Atajos de teclado declarados con atributos"
+  },
+  "iron-a11y-keys-behavior": {
+    "category": "Página y teclado",
+    "origin": "Polymer",
+    "description": "Atajos de teclado, compartido"
+  },
+  "iron-aggregate": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Cálculos estadísticos sobre colecciones, sin dependencias: sirve en cualquier proyecto"
+  },
+  "iron-ajax": {
+    "category": "Datos",
+    "origin": "Polymer",
+    "description": "Peticiones HTTP declaradas con atributos"
+  },
+  "iron-autogrow-textarea": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Área de texto que crece con su contenido"
+  },
+  "iron-behaviors": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Lo compartido: botón, campo de formulario, encaje entre piezas, enlaces por id, plantillas, idioma, listas, peticiones guardadas y paso con la rueda"
+  },
+  "iron-cache": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Caché compartida para iron-ajax, iron-paginate y tu código: caducidad, renovación en segundo plano y almacenamiento persistente"
+  },
+  "iron-cache-adapters": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Almacenamientos para iron-cache-core: Web Storage, IndexedDB y Map, con códec JSON seguro"
+  },
+  "iron-cache-core": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Motor de caché sin dependencias: LRU, LFU, FIFO y SIEVE, caducidad, stale-while-revalidate y cargas compartidas"
+  },
+  "iron-collapse": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Bloque que se pliega y despliega"
+  },
+  "iron-dropdown": {
+    "category": "Superposiciones",
+    "origin": "Polymer",
+    "description": "Contenido que se despliega junto a otro elemento"
+  },
+  "iron-filter": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Filtra datos o filas con búsqueda de texto y condiciones combinables"
+  },
+  "iron-filter-query": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Motor de filtros de iron-filter, sin dependencias: sirve en cualquier proyecto"
+  },
+  "iron-fit-behavior": {
+    "category": "Superposiciones",
+    "origin": "Polymer",
+    "description": "Ajuste y colocación de un elemento dentro de otro, compartido"
+  },
+  "iron-flex-layout": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Clases y estilos de flexbox para colocar elementos"
+  },
+  "iron-form": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Formulario que reúne, valida y envía los valores de sus piezas"
+  },
+  "iron-group": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Agrupa datos por claves, rangos o fechas y calcula estadísticas de cada grupo"
+  },
+  "iron-group-by": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Motor de iron-group: agrupa colecciones por claves, rangos y fechas, en cualquier proyecto"
+  },
+  "iron-icon": {
+    "category": "Iconos y letra",
+    "origin": "Polymer",
+    "description": "Icono de un conjunto registrado o de un archivo"
+  },
+  "iron-icons": {
+    "category": "Iconos y letra",
+    "origin": "Polymer",
+    "description": "960 iconos Material en 11 conjuntos"
+  },
+  "iron-iconset": {
+    "category": "Iconos y letra",
+    "origin": "Polymer",
+    "description": "Conjunto de iconos sacado de una sola imagen"
+  },
+  "iron-iconset-svg": {
+    "category": "Iconos y letra",
+    "origin": "Polymer",
+    "description": "Conjunto de iconos definido en SVG"
+  },
+  "iron-image": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Imagen con carga controlada y fundido"
+  },
+  "iron-input": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Input con valor enlazado, filtro de caracteres y validación"
+  },
+  "iron-label": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Etiqueta que nombra y activa al elemento que acompaña"
+  },
+  "iron-list": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Lista virtual: miles de filas creando solo las que se ven"
+  },
+  "iron-localstorage": {
+    "category": "Datos",
+    "origin": "Polymer",
+    "description": "Un valor guardado en el almacenamiento del navegador"
+  },
+  "iron-location": {
+    "category": "Navegación",
+    "origin": "Polymer",
+    "description": "La dirección de la página y sus parámetros, en las dos direcciones"
+  },
+  "iron-media-query": {
+    "category": "Página y teclado",
+    "origin": "Polymer",
+    "description": "Sigue una consulta de medios y avisa cuando cambia"
+  },
+  "iron-menu-behavior": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Manejo de listas con teclado, compartido"
+  },
+  "iron-meta": {
+    "category": "Datos",
+    "origin": "Polymer",
+    "description": "Registro de datos compartido por la página"
+  },
+  "iron-overlay-behavior": {
+    "category": "Superposiciones",
+    "origin": "Polymer",
+    "description": "Superposiciones: apertura, cierre, fondo y foco, compartido"
+  },
+  "iron-pages": {
+    "category": "Navegación",
+    "origin": "Polymer",
+    "description": "Una sola página visible de varias, elegida por nombre o posición"
+  },
+  "iron-paginate": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Pagina datos locales o remotos: páginas, cursores y cargar más, con botones sin script"
+  },
+  "iron-paginator": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Motor de paginación sin dependencias: páginas, cursores, carga progresiva y fuentes remotas"
+  },
+  "iron-range-behavior": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Valor entre un mínimo y un máximo, compartido"
+  },
+  "iron-resizable-behavior": {
+    "category": "Página y teclado",
+    "origin": "Polymer",
+    "description": "Aviso de cambio de tamaño entre elementos, compartido"
+  },
+  "iron-scroll-target-behavior": {
+    "category": "Página y teclado",
+    "origin": "Polymer",
+    "description": "Reacción al desplazamiento de otro elemento, compartida"
+  },
+  "iron-scroll-threshold": {
+    "category": "Página y teclado",
+    "origin": "Polymer",
+    "description": "Avisa al acercarse al principio o al final de un desplazamiento"
+  },
+  "iron-selector": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Selección sobre cualquier lista de hijos"
+  },
+  "iron-sort": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Ordena datos o filas por varios criterios, con prioridades y orden natural"
+  },
+  "iron-sort-compare": {
+    "category": "Datos",
+    "origin": "Paper",
+    "description": "Motor de orden de iron-sort, sin dependencias: sirve en cualquier proyecto"
+  },
+  "iron-swipeable-container": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Hijos que se descartan arrastrándolos a un lado"
+  },
+  "iron-validatable-behavior": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Validación y validadores por nombre, compartida"
+  },
+  "iron-validator-behavior": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Elemento que sirve de validador, compartido"
+  },
+  "neon-animation": {
+    "category": "Animación",
+    "origin": "Polymer",
+    "description": "Animaciones sobre Web Animations y páginas animadas"
+  },
+  "paper-app-bar": {
+    "category": "Acciones",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Barra de acciones acoplada o flotante, normal o vibrante, con botón de acción y menú de desbordamiento"
+  },
+  "paper-autocomplete": {
+    "category": "Campos",
+    "origin": "Paper",
+    "adapted": "`mat-autocomplete` de Angular Material",
+    "description": "Campo de texto que sugiere opciones al escribir, con filtro, grupos y elección obligatoria"
+  },
+  "paper-avatar": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Foto, iniciales con color por nombre o icono, redondo o cuadrado, para filas y tarjetas"
+  },
+  "paper-badge": {
+    "category": "Avisos y espera",
+    "origin": "Polymer",
+    "description": "Insignia circular sobre otro elemento"
+  },
+  "paper-behaviors": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Onda, foco, botón y marcado, compartidos"
+  },
+  "paper-bottom-sheet": {
+    "category": "Superposiciones",
+    "origin": "Paper",
+    "adapted": "`MatBottomSheet` de Angular Material",
+    "description": "Hoja que sube desde abajo con opciones o un formulario corto"
+  },
+  "paper-button": {
+    "category": "Acciones",
+    "origin": "Polymer",
+    "description": "Botón plano o elevado, con efecto de onda"
+  },
+  "paper-card": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Tarjeta con sombra, título e imagen"
+  },
+  "paper-card-stack": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "description": "Tarjetas apiladas: se ve la de arriba y el borde de la siguiente; pasan con la rueda o los puntos"
+  },
+  "paper-carousel": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Carrusel de varios a la vez, héroe, héroe centrado, sin contener o a pantalla completa"
+  },
+  "paper-checkbox": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Casilla de verificación con onda"
+  },
+  "paper-chip": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "`mat-chip` de Angular Material",
+    "description": "Pastilla para estados, etiquetas y filtros: color por su texto, icono y botón para quitarla"
+  },
+  "paper-color-picker": {
+    "category": "Campos",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Selector de color con área de saturación y brillo o rueda con canales, transparencia y campo hexadecimal"
+  },
+  "paper-country-picker": {
+    "category": "Campos",
+    "origin": "Paper",
+    "description": "Selector de país, con bandera y prefijo telefónico, que se busca escribiendo en el campo"
+  },
+  "paper-date-picker": {
+    "category": "Campos",
+    "origin": "Paper",
+    "adapted": "`mat-datepicker` y `mat-date-range-picker` de Angular Material",
+    "description": "Calendario y selectores de fecha y de intervalo"
+  },
+  "paper-dialog": {
+    "category": "Superposiciones",
+    "origin": "Polymer",
+    "description": "Cuadro de diálogo con animaciones"
+  },
+  "paper-dialog-behavior": {
+    "category": "Superposiciones",
+    "origin": "Polymer",
+    "description": "Base y estilos de los diálogos, compartidos"
+  },
+  "paper-dialog-scrollable": {
+    "category": "Superposiciones",
+    "origin": "Polymer",
+    "description": "Zona con desplazamiento dentro de un diálogo"
+  },
+  "paper-divider": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "`mat-divider` de Angular Material",
+    "description": "Línea que separa, horizontal o vertical, con sangría"
+  },
+  "paper-dropdown-menu": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Menú desplegable parecido a un select: normal, ligero y de selección múltiple"
+  },
+  "paper-expansion-panel": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "`mat-expansion-panel` y `mat-accordion` de Angular Material",
+    "description": "Panel que se abre y se cierra, y acordeón"
+  },
+  "paper-fab": {
+    "category": "Acciones",
+    "origin": "Polymer",
+    "description": "Botón flotante redondo, normal o pequeño"
+  },
+  "paper-icon-button": {
+    "category": "Acciones",
+    "origin": "Polymer",
+    "description": "Botón redondo con icono, y su versión ligera"
+  },
+  "paper-input": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Campo y área de texto con etiqueta flotante y validación"
+  },
+  "paper-item": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Filas de lista, con icono, casilla y varias líneas"
+  },
+  "paper-listbox": {
+    "category": "Listas y contenido",
+    "origin": "Polymer",
+    "description": "Lista con selección, teclado y elección obligatoria"
+  },
+  "paper-menu": {
+    "category": "Acciones",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Menú emergente desde un botón o con el botón derecho, con submenús y teclado"
+  },
+  "paper-menu-button": {
+    "category": "Acciones",
+    "origin": "Polymer",
+    "description": "Botón que despliega un menú"
+  },
+  "paper-navigation-bar": {
+    "category": "Navegación",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Barra de destinos de abajo (3 a 5), con insignias, volver arriba y ocultarse al desplazar"
+  },
+  "paper-navigation-drawer": {
+    "category": "Navegación",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Lista de destinos con titular, secciones y separadores, para un app-drawer"
+  },
+  "paper-navigation-item": {
+    "category": "Navegación",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Destino de navegación con icono, rótulo, insignia y marca de activo, para barras, rieles y cajones"
+  },
+  "paper-navigation-rail": {
+    "category": "Navegación",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Columna de destinos replegada o expandida, con menú, botón de acción y modo modal"
+  },
+  "paper-page-indicator": {
+    "category": "Navegación",
+    "origin": "Paper",
+    "description": "Puntos que dicen en qué página se está y llevan a otra, también con la rueda"
+  },
+  "paper-paginator": {
+    "category": "Navegación",
+    "origin": "Paper",
+    "adapted": "`mat-paginator` de Angular Material",
+    "description": "Controles de paginación: filas por página, qué filas se ven y botones, ligados a iron-paginate"
+  },
+  "paper-progress": {
+    "category": "Avisos y espera",
+    "origin": "Polymer",
+    "description": "Barra de progreso, determinada o indeterminada"
+  },
+  "paper-radio-button": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Botón de opción con onda"
+  },
+  "paper-radio-group": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Grupo de botones de opción: uno elegido como mucho"
+  },
+  "paper-ripple": {
+    "category": "Animación",
+    "origin": "Polymer",
+    "description": "Onda que nace en el punto de contacto"
+  },
+  "paper-search": {
+    "category": "Campos",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Barra de búsqueda con sugerencias, capa y pantalla completa en ventanas estrechas, sobre paper-autocomplete"
+  },
+  "paper-segment": {
+    "category": "Acciones",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Cada opción de un paper-segmented-button, con icono y marca de elegida"
+  },
+  "paper-segmented-button": {
+    "category": "Acciones",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Grupo de opciones pegadas, de una o varias, con marca y teclado"
+  },
+  "paper-side-sheet": {
+    "category": "Superposiciones",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Hoja lateral estándar o modal, con titular, volver, cerrar, acciones y paso a modal en ventanas estrechas"
+  },
+  "paper-slider": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Deslizadores de un valor o de un tramo, con marcas, globo y campo editable"
+  },
+  "paper-snackbar": {
+    "category": "Avisos y espera",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3",
+    "description": "Aviso breve abajo con acción y cierre; si hay varios, salen de uno en uno"
+  },
+  "paper-spinner": {
+    "category": "Avisos y espera",
+    "origin": "Polymer",
+    "description": "Indicadores de espera de varias formas, de cuatro colores o de uno"
+  },
+  "paper-stepper": {
+    "category": "Navegación",
+    "origin": "Paper",
+    "adapted": "`mat-stepper` de Angular Material",
+    "description": "Pasos numerados, horizontales o verticales, con validación por paso"
+  },
+  "paper-styles": {
+    "category": "Compartido",
+    "origin": "Polymer",
+    "description": "Sombras de elevación y tipografías compartidas"
+  },
+  "paper-swatch-picker": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Selector de color con cuadrícula, lista, rueda y paletas propias"
+  },
+  "paper-table": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "`mat-table` y `mat-sort` de Angular Material",
+    "description": "Tabla de datos o escrita a mano: formatos, orden, selección, filas que se abren, totales y columnas fijas"
+  },
+  "paper-tabs": {
+    "category": "Navegación",
+    "origin": "Polymer",
+    "description": "Pestañas con barra de selección, desplazables y enlazables con páginas"
+  },
+  "paper-timepicker": {
+    "category": "Campos",
+    "origin": "Paper",
+    "adapted": "`mat-timepicker` de Angular Material",
+    "description": "Campo de hora con lista o columnas de horas y minutos, límites e intervalo"
+  },
+  "paper-toast": {
+    "category": "Avisos y espera",
+    "origin": "Polymer",
+    "description": "Aviso breve en la parte inferior"
+  },
+  "paper-toggle-button": {
+    "category": "Campos",
+    "origin": "Polymer",
+    "description": "Interruptor de encendido y apagado, que también se arrastra"
+  },
+  "paper-toolbar": {
+    "category": "Navegación",
+    "origin": "Polymer",
+    "description": "Barra de herramientas con título y acciones, en una, dos o tres alturas"
+  },
+  "paper-tooltip": {
+    "category": "Avisos y espera",
+    "origin": "Polymer",
+    "description": "Rótulo que acompaña a un elemento al pasar el puntero o darle el foco"
+  },
+  "paper-tree": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3 y el patrón «tree view» de WAI-ARIA",
+    "description": "Árbol de nodos que se despliegan, con selección y teclado"
+  },
+  "paper-tree-node": {
+    "category": "Listas y contenido",
+    "origin": "Paper",
+    "adapted": "las guías de Material Design 3 y el patrón «tree view» de WAI-ARIA",
+    "description": "Nodo de un paper-tree: rótulo, icono, hijos y carga al desplegar"
+  }
+}

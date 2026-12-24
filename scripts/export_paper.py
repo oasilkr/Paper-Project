@@ -161,6 +161,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const port = Number(process.env.PORT ?? 8765);
 const types = {
   '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml; charset=utf-8',
@@ -456,11 +457,12 @@ def package_json(names):
         "exports": exports,
         # Lo que leen los editores para autocompletar.
         "customElements": "dist/custom-elements.json",
-        "files": ["dist", "NOTICE.md", "!dist/**/test", "!dist/test-support"],
+        "files": ["dist", "NOTICE.md", "!dist/**/test", "!dist/test-support", "!dist/documentation"],
         "scripts": {
             "build": "tsc -p tsconfig.json && node scripts/assets.mjs && node scripts/custom-elements.mjs",
             "prepare": "npm run build",
             "start": "npm run build && node scripts/serve.mjs",
+            "docs": "npm run build && node scripts/documentation/build.mjs",
             "packages": "npm run build && node scripts/packages.mjs",
             "packages:publish": "npm run build && node scripts/packages.mjs --publish",
         },
@@ -715,7 +717,7 @@ def main(destination):
     out = Path(destination).resolve()
     if out == ROOT or ROOT in out.parents:
         sys.exit("El destino debe estar fuera de este proyecto.")
-    generated = ["src", "assets", "demo-assets", "test-support", "scripts", "dist", "packages"]
+    generated = ["src", "assets", "demo-assets", "documentation", "test-support", "scripts", "dist", "packages"]
     for folder in generated + [f"{family}-elements" for family in FAMILIES]:
         shutil.rmtree(out / folder, ignore_errors=True)
     names = list(elements())
@@ -754,6 +756,10 @@ def main(destination):
     (out / "scripts/packages.mjs").write_text(personalize(PACKAGES), "utf-8")
     (out / "scripts/assets.mjs").write_text(ASSETS, "utf-8")
     shutil.copy(ROOT / "scripts/custom-elements.mjs", out / "scripts/custom-elements.mjs")
+    # La documentación, sin `project/` (habla del trabajo, no de los elementos), y su generador sin las pruebas.
+    shutil.copytree(ROOT / "documentation", out / "documentation", ignore=lambda folder, names: [
+        name for name in names if name.startswith(".") or (name == "project" and Path(folder) == ROOT / "documentation")])
+    shutil.copytree(ROOT / "scripts/documentation", out / "scripts/documentation", ignore=shutil.ignore_patterns(".*", "test"))
     (out / "tsconfig.json").write_text(json.dumps(TSCONFIG, indent=2) + "\n", "utf-8")
     (out / "package.json").write_text(json.dumps(package_json(names), indent=2, ensure_ascii=False) + "\n", "utf-8")
     (out / "README.md").write_text(personalize(readme(names)), "utf-8")

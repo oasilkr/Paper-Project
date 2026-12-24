@@ -1,0 +1,16 @@
+{
+  "data": [
+    { "id": "AQP", "nombre": "Arequipa", "pais": "Perú" },
+    { "id": "ASU", "nombre": "Asunción", "pais": "Paraguay" },
+    { "id": "BOG", "nombre": "Bogotá", "pais": "Colombia" },
+    { "id": "BUE", "nombre": "Buenos Aires", "pais": "Argentina" },
+    { "id": "CUZ", "nombre": "Cusco", "pais": "Perú" },
+    { "id": "GDL", "nombre": "Guadalajara", "pais": "México" },
+    { "id": "LIM", "nombre": "Lima", "pais": "Perú" },
+    { "id": "MEX", "nombre": "Ciudad de México", "pais": "México" },
+    { "id": "MVD", "nombre": "Montevideo", "pais": "Uruguay" },
+    { "id": "SCL", "nombre": "Santiago", "pais": "Chile" },
+    { "id": "SJO", "nombre": "San José", "pais": "Costa Rica" },
+    { "id": "UIO", "nombre": "Quito", "pais": "Ecuador" }
+  ]
+}

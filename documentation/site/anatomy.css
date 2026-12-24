@@ -1,0 +1,83 @@
+/* Papel de 8 px: cada cuadro mide lo mismo que en el componente, también ampliado. */
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #212121;
+  font: 400 16px/24px Roboto, Noto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sheet {
+  --cell: calc(8px * var(--zoom, 1));
+  position: relative;
+  min-height: 200px;
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(63, 81, 181, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(63, 81, 181, 0.14) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+}
+
+.subject {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+/* Un componente de bloque ocupa el ancho del papel; los de línea, lo suyo. */
+.subject.wide {
+  width: min(360px, 100% - 144px);
+}
+
+/* Solo con ampliación: un `transform` cambiaría de sitio lo que se despliega. */
+.sheet[style*='--scale'] .subject {
+  transform: scale(var(--zoom, 1));
+}
+
+/* Por encima también de lo que se despliega, que lleva su propio `z-index`. */
+svg {
+  position: absolute;
+  z-index: 1000;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pin {
+  fill: #c2185b;
+  stroke: #c2185b;
+  pointer-events: auto;
+}
+
+.pin rect {
+  fill: none;
+  stroke: none;
+  pointer-events: none;
+}
+
+.pin text {
+  fill: #fff;
+  stroke: none;
+  font: 500 14px/1 Roboto, Noto, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* El que se está leyendo en la lista: su parte, rodeada. */
+.pin.on rect {
+  stroke: #c2185b;
+  stroke-width: 2;
+}
+
+.key {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  margin: 0;
+  padding: 0 4px;
+  background: #fff;
+  color: #616161;
+  font-size: 12px;
+  line-height: 16px;
+}

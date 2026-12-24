@@ -21,26 +21,24 @@ export type PaperButtonChangedEvent = CustomEvent<{ value: boolean }>;
  * `paper-ripple` que se crea en el shadow root la primera vez que hace falta.
  *
  * Atributos: `raised`, `disabled`, `toggles`, `active`, `noink`,
- * `aria-active-attribute`, `type` (`submit` o `reset`: actúa sobre el
- * formulario que lo contiene, o sobre el de `form="id"`; `preventDefault()` en
- * el clic lo evita). De solo lectura, reflejados: `elevation` (0-5),
- * `pressed`, `focused`.
+ * `aria-active-attribute` y `type`. De solo lectura, reflejados: `elevation`,
+ * `pressed` y `focused`.
  *
- * Eventos:
- * - `change`: el usuario cambió `active` en un botón con `toggles`.
- * - `active-changed`, `disabled-changed`, `focused-changed`: la propiedad
- *   cambió, también por código. `detail.value` es el valor nuevo. No burbujean.
- *   Son síncronos; el atributo reflejado se actualiza después.
- * - `ripple-end`: lo emite el `paper-ripple` interno al desvanecerse la última
- *   onda. Burbujea. No llega si no hubo onda (`noink`, `click()` por código).
+ * Los eventos `active-changed`, `disabled-changed` y `focused-changed` son
+ * síncronos: el atributo reflejado se actualiza después. Del `paper-ripple` de
+ * dentro llega también `ripple-end`, que burbujea, al desvanecerse la última
+ * onda; no llega si no la hubo (`noink`, `click()` por código).
  *
  * Teclado: Enter y Espacio activan el botón, también con Shift. Se ignoran con
  * Ctrl, Alt o Meta, y si otro código ya llamó a `preventDefault()` (desde un
  * listener de captura en el botón o en un ancestro).
  *
  * Estilo: se aplica desde fuera sobre `paper-button`, `paper-button[disabled]`
- * o `paper-button:focus-visible`. Variables: `--paper-button-ink-color`,
- * `--paper-material-elevation-{1,2,3,4,5}`, `--shadow-elevation-{2,4,6,8,16}dp`.
+ * o `paper-button:focus-visible`. Variables: `--paper-button-ink-color` (el
+ * color de la onda), `--paper-material-elevation-1` (la sombra de un botón
+ * elevado, en reposo), `--paper-material-elevation-3` (su sombra con el foco del
+ * teclado), `--paper-material-elevation-4` (su sombra pulsado o activo) y
+ * `--shadow-elevation-{2,6,8}dp` (las sombras del tema: de ellas salen esas tres).
  *
  * @slot - Contenido del botón.
  */
@@ -128,9 +126,14 @@ export class PaperButton extends IronButtonStateElement {
     type: { type: String },
   };
 
+  /** Elevado, con sombra. Sin él, plano. */
   declare raised: boolean;
   /** Sin onda al pulsar. */
   declare noink: boolean;
+  /**
+   * `submit` o `reset` envían o restablecen el formulario que lo contiene, o el de
+   * `form="id"`. Lo evita `preventDefault()` en el clic.
+   */
   declare type: 'button' | 'submit' | 'reset' | undefined;
 
   private _ripple: PaperRipple | undefined;

@@ -8,9 +8,10 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 /**
- * Refleja `focused` mientras el elemento o su contenido tienen el foco y emite
- * `focused-changed`. El elemento llama a `applyDisabled` cuando cambia su
- * `disabled`.
+ * Refleja `focused` mientras el elemento o su contenido tienen el foco. El
+ * elemento llama a `applyDisabled` cuando cambia su `disabled`.
+ *
+ * Evento: `focused-changed` (entró o salió el foco; `detail.value`, no burbujea).
  */
 export class IronControlState implements ReactiveController {
   private readonly _host: ReactiveControllerHost & HTMLElement;

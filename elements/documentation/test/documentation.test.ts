@@ -1,0 +1,409 @@
+/**
+ * La documentación generada, en el navegador. Cada página se abre en un marco y
+ * se comprueba que lo que enseña es verdad: los ejemplos corren tal como se leen,
+ * con las comprobaciones escritas a su lado en el Markdown; la estructura interna
+ * se compara con el shadow DOM, y los números de la anatomía encuentran su parte.
+ *
+ * Una página nueva entra sola. Antes hay que generarla: `npm run docs`.
+ */
+import type { AxeResults, NodeResult, RunOptions } from 'axe-core';
+import { ALLOWED } from '../../accessibility/test/allowed.js';
+import { count, equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
+
+interface Check {
+  type: 'example' | 'structure';
+  code: string;
+  /** Su número en la página, y la etiqueta de la estructura. */
+  example?: number;
+  tag?: string;
+}
+
+interface Page {
+  path: string;
+  checks: Check[];
+  anatomy?: string;
+}
+
+type View = Window & typeof globalThis & { axe: { run(context: Document, options: RunOptions): Promise<AxeResults> } };
+
+const ROOT = '/dist/documentation/';
+/** Los avisos de axe-core que no son fallos en ningún sitio, y los de aquí. */
+const KNOWN: typeof ALLOWED = [
+  ...ALLOWED,
+  {
+    rule: 'region',
+    why: 'el enlace para saltar va delante de todo: axe-core no lo reconoce si el siguiente está en un shadow root',
+    applies: (element) => element.matches('.skip'),
+  },
+];
+
+/** El `<input>` de verdad de un campo, esté lo dentro que esté. */
+function input(field: Element): HTMLInputElement {
+  return [...deep(field.shadowRoot!)].find((one) => one.localName === 'input') as HTMLInputElement;
+}
+
+// Los eventos se crean en la ventana de la página: los de otra no son `instanceof` los suyos.
+const windowOf = (element: Element) => element.ownerDocument.defaultView as View;
+
+/** Pulsa una tecla en `target`. */
+function key(target: Element, type: 'keydown' | 'keyup', value: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new (windowOf(target).KeyboardEvent)(type, { key: value, bubbles: true, composed: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+/** Escribe en un campo como quien lo usa: con el foco dentro y avisando. */
+function type(field: Element, text: string): void {
+  const native = input(field);
+  native.focus();
+  native.value = text;
+  native.dispatchEvent(new (windowOf(field).InputEvent)('input', { bubbles: true, composed: true }));
+}
+
+/** Lo que ven las comprobaciones escritas en las páginas, además de `stage`. */
+const HELPERS = { count, equal, input, key, settle, type, until, wait };
+
+/* ---------- abrir una página ---------- */
+
+let here: { path: string; width: number; view: View; errors: string[] } | undefined;
+
+/** Abre una página, o devuelve la que ya está abierta. `errors`: los que haya dado desde que se abrió. */
+async function open(path: string, width = 1280, height = 900) {
+  if (here?.path === path && here.width === width) return here;
+  const frame = document.createElement('iframe');
+  frame.style.cssText = `display: block; width: ${width}px; height: ${height}px; border: 0`;
+  frame.src = ROOT + path;
+  fixture.replaceChildren(frame);
+  // En cuanto cambia de documento, y antes de que corran sus módulos.
+  while (frame.contentWindow!.location.href === 'about:blank') await wait(0);
+  const view = frame.contentWindow as View;
+  const errors: string[] = [];
+  view.addEventListener('error', (event) => errors.push(event.message || `no carga ${(event.target as HTMLImageElement).src ?? (event.target as HTMLLinkElement).href}`), true);
+  view.addEventListener('unhandledrejection', (event) => errors.push(String(event.reason)));
+  view.console.error = (...said: unknown[]) => errors.push(said.join(' '));
+  await until(() => view.document.readyState === 'complete', `${path}: termina de cargar`);
+  await until(() => !view.document.querySelector(':not(:defined)'), `${path}: todo definido`);
+  await view.document.fonts.ready;
+  here = { path, width, view, errors };
+  return here;
+}
+
+/** Todo lo que hay bajo `root`, también dentro de los shadow roots. */
+function* deep(root: ParentNode): Generator<HTMLElement> {
+  for (const element of root.querySelectorAll<HTMLElement>('*')) {
+    yield element;
+    if (element.shadowRoot) yield* deep(element.shadowRoot);
+  }
+}
+
+/** El título bajo el que está algo. */
+const under = (element: Element): string => {
+  for (let one: Element | null = element; one; one = one.previousElementSibling ?? one.parentElement) if (/^H[1-4]$/.test(one.tagName)) return one.firstChild!.textContent!.trim();
+  return '';
+};
+
+/* ---------- la estructura interna ---------- */
+
+const elements = (root: ParentNode) => [...root.children].filter((one) => one.localName !== 'style');
+/** Un comentario justo delante dice cuándo está: puede no estar. */
+function conditional(element: Element): boolean {
+  let before = element.previousSibling;
+  while (before?.nodeType === Node.TEXT_NODE && !before.textContent!.trim()) before = before.previousSibling;
+  return before?.nodeType === Node.COMMENT_NODE;
+}
+/** Lo escrito vale para este elemento. `…` es «lo que sea». */
+const fits = (written: Element, live: Element): boolean =>
+  written.localName === live.localName &&
+  [...written.attributes].every(({ name, value }) => live.hasAttribute(name) && (value === '…' || (name === 'class' ? value.split(' ').every((one) => live.classList.contains(one)) : live.getAttribute(name) === value)));
+const shown = (element: Element) => `<${element.localName}${['name', 'part', 'class'].filter((name) => element.getAttribute(name)).map((name) => ` ${name}="${element.getAttribute(name)}"`).join('')}>`;
+
+/** Lo que no coincide entre lo escrito y lo que hay. */
+function differences(written: ParentNode, live: ParentNode): string[] {
+  const expected = elements(written);
+  const said: string[] = [];
+  let next = 0;
+  for (const one of elements(live)) {
+    const at = expected.findIndex((candidate, i) => i >= next && fits(candidate, one));
+    if (at < 0) {
+      said.push(`no está escrito ${shown(one)}`);
+      continue;
+    }
+    said.push(...expected.slice(next, at).filter((skipped) => !conditional(skipped)).map((skipped) => `no existe ${shown(skipped)}`));
+    // Lo que se usa desde fuera tiene que estar.
+    for (const name of ['part', 'slot', 'name']) if (one.getAttribute(name) !== expected[at]!.getAttribute(name) && expected[at]!.getAttribute(name) !== '…') said.push(`${shown(one)}: falta ${name}="${one.getAttribute(name)}"`);
+    said.push(...differences(expected[at]!, one));
+    next = at + 1;
+  }
+  return [...said, ...expected.slice(next).filter((skipped) => !conditional(skipped)).map((skipped) => `no existe ${shown(skipped)}`)];
+}
+
+/* ---------- las pruebas de cada página ---------- */
+
+function examples({ path, checks }: Page) {
+  for (const { example, code } of checks.filter(({ type }) => type === 'example')) {
+    test(`${path}: ejemplo ${example}`, async () => {
+      const { view } = await open(path);
+      const card = view.document.querySelector(`[data-example="${example}"]`)!;
+      const body = new (view as unknown as { Function: FunctionConstructor }).Function('stage', ...Object.keys(HELPERS), `return (async () => {\n${code}\n})();`);
+      try {
+        await body(card.querySelector('.stage'), ...Object.values(HELPERS));
+      } catch (error) {
+        throw new Error(`«${under(card)}»: ${(error as Error).message}`);
+      }
+    });
+  }
+}
+
+function structures({ path, checks }: Page) {
+  for (const { tag, code } of checks.filter(({ type }) => type === 'structure')) {
+    test(`${path}: la estructura interna de ${tag} es la de verdad`, async () => {
+      const { view } = await open(path);
+      const template = view.document.createElement('template');
+      template.innerHTML = code;
+      const live = [...deep(view.document.querySelector('main')!)].find((one) => one.localName === tag);
+      if (!live) throw new Error(`no hay ningún ${tag} en la página`);
+      equal(differences(template.content, live.shadowRoot!).join('; '), '', 'diferencias');
+    });
+  }
+}
+
+/** Cambia un control como quien lo usa, y devuelve cómo dejarlo como estaba. */
+const TOUCH: Record<string, (control: any) => () => void> = {
+  'paper-toggle-button': (control) => {
+    control.click();
+    return () => control.click();
+  },
+  'paper-dropdown-menu': (control) => {
+    const list = control.querySelector('paper-listbox');
+    const before = list.selected;
+    list.selected = [...list.querySelectorAll('paper-item')].map((one: Element) => one.getAttribute('value')).find((one) => one !== before);
+    return () => (list.selected = before);
+  },
+  'paper-input': (control) => {
+    const before = control.value;
+    const write = (value: string) => {
+      control.value = value;
+      control.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    };
+    write(control.type === 'number' ? '3' : 'Otra cosa');
+    return () => write(before);
+  },
+  'paper-swatch-picker': (control) => {
+    control.color = '#ff4081';
+    return () => (control.color = undefined);
+  },
+};
+
+function playgrounds({ path }: Page) {
+  test(`${path}: los controles cambian el ejemplo y su código, y vuelven`, async () => {
+    const { view } = await open(path);
+    for (const playground of view.document.querySelectorAll<HTMLElement>('.playground')) {
+      const code = playground.querySelector('.code code')!;
+      const live = playground.querySelector<HTMLElement>(`.stage ${playground.dataset.tag}`)!;
+      const before = code.textContent!;
+      const state = () => `${live.getAttributeNames().sort().map((name) => `${name}=${live.getAttribute(name)}`).join(' ')} ${live.style.cssText} ${live.textContent}`;
+      for (const control of playground.querySelectorAll<HTMLElement>('[data-control]')) {
+        const name = control.dataset.control!;
+        const was = state();
+        const undo = TOUCH[control.localName]!(control);
+        await until(() => code.textContent !== before, `${name}: cambia el código`);
+        await wait(0);
+        if (state() === was) throw new Error(`${name}: el código cambia y el ejemplo no`);
+        undo();
+        await until(() => code.textContent === before, `${name}: vuelve el código de antes`);
+      }
+    }
+  });
+}
+
+function anatomies({ path, anatomy }: Page) {
+  if (!anatomy) return;
+  for (const width of [848, 358]) {
+    test(`${path}: la anatomía encuentra lo que señala, a ${width} px`, async () => {
+      const { view, errors } = await open(anatomy, width, 600);
+      await until(() => errors.length || view.document.documentElement.dataset.ready !== undefined, 'termina de dibujar');
+      equal(errors.join('; '), '', 'errores');
+      const spots = [...view.document.querySelectorAll('.pin circle:last-of-type')].map((one) => one.getBoundingClientRect());
+      equal(spots.length, JSON.parse(view.document.getElementById('pins')!.textContent!).length, 'números');
+      const sheet = view.document.querySelector('.sheet')!.getBoundingClientRect();
+      for (const [i, one] of spots.entries()) {
+        equal(one.left >= 0 && one.right <= sheet.right && one.top >= 0 && one.bottom <= sheet.bottom, true, `el ${i + 1} cabe`);
+        for (const other of spots.slice(0, i)) equal(Math.hypot(one.x - other.x, one.y - other.y) >= one.width, true, `el ${i + 1} no pisa a otro`);
+      }
+      for (const [i, one] of [...view.document.querySelectorAll('.pin rect')].entries()) equal(Number(one.getAttribute('width')) > 0 && Number(one.getAttribute('height')) > 0, true, `lo que señala el ${i + 1} se ve`);
+    });
+  }
+}
+
+/** Una etiqueta ocupa toda la línea del campo, pero lo que se ve de ella es su texto. */
+function lettered({ path, anatomy }: Page) {
+  test(`${path}: un número señala un rótulo en su texto, no en el hueco que ocupa`, async () => {
+    const { view } = await open(anatomy!, 848, 600);
+    await until(() => view.document.documentElement.dataset.ready !== undefined, 'termina de dibujar');
+    const label = [...view.document.querySelectorAll('.pin rect')][JSON.parse(view.document.getElementById('pins')!.textContent!).findIndex(({ target }: { target: string }) => target === '::part(label)')]!;
+    equal(Number(label.getAttribute('width')) < 120, true, `«Producto» no mide ${label.getAttribute('width')} px`);
+  });
+}
+
+function accessible({ path }: Page) {
+  test(`${path}: axe-core no encuentra nada`, async () => {
+    const { view } = await open(path);
+    for (const element of deep(view.document.body)) {
+      for (const animation of element.getAnimations()) if (Number.isFinite(Number(animation.effect?.getComputedTiming().endTime))) animation.finish();
+    }
+    if (!view.axe) {
+      const script = view.document.createElement('script');
+      script.src = '/node_modules/axe-core/axe.min.js';
+      view.document.head.append(script);
+      await until(() => view.axe, 'carga axe-core');
+    }
+    const { violations } = await view.axe.run(view.document, { resultTypes: ['violations'], elementRef: true, iframes: false });
+    const tell = (rule: string, node: NodeResult & { element?: HTMLElement }) =>
+      KNOWN.some((one) => one.rule === rule && one.applies(node.element!)) ? [] : [`${rule} en ${node.target.flat().join(' > ')}: ${[...node.any, ...node.all, ...node.none][0]?.message ?? ''}`];
+    equal(violations.flatMap((one) => one.nodes.flatMap((node) => tell(one.id, node))).join(' · '), '', 'avisos');
+  });
+}
+
+/** Los anchos a los que cambia el sitio de las tablas: el teléfono, donde se desplazan; sin el índice al lado, y con él. */
+function wide({ path }: Page) {
+  for (const width of [390, 1280, 1440]) {
+    test(`${path}: a ${width} px ${width > 390 ? 'las tablas caben, y ' : ''}ninguna celda se corta`, async () => {
+      const { view } = await open(path, width);
+      const said = [];
+      for (const table of view.document.querySelectorAll<HTMLElement>('.table paper-table')) {
+        const name = table.getAttribute('aria-label');
+        const over = table.scrollWidth - table.clientWidth;
+        if (over > 0 && width > 390) said.push(`«${name}» se sale ${over} px`);
+        for (const cell of table.querySelectorAll('paper-cell')) {
+          const { scrollWidth, clientWidth } = cell.shadowRoot!.querySelector('.content')!;
+          if (scrollWidth > clientWidth) said.push(`«${name}» corta «${cell.textContent}»`);
+        }
+      }
+      equal(said.join('; '), '', 'tablas');
+    });
+  }
+}
+
+function narrow({ path }: Page) {
+  test(`${path}: cabe en un teléfono`, async () => {
+    const { view } = await open(path, 390, 844);
+    await wait(100);
+    const { scrollWidth, clientWidth } = view.document.documentElement;
+    equal(scrollWidth, clientWidth, 'ancho');
+  });
+}
+
+/* ---------- el marco ---------- */
+
+function frame(path: string) {
+  const write = (view: View, text: string) => {
+    const find = view.document.querySelector<HTMLElement & { opened: boolean; text: string }>('.find')!;
+    type(find, text);
+    return find;
+  };
+
+  test('copiar: el código tal cual, y se avisa', async () => {
+    const { view } = await open(path);
+    let copied = '';
+    Object.defineProperty(view.navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => void (copied = text) } });
+    const block = view.document.querySelector('.code')!;
+    block.querySelector<HTMLElement>('.copy')!.click();
+    await until(() => copied, 'copia');
+    equal(copied, block.querySelector('code')!.textContent, 'lo copiado');
+    const notice = view.document.getElementById('aviso') as HTMLElement & { opened: boolean; text: string };
+    await until(() => notice.opened, 'el aviso');
+    equal(notice.text, 'Código copiado', 'su texto');
+  });
+
+  test('el índice dice por dónde se va, y enseña solo sus apartados', async () => {
+    const { view } = await open(path, 1440);
+    const rows = [...view.document.querySelectorAll<HTMLElement>('nav.index paper-item')];
+    const api = rows.find((one) => one.getAttribute('href') === '#eventos')!;
+    view.document.getElementById('eventos')!.scrollIntoView();
+    await until(() => api.getAttribute('aria-current') === 'location', 'marca «Eventos»');
+    equal(rows.filter((one) => one.hasAttribute('aria-current')).length, 1, 'solo uno');
+    equal(rows.filter((one) => one.classList.contains('open')).every((one) => ['Atributos y propiedades', 'Métodos', 'Eventos', 'Slots', 'Partes', 'Variables CSS'].includes(one.textContent!.trim())), true, 'los apartados de la API');
+    equal(getComputedStyle(rows.find((one) => one.classList.contains('child') && !one.classList.contains('open'))!).display, 'none', 'los demás, no');
+    view.scrollTo(0, 0);
+  });
+
+  test('buscar un apartado de la misma página: va a él, y el campo queda libre', async () => {
+    const { view } = await open(path);
+    const find = write(view, 'elevation');
+    await until(() => find.querySelector('paper-item'), 'hay resultados');
+    const [, hash] = find.querySelector('paper-item')!.getAttribute('value')!.split('#');
+    (find.querySelector('paper-item') as HTMLElement).click();
+    await until(() => view.location.hash === `#${hash}`, `llega a #${hash}`);
+    await until(() => find.text === '', 'el campo, vacío');
+    equal(find.querySelectorAll('paper-item').length, 0, 'sin resultados de antes');
+    equal(find.matches(':focus-within'), false, 'sin el foco');
+    equal(view.document.contains(find), true, 'es la misma página');
+    view.history.replaceState(null, '', view.location.pathname);
+    view.scrollTo(0, 0);
+  });
+
+  test('buscar: escribe, elige y llega', async () => {
+    const { view } = await open(path);
+    const find = write(view, 'raised');
+    await until(() => find.querySelector('paper-item'), 'hay resultados');
+    equal(find.querySelector('paper-item')!.getAttribute('label'), 'raised', 'el primero');
+    await until(() => find.opened, 'se ven');
+    write(view, 'xyzxyz');
+    await until(() => !find.querySelector('paper-item'), 'sin resultados');
+    write(view, 'componentes');
+    await until(() => find.querySelector('paper-item'), 'hay resultados otra vez');
+    await until(() => find.opened, 'se ven otra vez');
+    const { value } = find.querySelector('paper-item')!.attributes.getNamedItem('value')!;
+    (find.querySelector('paper-item') as HTMLElement).click();
+    await until(() => view.location.href.endsWith(value), `llega a ${value}`);
+    here = undefined;
+  });
+}
+
+function inventory(path: string) {
+  test('el inventario: están todos, se filtran, y solo enlaza los que tienen página', async () => {
+    const { view } = await open(path);
+    const rows = () => [...view.document.querySelectorAll('paper-table a')].filter((one) => one.closest<HTMLElement>('paper-row')!.offsetParent);
+    const all = (await (await fetch(`${ROOT}components/inventory.json`)).json()) as { name: string; page?: string }[];
+    await until(() => rows().length === all.length, `${all.length} filas`);
+    equal(rows().filter((one) => one.hasAttribute('href')).map((one) => one.textContent).sort().join(), all.filter(({ page }) => page).map(({ name }) => name).sort().join(), 'con enlace');
+    const color = (linked: boolean) => getComputedStyle(rows().find((one) => one.hasAttribute('href') === linked)!).color;
+    equal(color(true) === color(false), false, 'los que no enlazan parecen enlaces');
+    (view.document.getElementById('buscar') as HTMLInputElement).value = 'paper-tabs';
+    await until(() => rows().length < 5, 'quedan pocas');
+    equal(rows().some((one) => one.textContent === 'paper-tabs'), true, 'paper-tabs entre ellas');
+    (view.document.getElementById('buscar') as HTMLInputElement).value = '';
+    await until(() => rows().length === all.length, 'vuelven todas');
+  });
+}
+
+const pages: Page[] = await fetch(`${ROOT}checks.json`)
+  .then((response) => response.json())
+  .catch(() => []);
+test('la documentación está generada', async () => {
+  equal(pages.length > 0, true, 'páginas (npm run docs)');
+});
+for (const page of pages) {
+  test(`${page.path}: se abre sin errores`, async () => {
+    const { errors } = await open(page.path);
+    equal(errors.join('; '), '', 'errores');
+  });
+  examples(page);
+  structures(page);
+  playgrounds(page);
+  test(`${page.path}: ningún ejemplo ha dado un error`, async () => {
+    const { errors } = await open(page.path);
+    equal(errors.join('; '), '', 'errores');
+  });
+  accessible(page);
+  wide(page);
+  narrow(page);
+  anatomies(page);
+}
+const button = pages.find(({ path }) => path.endsWith('/paper-button.html'));
+if (button) frame(button.path);
+const field = pages.find(({ path }) => path.endsWith('/paper-autocomplete.html'));
+if (field) lettered(field);
+if (pages.length) inventory('components/index.html');
+
+void run();

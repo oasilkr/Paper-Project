@@ -9,11 +9,15 @@ import type { LitElement } from 'lit';
 export interface IronFormField {
   /** El `<form>` al que pertenece, o `null`. */
   readonly form: HTMLFormElement | null;
+  /** Qué falla, como en los campos del navegador. */
   readonly validity: ValidityState;
+  /** Por qué no es válido, o `''`. */
   readonly validationMessage: string;
   /** `false` si no se valida: deshabilitado o de solo lectura. */
   readonly willValidate: boolean;
+  /** Si es válido. Si no, se marca y emite `invalid`. */
   checkValidity(): boolean;
+  /** Como `checkValidity()`, y además le lleva el foco. */
   reportValidity(): boolean;
   /** Lo da por no válido con ese mensaje; con `''`, deja de hacerlo. */
   setCustomValidity(message: string): void;

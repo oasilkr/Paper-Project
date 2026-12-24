@@ -33,8 +33,10 @@ type Control = HTMLElement & {
  * se toma de la etiqueta). No está en el original.
  *
  * Variables: `--paper-input-container-color` (la etiqueta y la línea en reposo),
- * `--paper-input-container-focus-color`, `--paper-input-container-invalid-color`,
- * `--paper-input-container-input-color` y `--paper-input-container-input-align`.
+ * `--paper-input-container-focus-color` (con el foco),
+ * `--paper-input-container-invalid-color` (cuando no es válido),
+ * `--paper-input-container-input-color` (lo escrito) y
+ * `--paper-input-container-input-align` (el `vertical-align` de lo escrito).
  * Partes: `input-wrapper`, `unfocused-line`, `focused-line`, `outline` y `add-on`.
  */
 export class PaperInputContainer extends LitElement {

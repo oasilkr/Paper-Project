@@ -101,15 +101,16 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  *
  * - `items-path`: dónde está la lista en la respuesta (`data.items`); sin él,
  *   la respuesta es la lista.
- * - `item-label`, `item-value`, `item-secondary`: rutas en cada dato del
- *   texto, el valor y un segundo renglón. Sin `item-label` prueba `label`,
- *   `name`, `nombre`, `title`, `text`; sin `item-value`, el texto. Una lista
- *   de textos también vale.
- * - Sin `query-param` se carga una vez y se filtra aquí. Con
- *   `query-param="q"` cada búsqueda va al servidor: lo escrito entra en los
- *   `params` del `iron-ajax` (con `debounce`, 300 ms) y se pide; lo que
- *   llega se muestra tal cual, sin volver a filtrar. `min-length` evita pedir
- *   con poco escrito.
+ * - `item-label`: la ruta, en cada dato, de lo que se ve. Sin ella prueba
+ *   `label`, `name`, `nombre`, `title`, `titulo`, `text` y `texto`.
+ * - `item-value`: la ruta de su valor. Sin ella, lo que se ve.
+ * - `item-secondary`: la ruta de un segundo renglón, en gris.
+ * - `query-param`: el nombre del parámetro que lleva lo escrito a los `params`
+ *   del `iron-ajax`. Cada búsqueda va al servidor y lo que llega se muestra tal
+ *   cual, sin volver a filtrar. Sin él se carga una vez y se filtra aquí.
+ * - `debounce`: los milisegundos sin escribir que espera antes de pedir.
+ *
+ * Una lista de textos también vale. `min-length` evita pedir con poco escrito.
  *
  * - `value`: el valor de la opción elegida; sin elegir, lo escrito (o vacío
  *   con `require-selection`). Escribir el texto exacto de una opción la elige.
@@ -117,10 +118,12 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  *   lo escrito.
  * - `auto-active-first`: la primera opción que se ve queda marcada, e Intro la
  *   elige.
- * - `min-length`: letras escritas antes de sugerir (0 por defecto: sugiere al
- *   entrar en el campo).
+ * - `min-length`: las letras que hay que escribir antes de sugerir. Con 0
+ *   sugiere al entrar en el campo.
  * - `no-filter`: no filtra; las opciones las cambia la página (por ejemplo,
  *   con lo que traiga un `iron-ajax` al escuchar `input`).
+ * - `no-escape`: Escape no cierra la lista ni borra lo escrito; va directo al
+ *   diálogo u hoja que contenga el campo.
  * - De `paper-input`: `label`, `placeholder`, `error-message`,
  *   `auto-validate`, `no-label-float`, `always-float-label`, `outlined`,
  *   `required`, `readonly`, `disabled`, `name`.
@@ -131,19 +134,20 @@ type AriaReflection = HTMLElement & { ariaActiveDescendantElement: Element | nul
  * Teclado: flechas abajo y arriba abren y marcan opciones (dan la vuelta),
  * Intro elige la marcada, Tab sale. Escape, como en `iron-filter`: con las
  * sugerencias abiertas las cierra; cerradas, borra lo escrito; con el campo
- * vacío sigue su camino (cierra un diálogo, por ejemplo). Con `no-escape`,
- * Escape no es del campo: no cierra ni borra, y va directo al diálogo u hoja
- * que lo contenga.
+ * vacío sigue su camino (cierra un diálogo, por ejemplo).
  *
- * Eventos: `input` al escribir; `change` al cambiar `value` quien lo usa;
- * `autocomplete-select` (`detail.value`, `detail.item`; burbujea) al elegir
- * una opción; `value-changed` y `opened-changed` (`detail.value`, no
- * burbujean).
+ * Eventos: `input` (quien lo usa escribe o borra), `change` (quien lo usa cambió
+ * `value`: al elegir o al salir del campo), `autocomplete-select` (se eligió una
+ * opción; `detail.value` y `detail.item`, burbujea), `value-changed` (cambió
+ * `value`, también por código; `detail.value`, no burbujea) y `opened-changed`
+ * (se abrió o se cerró la lista; `detail.value`, no burbujea).
  *
- * Variables: las de `paper-input`; `--paper-autocomplete-max-height` (256 px),
- * `--paper-autocomplete-background` y `--paper-autocomplete-active-background`.
- * Partes: `field` (el `paper-input`) y, de él, `input`, `label`, `error` y
- * `outline`. Ranura interna: `helpers` (ahí pone el campo los rótulos y las
+ * Variables: las de `paper-input`; `--paper-autocomplete-max-height` (la altura
+ * máxima de la lista), `--paper-autocomplete-background` (el fondo de la lista) y
+ * `--paper-autocomplete-active-background` (el fondo de la opción marcada).
+ * Partes: `field` (el `paper-input` entero), `input` (donde se escribe), `label`
+ * (la etiqueta), `error` (el mensaje de error) y `outline` (el borde de
+ * `outlined`). Ranura interna: `helpers` (ahí pone el campo los rótulos y las
  * insignias, para que se vean también con la lista cerrada).
  *
  * @slot - Las opciones, divisores y títulos.
@@ -252,13 +256,16 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
 
   /** La etiqueta del campo. */
   declare label: string | undefined;
+  /** La ayuda que se ve con el campo vacío. */
   declare placeholder: string;
   declare requireSelection: boolean;
   declare autoActiveFirst: boolean;
   declare minLength: number;
   declare noFilter: boolean;
   declare noEscape: boolean;
+  /** El `id` de la pieza que da las opciones, si no es un `iron-ajax` hijo. */
   declare from: string | undefined;
+  /** La propiedad de esa pieza que se lee. Sin ella, la que corresponde a cada una. */
   declare fromProperty: string | undefined;
   declare itemsPath: string | undefined;
   declare itemLabel: string | undefined;
@@ -267,17 +274,29 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   declare queryParam: string | undefined;
   declare debounce: number;
   declare private _loading: boolean;
+  /** No vale vacío. */
   declare required: boolean;
+  /** Se lee y se copia, pero no se cambia. */
   declare readonly: boolean;
+  /** No se puede usar, ni se envía. */
   declare disabled: boolean;
+  /** El nombre con que se envía `value` en un formulario. */
   declare name: string | undefined;
+  /** El mensaje de error. Sin él, uno en el idioma de la página. */
   declare errorMessage: string | undefined;
+  /** Se valida al escribir y al salir del campo. */
   declare autoValidate: boolean;
+  /** La etiqueta no sube al escribir: desaparece. */
   declare noLabelFloat: boolean;
+  /** La etiqueta va siempre arriba. */
   declare alwaysFloatLabel: boolean;
+  /** Con borde alrededor, en vez de la línea de abajo. */
   declare outlined: boolean;
+  /** La lista se abre y se cierra sin animación. */
   declare noAnimations: boolean;
+  /** Idioma de sus textos (`es`, `en`). Sin él, el de la página. */
   declare locale: string | undefined;
+  /** Sus textos: `choose` (el nombre de la lista) y `valueMissing` (el error de `required`). */
   declare labels: Partial<AutocompleteLabels> | undefined;
   declare protected _opened: boolean;
   /** Abierta sin opciones que se vean: solo el texto de `empty`. */
@@ -366,6 +385,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     return this.options.filter((item) => !item.hasAttribute('hidden') && !item.hasAttribute('disabled'));
   }
 
+  /** La lista está abierta. */
   get opened(): boolean {
     return this._opened;
   }
@@ -407,6 +427,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     void this._show();
   }
 
+  /** Cierra las sugerencias. */
   close(): void {
     this._shut();
   }

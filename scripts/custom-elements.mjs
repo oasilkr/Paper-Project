@@ -87,7 +87,8 @@ const there = (sources, kind, name) => {
     (all.some((one) => one.made[kind].free) && all.some((one) => one.text.includes(`'${name}'`)))
   );
 };
-const eventType = (name) => [...code.values()].map(({ events }) => events.get(name)).find(Boolean) ?? 'CustomEvent';
+/** Lo dice quien lo lanza; si no está entre los suyos, cualquiera que lance uno con ese nombre. */
+const eventType = (name, sources) => [...sources, ...files].map((file) => code.get(file).events.get(name)).find(Boolean) ?? 'CustomEvent';
 
 /* ---------- clases, mixins y sus comentarios ---------- */
 
@@ -308,7 +309,7 @@ function fallback(name, sources) {
     const start = found.index + found[0].length;
     let end = start;
     for (let depth = 1; depth && end < text.length; end++) depth += { '(': 1, ')': -1 }[text[end]] ?? 0;
-    const value = text.slice(start, end - 1).replace(/\s+/g, ' ').trim();
+    const value = text.slice(start, end - 1).replace(/\s+/g, ' ').replace(/\( | (?=\))/g, (space) => space.trim()).trim();
     if (value && !value.includes('${')) return value;
   }
   // O el que le da el propio elemento en `:host`.
@@ -342,12 +343,18 @@ const plain = (type) => checker.typeToString(checker.getNonNullableType(type), u
 const bare = (text) => text?.replace(/^[`'"(]+|[`'")]+$/g, '');
 const clean = (object) => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined && value !== '' && !(Array.isArray(value) && !value.length)));
 
-/** `this.x = 1` en el constructor, o `x = 1` en la clase. */
+/** `this.x = 1` en el constructor, `x = 1` en la clase, o lo que valga la que devuelve su `get`. */
 function initial({ node, file }) {
   const values = [];
   for (const member of node.members) {
     if (is.isPropertyDeclaration(member) && member.initializer) values.push([member.name.getText(file), member.initializer.getText(file)]);
     if (is.isConstructorDeclaration(member)) for (const line of member.body?.statements ?? []) values.push(...[...line.getText(file).matchAll(/^this\.(\w+) = ([^;]+);$/g)].map(([, name, value]) => [name, value]));
+  }
+  // `get x() { return this._x; }` empieza valiendo lo que `_x`.
+  const kept = new Map(values);
+  for (const member of node.members) {
+    const inner = is.isGetAccessorDeclaration(member) && /^\{\s*return this\.(\w+);\s*\}$/.exec(member.body?.getText(file) ?? '')?.[1];
+    if (inner && kept.has(inner)) values.push([member.name.getText(file), kept.get(inner)]);
   }
   return values.filter(([, value]) => LITERAL.test(value));
 }
@@ -389,6 +396,9 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
     return [...names].filter((name) => !internal.has(name)).map((name) => ({ name, description: said(line, kind, name, has(name))?.text, inheritedFrom: reference(line.find(has(name))) }));
   };
 
+  /** Las de solo lectura que el elemento escribe él mismo en el HTML: se ven allí, pero no se ponen. */
+  const shown = new Set(line.flatMap(({ file }) => [...code.get(file).text.matchAll(/\b(?:this|_?host)\.(?:toggle|set)Attribute\('([a-z][\w-]*)'/g)].map(([, name]) => name)));
+
   const members = new Map();
   const attributes = [];
   const properties = ctor.elementProperties ?? new Map();
@@ -409,7 +419,9 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
         const parameter = one.valueDeclaration?.resolve();
         const optional = Boolean(parameter?.questionToken || parameter?.initializer);
         const its = checker.getTypeOfSymbol(one);
-        return clean({ name: one.name, type: { text: print(optional ? checker.getNonNullableType(its) : its) }, optional: optional || undefined });
+        // A `unknown` no se le quita nada: daría `{}`.
+        const whole = !optional || print(its) === 'unknown';
+        return clean({ name: one.name, type: { text: print(whole ? its : checker.getNonNullableType(its)) }, optional: optional || undefined });
       });
       members.set(name, clean({ kind: 'method', name, description, parameters, return: signature && { type: { text: print(signature.getReturnType()) } }, inheritedFrom: reference(owner) }));
       continue;
@@ -420,7 +432,9 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const value = defaults.get(name);
     const list = about && !about.rank && bare(about.text) !== bare(value) ? about.text : '';
     const text = list || description || (bare(about?.text) === bare(value) ? '' : about?.text);
-    members.set(name, clean({ kind: 'field', name, attribute: attribute || undefined, reflects: (attribute && options.reflect) || undefined, description: text, type: { text: print(type) }, default: value, readonly: checker.isReadonlySymbol(symbol) || undefined, inheritedFrom: reference(owner) }));
+    const readonly = checker.isReadonlySymbol(symbol) || undefined;
+    const written = readonly && !attribute && [name.toLowerCase(), name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)].find((one) => shown.has(one));
+    members.set(name, clean({ kind: 'field', name, attribute: attribute || written || undefined, reflects: Boolean(written || (attribute && options.reflect)) || undefined, description: text, type: { text: print(type) }, default: value, readonly, inheritedFrom: reference(owner) }));
     if (attribute) attributes.push(clean({ name: attribute, description: text, type: { text: plain(type) }, default: value, fieldName: name, inheritedFrom: reference(owner) }));
   }
 
@@ -444,7 +458,7 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
       mixins: parents.slice(1, base ? parents.indexOf(base) : undefined).map(reference).reverse(),
       attributes,
       members: [...members.values()],
-      events: collect('events').map(({ name, description, inheritedFrom }) => clean({ name, description, type: { text: eventType(name) }, inheritedFrom })),
+      events: collect('events').map(({ name, description, inheritedFrom }) => clean({ name, description, type: { text: eventType(name, sources) }, inheritedFrom })),
       slots: [...new Set([...collect('slots').map(({ name }) => name), ...line.flatMap((one) => [...code.get(one.file).slots].filter((name) => !name))])].map((name) => ({ name, ...clean({ description: said(line, 'slots', name)?.text }) })),
       cssParts: collect('parts').map(({ name, description }) => clean({ name, description })),
       cssProperties: collect('variables').map(({ name, description }) => {
@@ -455,16 +469,24 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
   });
 }
 
-// «Los de `otro-elemento`».
-for (const { line, declaration } of elements.values()) {
+// «Los de `otro-elemento`», y los que ese otro tome a su vez de un tercero.
+const borrowed = new Set();
+function borrow({ line, declaration }) {
+  if (borrowed.has(declaration)) return;
+  borrowed.add(declaration);
   for (const [kind, key] of [['events', 'events'], ['variables', 'cssProperties'], ['parts', 'cssParts']]) {
     for (const tag of new Set(line.flatMap((one) => read(one).refs[kind]))) {
-      const other = elements.get(tag)?.declaration;
-      if (!other) problems.push(`${declaration.tagName}: remite a \`${tag}\`, que no existe`);
-      else declaration[key].push(...other[key].filter((item) => !declaration[key].some((one) => one.name === item.name)));
+      const other = elements.get(tag);
+      if (!other) {
+        problems.push(`${declaration.tagName}: remite a \`${tag}\`, que no existe`);
+        continue;
+      }
+      borrow(other);
+      declaration[key].push(...other.declaration[key].filter((item) => !declaration[key].some((one) => one.name === item.name)));
     }
   }
 }
+for (const one of elements.values()) borrow(one);
 
 /* ---------- el archivo ---------- */
 

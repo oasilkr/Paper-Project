@@ -17,9 +17,11 @@ export type IronButtonChangedEvent = CustomEvent<{ value: boolean }>;
  * Atributos: `disabled`, `toggles`, `active`, `aria-active-attribute`. De solo
  * lectura, reflejados: `pressed`, `focused`.
  *
- * Eventos: `change` (el usuario cambió `active` con `toggles`),
- * `active-changed`, `disabled-changed`, `focused-changed` (`detail.value`,
- * síncronos, no burbujean).
+ * Eventos: `change` (quien lo usa cambió `active`, con `toggles`),
+ * `active-changed` (cambió `active`, también por código; `detail.value`),
+ * `disabled-changed` (cambió `disabled`; `detail.value`) y `focused-changed`
+ * (entró o salió el foco; `detail.value`). Los tres últimos son síncronos y no
+ * burbujean.
  *
  * Teclado: Enter y Espacio activan, también con Shift. Se ignoran con Ctrl, Alt
  * o Meta, si otro código ya llamó a `preventDefault()` y cuando la tecla va
@@ -36,7 +38,9 @@ export abstract class IronButtonStateElement extends LitElement {
     _focusVisible: { state: true },
   };
 
+  /** Cada pulsación cambia `active`: queda activo, y a la siguiente deja de estarlo. */
   declare toggles: boolean;
+  /** El atributo ARIA que dice si está activo, con `toggles`. */
   declare ariaActiveAttribute: string;
   protected declare _pressed: boolean;
   private declare _focused: boolean;
@@ -66,6 +70,7 @@ export abstract class IronButtonStateElement extends LitElement {
     this.addEventListener('focusout', this._onFocusOut);
   }
 
+  /** No se puede pulsar ni recibe el foco. */
   get disabled(): boolean {
     return this._disabled;
   }
@@ -81,6 +86,7 @@ export abstract class IronButtonStateElement extends LitElement {
     return this.disabled;
   }
 
+  /** Está activo. Con `toggles` lo cambia cada pulsación; sin él, una pulsación lo quita. */
   get active(): boolean {
     return this._active;
   }
