@@ -256,6 +256,17 @@ function lettered({ path, anatomy }: Page) {
   });
 }
 
+/** Un nombre de icono mal escrito deja el hueco y no avisa. */
+function drawn({ path }: Page) {
+  test(`${path}: todos los iconos tienen dibujo`, async () => {
+    const { view } = await open(path);
+    const empty = [...deep(view.document.body)]
+      .filter((one) => one.localName === 'iron-icon' && one.getAttribute('icon') && !one.shadowRoot?.querySelector('svg'))
+      .map((one) => one.getAttribute('icon'));
+    equal([...new Set(empty)].join(' '), '', 'sin dibujo');
+  });
+}
+
 function accessible({ path }: Page) {
   test(`${path}: axe-core no encuentra nada`, async () => {
     const { view } = await open(path);
@@ -408,6 +419,7 @@ for (const page of pages) {
     const { errors } = await open(page.path);
     equal(errors.join('; '), '', 'errores');
   });
+  drawn(page);
   accessible(page);
   wide(page);
   narrow(page);

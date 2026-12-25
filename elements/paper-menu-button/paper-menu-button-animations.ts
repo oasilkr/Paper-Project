@@ -29,6 +29,7 @@ const sizeOf = (node: HTMLElement) => node.getBoundingClientRect();
 
 /** El alto va de la mitad al total. */
 export class PaperMenuGrowHeightAnimation extends NeonAnimationElement {
+  /** Prepara la animación y devuelve su efecto. */
   configure(config: AnimationConfig) {
     if (!config.node) return null;
     const { height } = sizeOf(config.node);
@@ -38,6 +39,7 @@ export class PaperMenuGrowHeightAnimation extends NeonAnimationElement {
 
 /** El ancho va de la mitad al total. */
 export class PaperMenuGrowWidthAnimation extends NeonAnimationElement {
+  /** Prepara la animación y devuelve su efecto. */
   configure(config: AnimationConfig) {
     if (!config.node) return null;
     const { width } = sizeOf(config.node);
@@ -47,6 +49,7 @@ export class PaperMenuGrowWidthAnimation extends NeonAnimationElement {
 
 /** El ancho pierde un veinteavo. */
 export class PaperMenuShrinkWidthAnimation extends NeonAnimationElement {
+  /** Prepara la animación y devuelve su efecto. */
   configure(config: AnimationConfig) {
     if (!config.node) return null;
     const { width } = sizeOf(config.node);
@@ -56,6 +59,7 @@ export class PaperMenuShrinkWidthAnimation extends NeonAnimationElement {
 
 /** El alto baja a la mitad mientras el contenido sube. */
 export class PaperMenuShrinkHeightAnimation extends NeonAnimationElement {
+  /** Prepara la animación y devuelve su efecto. */
   configure(config: AnimationConfig) {
     if (!config.node) return null;
     const { height } = sizeOf(config.node);

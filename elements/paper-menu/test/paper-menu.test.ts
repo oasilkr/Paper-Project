@@ -226,4 +226,30 @@ test('sus acciones son siempre menuitem: las creadas antes que él y las que lle
   equal(menu.querySelectorAll('[aria-selected]').length, 0, 'sin aria-selected, que no es de un menú');
 });
 
+test('con opened o con open() a secas sale junto a su botón, y el foco vuelve a donde estaba', async () => {
+  const { menu, button } = await mount();
+  button.style.marginInlineStart = '120px';
+  const near = () => {
+    const [one, two] = [menu.getBoundingClientRect(), button.getBoundingClientRect()];
+    return `${Math.round(one.left - two.left)} ${Math.round(one.top - two.bottom)}`;
+  };
+  for (const open of [() => menu.open(), () => (menu.opened = true)]) {
+    button.focus();
+    open();
+    await settle(menu);
+    equal(near(), '0 0', 'debajo del botón');
+    menu.close();
+    await settle(menu);
+    equal(document.activeElement, button, 'el foco');
+  }
+});
+
+test('se llama como el botón que lo abre, y un submenú como su fila; un nombre puesto por la página manda', async () => {
+  const { menu, sub, sub2 } = await mount();
+  const name = (one: PaperMenu) => one.getAttribute('aria-label') ?? (one as Element & { ariaLabelledByElements?: Element[] | null }).ariaLabelledByElements?.[0]?.id;
+  equal(`${name(menu)} ${name(sub!)} ${name(sub2!)}`, 'b Exportar Imagen', 'los nombres');
+  const own = await mount('<paper-button id="b">Más</paper-button><paper-menu id="m" for="b" aria-label="Acciones"><paper-item>Uno</paper-item></paper-menu>');
+  equal(name(own.menu), 'Acciones', 'el de la página');
+});
+
 await run();

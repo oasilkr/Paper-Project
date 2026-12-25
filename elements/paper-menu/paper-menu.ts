@@ -15,6 +15,8 @@ import { itemText } from '../iron-behaviors/row-action.js';
 import '../paper-item/paper-item.js';
 import '../paper-divider/paper-divider.js';
 
+type Named = HTMLElement & { ariaLabelledByElements?: readonly Element[] | null };
+
 export interface PaperMenuOpenOptions {
   /** Sitio, en coordenadas de la ventana (un clic derecho). */
   x?: number;
@@ -41,17 +43,13 @@ export interface PaperMenuOpenOptions {
  * </paper-menu>
  * ```
  *
- * - `for="id"`: el elemento que lo abre. `trigger` dice cómo: `click` (por
- *   omisión, debajo del elemento; la flecha abajo también) y/o `contextmenu`
- *   (con el botón derecho, donde se pulsó): `trigger="click contextmenu"`. El
- *   elemento lleva `aria-haspopup` y `aria-expanded`.
+ * Un menú de acciones que sale sobre la página. El elemento que lo abre lleva
+ * `aria-haspopup` y `aria-expanded`, y le da nombre, salvo que la página le ponga
+ * otro.
+ *
  * - Un `paper-menu` dentro de un `paper-item` es su submenú: se abre al lado
  *   con el puntero, un clic o la flecha de lado, y se cierra con la contraria.
- * - Elegir una acción emite `menu-select` (`detail.item`, `detail.value`: su
- *   `value` o su texto; cancelable: así el menú sigue abierto) y cierra todo.
- *   No deja nada «seleccionado».
- * - `opened`, `open({x, y} | {anchor})`, `openAt(x, y)`, `openFor(elemento)`,
- *   `close()`, `toggle()`. Evento `opened-changed`.
+ * - Elegir una acción cierra todo y no deja nada «seleccionado».
  * - Cierra con Escape (solo el de encima), con un clic fuera y con Tab. Al
  *   cerrarse devuelve el foco a donde estaba. Dentro de un diálogo, Escape
  *   cierra antes el menú.
@@ -61,8 +59,15 @@ export interface PaperMenuOpenOptions {
  * Teclado: las flechas arriba y abajo recorren, Inicio y Fin van a los
  * extremos, escribir busca por texto, Intro y Espacio activan.
  *
- * Variables: `--paper-menu-background-color`, `--paper-menu-color`,
- * `--paper-menu-z-index` (20), `--paper-menu-min-width` (112px).
+ * Eventos: `menu-select` (se ha elegido una acción; `detail.item` y
+ * `detail.value`, su `value` o su texto. Si se cancela, el menú sigue abierto) y
+ * `opened-changed` (se ha abierto o cerrado; `detail.value`. No burbujea).
+ *
+ * Variables: `--paper-menu-background-color` (el fondo), `--paper-menu-color`
+ * (el texto), `--paper-menu-z-index` (su altura sobre lo demás) y
+ * `--paper-menu-min-width` (el ancho mínimo).
+ *
+ * @slot - Las acciones: `paper-item`, `paper-icon-item` o `paper-divider`.
  */
 export class PaperMenu extends IronMenuElement implements ManagedOverlay {
   static readonly isPopup: boolean = true;
@@ -133,22 +138,34 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
     trigger: { type: String },
   };
 
+  /** Si está abierto. */
   declare opened: boolean;
+  /** El `id` del elemento que lo abre. */
   declare for: string | null | undefined;
+  /**
+   * Cómo lo abre: `click`, debajo de él y también con la flecha abajo;
+   * `contextmenu`, con el botón derecho y donde se pulsó; o los dos, separados por
+   * un espacio.
+   */
   declare trigger: string;
 
   /** Lo que pide la pila de superposiciones. */
   withBackdrop = false;
+  /** Para la pila de superposiciones: no se queda por encima de las que se abran después. */
   alwaysOnTop = false;
+  /** Para la pila de superposiciones: lo que se pulsa fuera llega también a lo de debajo. */
   allowClickThrough = true;
+  /** Para la pila de superposiciones: el foco lo pone él. */
   noAutoFocus = true;
+  /** Para la pila de superposiciones: toma el relevo de la que tenga debajo. */
   readonly passive = false;
 
   private _managed = false;
   private _anchor: HTMLElement | null = null;
   private _side = false;
-  private _x = 0;
-  private _y = 0;
+  /** Dónde se pidió. Sin sitio ni elemento, sale junto al de `for`. */
+  private _x: number | undefined;
+  private _y: number | undefined;
   private _target: HTMLElement | null = null;
   private _returnTo: HTMLElement | null = null;
   private _hover: ReturnType<typeof setTimeout> | undefined;
@@ -185,30 +202,35 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
 
   /* ---------- abrir y cerrar ---------- */
 
+  /** Lo abre junto a lo que diga `for`, en unas coordenadas (`x`, `y`) o junto a otro elemento (`anchor`). */
   open(options: PaperMenuOpenOptions = {}): void {
     this._anchor = options.anchor ?? null;
     this._side = Boolean(options.side);
-    this._x = options.x ?? 0;
-    this._y = options.y ?? 0;
+    this._x = options.x;
+    this._y = options.y;
     if (!this.opened) this._returnTo = IronOverlayManager.deepActiveElement;
     this.opened = true;
     // Ya abierto, vuelve a colocarlo donde se pidió.
     if (this.hasUpdated && !this.isUpdatePending) this._afterOpen();
   }
 
+  /** Lo abre en unas coordenadas de la ventana. */
   openAt(x: number, y: number): void {
     this.open({ x, y });
   }
 
+  /** Lo abre debajo de un elemento. */
   openFor(anchor: HTMLElement): void {
     this.open({ anchor });
   }
 
+  /** Lo cierra, con sus submenús. */
   close(): void {
     for (const sub of this.querySelectorAll<PaperMenu>('paper-menu[opened]')) sub.close();
     this.opened = false;
   }
 
+  /** Lo abre si está cerrado, y al revés. */
   toggle(): void {
     if (this.opened) this.close();
     else if (this._target) this.openFor(this._target);
@@ -217,10 +239,12 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
 
   /* ---------- la pila de superposiciones ---------- */
 
+  /** Toma el foco. Lo llama el gestor de superposiciones. */
   takeFocus(): void {
     this.focus();
   }
 
+  /** Pulsaron fuera. Lo llama el gestor de superposiciones. */
   handleOutsideClick(event: Event): void {
     const path = event.composedPath();
     // El elemento que lo abre lo cierra él mismo al pulsarlo; los de su cadena, también.
@@ -228,13 +252,16 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
     this.root.close();
   }
 
+  /** El foco ha cambiado. Lo llama el gestor de superposiciones; aquí no hace nada. */
   handleFocus(): void {}
 
+  /** Pulsaron Escape. Lo llama el gestor de superposiciones. */
   handleEsc(event: KeyboardEvent): void {
     event.stopPropagation();
     this.close();
   }
 
+  /** Pulsaron Tab: cierra toda la cadena. Lo llama el gestor de superposiciones. */
   handleTab(): void {
     this.root.close();
   }
@@ -282,7 +309,9 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
       const role = item.getAttribute('role');
       // `option` es la de serie de `paper-item`, si se creó antes de llegar aquí.
       if (!role || role === 'option') item.setAttribute('role', 'menuitem');
-      if (this._subOf(item)) {
+      const sub = this._subOf(item);
+      if (sub) {
+        if (!sub._named) sub.setAttribute('aria-label', itemText(item));
         item.setAttribute('aria-haspopup', 'menu');
         item.setAttribute('aria-expanded', 'false');
       }
@@ -316,6 +345,12 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
     if (!this._target || !this._opensWith('click')) return;
     this._target.setAttribute('aria-haspopup', 'menu');
     this._target.setAttribute('aria-expanded', String(this.opened));
+    if (!this._named) (this as Named).ariaLabelledByElements = [this._target];
+  }
+
+  /** La página le ha puesto nombre. */
+  private get _named(): boolean {
+    return this.hasAttribute('aria-label') || Boolean(this.getAttribute('aria-labelledby'));
   }
 
   private _unlink(): void {
@@ -326,6 +361,7 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
     target.removeEventListener('contextmenu', this._onTargetContext);
     target.removeAttribute('aria-haspopup');
     target.removeAttribute('aria-expanded');
+    if (!this._named) (this as Named).ariaLabelledByElements = null;
     this._target = null;
   }
 
@@ -350,6 +386,7 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
   /* ---------- colocación ---------- */
 
   private _afterOpen(): void {
+    this._returnTo ??= IronOverlayManager.deepActiveElement;
     this._place();
     this._manage(true);
     this.focus();
@@ -358,6 +395,9 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
   private _afterClose(): void {
     clearTimeout(this._hover);
     this._manage(false);
+    this._anchor = null;
+    this._side = false;
+    this._x = this._y = undefined;
     const back = this._returnTo;
     this._returnTo = null;
     if (back && back.isConnected && (this.matches(':focus-within') || document.activeElement === document.body)) back.focus();
@@ -373,10 +413,11 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
     const viewW = document.documentElement.clientWidth;
     const viewH = document.documentElement.clientHeight;
     const rtl = getComputedStyle(this).direction === 'rtl';
-    let x = this._x;
-    let y = this._y;
-    if (this._anchor) {
-      const a = this._anchor.getBoundingClientRect();
+    let x = this._x ?? 0;
+    let y = this._y ?? 0;
+    const anchor = this._anchor ?? (this._x === undefined && this._y === undefined ? this._target : null);
+    if (anchor) {
+      const a = anchor.getBoundingClientRect();
       if (this._side) {
         x = rtl ? a.left - width : a.right;
         y = a.top - 8;

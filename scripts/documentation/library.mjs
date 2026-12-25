@@ -100,6 +100,8 @@ export async function openLibrary(root) {
     const modules = readdirSync(folder).filter((file) => file.endsWith('.ts')).map((file) => file.slice(0, -3)).sort(byName);
     const texts = modules.map((module) => readFileSync(join(folder, `${module}.ts`), 'utf8').replaceAll(/'\.\.\/\.\.\/[a-z]+-elements\//g, "'../"));
     const tags = [...elements.values()].filter((one) => one.package === name).map(({ tag }) => tag);
+    // La que da nombre al paquete, la primera: es de la que se habla si no se dice otra.
+    tags.sort((a, b) => Number(b === name) - Number(a === name));
     const own = tags.filter((tag) => !tag.endsWith('-animation'));
     const kind = family === 'neon' ? 'motion' : !tags.length ? 'shared' : invisible.has(name) || own.every((tag) => invisible.has(tag)) ? 'data' : 'visual';
     const files = testFiles.get(name) ?? [];
@@ -189,7 +191,7 @@ export async function openLibrary(root) {
   /** El CSS de una etiqueta, ya montado, tal como lo aplica el navegador. */
   async function sheet(tag) {
     await import(pathToFileURL(elements.get(tag).module).href);
-    return customElements.get(tag).elementStyles.map((one) => one.cssText).join('\n');
+    return (customElements.get(tag).elementStyles ?? []).map((one) => one.cssText).join('\n');
   }
 
   return { root, here, compiled, version, packages, elements, specifier, folder, module, api, sheet, proof, partOwner, source, close: () => sources.close() };

@@ -18,20 +18,21 @@ import './paper-tree-icons.js';
  * </paper-tree-node>
  * ```
  *
- * - `label`, o contenido propio con `slot="label"`.
- * - Los `paper-tree-node` de dentro son sus hijos. Lleva una flecha si tiene
- *   hijos; `branch` la pone aunque todavía no los tenga (se cargan al
- *   desplegarlo: `tree-expand`).
- * - `expanded`: abierto. `expanded-icon`: otro icono para cuando está abierto.
- * - `icon` (`conjunto:nombre`), `value` (lo que identifica al nodo; sin él, el
- *   rótulo), `selected` (lo pone `paper-tree`), `disabled`.
- * - `expand()`, `collapse()`, `toggle()`; aviso `expanded-changed` y, antes de
- *   abrir, `tree-expand` (cancelable).
+ * Los `paper-tree-node` de dentro son sus hijos, y con hijos lleva una flecha.
  *
- * Variables: `--paper-tree-node-selected-background`,
- * `--paper-tree-node-selected-color`, `--paper-tree-node-indent` (24px),
- * `--paper-tree-node-height` (36px), `--paper-tree-node-icon-color`. Partes:
- * `row`, `toggle`, `icon`, `label`.
+ * Eventos: `tree-expand` (se va a abrir; `detail.node`. Si se cancela, no se
+ * abre) y `expanded-changed` (se ha abierto o cerrado; `detail.value`).
+ *
+ * Variables: `--paper-tree-node-selected-background` (el fondo del elegido),
+ * `--paper-tree-node-selected-color` (su texto), `--paper-tree-node-indent` (lo
+ * que se mete cada nivel), `--paper-tree-node-height` (el alto de la fila) y
+ * `--paper-tree-node-icon-color` (el icono).
+ *
+ * Partes: `row` (la fila), `toggle` (el hueco de la flecha), `icon` (el icono) y
+ * `label` (el rótulo).
+ *
+ * @slot - Los nodos que lleva dentro.
+ * @slot label - El rótulo, si no basta con un texto.
  */
 export class PaperTreeNode extends LitElement {
   static override styles = [
@@ -71,7 +72,10 @@ export class PaperTreeNode extends LitElement {
       }
 
       :host([selected]) > #row {
-        background: var(--paper-tree-node-selected-background, rgba(63, 81, 181, 0.14));
+        background: var(
+          --paper-tree-node-selected-background,
+          color-mix(in srgb, var(--paper-tree-node-selected-color, var(--primary-color, #3f51b5)) 14%, transparent)
+        );
         color: var(--paper-tree-node-selected-color, var(--primary-color, #3f51b5));
       }
 
@@ -170,13 +174,21 @@ export class PaperTreeNode extends LitElement {
     _children: { state: true },
   };
 
+  /** Su rótulo. */
   declare label: string | null | undefined;
+  /** Su icono, como `conjunto:nombre`. */
   declare icon: string | null | undefined;
+  /** Otro icono para cuando está abierto. */
   declare expandedIcon: string | null | undefined;
+  /** Lo que lo identifica. Sin él, el rótulo. */
   declare value: string | null | undefined;
+  /** Si está abierto. */
   declare expanded: boolean;
+  /** Si es el elegido. Lo pone `paper-tree`. */
   declare selected: boolean;
+  /** No se puede elegir ni abrir. */
   declare disabled: boolean;
+  /** Lleva flecha aunque todavía no tenga hijos: se cargan al abrirlo. */
   declare branch: boolean;
   declare _children: number;
 
@@ -201,7 +213,12 @@ export class PaperTreeNode extends LitElement {
 
   /** Con lo que se identifica: `value` o, sin él, el rótulo. */
   get key(): string {
-    return this.value ?? this.label ?? '';
+    return this.value ?? this.label ?? this._ownLabel;
+  }
+
+  /** Lo escrito en `slot="label"`. */
+  private get _ownLabel(): string {
+    return [...this.children].filter((child) => child.slot === 'label').map((child) => child.textContent).join(' ').trim();
   }
 
   /** El nodo de arriba, si lo hay. */
@@ -209,12 +226,14 @@ export class PaperTreeNode extends LitElement {
     return (this.parentElement?.closest('paper-tree-node') as PaperTreeNode | null) ?? null;
   }
 
+  /** A qué altura está: 1 en los de arriba. */
   get level(): number {
     let level = 1;
     for (let node = this.parentItem; node; node = node.parentItem) level++;
     return level;
   }
 
+  /** Lo abre. Devuelve `false` si no se puede o si se canceló. */
   expand(): boolean {
     if (this.expanded || this.disabled || !this.isBranch) return false;
     const proceed = this.dispatchEvent(
@@ -224,10 +243,12 @@ export class PaperTreeNode extends LitElement {
     return proceed;
   }
 
+  /** Lo cierra. */
   collapse(): void {
     this.expanded = false;
   }
 
+  /** Lo abre si está cerrado, y al revés. */
   toggle(): void {
     if (this.expanded) this.collapse();
     else this.expand();

@@ -67,15 +67,19 @@ export function accordionOf(panel: Element): ExpansionGroup | null {
  * Teclado: Intro o Espacio en la cabecera; dentro de un `paper-accordion`,
  * además flechas, Inicio y Fin.
  *
- * Eventos: `opened-changed` (`detail.value`, no burbujea) en cuanto cambia, y
- * `paper-expansion-panel-opened` o `paper-expansion-panel-closed` cuando termina
- * de moverse. Evento interno: `paper-expansion-panel-opening` (con él, un
- * `paper-accordion` cierra los demás).
+ * Eventos: `opened-changed` (en cuanto cambia; `detail.value`. No burbujea),
+ * `paper-expansion-panel-opened` (ha terminado de abrirse) y
+ * `paper-expansion-panel-closed` (ha terminado de cerrarse). Evento interno:
+ * `paper-expansion-panel-opening` (con él, un `paper-accordion` cierra los
+ * demás).
  *
- * Variables: las de `paper-card` (`--paper-card-background-color`) y las de
- * `paper-item` (`--paper-item-min-height`, `--paper-item-disabled-color`).
- * Partes: `header`, `toggle`, `content`, `content-action` (la caja de
- * `item-action`), `actions`. Ranura interna: `helpers` (ahí pone el panel los
+ * Variables: `--paper-card-background-color` (el fondo),
+ * `--paper-item-min-height` (el alto mínimo de la cabecera) y
+ * `--paper-item-disabled-color` (el texto, deshabilitado).
+ *
+ * Partes: `header` (la cabecera), `toggle` (la flecha), `content` (lo que se
+ * despliega), `content-action` (la caja de `item-action`) y `actions` (la de los
+ * botones del pie). Ranura interna: `helpers` (ahí pone el panel los
  * rótulos y las insignias, para que se vean también cerrado).
  *
  * @slot - El contenido.
@@ -277,14 +281,17 @@ export class PaperExpansionPanel extends LitElement {
     this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: next } }));
   }
 
+  /** Lo abre, también deshabilitado. */
   open(): void {
     this.opened = true;
   }
 
+  /** Lo cierra. */
   close(): void {
     this.opened = false;
   }
 
+  /** Lo abre si está cerrado, y al revés. */
   toggle(): void {
     this.opened = !this.opened;
   }
@@ -427,10 +434,13 @@ export class PaperExpansionPanel extends LitElement {
     if (accordionOf(this)?.moveFocus?.(this, event.key)) event.preventDefault();
   };
 
+  private _fire(type: string): void {
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
+  }
+
   private readonly _onTransitioning = (event: Event): void => {
     if ((event as CustomEvent<{ value: boolean }>).detail.value) return;
-    const type = this.opened ? 'paper-expansion-panel-opened' : 'paper-expansion-panel-closed';
-    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
+    this._fire(this.opened ? 'paper-expansion-panel-opened' : 'paper-expansion-panel-closed');
   };
 }
 

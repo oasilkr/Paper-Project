@@ -51,13 +51,18 @@ const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
  * `fill: both` si la configuración no dice otra cosa.
  */
 export abstract class NeonAnimationElement extends Base {
+  /** Dice que es una animación de esta familia. */
   readonly isNeonAnimation = true;
+  /** Duración, curva y relleno, si la configuración no dice otros. */
   animationTiming: OptionalEffectTiming = { duration: 500, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' };
 
+  /** Prepara la animación y devuelve su efecto. */
   abstract configure(config: AnimationConfig): NeonEffect;
 
+  /** Quita lo que dejara puesto al terminar. */
   complete(_config: AnimationConfig): void {}
 
+  /** Sus tiempos, con los que traiga la configuración. */
   timingFromConfig(config: AnimationConfig): OptionalEffectTiming {
     Object.assign(this.animationTiming, config.timing);
     return { ...this.animationTiming };

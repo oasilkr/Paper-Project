@@ -19,15 +19,9 @@ type Named = HTMLElement & { ariaLabelledByElements?: readonly Element[] | null 
 
 /**
  * El disparador va en `slot="dropdown-trigger"` y el menú en
- * `slot="dropdown-content"`. Al elegir (`iron-select`) se cierra, salvo con
- * `ignore-select`; con `close-on-activate` se cierra también al pulsar lo ya
- * elegido. Si el disparador es un control, lleva `aria-haspopup` y
+ * `slot="dropdown-content"`. Al elegir se cierra. Si el disparador es un control, lleva `aria-haspopup` y
  * `aria-expanded`; el menú se llama como él para los lectores de pantalla,
  * salvo que traiga `aria-label` o `aria-labelledby`.
- *
- * `animation` cambia el efecto de apertura y cierre con un solo valor: `fade`,
- * `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o `none`. Sin
- * él se usa el propio del menú.
  *
  * Solo cuentan las elecciones del menú: las de una pieza anidada en él (un
  * grupo de opciones, unas pestañas, otro desplegable) no lo cierran.
@@ -35,9 +29,14 @@ type Named = HTMLElement & { ariaLabelledByElements?: readonly Element[] | null 
  * Si su contenido cambia de tamaño mientras está abierto, el desplegable se
  * ajusta (en el original se queda con el alto que tenía al abrirse).
  *
- * Eventos: `opened-changed` (`detail.value`, no burbujea), `paper-dropdown-open`
- * y `paper-dropdown-close`. Variable `--paper-menu-button-dropdown-background`
- * (el fondo del menú).
+ * Eventos: `opened-changed` (se ha abierto o cerrado; `detail.value`. No
+ * burbujea), `paper-dropdown-open` (se ha abierto) y `paper-dropdown-close` (se
+ * ha cerrado).
+ *
+ * Variables: `--paper-menu-button-dropdown-background` (el fondo del menú).
+ *
+ * @slot dropdown-trigger - Lo que se pulsa para abrirlo.
+ * @slot dropdown-content - Lo que se despliega, normalmente un `paper-listbox`.
  */
 export class PaperMenuButton extends LitElement {
   static readonly keepsOwnChoices: boolean = true;
@@ -113,21 +112,40 @@ export class PaperMenuButton extends LitElement {
     expandSizingTargetForScrollbars: { type: Boolean, attribute: 'expand-sizing-target-for-scrollbars' },
   };
 
+  /** No se puede abrir. */
   declare disabled: boolean;
+  /** Con qué lado del disparador se alinea en horizontal. */
   declare horizontalAlign: HorizontalAlign;
+  /** Con qué lado del disparador se alinea en vertical. */
   declare verticalAlign: VerticalAlign;
+  /** Si no cabe, se alinea por el lado contrario. */
   declare dynamicAlign: boolean;
+  /** Cuánto se separa en horizontal, en píxeles. */
   declare horizontalOffset: number;
+  /** Cuánto se separa en vertical, en píxeles. */
   declare verticalOffset: number;
+  /** Sale debajo del disparador, sin taparlo. */
   declare noOverlap: boolean;
+  /** Se abre y se cierra sin movimiento. */
   declare noAnimations: boolean;
+  /**
+   * Cómo se abre y se cierra: `fade`, `scale`, `slide-down`, `slide-up`,
+   * `slide-left`, `slide-right` o `none`. Sin ella, crece desde la mitad.
+   */
   declare animation: string | undefined;
+  /** Elegir no lo cierra: para marcar varias opciones. */
   declare ignoreSelect: boolean;
+  /** Se cierra también al pulsar lo que ya estaba elegido. */
   declare closeOnActivate: boolean;
+  /** La animación de apertura, con nombres de `neon-animation`. */
   declare openAnimationConfig: DropdownAnimationConfig | undefined;
+  /** La animación de cierre, con nombres de `neon-animation`. */
   declare closeAnimationConfig: DropdownAnimationConfig | undefined;
+  /** La página se puede desplazar con él abierto. */
   declare allowOutsideScroll: boolean;
+  /** Al cerrar, el foco vuelve al disparador. */
   declare restoreFocusOnClose: boolean;
+  /** Suma a sus límites el grosor de las barras de desplazamiento que le salgan. */
   declare expandSizingTargetForScrollbars: boolean;
 
   private _opened = false;
@@ -156,6 +174,7 @@ export class PaperMenuButton extends LitElement {
     this.addEventListener('iron-activate', this._onActivate);
   }
 
+  /** Si está abierto. */
   get opened(): boolean {
     return this._opened;
   }
@@ -178,6 +197,7 @@ export class PaperMenuButton extends LitElement {
     this._fire(next ? 'paper-dropdown-open' : 'paper-dropdown-close');
   }
 
+  /** Si tiene el foco. */
   get focused(): boolean {
     return this._controlState.focused;
   }
@@ -187,6 +207,7 @@ export class PaperMenuButton extends LitElement {
     return this._slotted('dropdown-content');
   }
 
+  /** Lo abre, salvo deshabilitado. */
   open(): void {
     if (this.disabled) return;
     const dropdown = this._dropdown;
@@ -198,12 +219,14 @@ export class PaperMenuButton extends LitElement {
     dropdown.open();
   }
 
+  /** Lo cierra. */
   close(): void {
     const dropdown = this._dropdown;
     if (dropdown) dropdown.close();
     else this.opened = false;
   }
 
+  /** Lo abre si está cerrado, y al revés. */
   toggle(): void {
     if (this.opened) this.close();
     else this.open();

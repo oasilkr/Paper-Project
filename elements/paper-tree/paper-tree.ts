@@ -16,18 +16,17 @@ import { PaperTreeNode } from '../paper-tree-node/paper-tree-node.js';
  * </paper-tree>
  * ```
  *
- * - `selected`: el `value` del nodo elegido (sin él, su rótulo). Pulsar un
- *   nodo, o Intro y Espacio con el foco en él, lo elige; `selectedItem` es el
- *   nodo. Avisos: `selected-changed` y `tree-select` (`detail.node`,
- *   `detail.value`).
+ * - Pulsar un nodo, o Intro y Espacio con el foco en él, lo elige.
  * - La flecha de un nodo (o pulsarlo dos veces) lo despliega.
  * - Teclado (un solo punto de tabulación): flechas arriba y abajo recorren los
  *   nodos que se ven; flecha derecha abre o entra en el primer hijo; la
  *   izquierda cierra o sube al padre; Inicio y Fin; escribir busca por el
  *   rótulo; `*` abre los hermanos.
- * - `expandAll()` y `collapseAll()`.
  *
- * Variables: las de `paper-tree-node`.
+ * Eventos: `selected-changed` (ha cambiado el elegido; `detail.value`) y
+ * `tree-select` (se ha elegido un nodo; `detail.node` y `detail.value`).
+ *
+ * @slot - Los nodos, `paper-tree-node`.
  */
 export class PaperTree extends LitElement {
   /** El foco y la elección de lo que contiene son suyos. */
@@ -49,6 +48,7 @@ export class PaperTree extends LitElement {
     selected: { type: String, reflect: true },
   };
 
+  /** El `value` del nodo elegido o, si no tiene, su rótulo. */
   declare selected: string | null | undefined;
 
   private _current: PaperTreeNode | null = null;
@@ -78,14 +78,17 @@ export class PaperTree extends LitElement {
     });
   }
 
+  /** El nodo elegido. */
   get selectedItem(): PaperTreeNode | null {
     return this.nodes.find((node) => node.selected) ?? null;
   }
 
+  /** Abre todos los nodos que tienen hijos. */
   expandAll(): void {
     for (const node of this.nodes) if (node.isBranch) node.expand();
   }
 
+  /** Cierra todos los nodos. */
   collapseAll(): void {
     for (const node of this.nodes) node.collapse();
   }
@@ -165,18 +168,22 @@ export class PaperTree extends LitElement {
     node.focus();
   }
 
+  private _onToggle(event: Event): boolean {
+    return event.composedPath().some((node) => node instanceof HTMLElement && node.classList.contains('toggle'));
+  }
+
   private readonly _onClick = (event: Event): void => {
     const node = this._nodeIn(event);
     if (!node || node.disabled || !this._fromRow(event, node)) return;
-    const onToggle = event.composedPath().some((n) => n instanceof HTMLElement && n.classList.contains('toggle'));
     this._moveTo(node);
-    if (onToggle) node.toggle();
+    if (this._onToggle(event)) node.toggle();
     else this.select(node);
   };
 
   private readonly _onDoubleClick = (event: Event): void => {
     const node = this._nodeIn(event);
-    if (node && !node.disabled && this._fromRow(event, node)) node.toggle();
+    // En la flecha, cada clic ya ha hecho lo suyo.
+    if (node && !node.disabled && this._fromRow(event, node) && !this._onToggle(event)) node.toggle();
   };
 
   private readonly _onKeyDown = (event: KeyboardEvent): void => {

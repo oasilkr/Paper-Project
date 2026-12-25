@@ -70,11 +70,13 @@ export class PaperAccordion extends LitElement implements ExpansionGroup {
     return [...this.querySelectorAll('paper-expansion-panel')].filter((panel) => accordionOf(panel) === this);
   }
 
+  /** Los abre todos, si es `multi`. */
   openAll(): void {
     if (!this.multi) return;
     for (const panel of this.panels) if (!panel.disabled) panel.open();
   }
 
+  /** Los cierra todos. */
   closeAll(): void {
     for (const panel of this.panels) if (!panel.disabled) panel.close();
   }

@@ -144,4 +144,39 @@ test('branch: la flecha sin hijos, y tree-expand cancelable para cargarlos', asy
   equal(`${nodes.e!.expanded} ${nodes.e!.childNodesList[0]!.getAttribute('aria-level')}`, 'true 2', 'abierto con hijo nuevo');
 });
 
+test('con slot="label" y sin value se identifica por lo escrito en él', async () => {
+  const { tree } = await mount(`<paper-tree>
+    <paper-tree-node><b slot="label">Uno</b><paper-tree-node label="dentro"></paper-tree-node></paper-tree-node>
+    <paper-tree-node><b slot="label">Dos</b></paper-tree-node>
+  </paper-tree>`);
+  const [one, , two] = tree.nodes;
+  two!.shadowRoot!.getElementById('row')!.click();
+  await settle(tree);
+  equal(tree.selected, 'Dos', 'el valor');
+  equal(`${one!.selected} ${two!.selected}`, 'false true', 'solo ese');
+});
+
+test('el nodo elegido es un tinte del color principal', async () => {
+  const { tree, nodes } = await mount(MARKUP, 'selected="src"');
+  const row = nodes.src!.shadowRoot!.getElementById('row')!;
+  const before = getComputedStyle(row).backgroundColor;
+  tree.style.setProperty('--primary-color', '#00695c');
+  equal(getComputedStyle(row).color, 'rgb(0, 105, 92)', 'el texto');
+  equal(getComputedStyle(row).backgroundColor !== before, true, 'el fondo también cambia');
+});
+
+test('un doble clic en la flecha la deja como estaba; en el resto de la fila, despliega', async () => {
+  const { nodes } = await mount();
+  const inside = (name: string) => nodes.docs!.shadowRoot!.querySelector<HTMLElement>(name)!;
+  const twice = (where: HTMLElement) => {
+    where.click();
+    where.click();
+    where.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true }));
+  };
+  twice(inside('.toggle'));
+  equal(nodes.docs!.expanded, false, 'la flecha: abre y cierra');
+  twice(inside('#label'));
+  equal(nodes.docs!.expanded, true, 'el rótulo: abre');
+});
+
 await run();

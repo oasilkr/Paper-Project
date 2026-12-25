@@ -74,6 +74,16 @@ test('la hoja de estilos ya montada', async () => {
   assert.match(await library.sheet('paper-button'), /:host\(\[raised\]\)|:host\(\[disabled\]\)/);
 });
 
+test('la etiqueta que se llama como el paquete va la primera', () => {
+  for (const name of ['paper-menu-button', 'paper-expansion-panel']) {
+    assert.equal(library.packages.get(name).tags[0], name);
+  }
+});
+
+test('un elemento sin estilos, como una animación, tiene la hoja vacía', async () => {
+  assert.equal(await library.sheet('paper-menu-grow-height-animation'), '');
+});
+
 test('de quién es cada parte', () => {
   assert.equal(library.partOwner('paper-autocomplete', 'field'), 'paper-input');
   assert.equal(library.partOwner('paper-autocomplete', 'outline'), 'paper-input');

@@ -155,7 +155,7 @@ await until(() => !riel.expanded, 'cerrada');
 
 <paper-navigation-rail class="arena" aria-label="Playa" style="height: 160px">
   <paper-navigation-item icon="cloud">Tiempo</paper-navigation-item>
-  <paper-navigation-item icon="place">Lugares</paper-navigation-item>
+  <paper-navigation-item icon="room">Lugares</paper-navigation-item>
 </paper-navigation-rail>
 ```
 

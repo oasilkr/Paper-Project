@@ -39,14 +39,14 @@ La API sale de los comentarios del código. Esto es lo que ya tiene descripción
 
 | Qué | Hay | Con descripción |
 | --- | --- | --- |
-| Atributos | 1352 | 76 % |
-| Métodos | 669 | 71 % |
+| Atributos | 1352 | 77 % |
+| Métodos | 669 | 80 % |
 | Eventos | 508 | 94 % |
-| Slots | 133 | 78 % |
-| Partes | 234 | 55 % |
-| Variables CSS | 415 | 73 % |
+| Slots | 133 | 80 % |
+| Partes | 234 | 58 % |
+| Variables CSS | 400 | 76 % |
 
-Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 40 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
+Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 45 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
 
 ## Hallazgos en los componentes
 
@@ -80,6 +80,11 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `paper-radio-group` | Con `required` en sus botones, elegido uno seguían faltando los demás |
 | `paper-radio-button` | No válido, se veía igual |
 | `paper-segmented-button`, `paper-app-bar` flotante | Esquinas de 20 y 32 px; ahora de 2, como los demás |
+| `paper-menu` | Abierto con `opened` o `open()`, salía en la esquina de la ventana y el foco no volvía |
+| `paper-menu` | Ni él ni sus submenús tenían nombre |
+| `paper-tree` | Los nodos con `slot="label"` y sin `value` se elegían todos a la vez |
+| `paper-tree` | Un doble clic en la flecha la cambiaba tres veces |
+| `paper-tree-node` | El fondo del elegido era índigo con cualquier color principal |
 
 ### Pendientes
 
@@ -87,10 +92,8 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | --- | --- | --- |
 | `paper-button` | Un color de fondo puesto desde fuera se queda también al deshabilitarlo | Manda el estilo de la página; explicado en su página |
 | 33 variables del tema | Existen solo como valor de reserva | Se definen con el tema oscuro |
-| 8 eventos | No se ha podido leer su tipo. Son de `iron-image`, `iron-localstorage`, `paper-expansion-panel` y `paper-textarea` | Se arregla al escribir la página de cada uno |
-| `paper-snackbar`, `paper-bottom-sheet` | Llevan las esquinas de 4 px, y no de 2 | Cambia lo que se ve: falta decidirlo |
-| `paper-bottom-sheet` | Con título y lista, las filas empiezan 8 px antes que el título | Igual |
-| `paper-autocomplete` | El atributo `focused`, que los campos se ponen solos, no sale en su API | Igual |
+| 6 eventos | No se ha podido leer su tipo. Son de `iron-image`, `iron-localstorage` y `paper-textarea` | Se arregla al escribir la página de cada uno |
+| `paper-autocomplete` | El atributo `focused`, que los campos se ponen solos, no sale en su API | Se arregla al escribir la página de cada campo |
 
 ## Lo que falta en el proyecto
 
@@ -108,5 +111,6 @@ Tomadas el 24 de diciembre de 2026:
 - Las esquinas de `paper-segmented-button` y de la barra flotante de `paper-app-bar` son de 2 px. `paper-carousel` se queda con las suyas, de 12.
 - El mensaje de error de los campos abre su sitio solo cuando sale.
 - Un `paper-radio-button` no válido se pone rojo.
+- Se quedan como están las esquinas de 4 px de `paper-snackbar`, `paper-bottom-sheet`, `paper-menu` y las filas de `paper-tree`, y el título de `paper-bottom-sheet`, 8 px más adentro que las filas de su lista.
 
 Pendiente: los colores del tema oscuro.
