@@ -7,6 +7,7 @@
 import { css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { GESTURE_GAP, WheelPager } from '../iron-behaviors/wheel-pager.js';
+import { getTabbableNodes } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { IronSelectableElement, type IronSelectableValue } from '../iron-selector/iron-selectable.js';
 
 const asides = unsafeCSS(ASIDE_SELECTOR);
@@ -40,31 +41,18 @@ interface Before {
  *       <paper-page-indicator slot="indicator" vertical></paper-page-indicator>
  *     </paper-card-stack>
  *
- * - Las tarjetas son sus hijos (normalmente `paper-card`). La elegida
- *   (`selected`, por posición o con `attr-for-selected`) va encima; sin
- *   elegir, la primera. `selectNext()`, `selectPrevious()`, `select(valor)`.
- * - `slot="indicator"`: un `paper-page-indicator`, a la derecha y en medio de
- *   la tarjeta; sin `for`, ya sabe de qué mazo es. Unas `paper-tabs` con
- *   `for` también lo mueven, como a un `iron-pages`.
- * - `wheel`: la rueda del ratón sobre el mazo pasa de una en una por gesto;
- *   en la primera o la última deja seguir a la página.
- * - `wheel-delay`: la pausa, en milisegundos (450 por defecto), sin giros de
- *   rueda que separa un gesto de otro. Menos, responde antes a un giro nuevo
- *   (con inercia, puede pasar más de una); más, un gesto largo pasa una sola.
- * - `wheel-trap`: la rueda sobre el mazo es siempre suya: en la primera o la
- *   última tarjeta no pasa a la página ni a un menú o diálogo de detrás.
- * - `no-animation`: cambia sin animar (tampoco anima si el sistema pide
- *   menos movimiento).
- * - Todas miden lo que la más alta. La de debajo lleva el atributo `peek`;
- *   la que se va mientras se anima, `leaving`. Las que no están arriba
- *   llevan `inert`: no se llega a ellas con Tab ni las leen los lectores de
- *   pantalla.
+ * Las tarjetas son sus hijos, normalmente `paper-card`; las que no están arriba
+ * llevan `inert`: no se llega a ellas con Tab ni las leen los lectores de pantalla.
+ * Todas miden lo que la más alta. Unas `paper-tabs` con `for` también lo mueven.
  *
- * Variables: `--paper-card-stack-peek` (10px, lo que asoma la de debajo),
- * `--paper-card-stack-inset` (lo que entra por cada lado, entre 12px y
- * 32px), `--paper-card-stack-indicator-inset` (16px, del indicador al
- * borde). Eventos: los de la selección (`selected-changed`, `iron-select`…).
+ * Variables: `--paper-card-stack-peek` (lo que asoma la de debajo),
+ * `--paper-card-stack-inset` (lo que entra por cada lado la de debajo) y
+ * `--paper-card-stack-indicator-inset` (la distancia del indicador al borde).
+ *
  * Partes: `deck` (el mazo) e `indicator` (el sitio del indicador).
+ *
+ * @slot - Las tarjetas.
+ * @slot indicator - Un `paper-page-indicator`, que sin `for` ya sabe de qué mazo es.
  */
 export class PaperCardStack extends IronSelectableElement {
   static readonly choosesForItself: boolean = true;
@@ -147,9 +135,16 @@ export class PaperCardStack extends IronSelectableElement {
     noAnimation: { type: Boolean, attribute: 'no-animation' },
   };
 
+  /** La rueda del ratón pasa una tarjeta por gesto. */
   declare wheel: boolean;
+  /**
+   * Los milisegundos sin giros que separan un gesto de otro. Con menos responde antes;
+   * con más, un gesto largo pasa una sola tarjeta.
+   */
   declare wheelDelay: number;
+  /** Con `wheel`, la rueda es siempre suya, también en la primera y la última. */
   declare wheelTrap: boolean;
+  /** Cambia de tarjeta sin animar. */
   declare noAnimation: boolean;
 
   private _before: Before | null = null;
@@ -270,12 +265,16 @@ export class PaperCardStack extends IronSelectableElement {
     this._before = null;
     const top = this._top();
     const peek = this._peekOf(top);
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    const moveFocus = Boolean(top && active && !top.contains(active) && this.items.some((item) => item.contains(active)));
     for (const item of this.items) {
       if (item !== peek) item.removeAttribute('peek');
       // Solo la de arriba se usa: a las demás no se llega con Tab.
       this._setInert(item, item !== top);
     }
     if (peek) peek.setAttribute('peek', '');
+    // El foco no se queda en una tarjeta que ya no se usa.
+    if (moveFocus) getTabbableNodes(top!)[0]?.focus({ preventScroll: true });
     // La primera vez que se muestra no hay de dónde animar.
     if (!before?.top || !this._animates() || before.top === top || !this.isConnected) return;
     const from = before.top ? this.indexOf(before.top) : -1;

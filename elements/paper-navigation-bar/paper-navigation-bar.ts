@@ -24,18 +24,13 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * y no se desplazan. Hacen falta de tres a cinco: con más, o con menos de tres,
  * hay `paper-tabs`, un riel o un cajón (se avisa en la consola).
  *
- * - Lo común de la navegación: `selected`, `attr-for-selected`, `for`,
- *   `reselect-scroll` y el evento `navigation-reselect`.
- * - `horizontal`: icono y rótulo uno al lado del otro, para ventanas medias; por
- *   defecto, el rótulo va debajo.
- * - `fixed`: se pega al borde de abajo de la ventana, a todo el ancho.
- * - `hide-on-scroll`: se esconde al desplazar hacia abajo y vuelve al hacerlo
- *   hacia arriba (la ventana, o `scroll-target="id"`). No se esconde mientras
- *   tiene el foco dentro.
+ * Variables: `--paper-navigation-bar-background-color` (el fondo),
+ * `--paper-navigation-bar-height` (el alto) y `--paper-navigation-bar-z-index` (la
+ * altura a la que se pone, con `fixed`).
  *
- * Variables: `--paper-navigation-bar-background-color`,
- * `--paper-navigation-bar-height` (56px), `--paper-navigation-bar-z-index` (5,
- * con `fixed`). Parte: `container`.
+ * Partes: `container` (la fila de los destinos).
+ *
+ * @slot - Los destinos, `paper-navigation-item`.
  */
 export class PaperNavigationBar extends NavigationBase {
   static override styles = [
@@ -87,9 +82,16 @@ export class PaperNavigationBar extends NavigationBase {
     scrollTarget: { type: String, attribute: 'scroll-target' },
   };
 
+  /** El rótulo va al lado del icono, para ventanas medias. */
   declare horizontal: boolean;
+  /** Pegada al borde de abajo de la ventana, a todo el ancho. */
   declare fixed: boolean;
+  /**
+   * Se esconde al desplazar hacia abajo y vuelve al hacerlo hacia arriba. Con el foco
+   * dentro no se esconde.
+   */
   declare hideOnScroll: boolean;
+  /** El `id` de lo que se desplaza, para `hide-on-scroll`. Sin él, la ventana. */
   declare scrollTarget: string | null | undefined;
 
   private _scroller: Window | HTMLElement | null = null;

@@ -45,23 +45,17 @@ type Move = 'first' | 'previous' | 'next' | 'last';
  *     <iron-paginate id="paginas" from="datos" page-size="10"></iron-paginate>
  *     <paper-paginator for="paginas" page-sizes="5, 10, 25"></paper-paginator>
  *
- * - `for`: el `id` de un `iron-paginate`. Sigue sus datos (`info`) y le pide
- *   los cambios: los botones desactivan los lados sin página y el selector
- *   cambia su `page-size`. Escuchan lo mismo el resto de piezas que lo usen.
- * - Sin `for`, con `total`, `page` y `page-size` propios; avisa con
- *   `page-changed` (`detail`: `{page, pageSize}`) para pedir lo que toque.
- * - `page-sizes`: los tamaños que se pueden elegir (`5, 10, 25`); sin ellos,
- *   no hay selector. `page-size-label`: su rótulo (`Filas por página`).
- * - `info-format`: el texto de qué se ve (`{from}–{to} de {total}`; también
- *   `{page}`, `{pageCount}` y `{pageSize}`).
- * - `first-last`: con los botones de primera y última página.
- * - `first-label`, `previous-label`, `next-label`, `last-label`: el nombre de
- *   cada botón para los lectores de pantalla; `label`, el del conjunto.
+ * Va bien debajo de una lista o en la barra de abajo de una `paper-table`, en su
+ * `slot="summary-end"`.
  *
- * Va bien en cualquier sitio: debajo de una lista o en la barra de abajo de
- * una `paper-table` (`slot="summary-end"`). Variables:
- * `--paper-paginator-color` y `--paper-paginator-size-width` (72px).
- * Partes: `root` (el conjunto), `size`, `info`, `buttons`.
+ * Eventos: `page-changed` (sin `for`, se pide otra página u otro tamaño;
+ * `detail.page` y `detail.pageSize`).
+ *
+ * Variables: `--paper-paginator-color` (el color del texto) y
+ * `--paper-paginator-size-width` (el ancho del selector de filas).
+ *
+ * Partes: `root` (el conjunto), `size` (el rótulo y el selector de filas), `info`
+ * (el texto de qué se ve) y `buttons` (los botones).
  */
 export class PaperPaginator extends LitElement {
   static override styles = [
@@ -125,15 +119,28 @@ export class PaperPaginator extends LitElement {
     pageSize: { type: Number, attribute: 'page-size' },
   };
 
+  /** El `id` de un `iron-paginate`: muestra sus datos y le pide los cambios. */
   declare for: string | null | undefined;
+  /** Los tamaños que se pueden elegir, como `5, 10, 25`. Sin ellos no hay selector. */
   declare pageSizes: string | null | undefined;
+  /** El rótulo del selector de filas. */
   declare pageSizeLabel: string;
+  /**
+   * El texto de qué se ve. Valen `{from}`, `{to}`, `{total}`, `{page}`, `{pageCount}` y
+   * `{pageSize}`; sin él, `{from}–{to} de {total}`.
+   */
   declare infoFormat: string | null | undefined;
+  /** Con los botones de la primera y la última página. */
   declare firstLast: boolean;
+  /** El nombre del botón de la primera página. */
   declare firstLabel: string;
+  /** El nombre del botón de la página anterior. */
   declare previousLabel: string;
+  /** El nombre del botón de la página siguiente. */
   declare nextLabel: string;
+  /** El nombre del botón de la última página. */
   declare lastLabel: string;
+  /** El nombre del conjunto, para el lector de pantalla. */
   declare label: string;
   /** Sin `for`: cuántos datos hay (`null`: no se sabe). */
   declare total: number | null;
@@ -143,6 +150,8 @@ export class PaperPaginator extends LitElement {
   declare pageSize: number;
 
   private _source: Source | null = null;
+  /** El botón que tenía el foco antes de pintar. */
+  private _focused: HTMLElement | null = null;
 
   constructor() {
     super();
@@ -207,6 +216,16 @@ export class PaperPaginator extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('for') && this.hasUpdated) this._link();
+    this._focused = (this.shadowRoot?.activeElement as HTMLElement | null) ?? null;
+  }
+
+  /** Si el botón que tenía el foco se queda sin página, lo toma el contrario. */
+  protected override updated(): void {
+    const buttons = [...this.renderRoot.querySelectorAll<HTMLElement>('paper-icon-button')];
+    const at = this._focused ? buttons.indexOf(this._focused) : -1;
+    if (at < 0 || !this._focused!.hasAttribute('disabled')) return;
+    const middle = buttons.length / 2;
+    buttons[at < middle ? middle : middle - 1]?.focus();
   }
 
   override render() {

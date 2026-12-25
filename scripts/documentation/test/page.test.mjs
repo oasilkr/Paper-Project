@@ -67,6 +67,8 @@ test('en la demostración, lo que ocupa todo el ancho tiene sitio; lo que va en 
   assert.match(section((await make()).body, 'demostracion'), /<paper-card class="example playground wide"/);
   const inline = { ...site, library: { ...library, sheet: async () => ':host { display: inline-flex; color: red }' } };
   assert.match(section((await make(PAGE, 'x-uno', inline)).body, 'demostracion'), /<paper-card class="example playground" /);
+  const fit = { ...site, library: { ...library, sheet: async () => ':host { display: flex; width: fit-content; color: red }' } };
+  assert.match(section((await make(PAGE, 'x-uno', fit)).body, 'demostracion'), /<paper-card class="example playground" /);
 });
 
 test('una tabla vacía no sale', async () => {

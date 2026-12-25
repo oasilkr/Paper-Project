@@ -8,6 +8,7 @@
  * al lado del contenido o por encima de él (modal). El aspecto es el de Paper.
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { keepTabInside } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { NavigationBase } from '../paper-navigation-item/navigation-base.js';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
@@ -25,25 +26,25 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * Va a lo largo del borde del inicio de la ventana (el izquierdo, o el derecho
  * en idiomas de derecha a izquierda) y es siempre vertical.
  *
- * - Lo común de la navegación: `selected`, `attr-for-selected`, `for`,
- *   `reselect-scroll` y `navigation-reselect`.
- * - `slot="menu"`: lo que lleve ese `slot` (un `paper-icon-button`) la
- *   repliega y la expande al pulsarlo. Con `expanded-icon="conjunto:nombre"`
- *   cambia de icono mientras está expandida. Siempre arriba, igual que
- *   `slot="fab"` (un botón de acción) y por encima de los destinos.
- * - `expanded`: expandida (los destinos en horizontal, 256px). El ancho cambia
- *   poco a poco, como el de un cajón (`0.2s ease`). Con `modal`, se abre por
- *   encima del contenido, con una capa que lo tapa y sin mover el contenido; se
- *   cierra con la capa, Escape o al elegir un destino, y Tab no sale de ella.
- * - Un destino con `secondary` solo se ve con la riel expandida.
- * - `align="center"`: los destinos al centro de la columna (por defecto, arriba).
- * - `slot="footer"`: lo que va abajo del todo.
+ * El `slot="menu"` lleva un `paper-icon-button`, que la expande y la repliega; con
+ * `expanded-icon="conjunto:nombre"` cambia de icono mientras está expandida. Un
+ * destino con `secondary` solo se ve expandida.
  *
- * Evento `expanded-changed` (`detail.value`). Variables:
- * `--paper-navigation-rail-background-color`, `--paper-navigation-rail-width`
- * (72px), `--paper-navigation-rail-expanded-width` (256px),
- * `--paper-navigation-rail-z-index`, `--paper-navigation-rail-scrim-background`
- * (la capa, con `modal`). Partes: `panel`, `items`, `scrim`.
+ * Eventos: `expanded-changed` (se expande o se repliega; `detail.value`).
+ *
+ * Variables: `--paper-navigation-rail-background-color` (el fondo),
+ * `--paper-navigation-rail-width` (el ancho replegada),
+ * `--paper-navigation-rail-expanded-width` (el ancho expandida),
+ * `--paper-navigation-rail-z-index` (la altura a la que se pone, con `modal`) y
+ * `--paper-navigation-rail-scrim-background` (la capa, con `modal`).
+ *
+ * Partes: `panel` (la columna), `items` (la zona de los destinos) y `scrim` (la
+ * capa que tapa el contenido, con `modal`).
+ *
+ * @slot - Los destinos, `paper-navigation-item`.
+ * @slot menu - El botón que la expande, arriba del todo.
+ * @slot fab - Un botón de acción, debajo del de menú.
+ * @slot footer - Lo que va abajo del todo.
  */
 export class PaperNavigationRail extends NavigationBase {
   static override styles = [
@@ -184,8 +185,14 @@ export class PaperNavigationRail extends NavigationBase {
     align: { type: String, reflect: true },
   };
 
+  /** Expandida: más ancha, y los destinos con el rótulo al lado. */
   declare expanded: boolean;
+  /**
+   * Expandida, va por encima del contenido, con una capa que lo tapa. Se cierra con
+   * la capa, con Escape o al elegir un destino, y Tab no sale de ella.
+   */
   declare modal: boolean;
+  /** Dónde van los destinos: `top`, arriba, o `center`, en medio. */
   declare align: 'top' | 'center';
 
   constructor() {
@@ -205,7 +212,7 @@ export class PaperNavigationRail extends NavigationBase {
     return this.expanded ? 'horizontal' : 'vertical';
   }
 
-  /** Expande o repliega. */
+  /** La expande o la repliega; con `force`, dice cuál de las dos. */
   toggle(force?: boolean): void {
     this.expanded = force ?? !this.expanded;
   }
@@ -241,7 +248,7 @@ export class PaperNavigationRail extends NavigationBase {
     if (menu) this.toggle();
   };
 
-  /** Con la riel modal, elegir un destino la cierra. */
+  /** Con el riel modal, elegir un destino lo cierra. */
   private readonly _onItemClick = (event: Event): void => {
     if (!this.modal || !this.expanded) return;
     if (event.composedPath().some((node) => this.items.includes(node as HTMLElement))) this.toggle(false);
@@ -255,19 +262,7 @@ export class PaperNavigationRail extends NavigationBase {
       this.querySelector<HTMLElement>(':scope > [slot="menu"]')?.focus();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const stops = [...this.querySelectorAll<HTMLElement>('[tabindex]:not([tabindex="-1"])')].filter((node) => node.offsetParent !== null || node === document.activeElement);
-    if (!stops.length) return;
-    const first = stops[0]!;
-    const last = stops[stops.length - 1]!;
-    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    keepTabInside(event, this);
   };
 }
 

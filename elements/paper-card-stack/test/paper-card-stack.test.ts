@@ -68,6 +68,21 @@ test('pasar: la de arriba se va hacia arriba y sube la de debajo', async () => {
   equal(stack.items.filter(visible).map((card) => card.id).join(), 'dos,tres', 'solo dos a la vista');
 });
 
+test('si la tarjeta que se va tenía el foco, pasa a la que llega', async () => {
+  fixture.innerHTML = `<paper-card-stack><div><button id="b1">1</button></div><div><p>2</p><button id="b2">2</button></div><div>3</div></paper-card-stack><button id="otro">otro</button>`;
+  const stack = fixture.querySelector<PaperCardStack>('paper-card-stack')!;
+  await settle(stack);
+  const focused = () => document.activeElement?.id || 'nada';
+  fixture.querySelector<HTMLElement>('#b1')!.focus();
+  stack.selectNext();
+  await settle(stack);
+  equal(focused(), 'b2', 'al primer control de la que llega');
+  fixture.querySelector<HTMLElement>('#otro')!.focus();
+  stack.selectPrevious();
+  await settle(stack);
+  equal(focused(), 'otro', 'el foco de fuera no se toca');
+});
+
 test('no-animation: cambia en seco', async () => {
   const stack = await mount('no-animation');
   stack.selectNext();

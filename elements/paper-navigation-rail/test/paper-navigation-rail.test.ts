@@ -75,6 +75,23 @@ test('modal expandida: no mueve el contenido; la capa, Escape y elegir la cierra
   await until(() => !rail.expanded && rail.selected === 1, 'elegir cierra y elige');
 });
 
+test('modal: Tab da la vuelta contando también los enlaces normales del pie', async () => {
+  const rail = await mount('modal');
+  rail.insertAdjacentHTML('beforeend', '<a slot="footer" href="#ayuda">Ayuda</a>');
+  rail.toggle(true);
+  await settle(rail);
+  const link = rail.querySelector<HTMLElement>('a')!;
+  const tab = (from: HTMLElement, shiftKey = false) => {
+    from.focus();
+    const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, composed: true, cancelable: true });
+    from.dispatchEvent(event);
+    return `${event.defaultPrevented} ${document.activeElement?.localName}`;
+  };
+  equal(tab(link), 'true paper-icon-button', 'del enlace, que es el último, al menú');
+  equal(tab(rail.querySelector<HTMLElement>('[slot=menu]')!, true), 'true a', 'y al revés');
+  equal(tab(items(rail)[0]!).startsWith('false'), true, 'desde un destino, el navegador sigue al enlace');
+});
+
 test('se expande y se repliega poco a poco, sin que los iconos salten; al cargar, nada se mueve', async () => {
   const rail = await mount('expanded');
   const panel = rail.shadowRoot!.querySelector<HTMLElement>('#panel')!;

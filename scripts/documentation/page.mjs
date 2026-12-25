@@ -275,7 +275,7 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
         if (!made) fail(block.line, `\`${one}\` no es un atributo ni una variable de \`${tag}\` que se pueda cambiar`);
         return `<div class="control">${made}</div>`;
       });
-      const wide = !/:host\s*\{[^}]*\b(display:\s*inline|position:\s*absolute)/.test(sheets.get(tag));
+      const wide = !/:host\s*\{[^}]*\b(display:\s*inline|position:\s*absolute|width:\s*fit-content)/.test(sheets.get(tag));
       return live.card(block, {
         attributes: `class="example playground${wide ? ' wide' : ''}" data-tag="${tag}"`,
         beside: `<div class="controls" role="group" aria-label="Controles">\n${controls.join('\n')}\n</div>`,

@@ -42,11 +42,11 @@ La API sale de los comentarios del código. Esto es lo que ya tiene descripción
 | Atributos | 1352 | 71 % |
 | Métodos | 669 | 63 % |
 | Eventos | 508 | 92 % |
-| Slots | 133 | 71 % |
-| Partes | 234 | 47 % |
-| Variables CSS | 415 | 68 % |
+| Slots | 133 | 74 % |
+| Partes | 234 | 52 % |
+| Variables CSS | 415 | 70 % |
 
-Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 29 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
+Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 35 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
 
 ## Hallazgos en los componentes
 
@@ -71,6 +71,9 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `paper-tooltip` | Dentro de un botón salía en mayúsculas, y dentro de una fila elegida, en negrita |
 | `paper-dialog-scrollable` | Si el diálogo tenía su propio `max-height`, no se encogía la zona: se desplazaba el diálogo entero |
 | `paper-segment` | El fondo de la opción elegida era índigo aunque la página cambiara el color principal; sin texto, el icono no quedaba centrado |
+| `paper-paginator` | Con el teclado, al llegar a la última página se perdía el foco |
+| `paper-card-stack` | Con un botón dentro de la tarjeta, al pasar a la siguiente se perdía el foco |
+| `paper-navigation-rail` | Con `modal`, el tabulador se salía si el pie llevaba un enlace normal |
 
 ### Pendientes
 

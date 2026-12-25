@@ -16,6 +16,9 @@ Sin publicar.
 - `paper-tooltip`: dentro de un botón o de una fila elegida ya no toma sus mayúsculas ni su negrita.
 - `paper-dialog-scrollable`: si el diálogo tiene su propio `max-height`, se encoge la zona, y el título y los botones se quedan a la vista; antes se desplazaba el diálogo entero.
 - `paper-segment`: el fondo de la opción elegida es un tinte de su color, también con otro color principal; antes era siempre índigo. Solo con icono, este queda centrado.
+- `paper-paginator`: si el botón que tiene el foco se queda sin página, el foco pasa al contrario; antes se perdía.
+- `paper-card-stack`: si el foco estaba en la tarjeta que se va, pasa al primer control de la que llega; antes se perdía.
+- `paper-navigation-rail`: con `modal`, el tabulador no sale tampoco cuando dentro hay enlaces o botones normales.
 - `paper-chip`: al quitar la que tiene el foco, este pasa a la de al lado; antes se perdía.
 - `app-drawer`: con `aria-label` o `aria-labelledby` es una región con nombre; antes el nombre no se anunciaba.
 - `paper-stepper`, `paper-swatch-picker`, `paper-dialog-scrollable`, `paper-expansion-panel`: sin tema, sus líneas son del mismo gris que las de los demás, `rgba(0, 0, 0, 0.12)`.

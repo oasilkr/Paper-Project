@@ -10,21 +10,17 @@ import './paper-navigation-item.js';
 type Pages = HTMLElement & { selected?: unknown };
 
 /**
- * Atributos comunes:
+ * Lo que comparten:
  *
- * - `selected` / `attr-for-selected` (`value`): el destino activo, como en
- *   `iron-selector`. Siempre hay uno: si no se elige ninguno, el primero. Con
- *   `attr-for-selected`, un valor que no es de ninguno deja a todos sin
- *   activar: la página está en otro sitio.
- * - `for="id"`: unas páginas (`iron-pages`, `neon-animated-pages`) que siguen
- *   al destino activo y lo siguen a él. Las páginas no activas siguen en la
- *   página, así que conservan su estado (el desplazamiento, la pestaña…).
- * - `reselect-scroll="id"`: al volver a pulsar el destino que ya está activo,
- *   ese elemento (la página o su zona con desplazamiento) vuelve arriba.
+ * - `selected`: el destino activo, por su puesto, desde 0, o por el atributo que
+ *   diga `attr-for-selected`. Siempre hay uno: si no se elige ninguno, el primero.
  *
- * Al pulsar el activo de nuevo emite `navigation-reselect` (`detail.item`).
- * Teclado: las flechas mueven el
- * foco, Inicio y Fin van a los extremos, Intro y Espacio activan.
+ * Con `attr-for-selected`, un valor que no es de ninguno deja a todos sin
+ * activar: la página está en otro sitio. Las flechas mueven el foco, Inicio y Fin
+ * van a los extremos, Intro y Espacio activan.
+ *
+ * Eventos: `navigation-reselect` (se vuelve a pulsar el destino que ya está
+ * activo; `detail.item`).
  */
 export abstract class NavigationBase extends IronMenuElement {
   /** Ir a un destino no es elegir en el menú que la contenga. */
@@ -35,7 +31,9 @@ export abstract class NavigationBase extends IronMenuElement {
     reselectScroll: { type: String, attribute: 'reselect-scroll' },
   };
 
+  /** El `id` de unas páginas que siguen al destino activo, y él a ellas. */
   declare for: string | null | undefined;
+  /** El `id` de lo que vuelve arriba al pulsar otra vez el destino activo. */
   declare reselectScroll: string | null | undefined;
 
   private _watched: Pages | null = null;

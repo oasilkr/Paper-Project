@@ -28,17 +28,16 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * </app-drawer-layout>
  * ```
  *
- * - Lo común de la navegación: `selected`, `attr-for-selected`, `for`,
- *   `reselect-scroll` y `navigation-reselect`.
- * - `slot="headline"`: el titular de arriba. Un elemento con el atributo
- *   `section` es el rótulo de una sección; un `paper-divider`, un separador.
- * - Es una columna que se desplaza dentro si los destinos no caben, sin mover
- *   el contenido de la página.
- * - Dentro de un `app-drawer` con `close-on-activate`, elegir un destino lo
- *   cierra (si es modal); con `persistent` queda siempre abierto.
+ * Entre los destinos, un elemento con el atributo `section` es el rótulo de una
+ * sección, y un `paper-divider`, un separador. Si no caben, se desplaza por dentro.
+ * En un `app-drawer` con `close-on-activate`, elegir un destino lo cierra.
  *
- * Variables: `--paper-navigation-drawer-background-color`. Partes:
- * `headline`, `items`.
+ * Variables: `--paper-navigation-drawer-background-color` (el fondo).
+ *
+ * Partes: `headline` (la caja del titular) e `items` (la columna de destinos).
+ *
+ * @slot - Los destinos, `paper-navigation-item`, con sus rótulos y separadores.
+ * @slot headline - El titular, arriba.
  */
 export class PaperNavigationDrawer extends NavigationBase {
   static override styles = [

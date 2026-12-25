@@ -93,6 +93,26 @@ test('sin for: total, page y page-size propios, con page-changed', async () => {
   equal(seen.length >= 3, true, 'avisó de cada cambio');
 });
 
+test('con el teclado: si el botón que tiene el foco se queda sin página, el foco pasa al contrario', async () => {
+  fixture.innerHTML = '<paper-paginator total="20" page-size="10" first-last></paper-paginator>';
+  const paginator = fixture.querySelector<PaperPaginator>('paper-paginator')!;
+  await settle(paginator);
+  const buttons = () => [...paginator.shadowRoot!.querySelectorAll<HTMLElement>('paper-icon-button')];
+  const focused = () => paginator.shadowRoot!.activeElement?.getAttribute('aria-label') ?? 'nada';
+  buttons()[2]!.focus();
+  buttons()[2]!.click();
+  await settle(paginator);
+  equal(focused(), 'Página anterior', 'en la última');
+  buttons()[0]!.focus();
+  buttons()[0]!.click();
+  await settle(paginator);
+  equal(focused(), 'Página siguiente', 'en la primera');
+  (document.activeElement as HTMLElement).blur();
+  paginator.go('last');
+  await settle(paginator);
+  equal(focused(), 'nada', 'sin foco dentro, no lo toma');
+});
+
 test('total desconocido: siguiente siempre, sin última', async () => {
   fixture.innerHTML = `<paper-paginator page-size="10" first-last></paper-paginator>`;
   const paginator = fixture.querySelector<PaperPaginator>('paper-paginator')!;

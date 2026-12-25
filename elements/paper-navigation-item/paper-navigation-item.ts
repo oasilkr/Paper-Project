@@ -20,23 +20,20 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * <paper-navigation-item icon="icons:home" active-icon="icons:home-filled" badge="3">Inicio</paper-navigation-item>
  * ```
  *
- * - El texto es el rótulo (una o dos palabras; no se corta ni se encoge).
- * - `href`: la dirección del destino. Es un enlace de verdad, que se puede abrir
- *   en otra pestaña (`target`, como en `<a>`).
- * - `icon` y `active-icon` (`conjunto:nombre`): con el destino activo se muestra
- *   el segundo, si lo hay. `slot="icon"` pone otra cosa en su lugar.
- * - `badge`: una insignia (`paper-badge`) sobre el icono, con ese texto o
- *   número; `badge="dot"` es la pequeña, sin texto.
- * - `layout`: `vertical` (el rótulo debajo del icono) u `horizontal` (a su
- *   lado). Lo pone quien lo contiene.
- * - `selected` lo pone quien lo contiene; el activo lleva `aria-current="page"`.
- * - `disabled`, `noink`, y `value` para `attr-for-selected="value"`.
+ * - `href`: la dirección del destino. Es un enlace de verdad, que se puede abrir en
+ *   otra pestaña.
  *
- * Variables: `--paper-navigation-item-color`,
- * `--paper-navigation-item-selected-color` (`--primary-color`),
- * `--paper-navigation-item-selected-background`,
- * `--paper-navigation-item-focus-background` y `--paper-navigation-item-ink` (la
- * onda, `--primary-color`). Partes: `icon`, `label`.
+ * Variables: `--paper-navigation-item-color` (el color del icono y del texto),
+ * `--paper-navigation-item-selected-color` (el color del activo),
+ * `--paper-navigation-item-selected-background` (el fondo del activo),
+ * `--paper-navigation-item-focus-background` (el velo del que tiene el foco),
+ * `--paper-navigation-item-ink` (la onda) y `--primary-color` (el color del activo
+ * y de la onda, si no se dice otro).
+ *
+ * Partes: `icon` (el icono, con su insignia) y `label` (el texto).
+ *
+ * @slot - El texto, de una o dos palabras.
+ * @slot icon - Otra cosa en el sitio del icono.
  */
 export class PaperNavigationItem extends ItemLinkMixin(PaperRippleBehavior) implements ItemLink {
   static override styles = [
@@ -179,11 +176,20 @@ export class PaperNavigationItem extends ItemLinkMixin(PaperRippleBehavior) impl
     value: { type: String },
   };
 
+  /** Su icono, como `icons:home`. */
   declare icon: string | null | undefined;
+  /** El icono mientras es el activo. Sin él, el de siempre. */
   declare activeIcon: string | null | undefined;
+  /** Una insignia con ese texto o número; con `dot`, un punto. */
   declare badge: string | null | undefined;
+  /**
+   * El rótulo debajo del icono, `vertical`, o a su lado, `horizontal`. Lo pone quien
+   * lo contiene.
+   */
   declare layout: 'vertical' | 'horizontal';
+  /** Es el activo. Lo pone quien lo contiene. */
   declare selected: boolean;
+  /** Su valor, para `attr-for-selected="value"`. */
   declare value: string | undefined;
 
   constructor() {
