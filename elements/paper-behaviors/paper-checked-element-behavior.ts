@@ -20,7 +20,8 @@ import { PaperInkyFocusBehavior } from './paper-inky-focus-behavior.js';
  * `checked` cuando lo está. Con `invalid` pone `aria-invalid`. Un `validator`
  * recibe lo que iría al formulario: `value` si está marcado, y si no `null`.
  *
- * Eventos: `checked-changed` (`detail.value`, no burbujea) e `iron-change`.
+ * Eventos: `checked-changed` (cambió `checked`; no burbujea) e `iron-change`
+ * (cambió, por cualquier vía).
  */
 export abstract class PaperCheckedElementBehavior
   extends IronFormFieldMixin(IronValidatableMixin(PaperInkyFocusBehavior))
@@ -33,6 +34,7 @@ export abstract class PaperCheckedElementBehavior
     required: { type: Boolean, noAccessor: true },
   };
 
+  /** Con qué nombre va en el formulario. Sin él, no se envía. */
   declare name: string | undefined;
 
   private _checked = false;
@@ -48,6 +50,7 @@ export abstract class PaperCheckedElementBehavior
     });
   }
 
+  /** Si está marcado. `active` va siempre a la par. */
   get checked(): boolean {
     return this._checked;
   }
@@ -65,6 +68,7 @@ export abstract class PaperCheckedElementBehavior
     this.dispatchEvent(new CustomEvent('iron-change', { bubbles: true, composed: true }));
   }
 
+  /** Lo que se envía si está marcado. */
   get value(): string {
     return this._value;
   }
@@ -76,6 +80,7 @@ export abstract class PaperCheckedElementBehavior
     this.requestUpdate('value', old);
   }
 
+  /** Hay que marcarlo para poder enviar el formulario. */
   get required(): boolean {
     return this._required;
   }

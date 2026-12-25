@@ -6,8 +6,8 @@
  * `seconds` lo detiene solo y `for` lo arranca desde un botón, sin script.
  * Con `variant` cambia de forma: `<paper-spinner-lite active variant="ring">`.
  *
- * Variables: `--paper-spinner-color` (azul) y `--paper-spinner-stroke-width`
- * (3px). Se agranda con `width` y `height`.
+ * Variables: `--paper-spinner-color` (el color) y `--paper-spinner-stroke-width`
+ * (el grosor del trazo). Se agranda con `width` y `height`.
  *
  * Comportamiento y estilos tomados de `@polymer/paper-spinner` 3.x.
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,

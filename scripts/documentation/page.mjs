@@ -389,7 +389,7 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
     if (title === 'Anatomía' && anatomy) {
       anatomy.pins = blocks.filter(({ type }) => type === 'list').flatMap(({ items }) => items.map(pin)).map(({ target, side }) => ({ target, ...(side && { side }) }));
       // El lado es para el dibujo; quien lee no lo necesita.
-      html = html.replace('<ol>', '<ol class="legend">').replace(/(<code>[^<]*<\/code>), [a-z]+\)/g, '$1)');
+      html = html.replace('<ol>', '<ol class="legend">').replace(/(<code>[^<]*<\/code>(?:<\/a>)?), [a-z]+\)/g, '$1)');
     }
     if (title === 'Demostración' && about.demo) html += `\n<p><a href="${to(`${library.folder(name)}/demo/index.html`)}">Abrir su demostración completa</a></p>`;
     if (title === 'Dependencias') {

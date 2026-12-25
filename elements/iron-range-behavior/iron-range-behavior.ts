@@ -27,14 +27,15 @@ export function clampValue(value: unknown, min: number, max: number, step: numbe
 /**
  * Base de lo que tiene un valor entre un mínimo y un máximo.
  *
- * Atributos: `value` (0, reflejado), `min` (0), `max` (100), `step` (1; 0 no
- * escalona). De solo lectura: `ratio`, de 0 a 100.
+ * Atributos: `value`, `min`, `max` y `step`. De solo lectura: `ratio`.
  *
  * Los valores se ajustan al conectar el elemento, con todos sus atributos ya
  * leídos, y después en cada cambio. Algo que no sea un número deja el anterior.
  *
- * Eventos (`detail.value`, síncronos, no burbujean): `value-changed`,
- * `min-changed`, `max-changed`, `step-changed`, `ratio-changed`.
+ * Eventos: `value-changed` (cambió `value`, ya ajustado), `min-changed` (cambió
+ * `min`), `max-changed` (cambió `max`), `step-changed` (cambió `step`) y
+ * `ratio-changed` (cambió `ratio`). Todos traen `detail.value`, son síncronos y
+ * no burbujean.
  */
 export abstract class IronRangeElement extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -53,6 +54,7 @@ export abstract class IronRangeElement extends LitElement {
   /** Falso hasta conectarse: antes pueden faltar atributos por leer. */
   protected _rangeReady = false;
 
+  /** El valor. Se ajusta al escalón y se recorta entre `min` y `max`. */
   get value(): number {
     return this._value;
   }
@@ -61,6 +63,7 @@ export abstract class IronRangeElement extends LitElement {
     this._assign('value', value);
   }
 
+  /** El menor valor. */
   get min(): number {
     return this._min;
   }
@@ -69,6 +72,7 @@ export abstract class IronRangeElement extends LitElement {
     this._assign('min', value);
   }
 
+  /** El mayor valor. */
   get max(): number {
     return this._max;
   }
@@ -77,6 +81,7 @@ export abstract class IronRangeElement extends LitElement {
     this._assign('max', value);
   }
 
+  /** De cuánto en cuánto va `value`. Con 0, cualquiera vale. */
   get step(): number {
     return this._step;
   }
@@ -122,7 +127,9 @@ export abstract class IronRangeElement extends LitElement {
     if (Object.is(next, old)) return;
     const before = this._value;
     this[key] = next;
-    if (name !== 'value') this._notify(`${name}-changed`, next);
+    if (name === 'min') this._notify('min-changed', next);
+    else if (name === 'max') this._notify('max-changed', next);
+    else if (name === 'step') this._notify('step-changed', next);
     this.requestUpdate(name, old);
     if (this._rangeReady) this._updateRange(before);
     else if (name === 'value') this._notify('value-changed', next);

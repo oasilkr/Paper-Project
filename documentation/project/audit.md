@@ -39,14 +39,14 @@ La API sale de los comentarios del código. Esto es lo que ya tiene descripción
 
 | Qué | Hay | Con descripción |
 | --- | --- | --- |
-| Atributos | 1352 | 61 % |
-| Métodos | 669 | 52 % |
-| Eventos | 508 | 80 % |
-| Slots | 133 | 59 % |
-| Partes | 234 | 27 % |
-| Variables CSS | 416 | 38 % |
+| Atributos | 1352 | 69 % |
+| Métodos | 669 | 63 % |
+| Eventos | 508 | 92 % |
+| Slots | 133 | 63 % |
+| Partes | 234 | 34 % |
+| Variables CSS | 417 | 53 % |
 
-Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 6 están completos. Los que más piden son `iron-image`, `paper-menu-button`, `neon-animation`, `paper-card` y `paper-menu`.
+Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 16 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
 
 ## Hallazgos en los componentes
 
@@ -65,6 +65,7 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `--divider-color`, `--secondary-text-color` | Cuatro y tres valores de reserva distintos. Queda uno de cada, salvo el `#6b6b6b` de `paper-search`: sobre su fondo gris, `#737373` no llega al contraste mínimo |
 | `iron-group`, `paper-dropdown-menu-multi`, `paper-page-indicator` | Sus comentarios decían que unos eventos no burbujean, y sí lo hacen |
 | `paper-badge` | Dentro de algo ampliado se iba de la esquina: medía en píxeles de pantalla y se colocaba en los suyos |
+| `paper-progress` | Con `circular` no hacía caso de `--paper-progress-transition-delay` |
 
 ### Pendientes
 
@@ -74,7 +75,7 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `paper-carousel`, `paper-segmented-button`, `paper-app-bar` flotante | Esquinas de 12, 20 y 32 px; los demás llevan 2 | Se revisará más adelante |
 | `paper-button` | Un color de fondo puesto desde fuera se queda también al deshabilitarlo | Manda el estilo de la página; explicado en su página |
 | 33 variables del tema | Existen solo como valor de reserva | Se definen con el tema oscuro |
-| 14 eventos | No se ha podido leer su tipo. Son de `iron-image`, `iron-localstorage`, `paper-expansion-panel`, `paper-textarea`, `paper-progress` y `paper-slider` | Se arregla al escribir la página de cada uno |
+| 8 eventos | No se ha podido leer su tipo. Son de `iron-image`, `iron-localstorage`, `paper-expansion-panel` y `paper-textarea` | Se arregla al escribir la página de cada uno |
 | `paper-autocomplete` | El atributo `focused`, que los campos se ponen solos, no sale en su API | Igual |
 
 ## Lo que falta en el proyecto

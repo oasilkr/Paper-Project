@@ -19,21 +19,24 @@ const ARROWS = new Set(['ArrowUp', 'ArrowDown']);
 /**
  * `<paper-radio-group selected="b"><paper-radio-button name="a">…`
  *
- * Cada botón necesita `name`; `selected` es el del elegido. Atributos:
- * `selected`, `allow-empty-selection` (pulsar el elegido lo desmarca),
+ * Cada botón necesita `name`. Atributos: `selected` (el `name` del elegido), `allow-empty-selection` (pulsar el elegido lo desmarca),
  * `disabled`, `attr-for-selected` (`name`). Si no se da `selected`, vale el
  * botón que traiga `checked`. Al restaurar un formulario vuelve la selección
  * inicial.
  *
  * Eventos: `change`, como en los botones de opción nativos: cuando el usuario
  * cambia la selección con clic o teclado, lo emite el botón pulsado o elegido,
- * con `selected` ya puesto; no por código. `paper-radio-group-changed` (al
- * elegir) y los de la selección (`selected-changed`, `iron-select`…).
+ * con `selected` ya puesto; no por código.
+ *
+ * Al elegir, también por código con `select()`, emite además
+ * `paper-radio-group-changed`.
  *
  * Teclado: las flechas eligen el anterior o el siguiente, saltando los
  * deshabilitados; Inicio y Fin, los extremos; Espacio y Enter, el enfocado.
  *
- * Variable: `--paper-radio-group-item-padding` (12px).
+ * Variable: `--paper-radio-group-item-padding` (el espacio alrededor de cada botón).
+ *
+ * @slot - Los `paper-radio-button`.
  */
 export class PaperRadioGroup extends IronMenubarElement {
   static readonly choosesForItself: boolean = true;
@@ -62,6 +65,7 @@ export class PaperRadioGroup extends IronMenubarElement {
     allowEmptySelection: { type: Boolean, attribute: 'allow-empty-selection' },
   };
 
+  /** Pulsar el elegido lo quita. */
   declare allowEmptySelection: boolean;
 
   /** Selección a la que vuelve un formulario restaurado. */

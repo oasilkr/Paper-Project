@@ -223,7 +223,7 @@ function playgrounds({ path }: Page) {
 
 function anatomies({ path, anatomy }: Page) {
   if (!anatomy) return;
-  for (const width of [848, 358]) {
+  for (const width of [848, 665, 358]) {
     test(`${path}: la anatomía encuentra lo que señala, a ${width} px`, async () => {
       const { view, errors } = await open(anatomy, width, 600);
       await until(() => errors.length || view.document.documentElement.dataset.ready !== undefined, 'termina de dibujar');

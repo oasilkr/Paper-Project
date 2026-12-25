@@ -35,8 +35,10 @@ const markSelected = (item: Element, selected: boolean) => {
  * Lista seleccionable que se maneja con teclado. Un solo elemento está en el
  * orden de tabulación: el que tuvo el foco, el seleccionado o el primero.
  *
- * Atributos propios: `disabled`, `attr-for-item-title`. Propiedad de solo
- * lectura `focusedItem` y evento `focused-item-changed`.
+ * Atributos propios: `disabled`, `attr-for-item-title`. De solo lectura:
+ * `focusedItem` (el elemento con el foco, o el último que lo tuvo).
+ *
+ * Evento: `focused-item-changed` (el foco pasa a otro elemento).
  *
  * Teclado: flechas arriba y abajo, Inicio, Fin, Escape (quita el foco) y
  * escribir el principio del texto de un elemento.
@@ -61,7 +63,9 @@ export abstract class IronMenuElement extends IronSelectableElement {
     attrForItemTitle: { type: String, attribute: 'attr-for-item-title' },
   };
 
+  /** Deshabilita el conjunto: no se elige ni recibe el foco. */
   declare disabled: boolean;
+  /** De qué propiedad o atributo sale el texto con el que se busca al teclear. */
   declare attrForItemTitle: string | undefined;
 
   private _focusedItem: HTMLElement | null = null;

@@ -123,6 +123,12 @@ test('los nombres del marco no se pueden usar en una página', async () => {
   await assert.rejects(make(PAGE.replace('id="otro"', 'id="contenido"')), /x-uno\.md:\d+: el id «contenido» es del marco/);
 });
 
+test('en la lista de la anatomía no se lee el lado, tampoco detrás de un enlace', async () => {
+  const linked = section((await make(PAGE.replace('`:host`, abajo', '`x-dos`, abajo'))).body, 'anatomia');
+  assert.match(linked, /<code>x-dos<\/code><\/a>\): el fondo/);
+  assert.doesNotMatch(linked, /abajo/);
+});
+
 test('la anatomía va en su propia página, con lo que señala cada número', async () => {
   const { body, anatomy } = await make();
   assert.match(section(body, 'anatomia'), /<iframe class="anatomy" src="x-uno\.anatomy\.html" title="Anatomía de x-uno"/);

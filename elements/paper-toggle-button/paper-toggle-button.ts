@@ -33,16 +33,27 @@ interface Track {
  * encendido.
  *
  * Eventos: `change` (lo cambió el usuario; al arrastrar, cada vez que cruza la
- * mitad), `iron-change` (cambió, por cualquier vía) y `checked-changed`
- * (`detail.value`, no burbujea).
+ * mitad), `iron-change` (cambió, por cualquier vía) y `checked-changed` (cambió
+ * `checked`; no burbujea).
  *
- * Variables: `--paper-toggle-button-{unchecked,checked,invalid}-bar-color`,
- * `--paper-toggle-button-{unchecked,checked,invalid}-button-color`,
- * `--paper-toggle-button-{unchecked,checked,invalid}-ink-color`,
- * `--paper-toggle-button-label-color`, `--paper-toggle-button-label-spacing` (8px).
+ * Variables: `--paper-toggle-button-unchecked-bar-color` (la pista, apagado),
+ * `--paper-toggle-button-checked-bar-color` (la pista, encendido),
+ * `--paper-toggle-button-invalid-bar-color` (la pista cuando no vale),
+ * `--paper-toggle-button-unchecked-button-color` (el botón, apagado),
+ * `--paper-toggle-button-checked-button-color` (el botón, encendido),
+ * `--paper-toggle-button-invalid-button-color` (el botón cuando no vale),
+ * `--paper-toggle-button-unchecked-ink-color` (la onda, apagado),
+ * `--paper-toggle-button-checked-ink-color` (la onda, encendido),
+ * `--paper-toggle-button-invalid-ink-color` (la onda cuando no vale),
+ * `--paper-toggle-button-label-color` (la etiqueta) y
+ * `--paper-toggle-button-label-spacing` (la separación de la etiqueta).
  *
- * Partes (en lugar de los mixins del original): `bar`, `button`, `ink` y
- * `label`; el estado se elige con `paper-toggle-button[checked]::part(bar)`.
+ * Partes: `bar` (la pista), `button` (el botón que se mueve), `ink` (la onda) y
+ * `label` (la etiqueta).
+ *
+ * El estado se elige desde fuera: `paper-toggle-button[checked]::part(bar)`.
+ *
+ * @slot - La etiqueta.
  *
  * Difiere del original en que va en línea, como la casilla y el botón de
  * opción, y solo ocupa lo que miden el interruptor y su etiqueta (allí ocupaba

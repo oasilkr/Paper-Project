@@ -85,7 +85,10 @@ function place(most) {
   subject.classList.toggle('wide', !getComputedStyle(host).display.startsWith('inline'));
   const zoom = Math.max(1, Math.min(most, (sheet.clientWidth - 2 * MARGIN) / host.offsetWidth));
   sheet.style.setProperty('--zoom', zoom);
-  subject.style.left = `${(sheet.clientWidth - subject.offsetWidth * zoom) / 2}px`;
+  // Uno de bloque con su propio ancho no llena la caja: se centra él, no el hueco.
+  const { position } = getComputedStyle(host);
+  const width = position === 'static' || position === 'relative' ? host.offsetWidth : subject.offsetWidth;
+  subject.style.left = `${(sheet.clientWidth - width * zoom) / 2}px`;
   subject.style.top = `${MARGIN}px`;
 }
 

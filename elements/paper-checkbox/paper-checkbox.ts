@@ -22,21 +22,29 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * pulsarla se quita y la casilla cambia como siempre.
  *
  * Eventos: `change` (la cambió el usuario), `iron-change` (cambió, por
- * cualquier vía), `checked-changed` e `indeterminate-changed` (`detail.value`,
- * no burbujean).
+ * cualquier vía), `checked-changed` (cambió `checked`; no burbujea) e
+ * `indeterminate-changed` (cambió `indeterminate`; no burbujea).
  *
- * Variables: `--paper-checkbox-size` (18px), `--paper-checkbox-ink-size` (8/3
- * del tamaño), `--paper-checkbox-checked-color`,
- * `--paper-checkbox-checked-ink-color`, `--paper-checkbox-unchecked-color`,
- * `--paper-checkbox-unchecked-ink-color`,
- * `--paper-checkbox-unchecked-background-color`,
- * `--paper-checkbox-checkmark-color`, `--paper-checkbox-label-color`,
- * `--paper-checkbox-label-checked-color`, `--paper-checkbox-label-spacing`,
- * `--paper-checkbox-error-color`, `--paper-checkbox-margin`,
- * `--paper-checkbox-vertical-align`, `--paper-checkbox-animation-duration`.
+ * Variables: `--paper-checkbox-size` (el tamaño de la casilla),
+ * `--paper-checkbox-ink-size` (el tamaño de la onda: si no, 8/3 del de la casilla),
+ * `--paper-checkbox-checked-color` (el color marcada),
+ * `--paper-checkbox-checked-ink-color` (la onda, marcada),
+ * `--paper-checkbox-unchecked-color` (el borde sin marcar),
+ * `--paper-checkbox-unchecked-ink-color` (la onda, sin marcar),
+ * `--paper-checkbox-unchecked-background-color` (el fondo sin marcar),
+ * `--paper-checkbox-checkmark-color` (la marca y la raya),
+ * `--paper-checkbox-label-color` (la etiqueta),
+ * `--paper-checkbox-label-checked-color` (la etiqueta de una marcada),
+ * `--paper-checkbox-label-spacing` (la separación de la etiqueta),
+ * `--paper-checkbox-error-color` (el borde cuando no vale),
+ * `--paper-checkbox-margin` (el margen de la casilla, sin la etiqueta),
+ * `--paper-checkbox-vertical-align` (cómo se alinea la casilla con la etiqueta) y
+ * `--paper-checkbox-animation-duration` (cuánto tarda en marcarse).
  *
- * Partes: `checkbox`, `checkmark`, `dash` (la raya de `indeterminate`) y
- * `label`.
+ * Partes: `checkbox` (la casilla), `checkmark` (la marca), `dash` (la raya de
+ * `indeterminate`) y `label` (la etiqueta).
+ *
+ * @slot - La etiqueta.
  */
 export class PaperCheckbox extends PaperCheckedElementBehavior {
   static override styles = css`
@@ -270,6 +278,7 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
     indeterminate: { type: Boolean, reflect: true },
   };
 
+  /** Ni marcada ni sin marcar: con una raya. Al pulsarla se quita. */
   declare indeterminate: boolean;
 
   constructor() {

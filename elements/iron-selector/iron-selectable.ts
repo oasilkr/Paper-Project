@@ -18,17 +18,17 @@ const EXCLUDED = new Set(['template', 'style', 'script']);
 /**
  * Base de las listas con selección sobre sus hijos.
  *
- * Atributos: `selected`, `multi`, `selected-values` (JSON),
- * `attr-for-selected`, `selectable` (selector CSS que deben cumplir los
- * elementos), `selected-class` (`iron-selected`), `selected-attribute`,
- * `fallback-selection`, `activate-event` (`click`). Propiedades de solo lectura
+ * Atributos: `selected`, `multi`, `selected-values`, `attr-for-selected`,
+ * `selectable`, `selected-class`, `selected-attribute`, `fallback-selection` y
+ * `activate-event`. Propiedades de solo lectura
  * `items`, `selectedItem`, `selectedItems`.
  *
- * Eventos con `detail.value`, síncronos y sin burbujeo: `selected-changed`,
- * `selected-values-changed`, `selected-item-changed`,
- * `selected-items-changed`, `items-changed`. Además `iron-activate`
- * (cancelable, `detail.selected` e `item`), `iron-select`, `iron-deselect`
- * (`detail.item`) e `iron-items-changed`.
+ * Eventos: `selected-changed` (cambió `selected`), `selected-values-changed` (cambió `selectedValues`),
+ * `selected-item-changed` (cambió `selectedItem`), `selected-items-changed`
+ * (cambió `selectedItems`), `items-changed` (cambió `items`), `iron-activate` (se
+ * va a elegir uno, con clic o teclado; se puede impedir), `iron-select`
+ * (se ha elegido uno), `iron-deselect` (ha dejado de estar elegido) e
+ * `iron-items-changed` (han entrado o salido elementos).
  *
  * Lo que ocurre en un control con `slot="item-action"` dentro de un elemento
  * no lo selecciona, tampoco lo que ocurre en un diálogo o un desplegable
@@ -53,9 +53,13 @@ export abstract class IronSelectableElement extends LitElement {
     activateEvent: { type: String, attribute: 'activate-event' },
   };
 
+  /** Un selector CSS: solo se eligen los que lo cumplen. */
   declare selectable: string | undefined;
+  /** La clase que se pone al elegido. */
   declare selectedClass: string;
+  /** El atributo que se pone al elegido. */
   declare selectedAttribute: string | undefined;
+  /** El que se elige si el valor de `selected` no es el de ninguno. */
   declare fallbackSelection: IronSelectableValue | undefined;
 
   private _selected: IronSelectableValue | null | undefined;
@@ -84,6 +88,7 @@ export abstract class IronSelectableElement extends LitElement {
     this._notify('selected-changed', value);
   }
 
+  /** Los valores elegidos, con `multi`. Se reemplaza la lista entera: modificarla no se nota. */
   get selectedValues(): IronSelectableValue[] {
     return this._selectedValues;
   }
@@ -96,6 +101,7 @@ export abstract class IronSelectableElement extends LitElement {
     this._notify('selected-values-changed', next);
   }
 
+  /** Se pueden elegir varios. */
   get multi(): boolean {
     return this._multi;
   }
@@ -107,6 +113,7 @@ export abstract class IronSelectableElement extends LitElement {
     this._updateSelected();
   }
 
+  /** El atributo cuyo valor usa `selected`. Sin él, `selected` es el puesto, desde 0. */
   get attrForSelected(): string | undefined {
     return this._attrForSelected;
   }
@@ -122,6 +129,7 @@ export abstract class IronSelectableElement extends LitElement {
     else this.selected = this._valueForItem(current[0]!);
   }
 
+  /** El evento que elige. */
   get activateEvent(): string {
     return this._activateEvent;
   }
@@ -134,18 +142,22 @@ export abstract class IronSelectableElement extends LitElement {
     if (this.isConnected) this._listen(true);
   }
 
+  /** Los elementos que se pueden elegir. */
   get items(): HTMLElement[] {
     return this._items;
   }
 
+  /** El elemento elegido. */
   get selectedItem(): HTMLElement | null {
     return this._selectedItem;
   }
 
+  /** Los elementos elegidos, con `multi`. */
   get selectedItems(): HTMLElement[] {
     return [...this._selection];
   }
 
+  /** Qué puesto ocupa un elemento; -1 si no es de los que se eligen. */
   indexOf(item: Element | null | undefined): number {
     return this._items.indexOf(item as HTMLElement);
   }
@@ -161,15 +173,18 @@ export abstract class IronSelectableElement extends LitElement {
       : [...this._selectedValues, value];
   }
 
+  /** Elige el que ocupa ese puesto, contando desde 0. */
   selectIndex(index: number): void {
     const value = this._indexToValue(index);
     if (value !== null) this.select(value);
   }
 
+  /** Elige el siguiente; del último pasa al primero. */
   selectNext(): void {
     this._step(1);
   }
 
+  /** Elige el anterior; del primero pasa al último. */
   selectPrevious(): void {
     this._step(-1);
   }

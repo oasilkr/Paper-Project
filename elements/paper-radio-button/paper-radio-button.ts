@@ -19,18 +19,23 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  *
  * Eventos: `change` (lo cambió el usuario; en un grupo lo emite al elegirlo,
  * también con las flechas), `iron-change` (cambió, por cualquier vía) y
- * `checked-changed` (`detail.value`, no burbujea). Eventos internos, para su
- * grupo: `paper-radio-button-reset` (al restaurar el formulario) y
- * `paper-radio-button-save` (al guardar lo que vuelve al restaurarlo).
+ * `checked-changed` (cambió `checked`; no burbujea). Los usa su grupo:
+ * `paper-radio-button-reset` (se ha restaurado el formulario) y
+ * `paper-radio-button-save` (guarda a qué se vuelve al restaurarlo).
  *
- * Variables: `--paper-radio-button-size` (16px), `--paper-radio-button-ink-size`
- * (el triple), `--paper-radio-button-checked-color`,
- * `--paper-radio-button-checked-ink-color`, `--paper-radio-button-unchecked-color`,
- * `--paper-radio-button-unchecked-ink-color`,
- * `--paper-radio-button-unchecked-background-color`,
- * `--paper-radio-button-label-color`, `--paper-radio-button-label-spacing`.
+ * Variables: `--paper-radio-button-size` (el tamaño del círculo),
+ * `--paper-radio-button-ink-size` (el tamaño de la onda: si no, el triple),
+ * `--paper-radio-button-checked-color` (el color marcado),
+ * `--paper-radio-button-checked-ink-color` (la onda, marcado),
+ * `--paper-radio-button-unchecked-color` (el borde sin marcar),
+ * `--paper-radio-button-unchecked-ink-color` (la onda, sin marcar),
+ * `--paper-radio-button-unchecked-background-color` (el fondo sin marcar),
+ * `--paper-radio-button-label-color` (la etiqueta) y
+ * `--paper-radio-button-label-spacing` (la separación de la etiqueta).
  *
- * Partes: `radio` y `label`.
+ * Partes: `radio` (el círculo) y `label` (la etiqueta).
+ *
+ * @slot - La etiqueta.
  */
 export class PaperRadioButton extends PaperCheckedElementBehavior {
   static override styles = css`

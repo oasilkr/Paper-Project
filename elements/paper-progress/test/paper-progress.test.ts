@@ -169,6 +169,15 @@ test('transiting anima los cambios', async () => {
   equal(style(element, 'primaryProgress').transitionDuration, '1s', 'propia');
 });
 
+test('la espera de --paper-progress-transition-delay vale también para el anillo', async () => {
+  for (const shape of ['', 'circular']) {
+    const element = await mount(`class="transiting" value="40" ${shape}`);
+    element.style.setProperty('--paper-progress-transition-delay', '2s');
+    await settle(element);
+    equal(getComputedStyle(element.shadowRoot!.querySelector('[part~=primary]')!).transitionDelay, '2s', shape || 'barra');
+  }
+});
+
 test('value-start: la barra principal pinta solo el tramo hasta value', async () => {
   const element = await mount('min="10" max="30" value-start="15" value="25" style="width:200px"');
   await settle(element);

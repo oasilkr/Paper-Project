@@ -14,6 +14,7 @@ import { PaperRippleBehavior } from './paper-ripple-behavior.js';
  * elemento tiene el foco recibido por teclado.
  */
 export abstract class PaperInkyFocusBehavior extends PaperRippleBehavior {
+  /** Si tiene el foco y le llegó con el teclado. */
   get receivedFocusFromKeyboard(): boolean {
     return this._focusVisible;
   }

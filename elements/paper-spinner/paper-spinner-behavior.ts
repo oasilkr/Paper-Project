@@ -18,12 +18,13 @@ const MAX_DELAY = 2147483647;
  * Gira mientras `active` está puesto; al quitarlo se desvanece antes de parar.
  *
  * `variant` cambia la forma (añadido propio): `ring`, `dual`, `comet`, `dots`,
- * `bounce` o `bars`. Sin él, o con otro valor, es el arco original. Usan
- * `--paper-spinner-duration` (1s) y, en `ring`, `--paper-spinner-track-color` y
- * `--paper-spinner-track-opacity` (0.25).
+ * `bounce` o `bars`. Sin él, o con otro valor, es el arco original. Variables:
+ * `--paper-spinner-duration` (cada vuelta de una variante),
+ * `--paper-spinner-track-color` (el aro de `ring`) y
+ * `--paper-spinner-track-opacity` (la opacidad de ese aro).
  *
  * Añadidos propios, que el original no tiene: con `seconds` se detiene solo al
- * pasar ese tiempo y emite `paper-spinner-done` (si se detiene antes, no); la
+ * pasar ese tiempo y avisa (si se detiene antes, no); la
  * cuenta se reinicia en cada activación o al cambiar `seconds`, y se detiene
  * mientras el elemento está fuera de la página. Con `for="id"`, pulsar ese
  * elemento lo activa; pulsarlo mientras gira no reinicia la cuenta. Así:
@@ -34,12 +35,16 @@ const MAX_DELAY = 2147483647;
  * `aria-label` que ya traiga); con `alt=""` se toma por decorativo. Inactivo
  * lleva `aria-hidden`.
  *
- * Parte `container` (la caja que gira). Variables: `--paper-spinner-color` (solo
- * en `paper-spinner-lite`) y, para el ritmo del arco original,
- * `--paper-spinner-container-rotation-duration` (cada vuelta),
- * `--paper-spinner-expand-contract-duration`,
- * `--paper-spinner-full-cycle-duration` y `--paper-spinner-cooldown-duration` (al
- * parar).
+ * Evento: `paper-spinner-done` (pasó el tiempo de `seconds`).
+ *
+ * Parte: `container` (la caja que gira).
+ *
+ * Y para el arco original, estas. Variables: `--paper-spinner-color` (el color;
+ * solo en `paper-spinner-lite`), `--paper-spinner-container-rotation-duration` (cada
+ * vuelta), `--paper-spinner-expand-contract-duration` (lo que tarda el arco en
+ * crecer y encoger), `--paper-spinner-full-cycle-duration` (lo que tarda en pasar
+ * por los cuatro colores) y `--paper-spinner-cooldown-duration` (lo que tarda en
+ * desvanecerse).
  */
 export abstract class PaperSpinnerElement extends LitElement {
   static override styles = [paperSpinnerStyles, paperSpinnerVariantStyles, helperSlotStyles];
@@ -52,8 +57,11 @@ export abstract class PaperSpinnerElement extends LitElement {
     variant: { type: String },
   };
 
+  /** Su nombre para el lector de pantalla. Vacío, es un adorno. */
   declare alt: string;
+  /** El `id` de lo que lo pone en marcha al pulsarlo. */
   declare for: string | null | undefined;
+  /** Otra forma: `ring`, `dual`, `comet`, `dots`, `bounce` o `bars`. */
   declare variant: string | null | undefined;
   /** Si las variantes alternan los cuatro colores. */
   protected readonly _multicolor: boolean = false;
@@ -74,6 +82,7 @@ export abstract class PaperSpinnerElement extends LitElement {
     this.alt = DEFAULT_ALT;
   }
 
+  /** Gira. Al quitarlo se desvanece antes de parar. */
   get active(): boolean {
     return this._active;
   }

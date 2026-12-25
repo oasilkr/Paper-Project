@@ -11,7 +11,7 @@ import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js'
 /**
  * Barra de progreso.
  *
- * Atributos: `value`, `min`, `max`, `step` (ver `IronRangeElement`),
+ * Atributos: `value`, `min`, `max`, `step`,
  * `secondary-progress` (por ejemplo, lo ya descargado), `indeterminate`,
  * `disabled`. De solo lectura: `ratio` y `secondaryRatio`, de 0 a 100. Con la
  * clase `transiting` se anima cada cambio. Conviene darle un `aria-label`.
@@ -27,21 +27,27 @@ import { IronRangeElement } from '../iron-range-behavior/iron-range-behavior.js'
  *
  * `circular` la dibuja como un anillo en vez de una barra (48px): mismos
  * `value`, `min`, `max`, `secondary-progress`, `indeterminate`, `disabled` y
- * `show-percentage`, que aquí va en el centro con el contenido. Variables:
- * `--paper-progress-circular-size` (48px) y `--paper-progress-circular-width`
- * (4, en unidades de un dibujo de 48: crece con el tamaño). Partes: `container`
- * (el anillo), `primary`, `secondary`, `center`.
+ * `show-percentage`, que aquí va en el centro con el contenido.
  *
- * Variables: `--paper-progress-height` (4px), `--paper-progress-container-color`,
- * `--paper-progress-active-color`, `--paper-progress-secondary-color`,
- * `--paper-progress-disabled-active-color`,
- * `--paper-progress-disabled-secondary-color`,
- * `--paper-progress-transition-duration` (0.08s),
- * `--paper-progress-transition-timing-function` (ease),
- * `--paper-progress-transition-delay`,
- * `--paper-progress-indeterminate-cycle-duration` (2s).
+ * Variables: `--paper-progress-height` (el alto de la barra),
+ * `--paper-progress-container-color` (el color de lo que falta),
+ * `--paper-progress-active-color` (el color de lo hecho),
+ * `--paper-progress-secondary-color` (el color del progreso secundario),
+ * `--paper-progress-disabled-active-color` (lo hecho, si está deshabilitada),
+ * `--paper-progress-disabled-secondary-color` (el progreso secundario, si está
+ * deshabilitada), `--paper-progress-transition-duration` (cuánto dura cada cambio,
+ * con la clase `transiting`), `--paper-progress-transition-timing-function` (el
+ * ritmo de ese cambio), `--paper-progress-transition-delay` (cuánto espera ese
+ * cambio; solo en la barra), `--paper-progress-indeterminate-cycle-duration` (cada
+ * vuelta de `indeterminate`), `--paper-progress-circular-size` (el tamaño del
+ * anillo) y `--paper-progress-circular-width` (el grosor del anillo, en un dibujo
+ * de 48: crece con el tamaño).
  *
- * Partes: `container`, `primary`, `secondary`, `percentage` y `text`.
+ * Partes: `container` (la pista de la barra, o el anillo entero), `primary` (lo
+ * hecho), `secondary` (el progreso secundario), `center` (el centro del anillo),
+ * `percentage` (el porcentaje) y `text` (el contenido).
+ *
+ * @slot - Un texto, debajo de la barra o en el centro del anillo.
  */
 export class PaperProgress extends IronRangeElement {
   static override styles = css`
@@ -181,7 +187,7 @@ export class PaperProgress extends IronRangeElement {
 
     :host(.transiting) .ring .primary,
     :host(.transiting) .ring .secondary {
-      transition: stroke-dasharray var(--paper-progress-transition-duration, 0.08s) var(--paper-progress-transition-timing-function, ease);
+      transition: stroke-dasharray var(--paper-progress-transition-duration, 0.08s) var(--paper-progress-transition-timing-function, ease) var(--paper-progress-transition-delay, 0s);
     }
 
     :host(:not([disabled])) .ring.indeterminate {
@@ -344,10 +350,13 @@ export class PaperProgress extends IronRangeElement {
 
   /** Inicio del tramo de la barra principal; sin él, empieza en `min`. */
   declare valueStart: number | null | undefined;
+  /** No se sabe cuánto falta: la barra va y viene. */
   declare indeterminate: boolean;
   /** Se dibuja como un anillo, no como una barra. */
   declare circular: boolean;
+  /** En gris y sin animación. */
   declare disabled: boolean;
+  /** Enseña el porcentaje: a la derecha de la barra, o en el centro del anillo. */
   declare showPercentage: boolean;
 
   private _secondaryProgress = 0;
@@ -364,6 +373,7 @@ export class PaperProgress extends IronRangeElement {
     this.showPercentage = false;
   }
 
+  /** Un segundo valor, detrás del primero: por ejemplo, lo ya descargado. */
   get secondaryProgress(): number {
     return this._secondaryProgress;
   }
@@ -376,6 +386,7 @@ export class PaperProgress extends IronRangeElement {
     this.requestUpdate('secondaryProgress', old);
   }
 
+  /** Posición de `secondaryProgress`, de 0 a 100. */
   get secondaryRatio(): number {
     return this._secondaryRatio;
   }
