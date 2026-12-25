@@ -46,11 +46,24 @@ import './paper-app-bar-icons.js';
  * - `role="toolbar"`; en la flotante y en la acoplada de abajo, el nombre es su
  *   `aria-label`. Cada elemento tiene un área de pulsación de 48px como mínimo.
  *
- * Evento `overflow-changed` (`detail.hidden`, las acciones escondidas).
- * Variables: `--paper-app-bar-background-color`, `--paper-app-bar-color`,
- * `--paper-app-bar-vibrant-background-color`, `--paper-app-bar-vibrant-color`,
- * `--paper-app-bar-height` (64px), `--paper-app-bar-z-index`. Partes: `bar`,
- * `overflow`.
+ * Eventos: `overflow-changed` (cambian las acciones que no caben; en
+ * `detail.hidden`, cuáles son).
+ *
+ * Variables: `--paper-app-bar-background-color` (el fondo; si no, el de la
+ * página en el tema), `--paper-app-bar-color` (los textos y los iconos; si no,
+ * el del texto en el tema), `--paper-app-bar-vibrant-background-color` (el fondo
+ * con `vibrant`; si no, el color principal), `--paper-app-bar-vibrant-color`
+ * (los textos y los iconos con `vibrant`; si no, el claro del tema),
+ * `--paper-app-bar-height` (lo que mide la acoplada a lo alto, 64px),
+ * `--paper-app-bar-z-index` (la altura sobre la página con `fixed`, 5).
+ *
+ * Partes: `bar` (la barra, con su fondo), `overflow` (el menú de las acciones
+ * que no caben).
+ *
+ * @slot - El titular, un campo o lo que se quiera.
+ * @slot leading - Lo de delante: volver, cerrar o el menú.
+ * @slot actions - Los botones de acción, de más a menos importante.
+ * @slot fab - Un botón de acción flotante, uno solo.
  */
 export class PaperAppBar extends LitElement {
   static override styles = [
@@ -104,6 +117,10 @@ export class PaperAppBar extends LitElement {
       :host([fixed][position='bottom']) {
         top: auto;
         bottom: 0;
+      }
+
+      slot[name='leading']::slotted(*) {
+        flex: none;
       }
 
       #main {
@@ -207,6 +224,7 @@ export class PaperAppBar extends LitElement {
   declare position: 'top' | 'bottom';
   declare fixed: boolean;
   declare vibrant: boolean;
+  /** Con `variant="floating"`, sin sombra. */
   declare noElevation: boolean;
   declare moreLabel: string;
   declare private _hidden: HTMLElement[];
@@ -214,6 +232,11 @@ export class PaperAppBar extends LitElement {
 
   private _observer: ResizeObserver | null = null;
   private _frame = 0;
+  /** Otro titular, u otra acción deshabilitada: se vuelve a repartir el sitio y el menú se pone al día. */
+  private readonly _changes = new MutationObserver(() => {
+    if (this._hidden.length) this.requestUpdate();
+    this._schedule();
+  });
 
   constructor() {
     super();
@@ -237,12 +260,14 @@ export class PaperAppBar extends LitElement {
     if (!this.hasAttribute('role')) this.setAttribute('role', 'toolbar');
     this._observer = new ResizeObserver(() => this._schedule());
     this._observer.observe(this);
+    this._changes.observe(this, { childList: true, characterData: true, subtree: true, attributeFilter: ['disabled', 'hidden', 'overflow-label'] });
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._observer?.disconnect();
     this._observer = null;
+    this._changes.disconnect();
     cancelAnimationFrame(this._frame);
   }
 
@@ -296,7 +321,18 @@ export class PaperAppBar extends LitElement {
     for (const action of actions) action.removeAttribute('data-overflowed');
     const more = this.shadowRoot!.querySelector<HTMLElement>('#more')!;
     more.hidden = true;
-    const overflows = () => bar.scrollWidth > bar.clientWidth + 1;
+    // El titular encoge antes que nadie: mientras se reparte, guarda su ancho, hasta media barra.
+    const main = this.shadowRoot!.querySelector<HTMLElement>('#main')!;
+    main.style.cssText = 'flex: none; width: max-content';
+    const natural = main.offsetWidth;
+    main.style.cssText = `min-width: ${Math.min(natural, bar.clientWidth / 2)}px`;
+    // Lo último de la barra tiene que caber antes de su margen, que `scrollWidth` no cuenta.
+    const last = this.shadowRoot!.querySelector<HTMLElement>(this._hasFab ? '#fab' : '#actions')!;
+    const { direction, paddingInlineEnd } = getComputedStyle(bar);
+    const overflows = () => {
+      const [box, end] = [bar.getBoundingClientRect(), last.getBoundingClientRect()];
+      return (direction === 'rtl' ? end.left - box.left : box.right - end.right) < parseFloat(paddingInlineEnd) - 1;
+    };
     const hidden: HTMLElement[] = [];
     if (overflows()) {
       more.hidden = false;
@@ -308,6 +344,7 @@ export class PaperAppBar extends LitElement {
       }
       more.hidden = hidden.length === 0;
     }
+    main.style.cssText = '';
     const same = hidden.length === this._hidden.length && hidden.every((action, i) => action === this._hidden[i]);
     if (same) return;
     this._hidden = hidden;

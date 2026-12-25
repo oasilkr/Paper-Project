@@ -46,11 +46,18 @@ import './paper-search-icons.js';
  *   lista abierta); el icono de lupa y los
  *   márgenes los pone el contenedor.
  *
- * Eventos: los de `paper-autocomplete`, y `search-back` al pulsar volver.
- * Variables: `--paper-search-background-color`, `--paper-search-height` (56px),
- * `--paper-search-scrim-background` (transparente),
- * `--paper-search-divider-color`, `--paper-search-list-shadow`, `--paper-search-z-index`.
- * Parte `scrim` (la capa de debajo de la lista).
+ * Eventos, además de los de `paper-autocomplete`: `search-back` (al pulsar
+ * volver, a pantalla completa).
+ *
+ * Variables: `--paper-search-background-color` (el fondo de la barra y de su
+ * lista; si no, el secundario del tema), `--paper-search-height` (lo
+ * que mide la barra a lo alto, 56px), `--paper-search-scrim-background` (el
+ * color de la capa, transparente), `--paper-search-divider-color` (la línea
+ * entre la barra y la lista), `--paper-search-list-shadow` (la sombra de la
+ * lista), `--paper-search-z-index` (la altura de la capa sobre la página, 100;
+ * la barra va una por encima).
+ *
+ * Partes: `scrim` (la capa de debajo de la lista).
  */
 export class PaperSearch extends PaperAutocomplete {
   static override styles = css`
@@ -153,7 +160,6 @@ export class PaperSearch extends PaperAutocomplete {
     clearLabel: { type: String, attribute: 'clear-label' },
     backLabel: { type: String, attribute: 'back-label' },
     _scrim: { state: true },
-    _typed: { state: true },
   };
 
   declare fullscreenBelow: number;
@@ -161,7 +167,6 @@ export class PaperSearch extends PaperAutocomplete {
   declare clearLabel: string;
   declare backLabel: string;
   declare private _scrim: boolean;
-  declare private _typed: boolean;
 
   private _leading: HTMLElement | null = null;
   private _clear: HTMLElement | null = null;
@@ -176,7 +181,6 @@ export class PaperSearch extends PaperAutocomplete {
     this.clearLabel = 'Borrar';
     this.backLabel = 'Volver';
     this._scrim = false;
-    this._typed = false;
     this.addEventListener('opened-changed', this._onOpened);
     this.addEventListener('input', this._onTyped);
     this.addEventListener('focusin', this._onFocusIn);
@@ -192,7 +196,7 @@ export class PaperSearch extends PaperAutocomplete {
     super.updated(changed);
     this._ensureParts();
     if (this._clear) {
-      this._clear.hidden = !this._typed;
+      this._clear.hidden = !this._written;
       this._clear.setAttribute('aria-label', this.clearLabel);
     }
   }
@@ -235,16 +239,11 @@ export class PaperSearch extends PaperAutocomplete {
     this.value = '';
     const field = this.shadowRoot?.querySelector<HTMLElement & { value: string }>('paper-input');
     if (field) field.value = '';
-    this._typed = false;
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     this.focus();
   }
 
-  private readonly _onTyped = (event: Event): void => {
-    const path = event.composedPath();
-    const input = path.find((node) => node instanceof HTMLInputElement) as HTMLInputElement | undefined;
-    if (input) this._typed = input.value.length > 0;
-  };
+  private readonly _onTyped = (): void => this.requestUpdate();
 
   private readonly _onOpened = (event: Event): void => {
     this._scrim = Boolean((event as CustomEvent<{ value: boolean }>).detail?.value);
@@ -264,7 +263,9 @@ export class PaperSearch extends PaperAutocomplete {
       this._leading.setAttribute('role', 'button');
       this._leading.setAttribute('aria-label', this.backLabel);
       this._leading.style.cursor = 'pointer';
+      this._leading.tabIndex = 0;
       this._leading.addEventListener('click', this._onBack);
+      this._leading.addEventListener('keydown', this._onBackKey);
     }
   };
 
@@ -285,9 +286,17 @@ export class PaperSearch extends PaperAutocomplete {
       this._leading.removeAttribute('role');
       this._leading.removeAttribute('aria-label');
       this._leading.style.cursor = '';
+      this._leading.removeAttribute('tabindex');
       this._leading.removeEventListener('click', this._onBack);
+      this._leading.removeEventListener('keydown', this._onBackKey);
     }
   }
+
+  private readonly _onBackKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this._onBack();
+  };
 
   private readonly _onBack = (): void => {
     this.dispatchEvent(new CustomEvent('search-back', { bubbles: true, composed: true }));

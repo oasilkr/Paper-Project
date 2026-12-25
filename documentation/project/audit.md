@@ -40,13 +40,13 @@ La API sale de los comentarios del código. Esto es lo que ya tiene descripción
 | Qué | Hay | Con descripción |
 | --- | --- | --- |
 | Atributos | 1352 | 77 % |
-| Métodos | 669 | 80 % |
+| Métodos | 669 | 81 % |
 | Eventos | 508 | 94 % |
-| Slots | 133 | 80 % |
-| Partes | 234 | 58 % |
-| Variables CSS | 400 | 76 % |
+| Slots | 133 | 82 % |
+| Partes | 234 | 59 % |
+| Variables CSS | 405 | 80 % |
 
-Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 45 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
+Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 50 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
 
 ## Hallazgos en los componentes
 
@@ -85,6 +85,13 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `paper-tree` | Los nodos con `slot="label"` y sin `value` se elegían todos a la vez |
 | `paper-tree` | Un doble clic en la flecha la cambiaba tres veces |
 | `paper-tree-node` | El fondo del elegido era índigo con cualquier color principal |
+| `paper-app-bar` | El titular se partía en varios renglones antes de que una acción pasara al menú, y el botón de delante se estrechaba |
+| `paper-app-bar` | Una acción que ya estaba en el menú no se deshabilitaba allí con la suya, y otro titular no rehacía el reparto |
+| `paper-stepper` | Al pulsar «Siguiente» se perdía el foco |
+| `paper-stepper` | Sus cinco variables de color no salían en la API |
+| `paper-search` | Con un valor puesto de entrada, por código o elegido, no salía el botón de borrar |
+| `paper-search` | A pantalla completa, al botón de volver no se llegaba con el teclado |
+| `paper-carousel` | Un enlace pasaba a ser un grupo, y una imagen perdía su `alt` |
 
 ### Pendientes
 

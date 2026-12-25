@@ -154,4 +154,45 @@ test('el texto y los iconos quedan a media altura de la barra, también con otra
   }
 });
 
+test('el botón de borrar sale siempre que haya texto: puesto de entrada, por código o elegido', async () => {
+  const search = await mount('<paper-search value="hola"><paper-item>Uno</paper-item></paper-search>');
+  const clear = () => !search.querySelector<HTMLElement>('[data-search-clear]')!.hidden;
+  equal(clear(), true, 'de entrada');
+  search.value = '';
+  await settle(search);
+  equal(clear(), false, 'vaciado por código');
+  search.value = 'Uno';
+  await settle(search);
+  equal(clear(), true, 'puesto por código');
+  search.querySelector<HTMLElement>('[data-search-clear]')!.click();
+  await settle(search);
+  equal(`${search.value}|${clear()}`, '|false', 'al pulsarlo');
+  input(search).focus();
+  search.open();
+  await wait(100);
+  search.querySelector<HTMLElement>('paper-item')!.click();
+  await until(() => search.value === 'Uno', 'elegida');
+  await settle(search);
+  equal(clear(), true, 'al elegir');
+});
+
+test('a pantalla completa, a volver se llega con el tabulador, y lo pulsan Intro y Espacio', async () => {
+  for (const pressed of ['Enter', ' ']) {
+    const search = await mount(`<paper-search fullscreen-below="${window.innerWidth + 100}"><paper-item>Uno</paper-item></paper-search>`);
+    const lead = search.querySelector<HTMLElement>('[data-search-lead]')!;
+    equal(lead.tabIndex, -1, 'la lupa no es una parada');
+    let backs = 0;
+    search.addEventListener('search-back', () => backs++);
+    input(search).focus();
+    await wait(100);
+    equal(lead.tabIndex, 0, 'volver sí');
+    lead.focus();
+    await wait(50);
+    equal(`${document.activeElement === lead} ${search.hasAttribute('fullscreen-active')}`, 'true true', 'con el foco, sigue abierta');
+    key(lead, 'keydown', pressed);
+    await wait(100);
+    equal(`${backs} ${search.hasAttribute('fullscreen-active')} ${lead.tabIndex}`, '1 false -1', `«${pressed}» la cierra`);
+  }
+});
+
 run();

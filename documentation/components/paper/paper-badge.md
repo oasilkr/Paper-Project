@@ -54,10 +54,10 @@ Puesta dentro, o al lado con el `id` del botón en `for`.
 ```
 
 ```js check
-const cesta = stage.querySelector('#cesta').getBoundingClientRect();
+const cesta = stage.querySelector('#cesta');
 const insignia = stage.querySelector('[for=cesta]');
 const centro = () => insignia.getBoundingClientRect().left + insignia.offsetWidth / 2;
-await until(() => Math.abs(centro() - cesta.right) < 1, 'en la esquina');
+await until(() => Math.abs(centro() - cesta.getBoundingClientRect().right) < 1, 'en la esquina');
 ```
 
 ### Un número que cambia

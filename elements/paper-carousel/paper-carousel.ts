@@ -36,6 +36,10 @@ const LABELS: Record<string, PaperCarouselLabels> = {
 /** La etiqueta que puso el carrusel a cada elemento, para no tocar las del autor. */
 const ownLabels = new WeakMap<HTMLElement, string>();
 
+/** Los que hace grupos el carrusel: un enlace, una imagen o lo que ya traiga su papel siguen siendo lo que son. */
+const grouped = new WeakSet<HTMLElement>();
+const speaksForItself = (item: HTMLElement) => !grouped.has(item) && (item.hasAttribute('role') || item.matches('a, button, img, picture, video'));
+
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /**
@@ -69,14 +73,22 @@ const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
  *   y `wheel-trap` la deja siempre del carrusel. En `full-screen` la rueda
  *   desplaza en vertical, como siempre.
  * - Teclado: flechas y Inicio/Fin con el carrusel enfocado.
+ * - Cada elemento es un grupo que dice su sitio («2 de 6»). Un enlace, un botón,
+ *   una imagen o lo que ya traiga `role` siguen siendo lo que son.
  * - Lo que lee un lector de pantalla sale en el idioma de `locale` (si no, el
  *   `lang` del marcado), en español o inglés; la propiedad `labels` lo cambia.
  *
- * Evento `selected-changed`. Variables: `--paper-carousel-height` (200px, de los
- * elementos), `--paper-carousel-item-radius` (12px) y
- * `--paper-carousel-shadow-space` (12px: lo que sobresale por arriba y por abajo la
+ * Eventos: `selected-changed` (cambia el elegido, también al deslizar).
+ *
+ * Variables: `--paper-carousel-height` (lo que miden los elementos a lo alto,
+ * 200px), `--paper-carousel-item-radius` (las esquinas de cada elemento, 12px),
+ * `--paper-carousel-shadow-space` (lo que sobresale por arriba y por abajo la
  * zona que recorta, para que se vea entera la sombra de un elemento que mide el
- * 100%) y `--paper-carousel-edge-space` (12px: lo mismo a los lados). Parte: `scroller`.
+ * 100%, 12px), `--paper-carousel-edge-space` (lo mismo, a los lados, 12px).
+ *
+ * Partes: `scroller` (la zona que se desliza).
+ *
+ * @slot - Los elementos del carrusel.
  */
 export class PaperCarousel extends IronSelectableElement {
   /** Deslizar dentro del carrusel es suyo. */
@@ -232,6 +244,7 @@ export class PaperCarousel extends IronSelectableElement {
 
   declare locale: string | undefined;
   declare labels: Partial<PaperCarouselLabels> | undefined;
+  /** Cómo se reparten el sitio los elementos. */
   declare layout: PaperCarouselLayout;
   declare itemWidth: number;
   declare smallWidth: number;
@@ -346,7 +359,11 @@ export class PaperCarousel extends IronSelectableElement {
   protected override _itemsChanged(added: HTMLElement[], removed: HTMLElement[]): void {
     super._itemsChanged(added, removed);
     this._count = this.items.length;
-    for (const item of this.items) item.setAttribute('role', 'group');
+    for (const item of this.items) {
+      if (speaksForItself(item)) continue;
+      grouped.add(item);
+      item.setAttribute('role', 'group');
+    }
     this._describe();
     if (this.items.length && (this.selected === undefined || this.selected === null || !this.selectedItem)) this.selectIndex(0);
     this._schedule();
@@ -359,6 +376,7 @@ export class PaperCarousel extends IronSelectableElement {
     const total = this.items.length;
     this.setAttribute('aria-roledescription', texts.carousel);
     this.items.forEach((item, index) => {
+      if (!grouped.has(item)) return;
       item.setAttribute('aria-roledescription', texts.item);
       const label = item.getAttribute('aria-label');
       if (label !== null && label !== ownLabels.get(item)) return;

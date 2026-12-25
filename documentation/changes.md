@@ -31,6 +31,10 @@ Sin publicar.
 - `paper-menu`: se llama como el botón que lo abre, y un submenú, como su fila; antes no tenía nombre.
 - `paper-tree`: un nodo con `slot="label"` y sin `value` se identifica por lo escrito en él; antes, elegir uno marcaba todos los que estaban así. Un doble clic en la flecha abre y cierra; antes lo cambiaba tres veces.
 - `paper-tree-node`: el fondo del elegido es un tinte de su color, también con otro color principal; antes era siempre índigo.
+- `paper-app-bar`: el titular ya no se parte ni los botones se estrechan mientras haya acciones que puedan pasar al menú. El reparto se rehace si cambia el titular, y una acción del menú se deshabilita o cambia de texto con la suya.
+- `paper-stepper`: al pulsar un botón del paso, el foco pasa a la cabecera del que llega; antes se perdía.
+- `paper-search`: el botón de borrar sale también con un valor puesto de entrada, por código o elegido en la lista. A pantalla completa, al de volver se llega con el teclado.
+- `paper-carousel`: un enlace, un botón o una imagen puestos como elemento siguen siendo lo que son para un lector de pantalla; antes pasaban a ser un grupo y una imagen perdía su texto.
 - `paper-chip`: al quitar la que tiene el foco, este pasa a la de al lado; antes se perdía.
 - `app-drawer`: con `aria-label` o `aria-labelledby` es una región con nombre; antes el nombre no se anunciaba.
 - `paper-stepper`, `paper-swatch-picker`, `paper-dialog-scrollable`, `paper-expansion-panel`: sin tema, sus líneas son del mismo gris que las de los demás, `rgba(0, 0, 0, 0.12)`.

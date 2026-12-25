@@ -430,4 +430,23 @@ test('al pasar de vertical a horizontal y al revés, el papel del paso le sigue;
   equal(`${roles()} ${stepper.steps[0]!.hasAttribute('aria-label')}`, 'presentation,region false', 'vertical otra vez');
 });
 
+test('pulsar un botón del paso no pierde el foco: pasa a la cabecera del que llega, salvo que lo ponga la página', async () => {
+  for (const how of ['', 'vertical no-animation']) {
+    const stepper = await mount(`<paper-stepper ${how}>${THREE}</paper-stepper>`);
+    const focused = () => headers(stepper).findIndex((header) => header.matches(':focus'));
+    press(stepper, 'stepper-next').focus();
+    press(stepper, 'stepper-next').click();
+    await update(stepper);
+    equal(`${stepper.selected} ${focused()}`, '1 1', `${how || 'horizontal'}: la segunda cabecera`);
+    const last = stepper.steps[2]!.querySelector<HTMLElement>('paper-button')!;
+    stepper.addEventListener('selected-changed', () => void stepper.updateComplete.then(() => last.focus()));
+    const second = stepper.steps[1]!.querySelector<HTMLElement>('[stepper-next]')!;
+    second.focus();
+    second.click();
+    await update(stepper);
+    await wait(30);
+    equal(document.activeElement, last, `${how || 'horizontal'}: donde diga la página`);
+  }
+});
+
 run();

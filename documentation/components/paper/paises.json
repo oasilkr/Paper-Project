@@ -1,0 +1,10 @@
+{
+  "paises": [
+    { "codigo": "CR", "nombre": "Costa Rica" },
+    { "codigo": "CI", "nombre": "Costa de Marfil" },
+    { "codigo": "ES", "nombre": "España" },
+    { "codigo": "NL", "nombre": "Holanda" },
+    { "codigo": "NI", "nombre": "Nicaragua" },
+    { "codigo": "PA", "nombre": "Panamá" }
+  ]
+}

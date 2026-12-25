@@ -208,4 +208,13 @@ test('una sola parada de Tab: lo que se desliza por dentro no es otra', async ()
   equal(`${document.activeElement === carousel} ${carousel.shadowRoot!.activeElement}`, 'true null', 'al pulsar dentro, el foco es del carrusel');
 });
 
+test('un enlace, una imagen o lo que ya traiga su papel sigue siendo lo que es', async () => {
+  fixture.innerHTML = `<paper-carousel aria-label="Fotos"><a href="#uno">Uno</a><img alt="El puerto" src="data:,"><div role="article">Tres</div><div>Cuatro</div></paper-carousel>`;
+  const carousel = fixture.querySelector('paper-carousel')!;
+  await settle(carousel);
+  await wait(100);
+  const said = [...carousel.children].map((item) => `${item.getAttribute('role')} ${item.getAttribute('aria-label')} ${item.getAttribute('aria-roledescription')}`);
+  equal(said.join('|'), 'null null null|null null null|article null null|group 4 de 4 elemento', 'papel y nombre');
+});
+
 run();

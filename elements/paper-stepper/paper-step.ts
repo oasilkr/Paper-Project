@@ -264,6 +264,14 @@ let panels = 0;
  * Un clic en algo con `stepper-next`, `stepper-previous` o `stepper-reset`
  * pasa de paso sin JavaScript.
  *
+ * Variables: `--paper-stepper-active-color` (el color del paso actual y de los
+ * hechos; si no, el principal), `--paper-stepper-line-color` (el de la raya y los
+ * círculos de los pendientes; si no, el de las líneas del tema),
+ * `--paper-stepper-error-color` (el de un paso con error; si no, el de los
+ * errores del tema), `--paper-stepper-focus-color` (el fondo de la cabecera con
+ * el foco del teclado), `--paper-stepper-duration` (lo que tarda en
+ * entrar el contenido, 200ms).
+ *
  * Partes (con `vertical`; en horizontal son del `paper-stepper`): `header`,
  * `current`, `done`, `error` e `idle` (la cabecera y su estado), `number` (el
  * círculo), `label` y `note` (la segunda línea).

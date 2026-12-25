@@ -66,6 +66,8 @@ const COMMANDS = '[stepper-next], [stepper-previous], [stepper-reset]';
  * `{ selected, previous }`). Si al recibirlos la página devuelve `selected` a
  * su paso, el cambio no vale: ese paso no queda hecho.
  *
+ * Los colores se cambian con las variables de `paper-step`, puestas aquí.
+ *
  * Partes (sin `vertical`): `headers` (la fila de cabeceras), `content`, y las de
  * `paper-step`, que son las de cada cabecera.
  *
@@ -181,6 +183,7 @@ export class PaperStepper extends LitElement implements StepOwner {
     return [...this.children].filter((child): child is PaperStep => child.localName === 'paper-step');
   }
 
+  /** El paso elegido. */
   get selectedStep(): PaperStep | null {
     return this.steps[this.selected] ?? null;
   }
@@ -223,10 +226,12 @@ export class PaperStepper extends LitElement implements StepOwner {
     return true;
   }
 
+  /** Va al paso siguiente si se puede; `true` si llegó. */
   next(): boolean {
     return this.select(Math.min(this.selected + 1, this.steps.length - 1));
   }
 
+  /** Vuelve al paso anterior si se puede; `true` si llegó. */
   previous(): boolean {
     return this.select(Math.max(this.selected - 1, 0));
   }
@@ -241,6 +246,7 @@ export class PaperStepper extends LitElement implements StepOwner {
     else this._refresh();
   }
 
+  /** Lo que se ve de un paso en su cabecera. Lo usa `paper-step`. */
   infoOf(step: PaperStep): StepInfo | null {
     const index = this.steps.indexOf(step);
     if (index < 0) return null;
@@ -317,6 +323,7 @@ export class PaperStepper extends LitElement implements StepOwner {
   private _go(index: number): void {
     const previous = this.selected;
     const leaving = this.steps[previous];
+    const inside = leaving?.matches(':focus-within');
     let marked = false;
     if (leaving) {
       leaving.interacted = true;
@@ -335,7 +342,12 @@ export class PaperStepper extends LitElement implements StepOwner {
     );
     // La página lo devolvió a su paso: no ha salido de él.
     if (marked && this.selected === previous) this._markDone(leaving!, false);
-    void this.updateComplete.then(() => this._focusInside(index));
+    void this.updateComplete.then(() => {
+      // El botón pulsado deja de verse: sin esto, el foco se perdería.
+      const lost = inside && this.selected === index && (leaving!.matches(':focus-within') || !document.activeElement || document.activeElement === document.body);
+      if (lost) this._headerAt(index)?.focus({ preventScroll: true });
+      else this._focusInside(index);
+    });
   }
 
   private _markDone(step: PaperStep, done: boolean): void {

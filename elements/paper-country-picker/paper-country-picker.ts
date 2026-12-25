@@ -270,6 +270,7 @@ export class PaperCountryPicker extends PaperAutocomplete {
 
   /* ------------------------------------------------------------ órdenes */
 
+  /** Abre la lista, con el campo vacío para buscar. */
   override open(): void {
     if (this._blocked || !this.isConnected) return;
     if (!this._used) {
@@ -281,6 +282,7 @@ export class PaperCountryPicker extends PaperAutocomplete {
     if (!this._opened && !this._focused) this._endSearch();
   }
 
+  /** La cierra; si no se ha elegido otro, vuelve el país que había. */
   override close(): void {
     super.close();
     this._endSearch();
