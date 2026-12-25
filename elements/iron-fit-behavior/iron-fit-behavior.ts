@@ -204,6 +204,7 @@ export abstract class IronFitBehavior extends LitElement {
       const offset = flip ? area.height - rect.bottom : rect.top;
       const outer = this.offsetHeight - this.sizingTarget.offsetHeight;
       this.sizingTarget.style.maxHeight = `${area.height - info.margin[flip ? 'top' : 'bottom'] - offset - outer}px`;
+      this._respectOwnHeight(info);
     }
     if (!info.sizedBy.width) {
       const flip = horizontally === 'right';
@@ -211,6 +212,18 @@ export abstract class IronFitBehavior extends LitElement {
       const outer = this.offsetWidth - this.sizingTarget.offsetWidth;
       this.sizingTarget.style.maxWidth = `${area.width - info.margin[flip ? 'left' : 'right'] - offset - outer}px`;
     }
+  }
+
+  /**
+   * Si lo que se limita es una parte (la zona que se desplaza en un diálogo) y
+   * el elemento tiene su propio alto máximo, esa parte se encoge lo que sobre
+   * (añadido propio). Se mide, para que valga en cualquier unidad.
+   */
+  private _respectOwnHeight(info: FitInfo): void {
+    if (this.sizingTarget === this || getComputedStyle(this).maxHeight === 'none') return;
+    const extra = this.scrollHeight - this.clientHeight;
+    if (extra <= 0) return;
+    this.sizingTarget.style.maxHeight = `${Math.max(this.sizingTarget.offsetHeight - extra, info.sizedBy.minHeight)}px`;
   }
 
   /** Centra en `fitInto` los ejes que el CSS no haya fijado. */

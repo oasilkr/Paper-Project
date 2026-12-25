@@ -15,11 +15,15 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * la pestaña y sale del orden de tabulación si no trae `tabindex`. `noink` se
  * hereda de `paper-tabs`.
  *
- * Variables: `--paper-tab-ink` (índigo; en el original, amarillo),
- * `--paper-tab-content` (color del texto; si falta, el que hereda) y
- * `--paper-tab-content-unselected` (color del texto de las no elegidas; si
- * falta, el mismo al 80 %). Parte `content`, para lo que no sea el color: en el
- * original, las dos últimas eran mixins.
+ * Variables: `--paper-tab-ink` (el color de la onda), `--paper-tab-content` (el
+ * color del texto; si falta, el que hereda) y `--paper-tab-content-unselected`
+ * (el color del texto de las no elegidas; si falta, el mismo al 80 %).
+ *
+ * Partes: `content` (el contenido, para lo que no sea su color).
+ *
+ * En el original la onda era amarilla, y los colores del texto eran mixins.
+ *
+ * @slot - El texto, un icono o, con `link`, un `<a>`.
  */
 export class PaperTab extends PaperRippleBehavior {
   static override styles = css`

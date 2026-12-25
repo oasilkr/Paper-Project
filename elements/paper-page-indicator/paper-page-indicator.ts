@@ -44,14 +44,15 @@ type AriaReflection = HTMLElement & { ariaControlsElements: Element[] | null };
  * - `label`: el nombre de cada punto para los lectores de pantalla, con `{n}`
  *   y `{count}` (`Página {n} de {count}`).
  *
- * Eventos: `change` (pasó de página desde los puntos; burbujea) y, con `count`,
- * `selected-changed` (`detail.value`, no burbujea).
+ * Eventos: `change` (pasó de página desde los puntos) y `selected-changed` (lo
+ * mismo, solo con `count`; `detail.value` es la posición).
  *
- * Variables: `--paper-page-indicator-color` (índigo),
- * `--paper-page-indicator-inactive-color` (el mismo, tenue),
- * `--paper-page-indicator-size` (6px), `--paper-page-indicator-spacing`
- * (12px, de centro a centro). Partes: `dot` y, en el de la página elegida, también
- * `selected`.
+ * Variables: `--paper-page-indicator-color` (el color del punto elegido),
+ * `--paper-page-indicator-inactive-color` (el de los demás; si falta, el mismo,
+ * tenue), `--paper-page-indicator-size` (el tamaño de cada punto) y
+ * `--paper-page-indicator-spacing` (la distancia de centro a centro).
+ *
+ * Partes: `dot` (cada punto) y `selected` (el de la página elegida).
  */
 export class PaperPageIndicator extends LitElement {
   static override styles = css`

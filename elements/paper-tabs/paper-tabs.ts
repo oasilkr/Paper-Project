@@ -40,11 +40,6 @@ let panelIds = 0;
 /**
  * `<paper-tabs selected="0"><paper-tab>Uno</paper-tab>…</paper-tabs>`
  *
- * Atributos: los de la selección (`selected`, `attr-for-selected`,
- * `fallback-selection`…) y `no-bar`, `no-slide`, `noink`, `align-bottom`,
- * `scrollable`, `fit-container`, `hide-scroll-buttons`, `disable-drag`,
- * `autoselect`, `autoselect-delay` (ms).
- *
  * `for="id"` (añadido propio) copia la selección en el `selected` de ese
  * elemento, por ejemplo un `neon-animated-pages`, sin script, y la pestaña
  * sigue a las páginas si otro las cambia (un `paper-page-indicator` sobre las
@@ -56,8 +51,13 @@ let panelIds = 0;
  * Teclado: flechas laterales mueven el foco; Enter, Espacio, arriba y abajo
  * eligen; Inicio y Fin van a los extremos.
  *
- * Variables: `--paper-tabs-selection-bar-color` (índigo; en el original,
- * amarillo). Partes `container`, `content` y `selection-bar`.
+ * Variables: `--paper-tabs-selection-bar-color` (el color de la raya; en el
+ * original, amarillo).
+ *
+ * Partes: `container` (la ventana por la que se ven las pestañas), `content` (la
+ * tira con todas) y `selection-bar` (la raya de la elegida).
+ *
+ * @slot - Las pestañas, `paper-tab`.
  */
 export class PaperTabs extends IronMenubarElement {
   static readonly choosesForItself: boolean = true;
@@ -189,15 +189,25 @@ export class PaperTabs extends IronMenubarElement {
 
   /** Sin onda al pulsar. */
   declare noink: boolean;
+  /** Sin la raya que señala la elegida. */
   declare noBar: boolean;
+  /** La raya cambia de pestaña de golpe, sin deslizarse. */
   declare noSlide: boolean;
+  /** Cada pestaña mide lo suyo y, si no caben, se desplazan. */
   declare scrollable: boolean;
+  /** Con `scrollable`, si caben todas, llenan el ancho. */
   declare fitContainer: boolean;
+  /** Con `scrollable`, no se desplazan arrastrando. */
   declare disableDrag: boolean;
+  /** Con `scrollable`, sin las flechas de los extremos. */
   declare hideScrollButtons: boolean;
+  /** La raya va arriba: para unas pestañas puestas debajo de su contenido. */
   declare alignBottom: boolean;
+  /** Mover el foco con las flechas también elige. */
   declare autoselect: boolean;
+  /** Los milisegundos que espera `autoselect` antes de elegir. */
   declare autoselectDelay: number;
+  /** El `id` de las páginas que siguen a las pestañas. */
   declare for: string | null | undefined;
   private declare _leftHidden: boolean;
   private declare _rightHidden: boolean;

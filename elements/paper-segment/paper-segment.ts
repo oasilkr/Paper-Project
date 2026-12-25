@@ -17,15 +17,16 @@ import './paper-segment-icons.js';
  * <paper-segment icon="icons:today" value="dia">Día</paper-segment>
  * ```
  *
- * - El texto es el rótulo.
- * - `icon` (`conjunto:nombre`): un icono al inicio; elegido, lo sustituye la
- *   marca.
- * - `selected` lo pone `paper-segmented-button`; `disabled`, `noink` y `value`
- *   (para `attr-for-selected="value"`).
+ * Variables: `--paper-segment-color` (el color del texto),
+ * `--paper-segment-selected-color` (el color del texto elegido, de la marca y de
+ * la onda), `--paper-segment-selected-background` (el fondo elegido; si falta, un
+ * tinte de ese color), `--paper-segment-border-color` (la línea que lo separa del
+ * siguiente), `--paper-segmented-button-height` (el alto) y `--primary-color` (el
+ * contorno del foco).
  *
- * Variables: `--paper-segment-color`, `--paper-segment-selected-color`
- * (`--primary-color`), `--paper-segment-selected-background`,
- * `--paper-segment-border-color`. Partes: `icon`, `label`.
+ * Partes: `icon` (el icono o la marca) y `label` (el texto).
+ *
+ * @slot - El texto.
  */
 export class PaperSegment extends PaperRippleBehavior {
   static override styles = [
@@ -63,7 +64,10 @@ export class PaperSegment extends PaperRippleBehavior {
 
       :host([selected]) {
         color: var(--paper-segment-selected-color, var(--primary-color, #3f51b5));
-        background: var(--paper-segment-selected-background, rgba(63, 81, 181, 0.14));
+        background: var(
+          --paper-segment-selected-background,
+          color-mix(in srgb, var(--paper-segment-selected-color, var(--primary-color, #3f51b5)) 14%, transparent)
+        );
       }
 
       :host(:focus-visible) {
@@ -114,8 +118,11 @@ export class PaperSegment extends PaperRippleBehavior {
     value: { type: String, reflect: true },
   };
 
+  /** Un icono al inicio, como `icons:today`. Elegido, lo sustituye la marca. */
   declare icon: string | null | undefined;
+  /** Está elegido. Lo pone `paper-segmented-button`. */
   declare selected: boolean;
+  /** Su valor, el que queda en el `selected` del grupo. */
   declare value: string | null | undefined;
 
   constructor() {
@@ -148,7 +155,12 @@ export class PaperSegment extends PaperRippleBehavior {
         ? html`<iron-icon part="icon" icon="paper-segment:check"></iron-icon>`
         : this.icon
           ? html`<iron-icon part="icon" icon=${this.icon}></iron-icon>`
-          : ''}<span id="label" part="label"><slot></slot></span>`;
+          : ''}<span id="label" part="label" ?hidden=${!this._hasLabel}><slot @slotchange=${() => this.requestUpdate()}></slot></span>`;
+  }
+
+  /** Sin texto, el rótulo no ocupa sitio y el icono queda centrado. */
+  private get _hasLabel(): boolean {
+    return this.childElementCount > 0 || Boolean(this.textContent?.trim());
   }
 }
 

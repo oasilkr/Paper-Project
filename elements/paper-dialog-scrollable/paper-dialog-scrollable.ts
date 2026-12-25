@@ -27,7 +27,11 @@ const asides = unsafeCSS(ASIDE_SELECTOR);
  * Con las flechas también se desplaza: si dentro no hay nada a lo que llegar con
  * Tab, llega a la propia zona.
  *
- * Variable `--divider-color`; parte `scrollable`.
+ * Variables: `--divider-color` (las líneas de arriba y de abajo).
+ *
+ * Partes: `scrollable` (la zona que se desplaza).
+ *
+ * @slot - El contenido.
  */
 export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) implements IronScrollTarget {
   static override styles = css`

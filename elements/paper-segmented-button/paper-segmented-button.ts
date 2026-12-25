@@ -29,14 +29,16 @@ import type { PaperSegment } from '../paper-segment/paper-segment.js';
  *   aquí es lo que se usa si no se dice otro.
  * - Teclado: las flechas mueven el foco, Inicio y Fin van a los extremos,
  *   Intro y Espacio eligen.
- * - Avisos: `selected-changed`, `selected-values-changed`, `iron-select`,
- *   `iron-deselect`.
  * - `disabled` deshabilita el grupo; `paper-segment[disabled]`, una opción.
  * - En un `<form>` envía con `name` el `value` elegido; con `multi`, uno por
  *   segmento, en el orden en que se ven.
  *
- * Variables: `--paper-segmented-button-height` (40px),
- * `--paper-segmented-button-border-color`. Parte: `container`.
+ * Variables: `--paper-segmented-button-height` (el alto, y el doble del radio de
+ * las esquinas) y `--paper-segmented-button-border-color` (el borde).
+ *
+ * Partes: `container` (la caja de las opciones).
+ *
+ * @slot - Las opciones, `paper-segment`.
  */
 export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) implements IronFormField {
   static override styles = css`

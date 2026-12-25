@@ -44,6 +44,21 @@ test('en un diálogo es lo que se limita: cabe en la ventana y se desplaza dentr
   await close(dialog);
 });
 
+test('si el diálogo tiene su propio alto máximo, se encoge la zona y no se desplaza el diálogo', async () => {
+  for (const limit of ['300px', '50vh', '50%']) {
+    const { dialog, scrollable } = await mount();
+    dialog.style.maxHeight = limit;
+    await opened(dialog);
+    const box = dialog.getBoundingClientRect();
+    const buttons = dialog.querySelector('.buttons')!.getBoundingClientRect();
+    equal(dialog.scrollHeight - dialog.clientHeight, 0, `${limit}: el diálogo no se desplaza`);
+    equal(buttons.bottom <= box.bottom + 0.5, true, `${limit}: los botones, a la vista (${buttons.bottom} ${box.bottom})`);
+    equal(scrollable.scrollTarget.scrollHeight > scrollable.scrollTarget.clientHeight, true, `${limit}: la zona sí`);
+    equal(Math.round(box.height), limit === '300px' ? 300 : Math.round(innerHeight / 2), `${limit}: llega a su alto`);
+    await close(dialog);
+  }
+});
+
 test('las líneas están al abrir y siguen al desplazamiento', async () => {
   const { dialog, scrollable } = await mount();
   await opened(dialog);

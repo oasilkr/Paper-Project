@@ -57,6 +57,40 @@ test('la marca sustituye al icono cuando está elegida', async () => {
   equal(`${icon(items[0]!)} ${icon(items[1]!)}`, 'paper-segment:check icons:star', 'marca / icono');
 });
 
+test('solo con icono, queda centrado; al ponerle texto, vuelve el hueco', async () => {
+  const { items } = await mount('', '<paper-segment value="a" icon="icons:today" aria-label="Hoy">\n</paper-segment>');
+  const segment = items[0]!;
+  const off = () => {
+    const box = segment.getBoundingClientRect();
+    const icon = segment.shadowRoot!.querySelector('[part=icon]')!.getBoundingClientRect();
+    return Math.round((icon.left + icon.right - box.left - box.right) / 2);
+  };
+  equal(off(), 0, 'centrado');
+  segment.textContent = 'Hoy';
+  await settle(segment);
+  const icon = segment.shadowRoot!.querySelector('[part=icon]')!.getBoundingClientRect();
+  const label = segment.shadowRoot!.querySelector('[part=label]')!.getBoundingClientRect();
+  equal(Math.round(label.left - icon.right), 8, 'el hueco');
+});
+
+test('el fondo de la elegida es un tinte del color principal, también si la página lo cambia', async () => {
+  fixture.innerHTML = '<paper-segmented-button selected="a"><paper-segment value="a">A</paper-segment></paper-segmented-button>';
+  const segment = fixture.querySelector<HTMLElement>('paper-segment')!;
+  await until(() => segment.hasAttribute('selected'), 'elegida');
+  const background = () => {
+    const context = new OffscreenCanvas(1, 1).getContext('2d')!;
+    context.fillStyle = getComputedStyle(segment).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+    return { green: green! > red! && green! > blue!, blue: blue! > green!, alpha: Math.round((alpha! / 255) * 100) };
+  };
+  equal(JSON.stringify(background()), '{"green":false,"blue":true,"alpha":14}', 'índigo, como siempre');
+  fixture.style.setProperty('--primary-color', '#2e7d32');
+  const changed = background();
+  fixture.style.removeProperty('--primary-color');
+  equal(JSON.stringify(changed), '{"green":true,"blue":false,"alpha":14}', 'verde');
+});
+
 test('teclado: flechas, Inicio y Fin saltan lo deshabilitado; Intro elige', async () => {
   const { group, items } = await mount('selected="a"');
   items[0]!.focus();
