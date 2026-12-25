@@ -1,6 +1,6 @@
 # Auditoría del repositorio
 
-Lo que hay, lo que falta y lo que conviene arreglar, visto al preparar la documentación. Es del 24 de diciembre de 2026, sobre la versión 1.3.0. Ningún componente se ha corregido: aquí se apunta.
+Lo que hay, lo que falta y lo que conviene arreglar, visto al preparar la documentación. Es del 24 de diciembre de 2026, sobre la versión 1.3.0. Desde ese día, los fallos de los componentes que aparecen al documentar se corrigen; aquí queda qué se encontró y qué se hizo.
 
 ## Qué hay
 
@@ -50,47 +50,32 @@ Una página no se publica hasta que su API está descrita entera. Es el trabajo 
 
 ## Hallazgos en los componentes
 
-### Uso y formularios
+### Corregidos
 
-| Dónde | Qué pasa | Qué se propone |
-| --- | --- | --- |
-| `paper-autocomplete`, `paper-country-picker`, `paper-search`, `paper-timepicker` | Intro no envía el formulario; en `paper-input` y `paper-date-picker`, sí | Hacerlo igual en todos |
-| `paper-autocomplete` | Con `scroll-behavior: smooth` en la página, llegar con el tabulador a un campo que no se ve abre la lista con alto 0 | Colocarla otra vez al acabar el desplazamiento |
-| `paper-search` | Si la lista es más ancha que el campo y se estrecha estando abierta, queda desplazada | Colocarla otra vez al cambiar de ancho |
-| `paper-button` | Al enviar un formulario, `event.submitter` es nulo y no viaja su `name` | Explicarlo o usar un botón interno |
-| `paper-input` y los que lo usan | El mensaje de error sale de la caja del campo y puede pisar lo que haya debajo; es así en Polymer | Dejar sitio, como en los ejemplos |
+Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quien los usa está en [Cambios](../changes.md).
 
-### Accesibilidad
-
-| Dónde | Qué pasa | Qué se propone |
-| --- | --- | --- |
-| `paper-button` | El foco del teclado solo se nota en la negrita y, si es `raised`, en la sombra; es así en Polymer | Decidir si se añade un contorno |
-| `paper-button` | Uno plano con `toggles` se ve igual activo que en reposo | Un fondo para el estado activo |
-| `app-drawer` | No lleva papel, y un `aria-label` puesto en él no dice nada | Poner el nombre en un `nav` de dentro, o darle papel |
-
-### Aspecto
-
-| Dónde | Qué pasa | Qué se propone |
-| --- | --- | --- |
-| `paper-button` | Un color de fondo puesto desde fuera se queda también al deshabilitarlo | Una variable para ese estado |
-| `paper-carousel`, `paper-segmented-button`, `paper-app-bar` flotante | Esquinas de 12, 20 y 32 px; los demás llevan 2 | Decidir si se igualan |
-
-### Colores del tema
-
-Paper no define sus colores en un solo sitio: 33 variables comunes existen solo como valor de reserva, y 5 tienen más de uno. Por ejemplo, sin poner nada:
-
-| Variable | Valores de reserva |
+| Dónde | Qué pasaba |
 | --- | --- |
-| `--divider-color` | `rgba(0, 0, 0, 0.12)`, `#e0e0e0`, `#dbdbdb` y `#e8e8e8` |
-| `--secondary-text-color` | `#737373`, `#757575` y `#6b6b6b` |
+| `paper-autocomplete`, `paper-country-picker`, `paper-search`, `paper-timepicker` | Intro no enviaba el formulario |
+| `paper-input`, `paper-date-picker` | Intro enviaba aunque el `paper-button` de envío estuviera deshabilitado |
+| `paper-autocomplete` y los que lo heredan | Con `scroll-behavior: smooth`, la lista de un campo que no se veía salía con alto 0; y al estrecharse abierta, quedaba desplazada |
+| `paper-button` | Al enviar, `event.submitter` era nulo y no viajaba su `name` |
+| `paper-button` | Uno plano con `toggles` se veía igual activo que en reposo, y el foco solo se notaba en la negrita |
+| `app-drawer` | Un `aria-label` puesto en él no decía nada |
+| `--divider-color`, `--secondary-text-color` | Cuatro y tres valores de reserva distintos. Queda uno de cada, salvo el `#6b6b6b` de `paper-search`: sobre su fondo gris, `#737373` no llega al contraste mínimo |
+| `iron-group`, `paper-dropdown-menu-multi`, `paper-page-indicator` | Sus comentarios decían que unos eventos no burbujean, y sí lo hacen |
+| `paper-badge` | Dentro de algo ampliado se iba de la esquina: medía en píxeles de pantalla y se colocaba en los suyos |
 
-Unificarlos es lo primero que hace falta para un tema oscuro.
+### Pendientes
 
-### Comentarios del código
-
-- Dicen que no burbujean, y sí lo hacen: `iron-group-error` de `iron-group`, `change` de `paper-dropdown-menu-multi` y `change` de `paper-page-indicator`.
-- De 14 eventos no se ha podido leer el tipo. Son de `iron-image`, `iron-localstorage`, `paper-expansion-panel`, `paper-textarea`, `paper-progress` y `paper-slider`.
-- El atributo `focused`, que los campos se ponen solos, no sale en la API de `paper-autocomplete`.
+| Dónde | Qué pasa | Por qué sigue así |
+| --- | --- | --- |
+| `paper-input` y los que lo usan | El mensaje de error sale de la caja del campo y puede pisar lo que haya debajo; es así en Polymer | Reservarle sitio cambia el alto de todos los formularios que ya existen: hay que decidirlo |
+| `paper-carousel`, `paper-segmented-button`, `paper-app-bar` flotante | Esquinas de 12, 20 y 32 px; los demás llevan 2 | Se revisará más adelante |
+| `paper-button` | Un color de fondo puesto desde fuera se queda también al deshabilitarlo | Manda el estilo de la página; explicado en su página |
+| 33 variables del tema | Existen solo como valor de reserva | Se definen con el tema oscuro |
+| 14 eventos | No se ha podido leer su tipo. Son de `iron-image`, `iron-localstorage`, `paper-expansion-panel`, `paper-textarea`, `paper-progress` y `paper-slider` | Se arregla al escribir la página de cada uno |
+| `paper-autocomplete` | El atributo `focused`, que los campos se ponen solos, no sale en su API | Igual |
 
 ## Lo que falta en el proyecto
 
@@ -99,8 +84,14 @@ Unificarlos es lo primero que hace falta para un tema oscuro.
 - Una guía para usarlo con Angular, React o Vue.
 - La portada y el `README.md` de Paper dan cuentas distintas de los mismos elementos: cada uno los cuenta a su manera.
 
-## Decisiones pendientes
+## Decisiones
 
-1. Si habrá tema oscuro, y con qué colores.
-2. Si se igualan las esquinas de los tres componentes que no llevan 2 px.
-3. Qué hallazgos se corrigen, y cuándo.
+Tomadas el 24 de diciembre de 2026:
+
+- Habrá tema oscuro. Falta elegir sus colores.
+- Se corrigen todos los hallazgos, según van apareciendo.
+
+Pendientes:
+
+1. Si se igualan las esquinas de los tres componentes que no llevan 2 px.
+2. Si el mensaje de error de los campos reserva su sitio.

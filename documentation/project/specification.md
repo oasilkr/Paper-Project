@@ -17,7 +17,7 @@ Es la especificación original (secciones 4 a 19) con los cambios aprobados el 2
 | C9 | Se añaden las familias `app-*` y `font-*`. `gold-*` queda fuera: no tiene elementos. | 4, 17 |
 | C10 | Una página por paquete, no por etiqueta: hay 145 etiquetas en 111 paquetes. | 5 |
 | C11 | Atributos y propiedades van juntos en una tabla: casi siempre son lo mismo con dos nombres. | 5.7 |
-| C12 | Sin tema oscuro hasta decidir los colores: Paper no tiene uno y los comunes no están definidos en un solo sitio. | 6, 16 |
+| C12 | Habrá tema oscuro (decidido el 24 de diciembre de 2026). Hasta que estén sus colores, solo el claro: los comunes no están definidos en un solo sitio. | 6, 16 |
 | C13 | Los pilotos son tres: `paper-button`, `paper-autocomplete` (compuesto) e `iron-sort` (no visual). | 17, 19 |
 | C14 | Páginas estáticas que genera un script propio, hechas con piezas de Paper. Sin framework ni dependencias nuevas. | 4, 16 |
 
@@ -113,7 +113,7 @@ Solo los que existen. De cada uno: qué lo activa, qué cambia a la vista, qué 
 
 ## 11. Accesibilidad
 
-Papel, atributos ARIA, teclado, orden de tabulación, foco, etiquetas, movimiento reducido, contraste y formularios. No se afirma que cumple una norma si no se ha comprobado. Si aparece una deficiencia se apunta como hallazgo en la auditoría; no se corrige el componente en esta tarea.
+Papel, atributos ARIA, teclado, orden de tabulación, foco, etiquetas, movimiento reducido, contraste y formularios. No se afirma que cumple una norma si no se ha comprobado. Si aparece una deficiencia se corrige, con una prueba que falle antes, y se apunta en la auditoría. Si el arreglo depende de una decisión, se apunta y se pregunta.
 
 ## 12. Dependencias y composición
 

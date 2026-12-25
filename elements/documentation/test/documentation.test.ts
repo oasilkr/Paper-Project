@@ -35,6 +35,11 @@ const KNOWN: typeof ALLOWED = [
     why: 'el enlace para saltar va delante de todo: axe-core no lo reconoce si el siguiente está en un shadow root',
     applies: (element) => element.matches('.skip'),
   },
+  {
+    rule: 'color-contrast',
+    why: 'el color de serie es el de Polymer, blanco sobre #ff4081, 3.33: su página lo dice y cómo cambiarlo',
+    applies: (element) => element.id === 'badge-text' && (element.getRootNode() as ShadowRoot).host?.localName === 'paper-badge',
+  },
 ];
 
 /** El `<input>` de verdad de un campo, esté lo dentro que esté. */
@@ -230,6 +235,12 @@ function anatomies({ path, anatomy }: Page) {
         equal(one.left >= 0 && one.right <= sheet.right && one.top >= 0 && one.bottom <= sheet.bottom, true, `el ${i + 1} cabe`);
         for (const other of spots.slice(0, i)) equal(Math.hypot(one.x - other.x, one.y - other.y) >= one.width, true, `el ${i + 1} no pisa a otro`);
       }
+      const { scrollWidth, clientWidth, scrollHeight, clientHeight } = view.document.documentElement;
+      equal(`${scrollWidth} × ${scrollHeight}`, `${clientWidth} × ${clientHeight}`, 'el dibujo cabe en su marco');
+      for (const [i, one] of [...view.document.querySelectorAll('.pin rect')].entries()) {
+        const { left, right } = one.getBoundingClientRect();
+        equal(left >= sheet.left && right <= sheet.right, true, `lo que señala el ${i + 1} no se sale`);
+      }
       for (const [i, one] of [...view.document.querySelectorAll('.pin rect')].entries()) equal(Number(one.getAttribute('width')) > 0 && Number(one.getAttribute('height')) > 0, true, `lo que señala el ${i + 1} se ve`);
     });
   }
@@ -279,7 +290,9 @@ function wide({ path }: Page) {
           if (scrollWidth > clientWidth) said.push(`«${name}» corta «${cell.textContent}»`);
         }
       }
-      equal(said.join('; '), '', 'tablas');
+      const controls = view.document.querySelector<HTMLElement>('.controls');
+      if (controls && controls.scrollWidth > controls.clientWidth) said.push(`los controles se salen ${controls.scrollWidth - controls.clientWidth} px`);
+      equal(said.join('; '), '', 'tablas y controles');
     });
   }
 }

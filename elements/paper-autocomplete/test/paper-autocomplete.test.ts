@@ -393,4 +393,37 @@ test('no descarga nada de los selectores de fecha: el idioma lo elige una funci�
   equal(loaded.filter((name) => name.includes('/paper-date-picker/')).length, 0, 'archivos de los selectores de fecha');
 });
 
+test('con desplazamiento suave, un campo que no se ve abre su lista entera al llegar a él', async () => {
+  const root = document.documentElement;
+  const box = await mount('<paper-autocomplete label="Cliente"><paper-item>Ana</paper-item><paper-item>Eva</paper-item></paper-autocomplete>');
+  box.style.cssText = 'display:block;margin:3000px 0 2000px';
+  root.style.scrollBehavior = 'smooth';
+  scrollTo({ top: 0, behavior: 'instant' });
+  try {
+    input(box).focus();
+    const list = box.shadowRoot!.querySelector<HTMLElement>('.popup')!;
+    await until(() => list.getBoundingClientRect().height > 90, 'la lista');
+    const { top } = box.getBoundingClientRect();
+    equal(top >= 0 && top < innerHeight, true, 'el campo se ve');
+  } finally {
+    root.style.scrollBehavior = '';
+    input(box).blur();
+    fixture.innerHTML = '';
+    scrollTo(0, 0);
+  }
+});
+
+test('si la lista se estrecha estando abierta, vuelve bajo el campo', async () => {
+  const long = 'Una opción con un texto bastante más largo que el campo donde se escribe, y que no se parte en renglones';
+  const box = await mount(`<paper-autocomplete label="x" no-animations><paper-item style="white-space:nowrap">${long}</paper-item><paper-item>Eva</paper-item></paper-autocomplete>`);
+  box.style.cssText = 'display:block;width:160px;margin-left:auto';
+  input(box).focus();
+  await dropdownOpen(box);
+  const list = box.shadowRoot!.querySelector<HTMLElement>('.popup')!;
+  const left = (one: Element) => one.getBoundingClientRect().left;
+  await until(() => left(list) < left(box) - 20, 'la ancha se corre a la izquierda para caber');
+  await type(box, 'Ev');
+  await until(() => Math.abs(left(list) - left(box)) < 2, 'otra vez bajo el campo');
+});
+
 run();

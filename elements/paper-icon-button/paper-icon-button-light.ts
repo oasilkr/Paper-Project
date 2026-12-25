@@ -14,7 +14,9 @@ import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
  * foco, el teclado y los formularios. `title`, `aria-label` y `disabled` van en
  * el botón.
  *
- * Atributo `noink`: sin onda al pulsar. Parte `ripple`.
+ * Atributo `noink`: sin onda al pulsar. Partes: `ripple` (la onda, desde la
+ * primera vez que hace falta). Variables: `--disabled-text-color` (el color del
+ * icono con el botón deshabilitado).
  *
  * @slot - Un `<button>` con el icono.
  */
@@ -72,6 +74,7 @@ export class PaperIconButtonLight extends LitElement {
     noink: { type: Boolean },
   };
 
+  /** Sin onda al pulsar; la del foco del teclado sigue. */
   declare noink: boolean;
 
   private _ripple: PaperRipple | undefined;

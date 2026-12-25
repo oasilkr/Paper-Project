@@ -414,7 +414,7 @@ Sigue el patrón de ARIA de un cuadro combinado con lista. Lo escrito está en u
 | Arriba | Marca la anterior; tras la primera, la última | Abre y marca la última |
 | Alt y Abajo | Nada | Abre sin marcar |
 | Alt y Arriba | Cierra | Nada |
-| Intro | Elige la marcada | Nada |
+| Intro | Elige la marcada; si no hay, envía el formulario | Envía el formulario |
 | Escape | Cierra | Borra lo escrito; si no hay nada, sigue su camino |
 | Tabulador | Cierra y pasa a lo siguiente | Pasa a lo siguiente |
 
@@ -429,6 +429,7 @@ Sigue el patrón de ARIA de un cuadro combinado con lista. Lo escrito está en u
 - `paper-dialog`: elegir con un clic no lo cierra, y Escape cierra solo las sugerencias. <!-- prueba: paper-autocomplete en un diálogo: elegir con clic no lo cierra; Escape cierra solo las sugerencias -->
 - `paper-dialog`, con `no-escape`: Escape cierra el diálogo. <!-- prueba: paper-autocomplete no-escape en un diálogo: Escape va directo al diálogo -->
 - `paper-stepper` e `iron-form`: con `required`, no dejan seguir hasta que haya algo. <!-- prueba: paper-autocomplete required: el stepper linear y el iron-form lo validan solo con el marcado -->
+- `<form>` y `paper-button`: Intro lo envía, salvo que el botón de envío esté deshabilitado. <!-- prueba: paper-autocomplete: Intro envía el formulario, y no si el botón de envío está deshabilitado -->
 - `<form>`: envía su valor y vuelve al que tenía al principio. <!-- prueba: paper-autocomplete: envía su valor, también recién cambiado, y vuelve al inicial -->
 - `<fieldset disabled>`: ni envía ni toma el foco. <!-- prueba: paper-autocomplete: deshabilitado, él o su fieldset, ni envía ni toma el foco; y vuelve -->
 - El botón de volver del navegador: recupera lo que tenía. <!-- prueba: paper-autocomplete: recupera lo que tenía al volver atrás -->
@@ -450,7 +451,6 @@ Sigue el patrón de ARIA de un cuadro combinado con lista. Lo escrito está en u
 ## Limitaciones
 
 - Elige una sola opción. Para varias, `paper-dropdown-menu-multi`.
-- Intro no envía el formulario, como sí hace en `paper-input`.
 - Cada opción es un elemento de la página, se vea o no. Con miles es mejor `query-param`, y que el servidor devuelva unas pocas.
 - `autocomplete-select` da la fila elegida, no el dato del que salió: ese se busca por su valor en la respuesta.
 - Un `value` puesto antes de que llegue su opción se ve tal cual (`LIM`) hasta que llega; con `require-selection`, el campo se ve vacío. Con `query-param` puede no llegar nunca: conviene escribir dentro la opción elegida.

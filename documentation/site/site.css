@@ -367,6 +367,7 @@ section > paper-card {
 
 .controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
   padding: 16px 24px 24px;
@@ -377,6 +378,12 @@ section > paper-card {
 .control:has(> code) {
   display: flex;
   align-items: center;
+}
+
+.controls .control > code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .table paper-table {

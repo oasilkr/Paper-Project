@@ -165,7 +165,7 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) implements 
       .channel > span {
         flex: none;
         width: 12px;
-        color: var(--secondary-text-color, #757575);
+        color: var(--secondary-text-color, #737373);
       }
 
       :host(:disabled) .channel > span {

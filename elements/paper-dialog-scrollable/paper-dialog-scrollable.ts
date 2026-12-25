@@ -48,7 +48,7 @@ export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) imp
       left: 0;
       right: 0;
       height: 1px;
-      background: var(--divider-color, #dbdbdb);
+      background: var(--divider-color, rgba(0, 0, 0, 0.12));
     }
 
     :host(.can-scroll:not(.scrolled-to-bottom):not(:nth-last-child(1 of :where(:not(${asides})))))::after {
@@ -58,7 +58,7 @@ export class PaperDialogScrollable extends IronScrollTargetMixin(LitElement) imp
       left: 0;
       right: 0;
       height: 1px;
-      background: var(--divider-color, #dbdbdb);
+      background: var(--divider-color, rgba(0, 0, 0, 0.12));
     }
 
     .scrollable {

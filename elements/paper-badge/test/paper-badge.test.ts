@@ -223,4 +223,13 @@ test('sin texto, con 0 o en blanco no se pinta; con dot o icon sí; al llegar un
   equal(shown(), true, 'con show-zero, el 0 sí se pinta');
 });
 
+test('dentro de algo ampliado o que se abre creciendo, sigue en la esquina', async () => {
+  const scaled = (scale: number) => `<div style="position:relative;transform:scale(${scale});transform-origin:0 0">${ANCHOR}<paper-badge for="t" label="4"></paper-badge></div></div>`;
+  centred(await mount(scaled(2)), 'al doble');
+  const badge = await mount(scaled(0.5));
+  centred(badge, 'a la mitad');
+  fixture.querySelector<HTMLElement>('[style*=scale]')!.style.transform = '';
+  centred(badge, 'y al llegar a su tamaño, también');
+});
+
 await run();

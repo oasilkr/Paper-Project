@@ -275,7 +275,7 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
         if (!made) fail(block.line, `\`${one}\` no es un atributo ni una variable de \`${tag}\` que se pueda cambiar`);
         return `<div class="control">${made}</div>`;
       });
-      const wide = !/:host\s*\{[^}]*\bdisplay:\s*inline/.test(sheets.get(tag));
+      const wide = !/:host\s*\{[^}]*\b(display:\s*inline|position:\s*absolute)/.test(sheets.get(tag));
       return live.card(block, {
         attributes: `class="example playground${wide ? ' wide' : ''}" data-tag="${tag}"`,
         beside: `<div class="controls" role="group" aria-label="Controles">\n${controls.join('\n')}\n</div>`,
@@ -295,6 +295,7 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
     if (kind === 'structure') {
       const tag = options[0] ?? about.tags[0];
       checks.push({ type: 'structure', tag, code: block.code });
+      if (!block.code.trim()) return '';
       return `<p>Lo que ${code(`<${tag}>`)} lleva en su shadow DOM. No es lo que se escribe para usarlo: eso está en «Uso básico».</p>\n${codeBlock(block.code, 'html')}`;
     }
     return live.special(block);

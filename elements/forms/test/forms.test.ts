@@ -9,6 +9,7 @@ import type { LitElement } from 'lit';
 import '../../font-roboto-local/roboto.js';
 import '../../iron-form/iron-form.js';
 import '../../paper-autocomplete/paper-autocomplete.js';
+import '../../paper-button/paper-button.js';
 import '../../paper-checkbox/paper-checkbox.js';
 import '../../paper-color-picker/paper-color-picker.js';
 import '../../paper-date-picker/paper-calendar.js';
@@ -518,6 +519,45 @@ for (const name of ['paper-checkbox', 'paper-toggle-button', 'paper-radio-button
     await wait(30);
     target.click();
     equal(values() === before, false, 'habilitado, cambia');
+  });
+}
+
+/* Los campos de texto envían con Intro, como uno nativo: también lo recién escrito. */
+for (const [tag, text, sent] of [
+  ['paper-input', 'Eva', 'Eva'],
+  ['paper-autocomplete', 'Eva', 'Eva'],
+  ['paper-search', 'Eva', 'Eva'],
+  ['paper-country-picker', '', ''],
+  ['paper-timepicker', '17:00', '17:00'],
+  ['paper-date-picker', '', ''],
+] as const) {
+  test(`${tag}: Intro envía el formulario, y no si el botón de envío está deshabilitado`, async () => {
+    fixture.innerHTML = `<form><${tag} name="x"></${tag}><paper-button type="submit">Enviar</paper-button></form>`;
+    const control = fixture.querySelector(tag) as unknown as Control;
+    await settle(control);
+    await wait(20);
+    const sends: string[] = [];
+    form().addEventListener('submit', (event) => {
+      event.preventDefault();
+      sends.push(String(new FormData(form()).get('x') ?? ''));
+    });
+    const input = (control.shadowRoot!.querySelector<PaperInput>('paper-input') ?? (control as unknown as PaperInput)).nativeInput!;
+    input.focus();
+    if (text) {
+      input.value = text;
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+    }
+    key(input, 'keydown', 'Enter');
+    await wait(30);
+    equal(sends.join('|'), sent, 'lo enviado');
+    equal(sends.length, 1, 'una vez');
+    key(input, 'keydown', 'Enter', { shiftKey: true });
+    await wait(30);
+    equal(sends.length, 1, 'con Mayús no');
+    fixture.querySelector<HTMLElement & { disabled: boolean }>('paper-button')!.disabled = true;
+    key(input, 'keydown', 'Enter');
+    await wait(30);
+    equal(sends.length, 1, 'botón deshabilitado');
   });
 }
 

@@ -23,8 +23,9 @@ const LISTS = 'paper-listbox, paper-autocomplete, paper-search, [role="listbox"]
  * la página ponga otro `role`. En una lista de opciones, que solo admite
  * opciones, es un adorno (`role="presentation"`).
  *
- * Variables: `--paper-divider-color` (por defecto `--divider-color`),
- * `--paper-divider-width` (grosor, 1 px) y `--paper-divider-inset` (72 px).
+ * Variables: `--paper-divider-color` (el color de la línea),
+ * `--paper-divider-width` (su grosor), `--paper-divider-inset` (lo que deja libre
+ * al principio con `inset`) y `--divider-color` (el color de las líneas del tema).
  */
 export class PaperDivider extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -67,7 +68,9 @@ export class PaperDivider extends LitElement {
     }
   `;
 
+  /** Línea vertical, del alto de lo que la rodea. */
   declare vertical: boolean;
+  /** Empieza donde el texto de un `paper-icon-item`. */
   declare inset: boolean;
 
   /** El `role` lo puso este elemento. */

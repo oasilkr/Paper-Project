@@ -18,16 +18,19 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  * Botón redondo con un icono. La onda sale del centro; con el foco por teclado
  * se queda puesta.
  *
- * Atributos: `icon`, `active-icon`, `src`, `alt` (nombre accesible), `noink`,
- * `disabled`, `toggles`, `active`, `aria-active-attribute`; de solo lectura,
- * `pressed` y `focused`. `noink` quita la onda al pulsar, no la del foco por
+ * Atributos: `icon`, `active-icon`, `src`, `alt`, `noink`, `disabled`,
+ * `toggles`, `active` y `aria-active-attribute`. De solo lectura: `pressed` y
+ * `focused`. `noink` quita la onda al pulsar, no la del foco por
  * teclado. `active-icon` (no está en el original) es el icono que se muestra
  * mientras el botón está `active`; el color del estado lo pone la página con
  * `paper-icon-button[active]`. El nombre accesible no debe cambiar con el
  * estado, que ya lo anuncia `aria-pressed`.
  *
- * Variables: `--paper-icon-button-ink-color` (`--primary-text-color`),
- * `--paper-icon-button-disabled-text` (`--disabled-text-color`). Parte `icon`.
+ * Variables: `--paper-icon-button-ink-color` (el color de la onda),
+ * `--paper-icon-button-disabled-text` (el color del icono deshabilitado),
+ * `--primary-text-color` (el color del texto del tema: de él sale el de la onda) y
+ * `--disabled-text-color` (el color de lo deshabilitado en el tema).
+ * Partes: `icon` (el icono, un `iron-icon`).
  * El resto se estiliza desde fuera: `paper-icon-button:hover`.
  */
 export class PaperIconButton extends IronButtonStateElement {
@@ -88,11 +91,15 @@ export class PaperIconButton extends IronButtonStateElement {
     noink: { type: Boolean },
   };
 
+  /** El icono, como `conjunto:nombre`; de `iron-icons` basta el nombre. */
   declare icon: string | undefined;
   /** Icono mientras está `active`; sin él no cambia. */
   declare activeIcon: string | null | undefined;
+  /** La dirección de una imagen, en lugar de `icon`. */
   declare src: string | undefined;
+  /** Su nombre: se pone como `aria-label`, si no hay ya uno de la página. */
   declare alt: string | null | undefined;
+  /** Sin onda al pulsar; la del foco del teclado sigue. */
   declare noink: boolean;
 
   private _ripple: PaperRipple | undefined;

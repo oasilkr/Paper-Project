@@ -11,6 +11,7 @@ import { LitElement, css, html, nothing, type PropertyDeclarations, type Propert
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
+import { submitOnEnter } from '../iron-behaviors/implicit-submit.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { resolveLocale } from '../iron-behaviors/locale.js';
 import '../iron-dropdown/iron-dropdown.js';
@@ -834,7 +835,10 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     } else if (event.key === 'Escape' && this._opened) {
       event.preventDefault();
       this.close();
-    } else if (event.key === 'Enter') this._commitTyped();
+    } else if (event.key === 'Enter') {
+      this._commitTyped();
+      submitOnEnter(this, event);
+    }
   }
 
   private _focusList(): void {

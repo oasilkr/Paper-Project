@@ -221,6 +221,7 @@ export class AppDrawer extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this._applyRole();
     document.addEventListener('click', this._onDocumentClick);
     this._resetPosition();
     this._fireResetLayout();
@@ -255,7 +256,13 @@ export class AppDrawer extends LitElement {
     `;
   }
 
+  /** Un nombre sin papel no se anuncia: con `aria-label` es una región. */
+  private _applyRole(): void {
+    if (!this.hasAttribute('role') && (this.hasAttribute('aria-label') || this.hasAttribute('aria-labelledby'))) this.setAttribute('role', 'region');
+  }
+
   protected override updated(changed: PropertyValues): void {
+    this._applyRole();
     if (changed.has('transitionDuration')) this._styleTransitionDuration(this.transitionDuration);
     if (changed.has('opened') || changed.has('persistent')) this._openedPersistentChanged();
   }

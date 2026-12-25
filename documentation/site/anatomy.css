@@ -11,7 +11,6 @@ body {
 .sheet {
   --cell: calc(8px * var(--zoom, 1));
   position: relative;
-  min-height: 200px;
   overflow: hidden;
   background:
     linear-gradient(rgba(63, 81, 181, 0.14) 1px, transparent 1px),

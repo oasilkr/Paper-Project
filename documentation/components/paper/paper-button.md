@@ -256,12 +256,12 @@ No tiene partes (`::part`): no hay nada dentro que haga falta tocar.
 | Estado | Qué lo activa | Qué cambia a la vista | Propiedades y eventos | Qué se anuncia |
 | --- | --- | --- | --- | --- |
 | Reposo | Nada | La sombra 1, si es elevado | `elevation` | Botón |
-| Con el foco del teclado | El tabulador | La letra en negrita; elevado, la sombra 3 | `focused`; `focused-changed` | Botón |
+| Con el foco del teclado | El tabulador | La letra en negrita; plano, un velo del 12 % del color de la letra; elevado, la sombra 3 | `focused`; `focused-changed` | Botón |
 | Pulsado | El puntero o Espacio, mientras dura | La onda; elevado, la sombra 4 | `pressed`; `ripple-end` al desvanecerse la onda | Nada nuevo |
-| Activo | Cada pulsación, con `toggles` | Elevado, la sombra 4; plano, nada | `active`; `active-changed` y `change` | `aria-pressed="true"` |
+| Activo | Cada pulsación, con `toggles` | Elevado, la sombra 4; plano, el mismo velo | `active`; `active-changed` y `change` | `aria-pressed="true"` |
 | Deshabilitado | `disabled` | Gris `#a8a8a8`; elevado, con fondo `#eaeaea` y sin sombra | `disabled`; `disabled-changed` | `aria-disabled="true"` |
 
-Al pasar el ratón por encima solo cambia el puntero. Como en Polymer, un botón plano activo se ve igual que en reposo: si va a quedarse activo, use uno elevado o póngale un fondo con `paper-button[active]`.
+Al pasar el ratón por encima solo cambia el puntero. El velo va por encima del fondo que le ponga la página y por debajo de la letra.
 
 ## Accesibilidad
 
@@ -277,7 +277,7 @@ Con Mayúsculas funcionan igual. Con Control, Alt o Comando no hacen nada, y las
 
 - **Activo.** Con `toggles`, `aria-pressed` dice si lo está. Si abre algo, `aria-active-attribute="aria-expanded"` lo cambia por ese atributo.
 - **Deshabilitado.** Sale del orden del tabulador, pierde el foco y pone `aria-disabled`. Al habilitarlo recupera el `tabindex` que tenía.
-- **Foco.** Solo se marca el del teclado, y como en el original: con la letra en negrita y, si es elevado, con más sombra. No hay contorno. En una página donde eso se vea poco, añádalo con `:focus-visible`.
+- **Foco.** Solo se marca el del teclado: con la letra en negrita, como en el original, y además un velo si es plano o más sombra si es elevado. No hay contorno; si hace falta, añádalo con `:focus-visible`.
 - **Movimiento.** Si la persona pide menos movimiento, la onda no crece: tiñe el botón y se desvanece.
 - **Contraste.** El color del texto es el de la página. Con los colores forzados del sistema, el elevado lleva un borde en lugar de sombra, y el activo se marca con el color de la selección.
 
@@ -295,7 +295,7 @@ Con Mayúsculas funcionan igual. Con Control, Alt o Comando no hacen nada, y las
 
 ## Dependencias
 
-- `iron-behaviors`: todo lo de un botón que no es su aspecto: pulsarlo, el teclado, el foco, `active` y `disabled`.
+- `iron-behaviors`: todo lo de un botón que no es su aspecto: pulsarlo, el teclado, el foco, `active`, `disabled` y cuál es su formulario.
 - `paper-ripple`: la onda.
 - `paper-styles`: las sombras y los ajustes para los colores forzados del sistema.
 
@@ -311,10 +311,12 @@ Se ve y se maneja como `@polymer/paper-button` 3.0.1. Cambia esto:
 | `pointerDown` y `receivedFocusFromKeyboard` | `pressed` y `:focus-visible` |
 | La onda se crea al recibir el foco | Se crea al pulsar |
 | Intro y Espacio hacen clic un instante después | Hacen clic en el momento |
+| Uno plano activo se veía igual que en reposo, y con el foco solo cambiaba a negrita | Lleva además un velo |
 | Para enviar un formulario hacía falta un script | `type="submit"`, `type="reset"` y `form` |
 
 ## Limitaciones
 
 - No tiene `href`. Como en Polymer, se puede envolver en un enlace (`<a href="…" tabindex="-1">`), y lo abren el clic, Intro y Espacio. Aun así, quien use un lector de pantalla oirá «botón» y no «enlace»: para navegar es mejor un enlace.
-- Al enviar un formulario, su nombre no viaja con los datos y `event.submitter` está vacío. Si hay dos botones de enviar, distíngalos con su `click`.
+- Al enviar un formulario, `event.submitter` es un botón nativo que solo existe mientras dura el evento. Lleva el `name` y el `value` de este, pero no es este.
+- Un fondo puesto desde la página sobre `paper-button` se queda también al deshabilitarlo: el estilo de la página manda. Póngalo en `paper-button:not([disabled])`.
 - No marca nada al pasar el ratón por encima, como el original.

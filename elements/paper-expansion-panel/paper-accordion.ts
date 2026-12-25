@@ -40,7 +40,7 @@ export class PaperAccordion extends LitElement implements ExpansionGroup {
     /* Unidos: solo queda el sitio de la sombra arriba y abajo del conjunto. */
     ::slotted(paper-expansion-panel:not(:first-child)) {
       margin-top: 0;
-      border-top: 1px solid var(--divider-color, #e8e8e8);
+      border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
     }
 
     ::slotted(paper-expansion-panel:not(:last-child)) {

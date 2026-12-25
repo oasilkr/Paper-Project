@@ -15,6 +15,7 @@ import { PaperRippleBehavior } from './paper-ripple-behavior.js';
  * cuenta.
  */
 export abstract class PaperButtonBehavior extends PaperRippleBehavior {
+  /** Profundidad de la sombra: 0 deshabilitado, 1 en reposo, 3 con el foco del teclado y 4 pulsado o activo. */
   get elevation(): number {
     if (this.disabled) return 0;
     if (this.active || this._pressed) return 4;

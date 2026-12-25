@@ -21,16 +21,18 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  *     <paper-fab mini icon="favorite" label="Me gusta"></paper-fab>
  *     <paper-fab label="5"></paper-fab>
  *
- * Atributos: `icon` (de un `iron-iconset`), `src` (imagen), `label` (se
- * muestra si no hay icono; siempre es el nombre accesible), `mini`,
- * `disabled`, `toggles`, `active`, `noink`. De solo lectura, reflejados:
+ * Atributos: `icon`, `src`, `label`, `mini`, `disabled`, `toggles`, `active`, `noink`. De solo lectura, reflejados:
  * `elevation` (0-4), `pressed`, `focused`; clase `keyboard-focus`.
  *
  * Dentro admite un `paper-tooltip` o un `paper-badge`.
  *
- * Variables: `--paper-fab-background` (`--accent-color`),
- * `--paper-fab-keyboard-focus-background`, `--paper-fab-disabled-background`,
- * `--paper-fab-disabled-text`, `--text-primary-color`. Partes `icon` y `label`.
+ * Variables: `--paper-fab-background` (el color de fondo),
+ * `--paper-fab-keyboard-focus-background` (el fondo con el foco del teclado),
+ * `--paper-fab-disabled-background` (el fondo deshabilitado),
+ * `--paper-fab-disabled-text` (el color del icono o del texto, deshabilitado),
+ * `--text-primary-color` (el color del icono o del texto) y `--accent-color` (el
+ * color de acento del tema: de él sale el fondo).
+ * Partes: `icon` (el icono, un `iron-icon`) y `label` (el texto, si no hay icono).
  */
 export class PaperFab extends PaperButtonBehavior {
   static override styles = [
@@ -117,9 +119,13 @@ export class PaperFab extends PaperButtonBehavior {
     label: { type: String },
   };
 
+  /** El icono, como `conjunto:nombre`; de `iron-icons` basta el nombre. */
   declare icon: string;
+  /** La dirección de una imagen, en lugar de `icon`. */
   declare src: string;
+  /** Pequeño: 40 px en vez de 56. */
   declare mini: boolean;
+  /** Su nombre, que se lee en el botón si no hay icono: unas pocas letras. */
   declare label: string | undefined;
 
   constructor() {

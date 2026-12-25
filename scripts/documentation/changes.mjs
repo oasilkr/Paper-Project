@@ -15,7 +15,7 @@ export function readChanges({ blocks }, { owner, file = 'changes.md' }) {
     if (block.type === 'heading' && block.level > 1) {
       if (version && !version.date) fail(version.line, `la versión ${version.name} no dice su fecha`);
       version = { name: block.text, line: block.line };
-      if (!/^\d+\.\d+\.\d+$/.test(block.text)) {
+      if (block.text !== 'Próxima versión' && !/^\d+\.\d+\.\d+$/.test(block.text)) {
         fail(block.line, `«${block.text}» no es una versión`);
         version.date = 'sin fecha';
       }

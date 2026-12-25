@@ -139,6 +139,12 @@ test('la estructura interna avisa de lo que es, y se comprueba', async () => {
   assert.deepEqual(checks.find(({ type }) => type === 'structure'), { type: 'structure', tag: 'x-uno', code: '<slot></slot>' });
 });
 
+test('sin nada en su shadow DOM no se pinta un cuadro vacío, y se comprueba igual', async () => {
+  const { body, checks } = await make(PAGE.replace(/(```html structure[^\n]*\n)[\s\S]*?```/, '$1```'));
+  assert.doesNotMatch(section(body, 'estructura-interna'), /class="code"/);
+  assert.equal(checks.find(({ type }) => type === 'structure').code, '');
+});
+
 test('los estilos salen de la hoja montada', async () => {
   assert.match(section((await make()).body, 'estilos-internos'), /color[\s\S]*red[\s\S]*\/\* … \*\//);
   assert.match(await fails(make(PAGE.replace('css :host { color }', 'css :host([raised])'))), /x-uno\.md:\d+: no hay ninguna regla «:host\(\[raised\]\)»/);

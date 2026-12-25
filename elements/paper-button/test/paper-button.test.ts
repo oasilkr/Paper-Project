@@ -493,4 +493,38 @@ test('form="id" actúa sobre un formulario que no lo contiene', async () => {
   equal(sent.total, 1, 'enviado');
 });
 
+test('al enviar, submitter lleva su name y su value, y no deja nada en el formulario', async () => {
+  const { form, button } = await formWith('<paper-button type="submit" name="accion" value="borrar">x</paper-button>');
+  let said = '';
+  form.addEventListener('submit', (event) => {
+    const by = event.submitter as HTMLButtonElement | null;
+    said = `${by?.name} ${by?.value} ${new FormData(form, by).get('accion')}`;
+  });
+  const before = form.childElementCount;
+  button.click();
+  await later();
+  equal(said, 'accion borrar borrar', 'submitter');
+  equal(form.childElementCount, before, 'sin restos');
+});
+
+test('plano: activo o con el foco del teclado se distingue; elevado ya lo dice la sombra', async () => {
+  const b = await mount('<paper-button toggles>x</paper-button>');
+  const shade = () => getComputedStyle(b, '::before').opacity;
+  equal(shade(), '0', 'en reposo');
+  b.active = true;
+  await settle(b);
+  equal(shade(), '0.12', 'activo');
+  b.active = false;
+  await settle(b);
+  key(document.body, 'keydown', 'Tab');
+  b.focus({ focusVisible: true } as FocusOptions);
+  equal(b.matches(':focus-visible'), true, 'foco visible');
+  equal(shade(), '0.12', 'con foco');
+  b.blur();
+  b.raised = true;
+  b.active = true;
+  await settle(b);
+  equal(shade(), '0', 'elevado');
+});
+
 await run();

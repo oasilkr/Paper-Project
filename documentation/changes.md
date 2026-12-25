@@ -2,6 +2,19 @@
 
 Lo que ha cambiado en cada versión, de la más nueva a la más antigua. Lo de cada componente sale también en su página.
 
+## Próxima versión
+
+Sin publicar.
+
+- `paper-autocomplete`, `paper-country-picker`, `paper-search`, `paper-timepicker`: Intro envía el formulario, como en `paper-input`. Si hay una opción marcada, la elige.
+- `paper-input`, `paper-date-picker`: con Intro se pulsa el botón de envío también si es un `paper-button`, y si está deshabilitado no se envía.
+- `paper-button`: con `type="submit"`, su `name` y su `value` van con el formulario y en `event.submitter`. Uno plano se distingue cuando está activo o tiene el foco del teclado: lleva un velo del color de su letra.
+- `paper-autocomplete`, `paper-country-picker`, `paper-search`: la lista vuelve a su sitio si cambia de tamaño estando abierta, y sale entera al llegar con el tabulador a un campo que no se veía.
+- `paper-badge`: se coloca bien dentro de algo ampliado o que se abre creciendo; antes se iba de la esquina.
+- `app-drawer`: con `aria-label` o `aria-labelledby` es una región con nombre; antes el nombre no se anunciaba.
+- `paper-stepper`, `paper-swatch-picker`, `paper-dialog-scrollable`, `paper-expansion-panel`: sin tema, sus líneas son del mismo gris que las de los demás, `rgba(0, 0, 0, 0.12)`.
+- `paper-swatch-picker`, `paper-color-picker`: sin tema, su texto secundario es `#737373`, como en los demás.
+
 ## 1.3.0
 
 23 de diciembre de 2026.

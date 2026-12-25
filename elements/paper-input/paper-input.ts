@@ -11,6 +11,7 @@ import { PaperInputBase, opt } from './paper-input-base.js';
 import { paperInputSharedInputStyle } from '../paper-styles/typography.js';
 import type { IronInput } from '../iron-input/iron-input.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
+import { submitOnEnter } from '../iron-behaviors/implicit-submit.js';
 
 export type { PaperInputChangedEvent } from './paper-input-base.js';
 
@@ -227,22 +228,8 @@ export class PaperInput extends PaperInputBase {
     this.dispatchEvent(new CustomEvent('change', { detail: { sourceEvent: event }, bubbles: true, composed: true }));
   }
 
-  /** Envío implícito, que el navegador no hace a través del shadow root. */
   private _onKeyDown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' || event.isComposing || this.type === 'file') return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    // Se espera a que terminen los demás listeners, por si cancelan la tecla.
-    setTimeout(() => {
-      const form = this.form;
-      if (!form || event.defaultPrevented) return;
-      const button = [...form.elements].find(
-        (element): element is HTMLButtonElement | HTMLInputElement =>
-          (element instanceof HTMLButtonElement && element.type === 'submit') ||
-          (element instanceof HTMLInputElement && (element.type === 'submit' || element.type === 'image')),
-      );
-      if (button) button.click();
-      else form.requestSubmit();
-    });
+    if (this.type !== 'file') submitOnEnter(this, event);
   }
 }
 

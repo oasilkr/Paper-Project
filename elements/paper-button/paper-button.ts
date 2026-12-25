@@ -9,6 +9,7 @@
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../paper-ripple/paper-ripple.js';
 import { IronButtonStateElement } from '../iron-behaviors/iron-button-state.js';
+import { buttonForm } from '../iron-behaviors/implicit-submit.js';
 import { forcedFocus } from '../paper-styles/forced-colors.js';
 import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
 import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
@@ -22,7 +23,8 @@ export type PaperButtonChangedEvent = CustomEvent<{ value: boolean }>;
  *
  * Atributos: `raised`, `disabled`, `toggles`, `active`, `noink`,
  * `aria-active-attribute` y `type`. De solo lectura, reflejados: `elevation`,
- * `pressed` y `focused`.
+ * `pressed` y `focused`. Con `type="submit"`, `name` y `value` se envían con el
+ * formulario, y son los del `submitter` del evento.
  *
  * Los eventos `active-changed`, `disabled-changed` y `focused-changed` son
  * síncronos: el atributo reflejado se actualiza después. Del `paper-ripple` de
@@ -70,9 +72,25 @@ export class PaperButton extends IronButtonStateElement {
       transition: box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /* Como en el original, el foco por teclado solo pone el texto en negrita. */
     :host(:focus-visible) {
       font-weight: bold;
+    }
+
+    /* Plano no tiene sombra que diga que está activo o con el foco: lo dice un velo. */
+    :host::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    :host([toggles][active]:not([raised]))::before,
+    :host(:focus-visible:not([raised]))::before {
+      opacity: 0.12;
     }
 
     :host([disabled]) {
@@ -95,6 +113,10 @@ export class PaperButton extends IronButtonStateElement {
     }
 
   @media (forced-colors: active) {
+    :host::before {
+      content: none;
+    }
+
     :host([disabled]) {
       color: GrayText;
     }
@@ -153,25 +175,31 @@ export class PaperButton extends IronButtonStateElement {
     return 1;
   }
 
-  private get _form(): HTMLFormElement | null {
-    const id = this.getAttribute('form');
-    if (!id) return this.closest('form');
-    const other = (this.getRootNode() as Document | ShadowRoot).getElementById(id);
-    return other instanceof HTMLFormElement ? other : null;
-  }
-
   private readonly _onFormClick = (event: Event): void => {
     const type = this.type;
     if (this.disabled || (type !== 'submit' && type !== 'reset')) return;
-    const form = this._form;
+    const form = buttonForm(this);
     if (!form) return;
     // Después de los demás listeners, para que puedan cancelar el clic.
     setTimeout(() => {
       if (event.defaultPrevented || this.matches('fieldset:disabled *')) return;
-      if (type === 'submit') form.requestSubmit();
+      if (type === 'submit') this._submit(form);
       else form.reset();
     });
   };
+
+  /** Un botón nativo hace de `submitter`, que ha de ser uno: así llegan `name` y `value`. */
+  private _submit(form: HTMLFormElement): void {
+    const button = document.createElement('button');
+    button.hidden = true;
+    for (const name of ['name', 'value']) if (this.hasAttribute(name)) button.setAttribute(name, this.getAttribute(name)!);
+    form.append(button);
+    try {
+      form.requestSubmit(button);
+    } finally {
+      button.remove();
+    }
+  }
 
   override render() {
     return html`<slot></slot>`;

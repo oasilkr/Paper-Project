@@ -9,6 +9,7 @@ import { LitElement, html, nothing, type PropertyDeclarations, type PropertyValu
 import { ref } from 'lit/directives/ref.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
 import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
+import { submitOnEnter } from '../iron-behaviors/implicit-submit.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { resolveLocale } from '../iron-behaviors/locale.js';
 import type { HorizontalAlign, VerticalAlign } from '../iron-fit-behavior/iron-fit-behavior.js';
@@ -730,20 +731,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
       this.open();
       return;
     }
-    if (event.key !== 'Enter' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if ((event.composedPath()[0] as Element).localName !== 'input') return;
-    // Envío implícito, cuando el campo ya ha leído lo escrito.
-    setTimeout(() => {
-      const form = this.form;
-      if (!form || event.defaultPrevented) return;
-      const button = [...form.elements].find(
-        (element): element is HTMLButtonElement | HTMLInputElement =>
-          (element instanceof HTMLButtonElement && element.type === 'submit') ||
-          (element instanceof HTMLInputElement && (element.type === 'submit' || element.type === 'image')),
-      );
-      if (button) button.click();
-      else form.requestSubmit();
-    });
+    if ((event.composedPath()[0] as Element).localName === 'input') submitOnEnter(this, event);
   }
 
   private _onFieldClick(event: Event): void {

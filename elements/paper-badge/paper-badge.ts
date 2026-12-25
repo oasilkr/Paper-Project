@@ -15,8 +15,7 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  * `for="id"` (en el mismo árbol) o, sin él, su padre (o el host, si cuelga de un
  * shadow root).
  *
- * Atributos: `for`, `label` (también es su nombre accesible), `icon` y `dot`
- * (un punto sin texto) y `show-zero`. Sin texto, o con 0 (salvo `show-zero`), y
+ * Atributos: `for`, `label`, `icon`, `dot` y `show-zero`. Sin texto, o con 0 (salvo `show-zero`), y
  * sin `icon` ni `dot`, no se pinta (`blank` lo refleja). `icon` es `conjunto:nombre`, en lugar del texto; el
  * conjunto se importa aparte.
  *
@@ -25,13 +24,16 @@ import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  * hay que llamar a `updatePosition()`. Un elemento en línea (`display: inline`)
  * no informa de sus cambios de tamaño.
  *
- * Variables: `--paper-badge-background` (`--accent-color`),
- * `--paper-badge-text-color`, `--paper-badge-opacity`, `--paper-badge-width` y
- * `--paper-badge-height` (20px), `--paper-badge-icon-width` y
- * `--paper-badge-icon-height` (12px), `--paper-badge-margin-left`,
- * `--paper-badge-margin-bottom`.
+ * Variables: `--paper-badge-background` (el color del círculo),
+ * `--paper-badge-text-color` (el color del texto y del icono),
+ * `--paper-badge-opacity` (la opacidad del círculo), `--paper-badge-width` (el
+ * ancho del círculo), `--paper-badge-height` (el alto del círculo),
+ * `--paper-badge-icon-width` (el ancho del icono), `--paper-badge-icon-height` (el
+ * alto del icono), `--paper-badge-margin-left` (separa el círculo hacia la
+ * derecha), `--paper-badge-margin-bottom` (separa el círculo hacia arriba) y
+ * `--accent-color` (el color de acento del tema: de él sale el del círculo).
  *
- * Partes: `badge` y `label`.
+ * Partes: `badge` (el círculo) y `label` (el texto).
  */
 export class PaperBadge extends LitElement {
   static override styles = [
@@ -90,9 +92,13 @@ export class PaperBadge extends LitElement {
     blank: { type: Boolean, reflect: true },
   };
 
+  /** El `id` del elemento en cuya esquina va; sin él, su padre. */
   declare for: string | null | undefined;
+  /** Lo que se lee en ella: un número o unas pocas letras. Es también su nombre. */
   declare label: string | null | undefined;
+  /** Un icono en lugar del texto, como `conjunto:nombre`. */
   declare icon: string | null | undefined;
+  /** Se pinta aunque no haya texto ni icono: un punto de color. */
   declare dot: boolean;
   /** Pinta también el 0 (por defecto, un 0 no se pinta). */
   declare showZero: boolean;
@@ -158,8 +164,10 @@ export class PaperBadge extends LitElement {
     const margin = getComputedStyle(this);
     const originX = own.left - parseFloat(margin.marginLeft);
     const originY = own.top - parseFloat(margin.marginTop);
-    this.style.left = `${box.right - originX - own.width / 2}px`;
-    this.style.top = `${box.top - originY - own.height / 2}px`;
+    // Dentro de algo ampliado (un diálogo que se abre creciendo), lo medido no son píxeles suyos.
+    const scale = (seen: number, laid: number) => (laid && Math.abs(seen - laid) > 0.5 ? seen / laid : 1);
+    this.style.left = `${(box.right - originX - own.width / 2) / scale(own.width, this.offsetWidth)}px`;
+    this.style.top = `${(box.top - originY - own.height / 2) / scale(own.height, this.offsetHeight)}px`;
   }
 
   protected override willUpdate(changed: PropertyValues): void {

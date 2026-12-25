@@ -44,7 +44,7 @@ test('si usa lit', () => {
 
 test('lo que necesita un paquete, y de qué módulos', () => {
   assert.deepEqual([...library.packages.get('paper-button').needs], [
-    ['iron-behaviors', { modules: ['iron-button-state'], types: false }],
+    ['iron-behaviors', { modules: ['implicit-submit', 'iron-button-state'], types: false }],
     ['paper-ripple', { modules: ['paper-ripple'], types: false }],
     ['paper-styles', { modules: ['forced-colors', 'paper-material-styles'], types: false }],
   ]);

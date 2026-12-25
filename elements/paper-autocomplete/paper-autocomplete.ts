@@ -15,6 +15,7 @@ import { foldText } from '../iron-behaviors/fold-text.js';
 import { changedEvent, dataProperty } from '../iron-behaviors/element-link.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
 import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
+import { submitOnEnter } from '../iron-behaviors/implicit-submit.js';
 import { IronControlState } from '../iron-behaviors/iron-control-state.js';
 import { resolveLocale } from '../iron-behaviors/locale.js';
 import '../iron-dropdown/iron-dropdown.js';
@@ -453,6 +454,11 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     this.invalid = false;
   }
 
+  /** Al filtrar cambia el tamaño de la lista: se vuelve a colocar bajo el campo. */
+  private readonly _sizes = new ResizeObserver(() => {
+    if (this._opened) this._dropdown?.requestRefit();
+  });
+
   /* ------------------------------------------------------ ciclo de vida */
 
   override connectedCallback(): void {
@@ -475,6 +481,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   protected override firstUpdated(): void {
     const dropdown = this._dropdown!;
     for (const type of PRIVATE_EVENTS) dropdown.addEventListener(type, this._contain);
+    this._sizes.observe(this._popup!);
     if (this.hasAttribute('value')) this.value = this.getAttribute('value');
   }
 
@@ -814,6 +821,25 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     return this.renderRoot?.querySelector<HTMLElement>('.popup') ?? null;
   }
 
+  /**
+   * Al llegar con Tab a un campo que no se ve, la página se desplaza; si lo hace
+   * poco a poco, la lista espera: antes no tendría sitio donde medirse.
+   */
+  private async _fieldInView(field: HTMLElement): Promise<void> {
+    const seen = () => {
+      const { top, bottom } = field.getBoundingClientRect();
+      return bottom > 0 && top < window.innerHeight;
+    };
+    if (seen()) return;
+    const limit = performance.now() + 1500;
+    for (let last = NaN, still = 0; still < 3 && performance.now() < limit; ) {
+      await new Promise(requestAnimationFrame);
+      const { top } = field.getBoundingClientRect();
+      still = seen() && top === last ? still + 1 : 0;
+      last = top;
+    }
+  }
+
   private async _show(): Promise<void> {
     await this.updateComplete;
     const dropdown = this._dropdown;
@@ -829,6 +855,8 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     dropdown.verticalOffset = height;
     dropdown.verticalAlign = 'top';
     dropdown.horizontalAlign = 'left';
+    await this._fieldInView(field);
+    if (!this._opened) return;
     dropdown.open();
     requestAnimationFrame(() => {
       const target = this._active ?? this._chosen;
@@ -1037,7 +1065,10 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
         if (this._opened && this._active) {
           event.preventDefault();
           this._pick(this._active);
+          return;
         }
+        // Con una opción marcada la elige; si no, envía, como cualquier campo.
+        submitOnEnter(this, event);
         return;
       case 'Tab':
         this.close();

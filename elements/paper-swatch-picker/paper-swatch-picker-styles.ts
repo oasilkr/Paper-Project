@@ -7,8 +7,8 @@ export const paperSwatchPickerStyles = css`
     outline: none;
     --swatch-size: var(--paper-swatch-picker-color-size, 20px);
     --swatch-accent: var(--paper-indigo-500, #3f51b5);
-    --swatch-muted: var(--secondary-text-color, #757575);
-    --swatch-line: var(--divider-color, #e0e0e0);
+    --swatch-muted: var(--secondary-text-color, #737373);
+    --swatch-line: var(--divider-color, rgba(0, 0, 0, 0.12));
   }
 
   :host([hidden]) {

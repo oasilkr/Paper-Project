@@ -44,7 +44,7 @@ type AriaReflection = HTMLElement & { ariaControlsElements: Element[] | null };
  * - `label`: el nombre de cada punto para los lectores de pantalla, con `{n}`
  *   y `{count}` (`Página {n} de {count}`).
  *
- * Eventos: `change` al pasar de página desde los puntos y, con `count`,
+ * Eventos: `change` (pasó de página desde los puntos; burbujea) y, con `count`,
  * `selected-changed` (`detail.value`, no burbujea).
  *
  * Variables: `--paper-page-indicator-color` (índigo),

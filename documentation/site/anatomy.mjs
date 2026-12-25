@@ -11,6 +11,8 @@ const MARGIN = 72;
 const OUT = 40;
 const GAP = 32;
 const RADIUS = 12;
+/** El alto del papel, por poco que ocupe el componente. */
+const LEAST = 200;
 
 const sheet = document.querySelector('.sheet');
 const subject = sheet.querySelector('.subject');
@@ -103,7 +105,7 @@ function draw() {
   const body = local(host.getBoundingClientRect());
   const parts = pins.map(({ target, side }) => ({ side, rect: local(measure(find(target))) }));
   const whole = join([body, ...parts.map(({ rect }) => rect)]);
-  const height = Math.ceil(whole.bottom + MARGIN);
+  const height = Math.max(LEAST, Math.ceil(whole.bottom + MARGIN));
 
   // Los de cada lado, en fila y sin pisarse.
   for (const side of ['izquierda', 'derecha', 'arriba', 'abajo']) {

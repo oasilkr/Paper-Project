@@ -344,4 +344,10 @@ test('app-header-layout con has-scrolling-region: si dentro no hay nada que enfo
   await until(() => says() === ',,', `se desplaza la página: ${says()}`);
 });
 
+test('app-drawer: con nombre es una región; sin él o con otro papel no se toca', async () => {
+  fixture.innerHTML = '<app-drawer aria-label="Menú"></app-drawer><app-drawer></app-drawer><app-drawer role="navigation" aria-label="x"></app-drawer>';
+  const roles = () => [...fixture.querySelectorAll('app-drawer')].map((one) => one.getAttribute('role')).join();
+  await until(() => roles() === 'region,,navigation', 'los papeles');
+});
+
 await run();

@@ -114,7 +114,7 @@ export const stepUnseenStyles = css`
 export const stepHeaderStyles = css`
   .step-header {
     --_active: var(--paper-stepper-active-color, var(--primary-color, #3f51b5));
-    --_line: var(--paper-stepper-line-color, var(--divider-color, #e0e0e0));
+    --_line: var(--paper-stepper-line-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
     --_error: var(--paper-stepper-error-color, var(--error-color, #dd2c00));
     position: relative;
     display: flex;
@@ -315,7 +315,7 @@ export class PaperStep extends LitElement {
         margin-inline-start: 19.5px;
         padding-inline-start: 23.5px;
         min-height: 12px;
-        border-inline-start: 1px solid var(--paper-stepper-line-color, var(--divider-color, #e0e0e0));
+        border-inline-start: 1px solid var(--paper-stepper-line-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
       }
 
       :host(:last-of-type) .track {

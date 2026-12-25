@@ -209,7 +209,7 @@ export class PaperExpansionPanel extends LitElement {
         justify-content: flex-end;
         gap: 8px;
         padding: 5px 16px;
-        border-top: 1px solid var(--divider-color, #e8e8e8);
+        border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
       }
 
       @media (forced-colors: active) {

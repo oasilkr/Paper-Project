@@ -34,6 +34,11 @@ test('de cada paquete, lo suyo de cada versión; el de una etiqueta va a su paqu
   assert.equal(changes.size, 2);
 });
 
+test('lo que aún no se ha publicado va en «Próxima versión»', () => {
+  const next = SOURCE.replace('## 1.1.0\n\n23 de diciembre de 2026.', '## Próxima versión\n\nSin publicar.');
+  assert.deepEqual(read(next).get('x-dos'), [{ version: 'Próxima versión', date: 'Sin publicar', text: 'La lista cabe.' }]);
+});
+
 test('un nombre que no existe, una versión sin fecha o un título que no es una versión son errores', () => {
   assert.throws(() => read(SOURCE.replace('`x-dos`', '`x-tres`')), /changes\.md:\d+: no hay ningún paquete ni etiqueta `x-tres`/);
   assert.throws(() => read(SOURCE.replace('22 de diciembre de 2026.\n', '')), /changes\.md:\d+: la versión 1\.0\.0 no dice su fecha/);

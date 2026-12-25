@@ -42,7 +42,7 @@ const multiStyles = css`
  * Atributos, partes y variables: los de `paper-dropdown-menu`, también
  * `outlined`.
  *
- * Eventos: `change` (el usuario marcó o desmarcó) y, con `detail.value` y sin
+ * Eventos: `change` (el usuario marcó o desmarcó; burbujea) y, con `detail.value` y sin
  * burbujeo, `value-changed`, `selected-items-changed`,
  * `selected-item-labels-changed`, `opened-changed` e `invalid-changed`.
  *

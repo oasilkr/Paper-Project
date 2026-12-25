@@ -54,7 +54,8 @@ type Linked = HTMLElement & Record<string, unknown>;
  * lectura: `groups` (o las filas con `flat`) y `totals` (los mismos cálculos
  * sobre todos los datos, con `count`). Método `regroup()`. Eventos
  * (`detail.value`, sin burbujeo): `groups-changed`, `totals-changed`; con una
- * clave u operación que no existe, `iron-group-error` y el resultado no cambia.
+ * clave u operación que no existe, `iron-group-error` (`detail.error`, burbujea)
+ * y el resultado no cambia.
  *
  * Los motores están aparte, sin dependencias: `iron-group-by` (agrupar) e
  * `iron-aggregate` (estadísticas).

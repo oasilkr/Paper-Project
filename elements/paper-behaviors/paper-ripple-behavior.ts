@@ -42,10 +42,12 @@ export abstract class PaperRippleBehavior extends IronButtonStateElement {
     this.requestUpdate('noink', old);
   }
 
+  /** Si la onda ya se ha creado. */
   hasRipple(): boolean {
     return Boolean(this._ripple);
   }
 
+  /** La onda, que se crea si falta. */
   getRipple(): PaperRipple {
     this.ensureRipple();
     return this._ripple!;
