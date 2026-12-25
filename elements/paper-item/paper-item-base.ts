@@ -103,6 +103,7 @@ export abstract class PaperItemBase extends ItemLinkMixin(IronButtonStateElement
     return this._swipeGesture.open(side);
   }
 
+  /** Vuelve a esconder las acciones. */
   closeSwipe(): void {
     this._swipeGesture.close();
   }

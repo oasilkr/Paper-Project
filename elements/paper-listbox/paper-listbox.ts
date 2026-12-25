@@ -15,13 +15,14 @@ import { IronMenuElement } from '../iron-menu-behavior/iron-menu-behavior.js';
  * `selectable`, `selected-class`, `selected-attribute`, `fallback-selection`,
  * `activate-event`, `disabled`, `attr-for-item-title`.
  *
- * Con `required` hay que elegir algo (con `multi`, al menos un elemento):
- * `validate()` lo comprueba, pone `invalid` y enseña `error-message` debajo.
- * Así cuenta como un campo más en `paper-step`, `iron-form` o un diálogo.
+ * Con `required` hay que elegir algo: lo comprueba `validate()`. Así cuenta como un campo más en `paper-step`, `iron-form` o un diálogo.
  * Marcada como no válida, se vuelve a comprobar al elegir. Propio de Paper.
  *
- * Variables: `--paper-listbox-background-color`, `--paper-listbox-color`,
- * `--paper-listbox-invalid-color`. Parte `error` (el mensaje de error).
+ * Variables: `--paper-listbox-background-color` (el fondo),
+ * `--paper-listbox-color` (el color del texto) y `--paper-listbox-invalid-color`
+ * (el color del mensaje de error).
+ *
+ * Partes: `error` (el mensaje de error).
  *
  * @slot - Los elementos de la lista.
  */
@@ -32,8 +33,11 @@ export class PaperListbox extends IronMenuElement {
     errorMessage: { type: String, attribute: 'error-message' },
   };
 
+  /** Hay que elegir algo; con `multi`, al menos un elemento. */
   declare required: boolean;
+  /** No es válida: se ve el mensaje. Lo pone `validate()`, y se quita al elegir. */
   declare invalid: boolean;
+  /** El mensaje que se ve debajo cuando no es válida. */
   declare errorMessage: string | undefined;
 
   constructor() {

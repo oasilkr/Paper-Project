@@ -7,14 +7,15 @@ import { LitElement, css, html } from 'lit';
 import { paperFontBody1 } from '../paper-styles/typography.js';
 
 /**
- * Texto en varias líneas dentro de una fila. Atributos `two-line` y
- * `three-line`; el hijo con `secondary` va en gris.
+ * Texto en varias líneas dentro de una fila. Con `two-line` o `three-line`
+ * reserva el alto de dos o de tres; el hijo con `secondary` va en gris.
  *
- * Variables: `--paper-item-body-two-line-min-height` (72px),
- * `--paper-item-body-three-line-min-height` (88px),
- * `--paper-item-body-secondary-color`; propias de Paper, para que quepa en una
- * celda de `paper-table`: `--paper-item-body-secondary-font-size` (14px) y
- * `--paper-item-body-secondary-line-height` (20px).
+ * Variables: `--paper-item-body-two-line-min-height` (el alto mínimo con
+ * `two-line`), `--paper-item-body-three-line-min-height` (el alto mínimo con
+ * `three-line`), `--paper-item-body-secondary-color` (el color del hijo con
+ * `secondary`), `--paper-item-body-secondary-font-size` (el tamaño de su letra) y
+ * `--paper-item-body-secondary-line-height` (el alto de su línea). Las dos
+ * últimas son propias de Paper, para que quepa en una celda de `paper-table`.
  *
  * @slot - Las líneas de texto, una por elemento.
  */

@@ -77,6 +77,7 @@ export abstract class IronSelectableElement extends LitElement {
     this.selectedClass = 'iron-selected';
   }
 
+  /** El valor del elegido: su puesto, desde 0, o lo que diga `attrForSelected`. */
   get selected(): IronSelectableValue | null | undefined {
     return this._selected;
   }

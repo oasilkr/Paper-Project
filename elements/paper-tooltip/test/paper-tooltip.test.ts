@@ -177,6 +177,14 @@ test('fit-to-visible-bounds cambia de lado y no se sale', async () => {
   equal(tooltip.getBoundingClientRect().top >= 0, true, 'dentro arriba');
 });
 
+test('el texto se ve como se escribió, aunque quien lo contiene ponga mayúsculas o negrita', async () => {
+  fixture.innerHTML = '<div style="text-transform: uppercase; font-weight: bold"><paper-tooltip>Guarda y sigue</paper-tooltip></div>';
+  const tooltip = fixture.querySelector('paper-tooltip')!;
+  await tooltip.updateComplete;
+  const { textTransform, fontWeight } = getComputedStyle(tooltip);
+  equal(`${textTransform} ${fontWeight}`, 'none 400', 'mayúsculas y grosor');
+});
+
 test('sin texto no se muestra', async () => {
   const { tooltip } = await mount('for="destino"', '  ');
   tooltip.show();

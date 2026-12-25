@@ -24,12 +24,8 @@ let labels = 0;
 /**
  * `<paper-toolbar><span slot="top" class="title">Título</span></paper-toolbar>`
  *
- * Huecos `top`, `middle` y `bottom`; el contenido sin `slot` no se muestra, como
- * en el original. Clases: `tall` (tres alturas), `medium-tall` (dos), `animate`
+ * Lo que no lleva `slot` no se muestra, como en el original. Clases: `tall` (tres alturas), `medium-tall` (dos), `animate`
  * (anima el cambio de altura). En los hijos: `title` y `fit`.
- *
- * Atributos `justify`, `middle-justify` y `bottom-justify`: `start`, `center`,
- * `end`, `justified`, `around`.
  *
  * Con `dir="rtl"` (en la barra o en cualquier elemento que la contenga) se
  * refleja: el título, el botón de menú y las acciones cambian de lado.
@@ -40,14 +36,24 @@ let labels = 0;
  * Los controles puestos en un hueco (casillas, opciones, interruptores,
  * campos, desplegables, esperas, pestañas) toman el color de texto de la barra
  * y se separan entre sí; el progreso y el indicador de las pestañas, el color de
- * acento (`--accent-color`). El original los dejaba con sus colores. Vale para
+ * acento. El original los dejaba con sus colores. Vale para
  * los hijos directos y para lo que vaya dentro de un envoltorio propio; una
  * regla de la página gana.
  *
- * Variables: `--paper-toolbar-background`, `--paper-toolbar-color`,
- * `--paper-toolbar-height` (64px), `--paper-toolbar-sm-height` (56px, hasta
- * 600px de ancho de ventana), `--paper-toolbar-transition`. Partes `bar`,
- * `top-bar`, `middle-bar` y `bottom-bar`.
+ * Variables: `--paper-toolbar-background` (el fondo), `--paper-toolbar-color`
+ * (el color del texto y de los controles), `--paper-toolbar-height` (el alto de
+ * cada sección), `--paper-toolbar-sm-height` (el mismo alto, en ventanas de hasta
+ * 600px), `--paper-toolbar-transition` (cómo cambia el alto con la clase
+ * `animate`) y `--accent-color` (el progreso, el globo del deslizador y el
+ * indicador de las pestañas).
+ *
+ * Partes: `bar` (cada sección), `top-bar` (la de arriba), `middle-bar` (la del
+ * medio) y `bottom-bar` (la de abajo).
+ *
+ * @slot top - La sección de arriba; con una sola altura, la única.
+ * @slot middle - La del medio, con la clase `tall` o `medium-tall`.
+ * @slot bottom - La de abajo, con la clase `tall` o `medium-tall`.
+ * @slot - Lo que no ocupa sitio: rótulos, diálogos y avisos.
  */
 export class PaperToolbar extends LitElement {
   static override styles = css`
@@ -285,8 +291,11 @@ export class PaperToolbar extends LitElement {
     bottomJustify: { type: String, attribute: 'bottom-justify' },
   };
 
+  /** Cómo se reparte la sección de arriba. */
   declare justify: PaperToolbarJustify;
+  /** Cómo se reparte la del medio. */
   declare middleJustify: PaperToolbarJustify;
+  /** Cómo se reparte la de abajo. */
   declare bottomJustify: PaperToolbarJustify;
 
   /** El `aria-labelledby` lo puso este elemento. */

@@ -38,22 +38,24 @@ const OPPOSITE: Readonly<Record<PaperTooltipPosition, PaperTooltipPosition>> = {
  * `<paper-tooltip for="id">Texto</paper-tooltip>`; sin `for`, acompaña a su
  * elemento padre.
  *
- * Atributos: `for`, `position` (`bottom`, `top`, `left`, `right`), `offset`
- * (px, 14), `animation-delay` (ms), `animation-entry`, `animation-exit`,
- * `fit-to-visible-bounds`, `manual-mode`. `animation` (añadido propio) elige
- * entrada y salida con un nombre: `fade`, `scale`, `slide-down`, `none`.
- *
- * Métodos: `show()`, `hide()`, `updatePosition()`, `playAnimation('entry' |
- * 'exit')`, `cancelAnimation()`.
+ * `animation` es propio de Paper: en el original había que saberse las clases de
+ * entrada y de salida.
  *
  * Accesibilidad (añadido propio): describe a su destino (`aria-describedby`,
  * además de lo que ya tuviera), salvo que repita su nombre. A la vista, Escape
  * lo quita y el puntero puede pasar sobre él sin que se vaya; con
  * `manual-mode`, las dos cosas son de la página.
  *
- * Variables: `--paper-tooltip-background`, `--paper-tooltip-text-color`,
- * `--paper-tooltip-opacity`, `--paper-tooltip-delay-in`, `--paper-tooltip-delay-out`,
- * `--paper-tooltip-duration-in`, `--paper-tooltip-duration-out`. Parte `tooltip`.
+ * Variables: `--paper-tooltip-background` (el fondo),
+ * `--paper-tooltip-text-color` (el color del texto), `--paper-tooltip-opacity`
+ * (la opacidad una vez a la vista), `--paper-tooltip-delay-in` (la espera antes
+ * de entrar), `--paper-tooltip-delay-out` (la espera antes de irse; 500ms con
+ * `scale` y `slide-down`), `--paper-tooltip-duration-in` (lo que tarda en entrar)
+ * y `--paper-tooltip-duration-out` (lo que tarda en irse).
+ *
+ * Partes: `tooltip` (la etiqueta, con su fondo).
+ *
+ * @slot - El texto.
  */
 export class PaperTooltip extends LitElement {
   static override styles = css`
@@ -67,6 +69,9 @@ export class PaperTooltip extends LitElement {
       -webkit-user-select: none;
       user-select: none;
       cursor: default;
+      /* Dentro de un botón o de una fila elegida, no toma sus mayúsculas ni su negrita. */
+      text-transform: none;
+      font-weight: normal;
     }
 
     :host([hidden]) {
@@ -234,14 +239,23 @@ export class PaperTooltip extends LitElement {
     animationExit: { type: String, attribute: 'animation-exit' },
   };
 
+  /** El `id` del elemento al que acompaña. Sin él, es su padre. */
   declare for: string | null | undefined;
+  /** No sale ni se va solo: la página usa `show()` y `hide()`. */
   declare manualMode: boolean;
+  /** De qué lado sale. */
   declare position: PaperTooltipPosition;
+  /** Si no cabe en la ventana, cambia de lado o se corre hasta que quepa. */
   declare fitToVisibleBounds: boolean;
+  /** Los píxeles que lo separan de su elemento. */
   declare offset: number;
+  /** Los milisegundos de espera antes de salir. Sin él, manda la variable. */
   declare animationDelay: number | null | undefined;
+  /** Cómo entra y se va: `fade`, `scale`, `slide-down` o `none`. */
   declare animation: string | null | undefined;
+  /** La clase de su animación de entrada; manda sobre `animation`. */
   declare animationEntry: string | null | undefined;
+  /** La clase de su animación de salida; manda sobre `animation`. */
   declare animationExit: string | null | undefined;
 
   private _showing = false;
@@ -344,6 +358,7 @@ export class PaperTooltip extends LitElement {
     this._play(this._animationName(1));
   }
 
+  /** Lo mismo que `show()` con `'entry'` y que `hide()` con `'exit'`. */
   playAnimation(type: 'entry' | 'exit'): void {
     if (type === 'entry') this.show();
     else if (type === 'exit') this.hide();
