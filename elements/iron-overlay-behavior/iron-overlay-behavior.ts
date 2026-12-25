@@ -28,9 +28,11 @@ const composedContains = (ancestor: Node, node: Node | null): boolean => {
 };
 
 /**
- * Eventos: `opened-changed`, `iron-overlay-opened`, `iron-overlay-canceled`
- * (cancelable; `detail` es el evento que lo causó) e `iron-overlay-closed`
- * (`detail` es `closingReason`).
+ * Eventos: `opened-changed` (se ha abierto o cerrado; `detail.value`),
+ * `iron-overlay-opened` (abierto del todo, con su animación acabada),
+ * `iron-overlay-canceled` (se va a cancelar; se puede evitar, y `detail` es el
+ * evento que lo causó) e `iron-overlay-closed` (cerrado del todo; `detail` es
+ * `closingReason`).
  */
 export abstract class IronOverlayBehavior extends IronFitBehavior implements ManagedOverlay {
   static readonly keepsOwnFocus: boolean = true;
@@ -55,15 +57,24 @@ export abstract class IronOverlayBehavior extends IronFitBehavior implements Man
     scrollAction: { type: String, attribute: 'scroll-action' },
   };
 
+  /** Pone detrás una capa oscura, y el tabulador no sale mientras está abierto. */
   declare withBackdrop: boolean;
+  /** Al abrir no toma el foco. */
   declare noAutoFocus: boolean;
+  /** Escape no lo cierra. */
   declare noCancelOnEscKey: boolean;
+  /** Pulsar fuera no lo cierra. */
   declare noCancelOnOutsideClick: boolean;
+  /** Al cerrar, el foco vuelve a donde estaba antes de abrir. */
   declare restoreFocusOnClose: boolean;
+  /** Pulsar fuera llega también a lo que haya debajo. */
   declare allowClickThrough: boolean;
+  /** Se queda por encima de los que se abran después. */
   declare alwaysOnTop: boolean;
+  /** Qué hace si se desplaza la página: impedirlo (`lock`), recolocarse (`refit`) o cancelarse (`cancel`). */
   declare scrollAction: ScrollAction | undefined;
 
+  /** Por qué se cerró: `canceled` y, si lo cerró un botón de un diálogo, `confirmed`. */
   closingReason: ClosingReason | undefined;
 
   private _opened = false;
@@ -88,6 +99,7 @@ export abstract class IronOverlayBehavior extends IronFitBehavior implements Man
     this.alwaysOnTop = false;
   }
 
+  /** Si está abierto. */
   get opened(): boolean {
     return this._opened;
   }
@@ -106,20 +118,24 @@ export abstract class IronOverlayBehavior extends IronFitBehavior implements Man
     return this._canceled;
   }
 
+  /** La capa oscura, que es una para todos. */
   get backdropElement() {
     return IronOverlayManager.backdropElement;
   }
 
+  /** Lo abre. */
   open(): void {
     this._setCanceled(false);
     this.opened = true;
   }
 
+  /** Lo cierra, sin contar como cancelado. */
   close(): void {
     this._setCanceled(false);
     this.opened = false;
   }
 
+  /** Lo abre si está cerrado, y al revés. */
   toggle(): void {
     this._setCanceled(false);
     this.opened = !this.opened;
@@ -182,14 +198,17 @@ export abstract class IronOverlayBehavior extends IronFitBehavior implements Man
     if (this.opened) IronOverlayManager.trackBackdrop();
   }
 
+  /** Pulsaron fuera. Lo llama el gestor de superposiciones. */
   handleOutsideClick(event: Event): void {
     if (!this.noCancelOnOutsideClick) this.cancel(event);
   }
 
+  /** Pulsaron Escape. Lo llama el gestor de superposiciones. */
   handleEsc(event: KeyboardEvent): void {
     if (!this.noCancelOnEscKey) this.cancel(event);
   }
 
+  /** El foco ha cambiado. Lo llama el gestor de superposiciones. */
   handleFocus(event: Event): void {
     if (!this.withBackdrop) return;
     const path = event.composedPath();

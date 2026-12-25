@@ -28,21 +28,22 @@ import { paperDialogSharedStyles } from '../paper-dialog-behavior/paper-dialog-s
  * `no-cancel-on-esc-key`, `no-cancel-on-outside-click`; eventos
  * `iron-overlay-opened` y `iron-overlay-closed`. Diferencias:
  *
- * - Sale pegada al borde de abajo, a todo el ancho hasta
- *   `--paper-bottom-sheet-max-width` (640 px), y sube deslizándose.
- * - Con fondo oscuro por defecto; `no-backdrop` lo quita.
- * - Devuelve el foco al cerrar, salvo con `no-restore-focus`.
+ * - Sale pegada al borde de abajo, a todo el ancho hasta 640 px, y sube
+ *   deslizándose.
+ * - Con fondo oscuro, y devuelve el foco al cerrar.
  * - Resultado: al cerrar con un clic en algo con `dialog-confirm` o
  *   `dialog-dismiss`, `closingReason.value` es su `value` (si no tiene, su
  *   `id` o su texto).
  *   `dismiss(value)` cierra con ese valor.
- * - No pasa de `--paper-bottom-sheet-max-height` (80 % del alto); lo demás se
- *   desplaza dentro. Si no lleva nada a lo que llegar con Tab, Tab llega a ella,
+ * - No pasa del 80 % del alto de la ventana; lo demás se desplaza dentro. Si no lleva nada a lo que llegar con Tab, Tab llega a ella,
  *   para las flechas.
- * - `no-animation`: aparece sin moverse.
  *
- * Variables, además de esas dos: `--paper-bottom-sheet-background-color` (el
- * fondo) y `--paper-bottom-sheet-radius` (las esquinas, `4px 4px 0 0`).
+ * Variables: `--paper-bottom-sheet-max-width` (el ancho máximo),
+ * `--paper-bottom-sheet-max-height` (el alto máximo),
+ * `--paper-bottom-sheet-background-color` (el fondo) y
+ * `--paper-bottom-sheet-radius` (las esquinas).
+ *
+ * @slot - Lo mismo que en `paper-dialog`, o una lista de opciones.
  */
 export class PaperBottomSheet extends PaperDialog {
   static override properties: PropertyDeclarations = {
@@ -75,8 +76,11 @@ export class PaperBottomSheet extends PaperDialog {
       }
     `;
 
+  /** Quita el fondo oscuro. */
   declare noBackdrop: boolean;
+  /** Al cerrar no devuelve el foco. */
   declare noRestoreFocus: boolean;
+  /** Aparece y se va sin deslizarse. */
   declare noAnimation: boolean;
 
   private _motion: Animation | null = null;
@@ -111,6 +115,7 @@ export class PaperBottomSheet extends PaperDialog {
     syncScrollerStop(this, this);
   }
 
+  /** No hace nada: siempre va en el mismo sitio. */
   override resetFit(): void {
     /* Nada que quitar: `fit()` siempre deja lo mismo. */
   }

@@ -38,6 +38,7 @@ export abstract class PaperDialogBehavior extends IronOverlayBehavior {
     modal: { type: Boolean },
   };
 
+  /** Solo lo cierran sus botones: con fondo oscuro, y sin Escape ni pulsar fuera. */
   declare modal: boolean;
 
   /** Valores anteriores a `modal`, para devolverlos al quitarlo. */
@@ -77,6 +78,7 @@ export abstract class PaperDialogBehavior extends IronOverlayBehavior {
     this._sizeObserver.disconnect();
   }
 
+  /** Lo vuelve a colocar desde el principio. */
   override refit(): void {
     super.refit();
     this._fittedSize = this._size;

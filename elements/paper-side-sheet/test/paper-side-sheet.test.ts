@@ -3,7 +3,7 @@ import '../paper-side-sheet.js';
 import type { PaperSideSheet } from '../paper-side-sheet.js';
 import '../../paper-button/paper-button.js';
 import '../../paper-input/paper-input.js';
-import { equal, fixture, key, run, settle, test, wait } from '../../test-support/harness.js';
+import { equal, fixture, key, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const page = (attributes = '', content = '<p>Contenido</p>') => `<div id="fila" style="display:flex;width:900px;height:400px">
   <main id="cuerpo" style="flex:1">Cuerpo</main>
@@ -191,6 +191,37 @@ test('align elige el borde de la hoja, no la alineación del texto', async () =>
     const sheet = await mount(attributes);
     equal(getComputedStyle(sheet.querySelector('p')!).textAlign, 'start', attributes);
   }
+});
+
+test('estándar: cerrada con el foco dentro, el foco vuelve a quien la abre; si estaba fuera, no se mueve', async () => {
+  fixture.innerHTML = '<button id="abre">Abrir</button><button id="otro">Otro</button><paper-side-sheet for="abre" headline="Filtros"></paper-side-sheet>';
+  const sheet = fixture.querySelector('paper-side-sheet')!;
+  await settle(sheet);
+  sheet.open();
+  await settle(sheet);
+  const close = sheet.shadowRoot!.querySelector<HTMLElement>('#close')!;
+  close.focus();
+  close.click();
+  await settle(sheet);
+  await until(() => document.activeElement?.id === 'abre', 'vuelve');
+  sheet.open();
+  await settle(sheet);
+  fixture.querySelector<HTMLElement>('#otro')!.focus();
+  sheet.close();
+  await settle(sheet);
+  await new Promise(requestAnimationFrame);
+  equal(document.activeElement?.id, 'otro', 'se queda');
+});
+
+test('estándar sin for: el foco vuelve a donde estaba antes de entrar en ella', async () => {
+  fixture.innerHTML = '<button id="antes">Antes</button><paper-side-sheet opened headline="Filtros"></paper-side-sheet>';
+  const sheet = fixture.querySelector('paper-side-sheet')!;
+  await settle(sheet);
+  fixture.querySelector<HTMLElement>('#antes')!.focus();
+  const close = sheet.shadowRoot!.querySelector<HTMLElement>('#close')!;
+  close.focus();
+  close.click();
+  await until(() => document.activeElement?.id === 'antes', 'vuelve');
 });
 
 run();

@@ -232,4 +232,25 @@ test('entre el texto y el contenido queda un espacio, como en el original', asyn
   await closed(toast);
 });
 
+test('al cerrarse con el foco dentro, vuelve a donde estaba antes de entrar en él', async () => {
+  fixture.innerHTML = '<button id="fuera">Fuera</button><paper-toast duration="0" text="Hola"><button id="dentro">Cerrar</button></paper-toast>';
+  const toast = fixture.querySelector('paper-toast')!;
+  const outside = fixture.querySelector<HTMLElement>('#fuera')!;
+  await settle(toast);
+  toast.open();
+  await until(() => getComputedStyle(toast).opacity === '1', 'a la vista');
+  outside.focus();
+  fixture.querySelector<HTMLElement>('#dentro')!.focus();
+  toast.close();
+  await until(() => getComputedStyle(toast).display === 'none', 'cerrado');
+  equal((document.activeElement as HTMLElement).id, 'fuera', 'el foco');
+  // Si el foco no estaba en él, no se toca.
+  toast.open();
+  await until(() => getComputedStyle(toast).opacity === '1', 'otra vez');
+  outside.blur();
+  toast.close();
+  await until(() => getComputedStyle(toast).display === 'none', 'cerrado otra vez');
+  equal(document.activeElement, document.body, 'sin foco se queda');
+});
+
 run();

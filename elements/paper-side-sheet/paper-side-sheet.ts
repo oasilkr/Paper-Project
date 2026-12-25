@@ -47,11 +47,20 @@ import './paper-side-sheet-icons.js';
  * - El contenido se desplaza hacia abajo por dentro, nunca hacia los lados. Si
  *   no lleva nada a lo que llegar con Tab, Tab llega a él, para las flechas.
  *
- * Eventos: `opened-changed` (`detail.value`) y `side-sheet-back`. Variables:
- * `--paper-side-sheet-width` (360px), `--paper-side-sheet-background-color`,
- * `--paper-side-sheet-z-index`, `--paper-side-sheet-scrim-background` (la capa,
- * si es modal). Partes: `sheet`, `header`, `content`,
- * `actions`, `scrim`.
+ * Eventos: `opened-changed` (se ha abierto o cerrado; `detail.value`. No
+ * burbujea) y `side-sheet-back` (se ha pulsado el botón de volver).
+ *
+ * Variables: `--paper-side-sheet-width` (el ancho),
+ * `--paper-side-sheet-background-color` (el fondo),
+ * `--paper-side-sheet-z-index` (su altura sobre lo demás, si es modal) y
+ * `--paper-side-sheet-scrim-background` (la capa, si es modal).
+ *
+ * Partes: `sheet` (la hoja), `header` (el titular y sus botones), `content` (lo
+ * que se desplaza), `actions` (los botones de abajo) y `scrim` (la capa).
+ *
+ * @slot - El contenido.
+ * @slot headline - El titular, si no basta con un texto.
+ * @slot actions - Los botones de abajo.
  */
 export class PaperSideSheet extends LitElement implements ManagedOverlay {
   /* Declarada dentro de otra pieza, lo que pasa en ella es suyo. */
@@ -225,14 +234,19 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     _hasHeadline: { state: true },
   };
 
+  /** Si está abierta. */
   declare opened: boolean;
   declare modal: boolean;
   declare modalBelow: number;
   declare align: 'start' | 'end';
   declare headline: string;
+  /** Pone un botón de volver delante del titular. */
   declare back: boolean;
+  /** Quita el botón de cerrar. */
   declare noCloseButton: boolean;
+  /** El nombre del botón de cerrar. */
   declare closeLabel: string;
+  /** El nombre del botón de volver. */
   declare backLabel: string;
   declare for: string | null | undefined;
   declare private _narrow: boolean;
@@ -244,31 +258,42 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
 
   /** Lo que pide la pila de superposiciones: la hoja modal es una más, y Escape es de la de encima. */
   withBackdrop = false;
+  /** Para la pila de superposiciones: no se queda por encima de las que se abran después. */
   alwaysOnTop = false;
+  /** Para la pila de superposiciones: lo que se pulsa fuera no llega a lo de debajo. */
   allowClickThrough = false;
+  /** Para la pila de superposiciones: el foco lo pone ella. */
   noAutoFocus = true;
+  /** Para la pila de superposiciones: toma el relevo de la que tenga debajo. */
   readonly passive = false;
   private _managed = false;
 
+  /** Toma el foco. Lo llama el gestor de superposiciones. */
   takeFocus(): void {
     this._focusFirst();
   }
 
+  /** Pulsaron fuera. Lo llama el gestor de superposiciones. */
   handleOutsideClick(event: Event): void {
     if (!event.composedPath().includes(this)) this.close();
   }
 
+  /** El foco ha cambiado. Lo llama el gestor de superposiciones; aquí no hace nada. */
   handleFocus(): void {}
 
+  /** Pulsaron Escape. Lo llama el gestor de superposiciones. */
   handleEsc(event: KeyboardEvent): void {
     event.stopPropagation();
     this.close();
   }
 
+  /** Pulsaron Tab. Lo llama el gestor de superposiciones; aquí no hace nada. */
   handleTab(): void {}
 
   private _opener: HTMLElement | null = null;
   private _returnFocus: HTMLElement | null = null;
+  /** Lo que tenía el foco antes de que entrara en ella. */
+  private _cameFrom: HTMLElement | null = null;
 
   constructor() {
     super();
@@ -286,6 +311,10 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     this._hasHeadline = false;
     this.addEventListener('keydown', this._onKeyDown);
     this.addEventListener('click', this._onClick);
+    this.addEventListener('focusin', (event) => {
+      const from = event.relatedTarget;
+      if (from instanceof HTMLElement && from !== this && !this.contains(from)) this._cameFrom = from;
+    });
   }
 
   /** `true` si ahora mismo está por encima del contenido. */
@@ -293,14 +322,17 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     return this.modal || this._narrow;
   }
 
+  /** La abre. */
   open(): void {
     this.opened = true;
   }
 
+  /** La cierra. */
   close(): void {
     this.opened = false;
   }
 
+  /** La abre si está cerrada, y al revés; con `force`, la deja como se diga. */
   toggle(force?: boolean): void {
     this.opened = force ?? !this.opened;
   }
@@ -345,6 +377,10 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('modalBelow')) this._measure();
+    // Al cerrarse deja de poder tener el foco: se mira antes si lo tenía.
+    if (changed.has('opened') && !this.opened && !this.isModal && this.matches(':focus-within')) {
+      this._returnFocus = this._opener ?? this._cameFrom;
+    }
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -357,14 +393,13 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
       if (changed.get('opened') !== undefined || this.opened) {
         this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: this.opened } }));
       }
-      if (this.isModal) {
-        if (this.opened) {
-          this._returnFocus = (this.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
-          this.updateComplete.then(() => this._focusFirst());
-        } else {
-          this._returnFocus?.focus?.();
-          this._returnFocus = null;
-        }
+      if (!this.opened) {
+        this._returnFocus?.focus?.();
+        this._returnFocus = null;
+        this._cameFrom = null;
+      } else if (this.isModal) {
+        this._returnFocus = (this.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
+        this.updateComplete.then(() => this._focusFirst());
       }
     }
   }

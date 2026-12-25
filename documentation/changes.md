@@ -24,6 +24,9 @@ Sin publicar.
 - `paper-radio-button`: cuando no vale, el borde se pone rojo, como en `paper-checkbox`. Color propio: `--paper-radio-button-error-color`.
 - `paper-radio-group`: con `required` en sus botones basta con elegir uno; antes el formulario no se enviaba nunca.
 - `paper-segmented-button`, `paper-app-bar`: el primero, y la barra flotante, llevan las esquinas de 2 px de los demás.
+- `paper-toast`, `paper-snackbar`: si se cierran con el foco dentro, por ejemplo al pulsar su botón, el foco vuelve a donde estaba; antes se perdía.
+- `paper-snackbar`: en un teléfono cabe entera, con su margen a los dos lados; antes se salía por la derecha.
+- `paper-side-sheet`: si no es modal y se cierra con el foco dentro, este vuelve a quien la abrió; antes se perdía.
 - `paper-chip`: al quitar la que tiene el foco, este pasa a la de al lado; antes se perdía.
 - `app-drawer`: con `aria-label` o `aria-labelledby` es una región con nombre; antes el nombre no se anunciaba.
 - `paper-stepper`, `paper-swatch-picker`, `paper-dialog-scrollable`, `paper-expansion-panel`: sin tema, sus líneas son del mismo gris que las de los demás, `rgba(0, 0, 0, 0.12)`.

@@ -39,14 +39,14 @@ La API sale de los comentarios del código. Esto es lo que ya tiene descripción
 
 | Qué | Hay | Con descripción |
 | --- | --- | --- |
-| Atributos | 1352 | 71 % |
-| Métodos | 669 | 63 % |
-| Eventos | 508 | 92 % |
-| Slots | 133 | 74 % |
-| Partes | 234 | 52 % |
-| Variables CSS | 415 | 70 % |
+| Atributos | 1352 | 76 % |
+| Métodos | 669 | 71 % |
+| Eventos | 508 | 94 % |
+| Slots | 133 | 78 % |
+| Partes | 234 | 55 % |
+| Variables CSS | 415 | 73 % |
 
-Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 35 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
+Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 40 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
 
 ## Hallazgos en los componentes
 
@@ -73,6 +73,8 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `paper-segment` | El fondo de la opción elegida era índigo aunque la página cambiara el color principal; sin texto, el icono no quedaba centrado |
 | `paper-paginator` | Con el teclado, al llegar a la última página se perdía el foco |
 | `paper-card-stack` | Con un botón dentro de la tarjeta, al pasar a la siguiente se perdía el foco |
+| `paper-toast`, `paper-snackbar`, `paper-side-sheet` | Al cerrarse con el foco dentro, se perdía |
+| `paper-snackbar` | Pedía 344 px de ancho: en una ventana de 360 perdía el margen, y en una de 320 se salía |
 | `paper-navigation-rail` | Con `modal`, el tabulador se salía si el pie llevaba un enlace normal |
 | `paper-input` y los que lo usan | El mensaje de error salía de la caja del campo y pisaba lo que hubiera debajo, como en Polymer; uno largo no pasaba de renglón |
 | `paper-radio-group` | Con `required` en sus botones, elegido uno seguían faltando los demás |
@@ -86,6 +88,8 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `paper-button` | Un color de fondo puesto desde fuera se queda también al deshabilitarlo | Manda el estilo de la página; explicado en su página |
 | 33 variables del tema | Existen solo como valor de reserva | Se definen con el tema oscuro |
 | 8 eventos | No se ha podido leer su tipo. Son de `iron-image`, `iron-localstorage`, `paper-expansion-panel` y `paper-textarea` | Se arregla al escribir la página de cada uno |
+| `paper-snackbar`, `paper-bottom-sheet` | Llevan las esquinas de 4 px, y no de 2 | Cambia lo que se ve: falta decidirlo |
+| `paper-bottom-sheet` | Con título y lista, las filas empiezan 8 px antes que el título | Igual |
 | `paper-autocomplete` | El atributo `focused`, que los campos se ponen solos, no sale en su API | Igual |
 
 ## Lo que falta en el proyecto

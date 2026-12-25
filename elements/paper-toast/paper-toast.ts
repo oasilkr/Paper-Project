@@ -20,25 +20,31 @@ export interface PaperToastOptions {
 let currentToast: PaperToast | null = null;
 
 /**
- * Se muestra con `opened`, `open()` o `show()`. `duration` en milisegundos; con
- * 0, un negativo o `Infinity` se queda hasta cerrarlo. El contenido (por
- * ejemplo un botón) va después de `text`.
+ * Un aviso breve que se va solo. Se muestra con `opened`, `open()` o `show()`.
  *
  * Con un diálogo abierto debajo, el aviso no le quita el cierre al pulsar fuera
  * ni, si es modal, la retención del foco y del Tab (en el original, sí). Escape
  * cierra antes el aviso, que es lo que está encima.
  *
  * Con el puntero encima o el foco dentro, el plazo se para, para que dé tiempo a
- * leerlo o a usar su botón; al salir vuelve a empezar (añadido propio).
+ * leerlo o a usar su botón; al salir vuelve a empezar (añadido propio). Si se
+ * cierra con el foco dentro, el foco vuelve a donde estaba.
  *
- * Evento `iron-announce` (burbujea; `detail.text`) al mostrarse: con él un
- * `iron-a11y-announcer` lo lee en voz alta.
+ * Clases: `capsule` (las esquinas, redondas) y `fit-bottom` (a todo el ancho y
+ * pegado abajo).
  *
- * Clases: `capsule` y `fit-bottom`. Variables: `--paper-toast-background-color` y
- * `--paper-toast-color`. Parte `label` (el texto).
+ * Eventos: `iron-announce` (al mostrarse; `detail.text`. Con él, un
+ * `iron-a11y-announcer` lo lee en voz alta).
+ *
+ * Variables: `--paper-toast-background-color` (el fondo) y
+ * `--paper-toast-color` (el texto).
+ *
+ * Partes: `label` (el texto).
+ *
+ * @slot - Lo que va después del texto, por ejemplo un botón.
  */
 export class PaperToast extends IronOverlayBehavior {
-  /* Un aviso no deja sin cerrar, ni sin su foco, al diálogo que haya debajo. */
+  /** No deja sin cerrar, ni sin su foco, al diálogo que haya debajo. */
   override readonly passive: boolean = true;
 
   static override styles = css`
@@ -102,11 +108,15 @@ export class PaperToast extends IronOverlayBehavior {
     duration: { type: Number },
   };
 
+  /** Lo que dice. */
   declare text: string;
+  /** Cuánto se ve, en milisegundos. Con 0, un negativo o `Infinity` se queda hasta cerrarlo. */
   declare duration: number;
   private _autoClose: ReturnType<typeof setTimeout> | undefined;
   /** Lo que ahora mismo para el plazo. */
   private readonly _holds = new Set<'pointer' | 'focus'>();
+  /** Lo que tenía el foco antes de que entrara en el aviso. */
+  private _cameFrom: HTMLElement | null = null;
 
   constructor() {
     super();
@@ -123,7 +133,11 @@ export class PaperToast extends IronOverlayBehavior {
       if (event.pointerType !== 'touch') this._hold('pointer');
     });
     this.addEventListener('pointerleave', () => this._release('pointer'));
-    this.addEventListener('focusin', () => this._hold('focus'));
+    this.addEventListener('focusin', (event) => {
+      this._hold('focus');
+      const from = event.relatedTarget;
+      if (from instanceof HTMLElement && from !== this && !this.contains(from)) this._cameFrom = from;
+    });
     this.addEventListener('focusout', (event) => {
       if (!(event.relatedTarget instanceof Node && this.contains(event.relatedTarget))) this._release('focus');
     });
@@ -164,6 +178,7 @@ export class PaperToast extends IronOverlayBehavior {
     if (wasOpened) this._announceAndTime();
   }
 
+  /** Lo cierra, como `close()`. */
   hide(): void {
     this.close();
   }
@@ -190,6 +205,14 @@ export class PaperToast extends IronOverlayBehavior {
       this.classList.toggle('paper-toast-closing', this.isConnected);
     }
     super._openedChanged();
+  }
+
+  /** Al cerrarse con el foco dentro, lo devuelve; si no estaba en él, no lo toca. */
+  protected override _applyFocus(): void {
+    const back = !this.opened && this.matches(':focus-within') ? this._cameFrom : null;
+    super._applyFocus();
+    if (!this.opened) this._cameFrom = null;
+    if (document.activeElement === document.body) back?.focus({ preventScroll: true });
   }
 
   protected override _renderOpened(): void {

@@ -17,20 +17,15 @@ import { paperDialogSharedStyles } from '../paper-dialog-behavior/paper-dialog-s
  * `<paper-button id="abrir">Abrir</paper-button>`
  * `<paper-dialog for="abrir"><h2>Título</h2><p>…</p></paper-dialog>`
  *
- * Contenido: un `h2` de título, lo que sea y un elemento con clase `buttons`.
- * Con `autofocus` se elige quién recibe el foco al abrir.
+ * Un cuadro sobre la página para pedir una decisión o enseñar un detalle. Lo que
+ * lleva `dialog-confirm` o `dialog-dismiss` lo cierra al pulsarlo, y `autofocus`
+ * elige quién recibe el foco al abrir.
  *
- * `for="id"` (añadido propio): un clic en ese elemento abre el diálogo, sin
- * script; admite varios `id` separados por espacios. Con `horizontal-align` o
- * `vertical-align`, el diálogo se coloca junto al que se pulsó.
+ * Variables: `--paper-dialog-background-color` (el fondo),
+ * `--paper-dialog-color` (el texto) y `--paper-dialog-button-color` (el texto
+ * de los botones de `buttons`).
  *
- * `animation` (añadido propio): `fade`, `scale`, `slide-down`, `slide-up`,
- * `slide-left`, `slide-right` o `none`. Como en el original, también
- * `entry-animation` y `exit-animation` con nombres de `neon-animation`, o la
- * propiedad `animationConfig` (`{ entry, exit }`).
- *
- * Variables: `--paper-dialog-background-color`, `--paper-dialog-color` y
- * `--paper-dialog-button-color` (el texto de los botones de `buttons`).
+ * @slot - Un `h2` de título, el contenido y un elemento con la clase `buttons`.
  */
 export class PaperDialog extends PaperDialogBehavior {
   static override styles = paperDialogSharedStyles;
@@ -43,10 +38,18 @@ export class PaperDialog extends PaperDialogBehavior {
     animationConfig: { attribute: false },
   };
 
+  /**
+   * El `id` de lo que lo abre al pulsarlo, o varios separados por espacios. Con
+   * `horizontal-align` o `vertical-align`, sale junto al que se pulsó.
+   */
   declare for: string | undefined;
+  /** Cómo entra y sale: `fade`, `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o `none`. */
   declare animation: string | undefined;
+  /** La animación de entrada, con su nombre de `neon-animation`. */
   declare entryAnimation: string | undefined;
+  /** La animación de salida, con su nombre de `neon-animation`. */
   declare exitAnimation: string | undefined;
+  /** Las dos, con sus opciones: `{ entry, exit }`. */
   declare animationConfig: AnimationSource['animationConfig'];
 
   private readonly _runner = new NeonAnimationRunner(this);

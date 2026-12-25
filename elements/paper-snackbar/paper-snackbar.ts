@@ -35,18 +35,22 @@ function showNext(): void {
  * Todo lo de `paper-toast` sirve aquí (`text`, `duration`, `show()`, `hide()`,
  * `opened`, el contenido propio después del texto). Además:
  *
- * - `action`: el texto del botón de acción. Pulsarlo emite `snackbar-action`
- *   (burbujea) y cierra el aviso.
- * - `closeable`: un botón para cerrarlo (`close-label`, `Cerrar`).
- * - `duration`: 4000 ms; con 0 o negativo se queda hasta cerrarlo (en M3, lo
- *   normal si lleva acción es dejarle más tiempo).
+ * - Un botón de acción, que cierra el aviso, y otro para cerrarlo sin más.
+ * - Dura 4 segundos en vez de 3.
  * - **Cola**: `show()` con otro aviso abierto lo deja esperando, y sale cuando
  *   el de delante se cierra. Mientras espera, `show()` otra vez solo cambia lo
  *   que mostrará.
  *
- * Variables: `--paper-snackbar-background` (`#313033`),
- * `--paper-snackbar-color`, `--paper-snackbar-action-color`. Partes: `label`,
- * `action`, `close`.
+ * Eventos: `snackbar-action` (se ha pulsado la acción).
+ *
+ * Variables: `--paper-snackbar-background` (el fondo),
+ * `--paper-snackbar-color` (el texto y el botón de cerrar) y
+ * `--paper-snackbar-action-color` (la acción).
+ *
+ * Partes: `label` (el texto), `action` (el botón de la acción) y `close` (el
+ * botón de cerrar).
+ *
+ * @slot - Lo que va después del texto y antes de los botones.
  */
 export class PaperSnackbar extends PaperToast {
   static override styles = css`
@@ -56,7 +60,7 @@ export class PaperSnackbar extends PaperToast {
         display: flex;
         align-items: center;
         gap: 8px;
-        min-width: 344px;
+        min-width: min(344px, 100vw - 24px);
         max-width: calc(100vw - 24px);
         min-height: 48px;
         padding: 6px 8px 6px 16px;
@@ -98,8 +102,11 @@ export class PaperSnackbar extends PaperToast {
     closeLabel: { type: String, attribute: 'close-label' },
   };
 
+  /** El texto del botón de acción. Sin él, no hay botón. */
   declare action: string | null | undefined;
+  /** Pone un botón para cerrarlo. */
   declare closeable: boolean;
+  /** El nombre del botón de cerrar. */
   declare closeLabel: string;
 
   constructor() {
@@ -127,6 +134,7 @@ export class PaperSnackbar extends PaperToast {
     super.show(options);
   }
 
+  /** Lo cierra o, si espera, lo saca de la cola. */
   override hide(): void {
     // Cerrar uno que espera, lo saca de la cola.
     const index = waiting.findIndex((entry) => entry.snackbar === this);

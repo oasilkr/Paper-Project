@@ -124,4 +124,34 @@ test('con el foco en su botón no se cierra solo, y al pasar de un botón a otro
   await until(() => !bar!.opened, 'cerrado solo');
 });
 
+test('tras su acción, el foco vuelve a donde estaba', async () => {
+  fixture.innerHTML = '<button id="fuera">Fuera</button><paper-snackbar action="Deshacer" text="Archivado"></paper-snackbar>';
+  const snackbar = fixture.querySelector('paper-snackbar')!;
+  const outside = fixture.querySelector<HTMLElement>('#fuera')!;
+  await settle(snackbar);
+  outside.focus();
+  snackbar.show();
+  await until(() => getComputedStyle(snackbar).opacity === '1', 'a la vista');
+  const action = snackbar.shadowRoot!.querySelector('paper-button')!;
+  action.focus();
+  action.click();
+  await until(() => getComputedStyle(snackbar).display === 'none', 'cerrada');
+  equal(document.activeElement, outside, 'el foco');
+});
+
+test('en una ventana estrecha cabe entera, con su margen a los dos lados', async () => {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'width: 320px; height: 300px; border: 0';
+  const map = document.querySelector('script[type=importmap]')?.outerHTML ?? '';
+  frame.srcdoc = `<!doctype html>${map}<script type="module" src="${new URL('../paper-snackbar.js', import.meta.url).href}"></script>
+    <paper-snackbar text="Mensaje archivado" action="Deshacer" closeable duration="0"></paper-snackbar>`;
+  fixture.replaceChildren(frame);
+  await until(() => frame.contentDocument?.querySelector('paper-snackbar')?.shadowRoot, 'cargada');
+  const bar = frame.contentDocument!.querySelector('paper-snackbar')!;
+  bar.show();
+  await until(() => bar.offsetWidth > 0, 'a la vista');
+  const { left, right } = bar.getBoundingClientRect();
+  equal(`${Math.round(left)} ${Math.round(right)}`, '12 308', 'los lados');
+});
+
 await run();

@@ -63,20 +63,30 @@ export abstract class IronFitBehavior extends LitElement {
   };
 
   private _fitInto: FitTarget = window;
+  /** Respecto de qué se alinea. Si no se dice, lo que lo contiene. */
   declare positionTarget: FitTarget | undefined;
+  /** El que se encoge si no cabe. Si no se dice, él mismo. */
   declare sizingTarget: HTMLElement;
+  /** Con qué lado se alinea en horizontal. Sin ninguna de las dos alineaciones, sale centrado. */
   declare horizontalAlign: HorizontalAlign | undefined;
+  /** Con qué lado se alinea en vertical. */
   declare verticalAlign: VerticalAlign | undefined;
+  /** Cuánto se separa en horizontal, en píxeles. */
   declare horizontalOffset: number;
+  /** Cuánto se separa en vertical, en píxeles. */
   declare verticalOffset: number;
+  /** Sale al lado de aquello con lo que se alinea, sin taparlo. */
   declare noOverlap: boolean;
+  /** Si no cabe, se alinea por el lado contrario. */
   declare dynamicAlign: boolean;
+  /** Se coloca al entrar en la página, sin esperar a abrirse. */
   declare autoFitOnAttach: boolean;
   /** Suma a los límites el grosor de las barras que aparezcan al colocar. */
   declare expandSizingTargetForScrollbars: boolean;
 
   private _fitInfo: FitInfo | null = null;
 
+  /** Dentro de qué tiene que caber. Si no se dice, la ventana. */
   get fitInto(): FitTarget {
     return this._fitInto;
   }
@@ -103,6 +113,7 @@ export abstract class IronFitBehavior extends LitElement {
     if (this.autoFitOnAttach) setTimeout(() => this.isConnected && this.fit());
   }
 
+  /** Lo coloca y limita su tamaño. */
   fit(): void {
     this.position();
     this.constrain();
@@ -117,6 +128,7 @@ export abstract class IronFitBehavior extends LitElement {
     this._fitInfo = null;
   }
 
+  /** Lo vuelve a colocar desde el principio. */
   refit(): void {
     const { scrollLeft, scrollTop } = this.sizingTarget;
     this.resetFit();
