@@ -2,7 +2,7 @@ De dos a cinco opciones cortas pegadas en una sola pieza. Se elige una, o varias
 
 ## Demostración
 
-```html playground multi disabled --paper-segmented-button-height
+```html playground multi disabled --paper-segmented-button-border-color
 <paper-segmented-button aria-label="Vista" selected="semana">
   <paper-segment value="dia">Día</paper-segment>
   <paper-segment value="semana">Semana</paper-segment>
@@ -134,7 +134,7 @@ equal(new FormData(stage.querySelector('form')).get('turno'), 'tarde', 'lo que s
 
 ## Personalización
 
-Los colores de cada opción son de `paper-segment`, y se pueden poner en el grupo.
+El alto y los colores de cada opción son de `paper-segment`, y se pueden poner en el grupo.
 
 ```html demo
 <style>

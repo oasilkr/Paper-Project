@@ -156,4 +156,16 @@ test('el contenido puede llegar por un slot reenviado', async () => {
   equal(dropdown.containedElement?.textContent, 'Reenviado', 'contenido');
 });
 
+test('abierto, si aquello de lo que cuelga cambia de alto, lo sigue', async () => {
+  const dropdown = await mount('no-overlap');
+  await opened(dropdown);
+  const anchor = document.getElementById('anchor')!;
+  near(content(dropdown).getBoundingClientRect().top, 230, 'debajo');
+  anchor.style.height = '50px';
+  await until(() => Math.abs(content(dropdown).getBoundingClientRect().top - 250) < 1.5, 'baja con él');
+  anchor.style.height = '30px';
+  await until(() => Math.abs(content(dropdown).getBoundingClientRect().top - 230) < 1.5, 'y sube');
+  await closed(dropdown);
+});
+
 run();

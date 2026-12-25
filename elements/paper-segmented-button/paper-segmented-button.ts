@@ -33,8 +33,7 @@ import type { PaperSegment } from '../paper-segment/paper-segment.js';
  * - En un `<form>` envía con `name` el `value` elegido; con `multi`, uno por
  *   segmento, en el orden en que se ven.
  *
- * Variables: `--paper-segmented-button-height` (el alto, y el doble del radio de
- * las esquinas) y `--paper-segmented-button-border-color` (el borde).
+ * Variable: `--paper-segmented-button-border-color` (el borde).
  *
  * Partes: `container` (la caja de las opciones).
  *
@@ -48,7 +47,7 @@ export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) im
       max-width: 100%;
       overflow: hidden;
       border: 1px solid var(--paper-segmented-button-border-color, rgba(0, 0, 0, 0.38));
-      border-radius: calc(var(--paper-segmented-button-height, 40px) / 2);
+      border-radius: 2px;
       vertical-align: middle;
     }
 

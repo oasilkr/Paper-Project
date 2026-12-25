@@ -426,4 +426,20 @@ test('si la lista se estrecha estando abierta, vuelve bajo el campo', async () =
   await until(() => Math.abs(left(list) - left(box)) < 2, 'otra vez bajo el campo');
 });
 
+test('con la lista abierta, si el mensaje de error sale o se va, la lista sigue pegada al campo', async () => {
+  const box = await mount(`<paper-autocomplete label="Cliente" error-message="Falta">${CLIENTS}</paper-autocomplete>`);
+  const plain = field(box).offsetHeight;
+  const gap = () => Math.round(box.shadowRoot!.querySelector('.popup')!.getBoundingClientRect().top - field(box).getBoundingClientRect().bottom);
+  input(box).focus();
+  await dropdownOpen(box);
+  await until(() => gap() === 0, 'abierta, pegada');
+  box.invalid = true;
+  await until(() => field(box).offsetHeight === plain + 20, 'sale el mensaje');
+  await until(() => gap() === 0, 'la lista baja con el campo');
+  box.invalid = false;
+  await until(() => field(box).offsetHeight === plain, 'se va');
+  await until(() => gap() === 0, 'y sube');
+  input(box).blur();
+});
+
 run();

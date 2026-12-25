@@ -140,4 +140,18 @@ test('formulario: envía el valor elegido', async () => {
   equal(new FormData(form).get('n'), 'Tercera', 'enviado');
 });
 
+test('el error abre su sitio y lo devuelve; el campo no se mueve', async () => {
+  const menu = await mount('error-message="Falta"');
+  const plain = menu.offsetHeight;
+  const line = () => Math.round(part(menu, 'iron-icon').getBoundingClientRect().top - menu.getBoundingClientRect().top);
+  const before = line();
+  menu.invalid = true;
+  await until(() => menu.offsetHeight === plain + 20, 'crece un renglón');
+  equal(line(), before, 'la flecha');
+  equal(trigger(menu).getAttribute('aria-describedby'), 'error', 'lo describe');
+  equal(part(menu, '#error').getBoundingClientRect().bottom <= menu.getBoundingClientRect().bottom, true, 'dentro de su caja');
+  menu.invalid = false;
+  await until(() => menu.offsetHeight === plain, 'vuelve a su alto');
+});
+
 run();

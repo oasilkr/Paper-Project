@@ -74,13 +74,15 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `paper-paginator` | Con el teclado, al llegar a la última página se perdía el foco |
 | `paper-card-stack` | Con un botón dentro de la tarjeta, al pasar a la siguiente se perdía el foco |
 | `paper-navigation-rail` | Con `modal`, el tabulador se salía si el pie llevaba un enlace normal |
+| `paper-input` y los que lo usan | El mensaje de error salía de la caja del campo y pisaba lo que hubiera debajo, como en Polymer; uno largo no pasaba de renglón |
+| `paper-radio-group` | Con `required` en sus botones, elegido uno seguían faltando los demás |
+| `paper-radio-button` | No válido, se veía igual |
+| `paper-segmented-button`, `paper-app-bar` flotante | Esquinas de 20 y 32 px; ahora de 2, como los demás |
 
 ### Pendientes
 
 | Dónde | Qué pasa | Por qué sigue así |
 | --- | --- | --- |
-| `paper-input` y los que lo usan | El mensaje de error sale de la caja del campo y puede pisar lo que haya debajo; es así en Polymer | Reservarle sitio cambia el alto de todos los formularios que ya existen: hay que decidirlo |
-| `paper-carousel`, `paper-segmented-button`, `paper-app-bar` flotante | Esquinas de 12, 20 y 32 px; los demás llevan 2 | Se revisará más adelante |
 | `paper-button` | Un color de fondo puesto desde fuera se queda también al deshabilitarlo | Manda el estilo de la página; explicado en su página |
 | 33 variables del tema | Existen solo como valor de reserva | Se definen con el tema oscuro |
 | 8 eventos | No se ha podido leer su tipo. Son de `iron-image`, `iron-localstorage`, `paper-expansion-panel` y `paper-textarea` | Se arregla al escribir la página de cada uno |
@@ -97,10 +99,10 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 
 Tomadas el 24 de diciembre de 2026:
 
-- Habrá tema oscuro. Falta elegir sus colores.
+- Habrá tema oscuro.
 - Se corrigen todos los hallazgos, según van apareciendo.
+- Las esquinas de `paper-segmented-button` y de la barra flotante de `paper-app-bar` son de 2 px. `paper-carousel` se queda con las suyas, de 12.
+- El mensaje de error de los campos abre su sitio solo cuando sale.
+- Un `paper-radio-button` no válido se pone rojo.
 
-Pendientes:
-
-1. Si se igualan las esquinas de los tres componentes que no llevan 2 px.
-2. Si el mensaje de error de los campos reserva su sitio.
+Pendiente: los colores del tema oscuro.

@@ -11,6 +11,7 @@ import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
 import { IronMenubarElement } from '../iron-menu-behavior/iron-menubar-behavior.js';
 import type { IronSelectableValue } from '../iron-selector/iron-selectable.js';
 import '../paper-radio-button/paper-radio-button.js';
+import type { PaperRadioButton } from '../paper-radio-button/paper-radio-button.js';
 
 const asides = unsafeCSS(ASIDE_SELECTOR);
 
@@ -78,6 +79,7 @@ export class PaperRadioGroup extends IronMenubarElement {
     this.selectedAttribute = 'checked';
     this.selectable = 'paper-radio-button';
     this.addEventListener('paper-radio-button-reset', this._onReset);
+    this.addEventListener('selected-item-changed', this._onChoice);
     this.addEventListener('paper-radio-button-save', () => (this._initial = this.selected));
   }
 
@@ -103,6 +105,15 @@ export class PaperRadioGroup extends IronMenubarElement {
   protected override firstUpdated(): void {
     this._initial = this.selected;
   }
+
+  /** Lo que se pide en un botón lo cumple cualquiera del grupo. */
+  private readonly _onChoice = (): void => {
+    for (const item of this.items as PaperRadioButton[]) {
+      if (!item.required) continue;
+      item._syncForm();
+      if (this.selectedItem) item.invalid = false;
+    }
+  };
 
   protected override _applySelection(item: HTMLElement, selected: boolean): void {
     super._applySelection(item, selected);

@@ -75,6 +75,14 @@ export class IronDropdown extends IronOverlayBehavior {
   private _allowOutsideScroll = false;
   private readonly _runner = new NeonAnimationRunner(this);
   private readonly _controlState = new IronControlState(this);
+  private _targetHeight = 0;
+  /** Un campo del que cuelga puede crecer o encoger, por ejemplo con su mensaje de error. */
+  private readonly _targetResizes = new ResizeObserver(([entry]) => {
+    const height = entry!.target.getBoundingClientRect().height;
+    if (height === this._targetHeight) return;
+    this._targetHeight = height;
+    this.requestRefit();
+  });
 
   constructor() {
     super();
@@ -111,6 +119,7 @@ export class IronDropdown extends IronOverlayBehavior {
 
   override disconnectedCallback(): void {
     this._runner.cancel();
+    this._targetResizes.disconnect();
     super.disconnectedCallback();
   }
 
@@ -140,6 +149,10 @@ export class IronDropdown extends IronOverlayBehavior {
       }
     }
     super._openedChanged();
+    this._targetResizes.disconnect();
+    if (!this.opened || !(this.positionTarget instanceof Element)) return;
+    this._targetHeight = this.positionTarget.getBoundingClientRect().height;
+    this._targetResizes.observe(this.positionTarget);
   }
 
   protected override _renderOpened(): void {

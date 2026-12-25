@@ -150,4 +150,11 @@ test('en un formulario envía lo elegido; con multi, uno por segmento y en el or
   equal(sent(), '', 'restablecido');
 });
 
+test('las esquinas de Paper: 2 px, mida lo que mida', async () => {
+  const { group } = await mount();
+  equal(getComputedStyle(group).borderRadius, '2px', 'de serie');
+  group.style.setProperty('--paper-segmented-button-height', '56px');
+  equal(getComputedStyle(group).borderRadius, '2px', 'más alto');
+});
+
 await run();

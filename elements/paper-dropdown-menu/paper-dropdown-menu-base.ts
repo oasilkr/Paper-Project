@@ -5,7 +5,7 @@
  * Valores originales: Copyright (c) 2015 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
  */
-import { html, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { isNestedChoice } from '../iron-behaviors/composition.js';
 import { helperSlot } from '../iron-behaviors/helper-slot.js';
 import { itemText } from '../iron-behaviors/row-action.js';
@@ -326,6 +326,11 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
 
   protected abstract _renderTrigger(): TemplateResult;
 
+  /** El mensaje de error, si no lo pinta el propio campo. */
+  protected _renderError(): TemplateResult | typeof nothing {
+    return nothing;
+  }
+
   override render() {
     // El original solo respetaba un desplazamiento distinto de 0.
     const offset = this.verticalOffset ?? this._defaultOffset;
@@ -349,6 +354,7 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
         ${this._renderTrigger()}
         <slot id="content" name="dropdown-content" slot="dropdown-content" @slotchange=${this._adoptContent}></slot>
       </paper-menu-button>
+      ${this._renderError()}
       ${helperSlot}
     `;
   }

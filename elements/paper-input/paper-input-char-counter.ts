@@ -13,7 +13,13 @@ export class PaperInputCharCounter extends LitElement implements PaperInputAddon
     :host {
       display: inline-block;
       float: right;
+      /* En el campo comparte renglón con el error, al final, y no lo hace más alto. */
+      flex: none;
+      height: 0;
+      margin-inline-start: auto;
+      padding-inline-start: 8px;
       ${paperFontCaption}
+      overflow: visible;
     }
 
     :host([hidden]) {

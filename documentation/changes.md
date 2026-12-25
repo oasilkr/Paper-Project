@@ -19,6 +19,11 @@ Sin publicar.
 - `paper-paginator`: si el botón que tiene el foco se queda sin página, el foco pasa al contrario; antes se perdía.
 - `paper-card-stack`: si el foco estaba en la tarjeta que se va, pasa al primer control de la que llega; antes se perdía.
 - `paper-navigation-rail`: con `modal`, el tabulador no sale tampoco cuando dentro hay enlaces o botones normales.
+- `paper-input`, `paper-textarea`, `paper-dropdown-menu` y todos los campos: el mensaje de error abre su sitio al salir y lo devuelve al irse; antes se pintaba encima de lo que hubiera debajo. Si es largo, pasa de renglón.
+- `iron-dropdown`: abierto, sigue a aquello de lo que cuelga si cambia de alto.
+- `paper-radio-button`: cuando no vale, el borde se pone rojo, como en `paper-checkbox`. Color propio: `--paper-radio-button-error-color`.
+- `paper-radio-group`: con `required` en sus botones basta con elegir uno; antes el formulario no se enviaba nunca.
+- `paper-segmented-button`, `paper-app-bar`: el primero, y la barra flotante, llevan las esquinas de 2 px de los demás.
 - `paper-chip`: al quitar la que tiene el foco, este pasa a la de al lado; antes se perdía.
 - `app-drawer`: con `aria-label` o `aria-labelledby` es una región con nombre; antes el nombre no se anunciaba.
 - `paper-stepper`, `paper-swatch-picker`, `paper-dialog-scrollable`, `paper-expansion-panel`: sin tema, sus líneas son del mismo gris que las de los demás, `rgba(0, 0, 0, 0.12)`.

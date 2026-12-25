@@ -181,6 +181,7 @@ export class PaperInputContainer extends LitElement {
     }
 
     .add-on-content {
+      display: flex;
       position: relative;
     }
 

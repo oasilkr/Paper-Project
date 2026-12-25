@@ -41,15 +41,18 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
         caret-color: transparent;
       }
 
-      /* La onda cubre el campo con borde. */
-      :host([outlined]) paper-ripple {
-        top: 16px;
-        bottom: 8px;
-        border-radius: 4px;
+      /* Va dentro del campo: cubre la etiqueta y la línea, no el mensaje de error. */
+      paper-ripple {
+        inset: -16px 0 -2px;
       }
 
-      :host([outlined][no-label-float]) paper-ripple {
+      :host([no-label-float]) paper-ripple {
         top: 0;
+      }
+
+      :host([outlined]) paper-ripple {
+        inset: 0;
+        border-radius: 4px;
       }
     `,
   ];
@@ -92,7 +95,6 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
   protected override _renderTrigger() {
     return html`
       <div class="dropdown-trigger" slot="dropdown-trigger">
-        <paper-ripple .noink=${this.noink}></paper-ripple>
         <paper-input
           id="input"
           part="input-field"
@@ -116,6 +118,7 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
           @focusin=${this._onFieldFocus}
         >
           <iron-icon icon="paper-dropdown-menu:arrow-drop-down" slot="suffix"></iron-icon>
+          <paper-ripple slot="suffix" .noink=${this.noink}></paper-ripple>
         </paper-input>
       </div>
     `;

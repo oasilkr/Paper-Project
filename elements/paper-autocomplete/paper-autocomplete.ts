@@ -840,6 +840,13 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     }
   }
 
+  /** El mensaje de error cambia el alto del campo: la lista lo sigue. */
+  private readonly _resizes = new ResizeObserver(() => {
+    const height = this._field?.getBoundingClientRect().height;
+    if (!this._opened) this._resizes.disconnect();
+    else if (this._dropdown && height) this._dropdown.verticalOffset = height;
+  });
+
   private async _show(): Promise<void> {
     await this.updateComplete;
     const dropdown = this._dropdown;
@@ -857,6 +864,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     dropdown.horizontalAlign = 'left';
     await this._fieldInView(field);
     if (!this._opened) return;
+    this._resizes.observe(field);
     dropdown.open();
     requestAnimationFrame(() => {
       const target = this._active ?? this._chosen;

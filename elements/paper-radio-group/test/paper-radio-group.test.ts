@@ -257,4 +257,21 @@ test('un botón que llega al grupo por un slot tampoco emite change dos veces', 
   equal([group.selected, changes()].join(), 'b,1', 'uno');
 });
 
+test('con required en sus botones: sin elegir, todos en rojo; al elegir uno, ninguno', async () => {
+  fixture.innerHTML = `<form><paper-radio-group>${['a', 'b', 'c'].map((name) => radio(name, 'required')).join('')}</paper-radio-group></form>`;
+  const form = fixture.querySelector('form')!;
+  const group = fixture.querySelector('paper-radio-group')!;
+  await settle(group);
+  const reds = () => [...group.querySelectorAll('paper-radio-button')].filter((item) => getComputedStyle(item.shadowRoot!.getElementById('offRadio')!).borderTopColor === 'rgb(221, 44, 0)').length;
+  equal(form.checkValidity(), false, 'falta elegir');
+  await until(() => reds() === 3, 'los tres');
+  button(group, 'b').click();
+  await until(() => reds() === 0, 'ninguno');
+  equal(form.checkValidity(), true, 'vale');
+  form.reset();
+  await until(() => !group.selectedItem, 'sin elegir otra vez');
+  equal(reds(), 0, 'restaurar no riñe');
+  equal(form.checkValidity(), false, 'vuelve a faltar');
+});
+
 run();

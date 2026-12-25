@@ -75,6 +75,8 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
 
       :host([invalid]) #input {
         border-bottom: 2px solid var(--paper-dropdown-error-color, var(--error-color, #dd2c00));
+        /* La línea más gruesa no baja lo demás. */
+        margin-bottom: -1px;
       }
 
       :host([no-label-float]) #input {
@@ -167,22 +169,39 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         right: auto;
       }
 
+      paper-ripple {
+        inset: 12px 0 8px;
+      }
+
+      :host([no-label-float]) paper-ripple {
+        top: 8px;
+      }
+
+      /* Como el de paper-input: abre su sitio al salir, justo bajo la línea. */
       .error {
         ${paperFontCaption}
-        display: inline-block;
+        display: grid;
+        grid-template-rows: 0fr;
+        margin: -8px 0 8px;
         visibility: hidden;
         color: var(--paper-dropdown-error-color, var(--error-color, #dd2c00));
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: -12px;
+        transition: grid-template-rows 0.2s ease-in-out;
+      }
+
+      .error > span {
+        min-height: 0;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
 
       :host([invalid]) .error {
+        grid-template-rows: 1fr;
         visibility: visible;
       }
 
       @media (prefers-reduced-motion: reduce) {
+        .error,
         label,
         label::after {
           transition: none;
@@ -236,9 +255,12 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         <!-- El espacio duro mantiene el alto sin valor. -->
         <div id="input" part="input" tabindex="-1">${this.value || '\u00a0'}</div>
         <iron-icon part="icon" icon="paper-dropdown-menu:arrow-drop-down"></iron-icon>
-        <span id="error" class="error" part="error" aria-hidden="true">${this._errorText}</span>
       </div>
     `;
+  }
+
+  protected override _renderError() {
+    return html`<div id="error" class="error" part="error" aria-hidden="true"><span>${this._errorText}</span></div>`;
   }
 }
 

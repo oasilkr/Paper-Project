@@ -137,7 +137,7 @@ export abstract class PaperCheckedElementBehavior
     return this._isDisabled || (this._hasRequired && this._passesValidator(value));
   }
 
-  private get _hasRequired(): boolean {
+  protected get _hasRequired(): boolean {
     return !this.required || this.checked;
   }
 

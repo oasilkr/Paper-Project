@@ -9,21 +9,25 @@ import { announceAddon, type PaperInputAddon, type PaperInputState } from './pap
 
 /**
  * Mensaje de error de `paper-input-container`; visible solo cuando el campo no
- * es válido (`invalid`, reflejado y de solo lectura).
+ * es válido (`invalid`, reflejado y de solo lectura). Abre su sitio al salir y lo
+ * devuelve al irse; en el original se pintaba encima de lo que hubiera debajo.
  */
 export class PaperInputError extends LitElement implements PaperInputAddon {
   static override styles = css`
+    /* Cerrado no ocupa. Se abre poco a poco: un botón que haya debajo no se va de golpe del puntero. */
     :host {
-      display: inline-block;
+      display: grid;
+      grid-template-rows: 0fr;
+      flex: 1 1 0;
+      min-width: 0;
       visibility: hidden;
       color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
       ${paperFontCaption}
-      position: absolute;
-      left: 0;
-      right: 0;
+      transition: grid-template-rows 0.2s ease-in-out;
     }
 
     :host([invalid]) {
+      grid-template-rows: 1fr;
       visibility: visible;
     }
 
@@ -33,11 +37,21 @@ export class PaperInputError extends LitElement implements PaperInputAddon {
 
     /* Oculta también el texto cuando se referencia con aria-describedby. */
     #a11yWrapper {
+      min-height: 0;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      white-space: normal;
       visibility: hidden;
     }
 
     :host([invalid]) #a11yWrapper {
       visibility: visible;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :host {
+        transition: none;
+      }
     }
   `;
 

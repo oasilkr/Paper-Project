@@ -38,11 +38,11 @@ test('sin botón flotante, las acciones llegan hasta el margen de la barra', asy
   await until(() => end() > 60, 'si llega después, se ve');
 });
 
-test('flotante: cápsula con sombra que no ocupa todo el ancho; no-elevation la quita; vibrant cambia el color', async () => {
+test('flotante: una barra con sombra que no ocupa todo el ancho; no-elevation la quita; vibrant cambia el color', async () => {
   const bar = await mount('variant="floating"', `<paper-icon-button slot="actions" icon="add"></paper-icon-button><paper-icon-button slot="actions" icon="add"></paper-icon-button>`);
   const box = part(bar, '#bar');
   equal(Math.round(bar.getBoundingClientRect().width) < 600, true, 'no a todo el ancho');
-  equal(parseInt(getComputedStyle(box).borderRadius) >= 32, true, 'cápsula');
+  equal(getComputedStyle(box).borderRadius, '2px', 'las esquinas de Paper');
   equal(getComputedStyle(box).boxShadow !== 'none', true, 'con sombra');
   bar.noElevation = true;
   await settle(bar);

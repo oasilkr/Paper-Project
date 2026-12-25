@@ -200,7 +200,7 @@ test('lleva la flecha y la onda sobre el campo', async () => {
   const menu = await mount();
   const icon = menu.shadowRoot!.querySelector('iron-icon')!;
   await until(() => Boolean(icon.shadowRoot!.querySelector('path')), 'icono');
-  equal(menu.getRipple().parentElement!.className, 'dropdown-trigger', 'onda');
+  equal(menu.getRipple().parentElement!, field(menu), 'onda');
   equal(menu.shadowRoot!.querySelectorAll('paper-ripple').length, 1, 'una sola');
 });
 
@@ -240,5 +240,24 @@ test('outlined: el campo es el paper-input con borde y la onda lo cubre', async 
   equal(input(menu).getAttribute('aria-expanded'), 'true', 'aria-expanded');
   await closed(menu, () => menu.close());
 });
+
+for (const attributes of ['', 'no-label-float', 'outlined']) {
+  test(`el error abre su sitio y la onda sigue solo sobre el campo: ${attributes || 'normal'}`, async () => {
+    const menu = await mount(`${attributes} error-message="Falta"`);
+    const wave = () => {
+      const box = menu.shadowRoot!.querySelector('paper-ripple')!.getBoundingClientRect();
+      const host = menu.getBoundingClientRect();
+      return `${Math.round(box.top - host.top)} ${Math.round(box.height)} ${Math.round(box.left - host.left)} ${Math.round(box.width - host.width)}`;
+    };
+    const plain = menu.offsetHeight;
+    const before = wave();
+    equal(before, attributes === 'outlined' ? '16 48 0 0' : attributes ? '8 26 0 0' : '12 42 0 0', 'la onda, como siempre');
+    menu.invalid = true;
+    await until(() => menu.offsetHeight === plain + 20, 'crece un renglón');
+    equal(wave(), before, 'la onda no baja sobre el mensaje');
+    menu.invalid = false;
+    await until(() => menu.offsetHeight === plain, 'vuelve a su alto');
+  });
+}
 
 run();

@@ -473,4 +473,42 @@ test('outlined en RTL: la etiqueta flotante y su hueco van a la derecha', async 
   equal(Math.round(host.right - legend.right), 8, 'hueco a la derecha');
 });
 
+for (const [kind, attributes] of [['con subrayado', ''], ['con borde', 'outlined'], ['con contador', 'char-counter maxlength="9"']] as const) {
+  test(`el mensaje de error abre su sitio al salir y lo devuelve al irse: ${kind}`, async () => {
+    fixture.innerHTML = `<paper-input label="L" ${attributes} error-message="Falta"></paper-input><p style="margin:0">Debajo</p>`;
+    const element = fixture.querySelector('paper-input')!;
+    const below = fixture.querySelector('p')!;
+    await ready(element);
+    const plain = element.offsetHeight;
+    element.invalid = true;
+    await until(() => element.offsetHeight === plain + 20, 'crece un renglón');
+    const error = part(element, 'paper-input-error');
+    equal(error.getBoundingClientRect().bottom <= below.getBoundingClientRect().top, true, 'no pisa lo de debajo');
+    if (attributes.startsWith('char')) {
+      const counter = part(element, 'paper-input-char-counter').getBoundingClientRect();
+      equal(Math.round(counter.top), Math.round(error.getBoundingClientRect().top), 'el contador, en su mismo renglón');
+      equal(Math.round(counter.right), Math.round(element.getBoundingClientRect().right), 'y a la derecha');
+      equal(getComputedStyle(part(element, 'paper-input-char-counter')).overflow, 'visible', 'se ve, aunque no ocupe alto');
+    }
+    element.invalid = false;
+    await until(() => element.offsetHeight === plain, 'vuelve a su alto');
+  });
+}
+
+test('un mensaje de error largo ocupa los renglones que necesita', async () => {
+  const element = await mount('<paper-input style="width:80px" error-message="Escriba su nombre completo, como en el pasaporte"></paper-input>');
+  const plain = element.offsetHeight;
+  element.invalid = true;
+  await until(() => element.offsetHeight >= plain + 60, 'tres renglones o más');
+});
+
+test('sin mensaje de error, el campo no válido no cambia de alto', async () => {
+  const element = await mount('<paper-input label="L"></paper-input>');
+  const plain = element.offsetHeight;
+  element.invalid = true;
+  await ready(element);
+  await wait(300);
+  equal(element.offsetHeight, plain, 'alto');
+});
+
 await run();

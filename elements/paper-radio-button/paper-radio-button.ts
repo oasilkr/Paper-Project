@@ -30,6 +30,7 @@ import { paperFontCommonBase } from '../paper-styles/typography.js';
  * `--paper-radio-button-unchecked-color` (el borde sin marcar),
  * `--paper-radio-button-unchecked-ink-color` (la onda, sin marcar),
  * `--paper-radio-button-unchecked-background-color` (el fondo sin marcar),
+ * `--paper-radio-button-error-color` (el borde cuando no vale),
  * `--paper-radio-button-label-color` (la etiqueta) y
  * `--paper-radio-button-label-spacing` (la separación de la etiqueta).
  *
@@ -141,6 +142,10 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
       margin-right: var(--paper-radio-button-label-spacing, 10px);
     }
 
+    :host([invalid]:not([checked])) #offRadio {
+      border-color: var(--paper-radio-button-error-color, var(--error-color, #dd2c00));
+    }
+
     :host(:disabled) #offRadio {
       border-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
       opacity: 0.5;
@@ -207,9 +212,18 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
 
   /** En un grupo no cambia por sí mismo: marca, desmarca y avisa el grupo. */
   protected override _canToggle(): boolean {
-    // Directo, o llevado hasta el grupo por un `slot`.
+    return !this._group;
+  }
+
+  /** Su grupo: directo, o llevado hasta él por un `slot`. */
+  private get _group(): (Element & { selectedItem?: Element | null }) | null {
     const parent = this.assignedSlot?.parentElement ?? this.parentElement;
-    return parent?.localName !== 'paper-radio-group';
+    return parent?.localName === 'paper-radio-group' ? parent : null;
+  }
+
+  /** En un grupo basta con que haya uno elegido, como en los nativos. */
+  protected override get _hasRequired(): boolean {
+    return super._hasRequired || Boolean(this._group?.selectedItem);
   }
 
   override _saveDefault(): void {

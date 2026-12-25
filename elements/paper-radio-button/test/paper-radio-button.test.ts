@@ -110,4 +110,19 @@ test('en un formulario se envía solo si está marcado, y required lo exige', as
   equal(element.checked, false, 'restaurado');
 });
 
+test('no válido: el borde, en rojo; marcado o deshabilitado, no', async () => {
+  const element = await mount('required');
+  const border = () => style(element, 'offRadio').borderTopColor;
+  equal(element.validate(), false, 'falta');
+  await until(() => border() === 'rgb(221, 44, 0)', 'rojo');
+  element.style.setProperty('--paper-radio-button-error-color', 'rgb(1, 2, 3)');
+  await until(() => border() === 'rgb(1, 2, 3)', 'su variable');
+  element.disabled = true;
+  await until(() => border() === 'rgb(33, 33, 33)', 'deshabilitado');
+  element.disabled = false;
+  await settle(element);
+  element.click();
+  await until(() => border() === 'rgb(63, 81, 181)', 'marcado');
+});
+
 run();

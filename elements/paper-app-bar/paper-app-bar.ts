@@ -28,7 +28,7 @@ import './paper-app-bar-icons.js';
  * ```
  *
  * - `variant`: `docked` (por defecto, a todo el ancho y con las esquinas
- *   rectas) o `floating` (una cápsula centrada que flota sobre el contenido,
+ *   rectas) o `floating` (una barra centrada que flota sobre el contenido,
  *   con sombra; `no-elevation` la quita sobre un fondo que ya se distingue).
  * - `position`: `top` (por defecto) o `bottom`. Con `fixed` se pega al borde de
  *   la ventana, y con `variant="floating"` queda a un margen del borde.
@@ -155,7 +155,7 @@ export class PaperAppBar extends LitElement {
         padding: 0 12px;
         gap: 4px;
         border: none;
-        border-radius: 32px;
+        border-radius: 2px;
         box-shadow: var(
           --shadow-elevation-4dp,
           0 4px 5px 0 rgba(0, 0, 0, 0.14),

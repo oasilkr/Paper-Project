@@ -36,17 +36,6 @@ export const paperDropdownMenuSharedStyles = css`
     display: none;
   }
 
-  :host([no-label-float]) paper-ripple {
-    top: 8px;
-  }
-
-  paper-ripple {
-    top: 12px;
-    left: 0;
-    bottom: 8px;
-    right: 0;
-  }
-
   paper-menu-button {
     display: block;
     padding: 0;

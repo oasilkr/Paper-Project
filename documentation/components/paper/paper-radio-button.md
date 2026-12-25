@@ -104,6 +104,10 @@ El borde y el punto son dos círculos, uno encima del otro:
 
 <!-- css #onRadio -->
 
+Cuando no vale:
+
+<!-- css :host([invalid]:not([checked])) #offRadio -->
+
 Al marcarlo, el punto crece hasta la mitad:
 
 <!-- css :host([checked]) #onRadio -->
@@ -136,7 +140,7 @@ equal(dentro('.mayor', 'radioContainer').offsetWidth, 24, 'su tamaño');
 | Sin marcar | Nada | Un borde | `checked` es `false` | `aria-checked="false"` |
 | Marcado | Pulsarlo, o elegirlo en su grupo | El borde de color y el punto | `checked`; `change`, `iron-change` y `checked-changed` | `aria-checked="true"` |
 | Con el foco del teclado | El tabulador, o las flechas en un grupo | La onda se queda puesta | `focused`; `focused-changed` | Botón de opción, con su etiqueta |
-| No válido | `required` sin marcar, al enviar | Nada | `invalid`; `invalid-changed` | `aria-invalid="true"` |
+| No válido | `required` sin marcar, al enviar | El borde en rojo | `invalid`; `invalid-changed` | `aria-invalid="true"` |
 | Deshabilitado | `disabled`, suyo o de un `<fieldset>` | Más tenue y en gris | `disabled`; `disabled-changed` | `aria-disabled="true"` |
 
 ## Accesibilidad
@@ -170,10 +174,10 @@ Se ve y se maneja como `@polymer/paper-radio-button` 3. Cambia esto:
 | En Polymer | Aquí |
 | --- | --- |
 | Para enviarlo hacía falta `iron-form` | Va en cualquier `<form>` |
+| Cuando no valía se veía igual | El borde en rojo, como en `paper-checkbox` |
 | El mixin `--paper-radio-button-radio-container` | La parte `radio` |
 | Los mixins `--paper-radio-button-label` y `--paper-radio-button-label-checked` | La parte `label` |
 
 ## Limitaciones
 
 - Dos sueltos con el mismo `name` no se excluyen, al contrario que los del navegador: eso lo hace el grupo.
-- Cuando no vale no cambia de color: el error lo tiene que decir la página.

@@ -190,7 +190,7 @@ Así se cargan una vez y se filtran en el navegador. Si son demasiadas, `query-p
 
 ### En un formulario
 
-Con `name` envía su `value`. `required` lo hace obligatorio, y el formulario no se envía hasta que haya algo. El mensaje de error sale debajo del campo, fuera de su caja: hay que dejarle sitio, aquí con un párrafo.
+Con `name` envía su `value`. `required` lo hace obligatorio, y el formulario no se envía hasta que haya algo. El mensaje de error abre su sitio debajo del campo y lo devuelve al corregirlo.
 
 ```html demo
 <form id="pedido">

@@ -111,6 +111,30 @@ const grupo = stage.querySelector('paper-radio-group');
 await until(() => grupo.selected === 'mediana', 'al restaurar vuelve la primera');
 ```
 
+### Que haya que elegir
+
+`required` va en los botones, y lo cumple cualquiera de ellos. Al enviar sin elegir, se ponen en rojo.
+
+```html demo
+<form>
+  <paper-radio-group aria-label="Turno">
+    <paper-radio-button name="dia" required>Día</paper-radio-button>
+    <paper-radio-button name="noche" required>Noche</paper-radio-button>
+  </paper-radio-group>
+  <paper-button raised type="submit">Enviar</paper-button>
+</form>
+```
+
+```js check
+const form = stage.querySelector('form');
+const [dia, noche] = stage.querySelectorAll('paper-radio-button');
+equal(form.checkValidity(), false, 'falta elegir');
+await until(() => dia.invalid && noche.invalid, 'los dos en rojo');
+noche.click();
+await until(() => !dia.invalid && !noche.invalid, 'ninguno');
+equal(form.checkValidity(), true, 'se puede enviar');
+```
+
 ## Anatomía
 
 ```html anatomy x2
@@ -198,9 +222,10 @@ Se ve y se maneja como `@polymer/paper-radio-group` 3. Cambia esto:
 | --- | --- |
 | No emitía `change` | Lo emite el botón elegido, como los del navegador |
 | Al restaurar el formulario cada botón iba por su lado | Vuelve la elección inicial |
+| Con `required` en los botones, había que marcarlos todos | Basta con elegir uno |
 | Cada botón se importaba aparte | Vienen con el grupo |
 
 ## Limitaciones
 
-- No tiene `required`: para exigir que se elija una, ponga `selected` desde el principio.
+- No tiene `required` propio: póngalo en sus botones.
 - `name` es a la vez lo que distingue a la opción y el nombre con el que se envía. Para enviar siempre el mismo, use `attr-for-selected="value"` y el mismo `name` en todos.
