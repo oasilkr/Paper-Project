@@ -1,0 +1,8 @@
+{
+  "total": 7,
+  "pedidos": [
+    { "numero": 1042, "ciudad": "Lima", "estado": "Recibido" },
+    { "numero": 1043, "ciudad": "Quito", "estado": "Enviado" },
+    { "numero": 1044, "ciudad": "Bogotá", "estado": "Recibido" }
+  ]
+}

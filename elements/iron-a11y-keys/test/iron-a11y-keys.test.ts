@@ -100,4 +100,23 @@ test('al salir de la página deja de escuchar', async () => {
   equal(log.length, 0, 'nada');
 });
 
+test('for: el destino puede llegar después, o cambiarse por otro', async () => {
+  const keys = await mount('<iron-a11y-keys for="tarde" keys="enter"></iron-a11y-keys>');
+  const log = listen(keys);
+  const one = document.createElement('div');
+  one.id = 'tarde';
+  fixture.append(one);
+  await settle(keys);
+  press(one, 'Enter');
+  equal(log.length, 1, 'el que llegó después');
+  const two = document.createElement('div');
+  two.id = 'tarde';
+  one.replaceWith(two);
+  await settle(keys);
+  press(two, 'Enter');
+  equal(log.length, 2, 'el que lo cambió');
+  press(fixture, 'Enter');
+  equal(log.length, 2, 'y nada más');
+});
+
 await run();

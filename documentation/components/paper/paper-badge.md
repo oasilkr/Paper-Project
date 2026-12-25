@@ -2,7 +2,7 @@ Un círculo pequeño, con un número o un icono, en la esquina de otro elemento.
 
 ## Demostración
 
-```html playground label dot show-zero --paper-badge-background
+```html playground label icon dot show-zero --paper-badge-background --paper-badge-text-color --paper-badge-width --paper-badge-height
 <paper-button raised>Recibidos<paper-badge label="3"></paper-badge></paper-button>
 ```
 
@@ -200,6 +200,7 @@ equal(circulo(ancha).offsetWidth > 20, true, 'se ensancha con el texto');
 - `paper-dropdown-menu`: puesta en una opción, no entra en el texto del elegido. <!-- prueba: el texto del elegido no incluye rótulos, insignias ni acciones -->
 - `paper-avatar`: en la esquina de la imagen, también en una fila. <!-- prueba: paper-avatar en una fila con insignia, y en una tarjeta -->
 - `paper-navigation-bar`: es la que llevan sus destinos. <!-- prueba: insignias: con texto y punto, de paper-badge -->
+- Un elemento que llega después, o se cambia por otro con el mismo `id`: lo encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-badge, for -->
 
 ## Dependencias
 

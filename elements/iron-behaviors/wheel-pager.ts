@@ -73,6 +73,7 @@ export class WheelPager {
     mine.add(this.pages);
   }
 
+  /** Atiende un evento de rueda, por si llega de otra parte. */
   readonly handle = (event: WheelEvent): void => {
     if (event.defaultPrevented) return;
     const direction = directionOf(event);

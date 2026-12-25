@@ -88,6 +88,5 @@ La barra lateral, el buscador, el inventario y el paso entre páginas se actuali
 
 ## Lo que falta por resolver
 
-- **Paquetes compartidos.** No tienen etiqueta, así que su API son las funciones y clases que exportan. El generador todavía no las lee.
 - **Animaciones.** `neon-animation` lleva una sección propia, que se probará con su página.
 - **Tema oscuro.** Los colores del sitio están en un solo archivo, pero los de los componentes no.

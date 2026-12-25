@@ -30,13 +30,14 @@ export function encodeParams(params: QueryParams | null | undefined): string {
 }
 
 /**
- * Traduce entre el texto de la consulta (`params-string`) y un objeto
- * (`paramsObject`). Junto a `iron-location`, para leer y escribir parámetros.
+ * Traduce entre el texto de la consulta y un objeto. Junto a `iron-location`,
+ * para leer y escribir parámetros.
  *
  * Como Lit no ve los cambios dentro de un objeto, para cambiar un parámetro se
  * asigna un objeto nuevo.
  *
- * Eventos `params-string-changed` y `params-object-changed` (`detail.value`).
+ * Eventos: `params-string-changed` (cambia `paramsString`; `detail.value`) y
+ * `params-object-changed` (cambia `paramsObject`; `detail.value`).
  */
 export class IronQueryParams extends LitElement {
   static override styles = css`
@@ -53,6 +54,7 @@ export class IronQueryParams extends LitElement {
   private _string: string | undefined;
   private _object: Record<string, unknown> | undefined;
 
+  /** El texto: `a=1&b=2`. */
   get paramsString(): string | undefined {
     return this._string;
   }
@@ -66,6 +68,7 @@ export class IronQueryParams extends LitElement {
     this._setObject(decodeParams(value));
   }
 
+  /** Lo mismo, en un objeto. Para cambiar algo se asigna otro. */
   get paramsObject(): Record<string, unknown> | undefined {
     return this._object;
   }

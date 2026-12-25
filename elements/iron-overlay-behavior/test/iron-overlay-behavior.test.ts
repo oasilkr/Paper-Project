@@ -48,6 +48,20 @@ test('Escape y un clic fuera la cancelan; dentro no', async () => {
   equal(overlay.closingReason?.canceled, true, 'cancelada con clic');
 });
 
+test('Escape nada más cerrar la de encima llega a la de debajo', async () => {
+  const below = await mount();
+  await opened(below);
+  const above = below.cloneNode() as typeof below;
+  fixture.append(above);
+  await opened(above);
+  above.close();
+  // En el mismo fotograma, cuando aún se está cerrando.
+  key(document.body, 'keydown', 'Escape');
+  equal(below.opened, false, 'cerrada');
+  equal(below.closingReason?.canceled, true, 'con Escape');
+  await until(() => below.style.display === 'none' && above.style.display === 'none', 'ocultas');
+});
+
 test('preventDefault en iron-overlay-canceled y los atributos no-cancel la conservan', async () => {
   const overlay = await mount();
   await opened(overlay);

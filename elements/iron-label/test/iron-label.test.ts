@@ -6,7 +6,7 @@ import '../../paper-button/paper-button.js';
 import '../../paper-listbox/paper-listbox.js';
 import '../../paper-item/paper-item.js';
 import type { IronLabel } from '../iron-label.js';
-import { equal, fixture, mountElement, run, settle, test } from '../../test-support/harness.js';
+import { equal, fixture, mountElement, run, settle, test, until } from '../../test-support/harness.js';
 
 type Checkable = HTMLElement & { checked: boolean };
 
@@ -81,6 +81,23 @@ test('el destino que llega después y el que se va', async () => {
   equal(box.getAttribute('aria-labelledby'), label.id, 'lo nombra');
   label.remove();
   equal(box.hasAttribute('aria-labelledby'), false, 'al salir lo suelta');
+});
+
+test('for: un destino que llega después, o que se cambia por otro con el mismo id', async () => {
+  const label = await mountElement<IronLabel>('iron-label', '<iron-label id="lbl" for="tarde">Pulsa</iron-label><div id="sitio"></div>');
+  equal(label.target, null, 'todavía no está');
+  const place = fixture.querySelector('#sitio')!;
+  place.innerHTML = '<paper-checkbox id="tarde"></paper-checkbox>';
+  const first = place.firstElementChild as Checkable;
+  await until(() => label.target === first, 'lo encuentra al llegar');
+  equal(first.getAttribute('aria-labelledby'), 'lbl', 'y lo nombra');
+  place.innerHTML = '<paper-checkbox id="tarde"></paper-checkbox>';
+  const second = place.firstElementChild as Checkable;
+  await until(() => label.target === second, 'pasa al que lo sustituye');
+  equal(second.getAttribute('aria-labelledby'), 'lbl', 'también con nombre');
+  label.click();
+  await settle(second as never);
+  equal(`${first.checked} ${second.checked}`, 'false true', 'y es el que se pulsa');
 });
 
 test('dentro de una fila de lista: pulsar el texto cambia el interruptor, no la selección por dos', async () => {

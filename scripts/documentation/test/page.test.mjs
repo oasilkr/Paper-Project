@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parse } from '../markdown.mjs';
 import { componentPage, importsOf, textPage } from '../page.mjs';
-import { API, library, packages, PAGE, site } from './fake.mjs';
+import { API, EXPORTS, library, packages, PAGE, SHARED, sharedSite, site } from './fake.mjs';
 
 const make = (source = PAGE, name = 'x-uno', given = site) => componentPage(parse(source, 'x-uno.md'), name, given);
 const section = (body, id) => new RegExp(`<section aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(body)?.[0] ?? assert.fail(`no hay ninguna sección ${id}`);
@@ -108,13 +108,75 @@ test('las comprobaciones no se ven: van aparte, cada una con su ejemplo', async 
 test('los controles salen del tipo de cada atributo', async () => {
   const demo = section((await make()).body, 'demostracion');
   assert.match(demo, /<paper-toggle-button data-control="raised" checked><code>raised<\/code><\/paper-toggle-button>/);
-  assert.match(demo, /<paper-dropdown-menu data-control="type"[^>]*label="type"[^>]*><paper-listbox slot="dropdown-content" attr-for-selected="value" selected="button">/);
+  assert.match(demo, /<paper-dropdown-menu dynamic-align data-control="type"[^>]*label="type"[^>]*><paper-listbox slot="dropdown-content" attr-for-selected="value" selected="button">/);
   assert.match(demo, /<paper-input data-control="min-length" type="number" label="min-length"/);
   assert.match(demo, /<paper-listbox[^>]*selected=""><paper-item value="">sin ponerlo<\/paper-item><paper-item value="a">a<\/paper-item><paper-item value="-b">-b<\/paper-item>/);
   assert.match(demo, /<paper-input data-control="texto" label="Texto" value="Uno"/);
   assert.match(demo, /<paper-swatch-picker data-control="--x-uno-color"/);
   // Los controles parten del código que se ve: no va dos veces.
   assert.equal(demo.match(/Uno/g).length, 3);
+});
+
+test('una medida se escribe, aunque el nombre de su variable lleve «color»', async () => {
+  const api = { ...API, variables: [...API.variables, { name: '--x-uno-color-area-height', default: '128px', description: 'El alto.' }] };
+  const wide = { ...site, library: { ...library, api: () => api } };
+  const demo = section((await make(PAGE.replace('texto --x-uno-color', 'texto --x-uno-color --x-uno-color-area-height'), 'x-uno', wide)).body, 'demostracion');
+  assert.match(demo, /<paper-swatch-picker data-control="--x-uno-color"/);
+  assert.match(demo, /<paper-input data-control="--x-uno-color-area-height" label="--x-uno-color-area-height" value="" placeholder="128px"/);
+});
+
+test('si se conoce el valor de serie, sale elegido entre las opciones', async () => {
+  const options = async (written, basic, type = 'string') => {
+    const api = { ...API, properties: [...API.properties, { name: 'side', attribute: 'side', type, default: basic, reflects: false, readonly: false, description: 'El lado.' }] };
+    const demo = section((await make(PAGE.replace('texto --x-uno-color', `side=${written}`), 'x-uno', { ...site, library: { ...library, api: () => api } })).body, 'demostracion');
+    const [, rest, chosen, list] = /<paper-dropdown-menu dynamic-align data-control="side"([^>]*)>.*?selected="([^"]*)">(.*?)<\/paper-listbox>/s.exec(demo);
+    return [/data-default="([^"]*)"/.exec(rest)?.[1], chosen, ...[...list.matchAll(/value="([^"]*)"/g)].map(([, one]) => one)].join(' ');
+  };
+  assert.equal(await options('center|right', "'left'"), 'left left left center right');
+  assert.equal(await options('0|1|2', '1', 'number'), '1 1 0 1 2');
+  // Sin uno que se pueda escribir, no se pone.
+  assert.equal(await options('a|b', 'null'), '   a b');
+});
+
+test('un control puede ser una variable de otra pieza que esté en el ejemplo', async () => {
+  const child = { ...API, variables: [{ name: '--x-dos-ink', default: 'inherit', description: 'el color de la onda' }] };
+  const given = { ...site, library: { ...library, api: (tag) => (tag === 'x-dos' ? child : API) } };
+  const source = PAGE.replace('texto --x-uno-color\n<x-uno raised>Uno</x-uno>', '--x-dos-ink\n<x-uno raised><x-dos>Uno</x-dos></x-uno>');
+  assert.match(section((await make(source, 'x-uno', given)).body, 'demostracion'), /data-tag="x-uno"[\s\S]*<paper-swatch-picker data-control="--x-dos-ink"/);
+  // Si no está en el ejemplo, cambiarla no haría nada.
+  assert.match(await fails(make(source.replace('<x-dos>Uno</x-dos>', 'Uno'), 'x-uno', { ...given, library: { ...given.library, packages: new Map(packages).set('x-uno', { ...packages.get('x-uno'), needs: new Map([['x-dos', { modules: ['x-dos'], types: true }]]) }) } })), /`--x-dos-ink` no es un atributo ni una variable de `x-uno`/);
+});
+
+test('un color se elige, sea variable o atributo; y se parte de lo que ya está escrito', async () => {
+  const api = {
+    ...API,
+    properties: [...API.properties, { name: 'color', attribute: 'color', type: 'string', reflects: false, readonly: false, description: 'El fondo.' }],
+    variables: [...API.variables, { name: '--x-uno-text', default: '#000', description: 'el texto' }, { name: '--x-uno-width', default: '9px', description: 'el ancho' }],
+  };
+  const given = { ...site, library: { ...library, api: () => api } };
+  const source = PAGE.replace('texto --x-uno-color\n<x-uno raised>', 'color --x-uno-color --x-uno-text --x-uno-width\n<x-uno raised color="#ff0000"\n  style="--x-uno-color: #00ff00; --x-uno-width: 20px">');
+  const demo = section((await make(source, 'x-uno', given)).body, 'demostracion');
+  assert.match(demo, /<paper-swatch-picker data-control="color" [^>]*color="#ff0000"/);
+  assert.match(demo, /<paper-swatch-picker data-control="--x-uno-color" [^>]*color="#00ff00"/);
+  assert.match(demo, /<paper-swatch-picker data-control="--x-uno-text" (?![^>]*color=")/);
+  assert.match(demo, /<paper-input data-control="--x-uno-width" [^>]*value="20px" placeholder="9px"/);
+});
+
+test('con muchos controles, van debajo y en columnas', async () => {
+  assert.match(section((await make()).body, 'demostracion'), /<div class="bench">/);
+  const many = PAGE.replace('raised type min-length sort=a|-b texto', 'raised type min-length sort=a|-b texto texto texto texto');
+  const demo = section((await make(many)).body, 'demostracion');
+  assert.match(demo, /<div class="bench many">/);
+  // Cada clase con las suyas.
+  assert.deepEqual([...demo.matchAll(/<(paper-[\w-]+)(?: dynamic-align)? data-control/g)].map(([, one]) => one).filter((one, i, all) => one !== all[i - 1]), ['paper-dropdown-menu', 'paper-input', 'paper-dropdown-menu', 'paper-input', 'paper-toggle-button', 'paper-swatch-picker']);
+  assert.equal(demo.match(/class="control row"><paper-(?:toggle-button|swatch-picker) /g)?.length, 2);
+});
+
+test('una variable de un paquete que lleva dentro también se puede cambiar', async () => {
+  const api = (one) => (one === 'x-dos' ? { ...API, variables: [{ name: '--x-dos-color', default: '#00f', description: 'El borde.' }] } : API);
+  const given = { ...site, library: { ...library, api } };
+  const page = PAGE.replace('playground raised', 'playground --x-dos-color raised').replace('<x-dos id="otro"><x-uno raised>Dos</x-uno></x-dos>', '<x-uno raised>Dos</x-uno>');
+  assert.match(section((await make(page, 'x-uno', given)).body, 'demostracion'), /<paper-swatch-picker data-control="--x-dos-color"/);
 });
 
 test('un control que no es de su API no pasa', async () => {
@@ -173,6 +235,9 @@ test('uno propio dice de dónde sale', async () => {
 
 test('lo que hay que importar para un trozo de HTML: etiquetas, iconos y scripts', () => {
   assert.deepEqual(importsOf('<x-uno icon="menu"><b>&lt;x-dos></b></x-uno><i icon="social:share"></i><i slot="item-icon"></i>', library), ['@peipers/x-uno', '@peipers/iron-icons', '@peipers/iron-icons/social-icons.js']);
+  const own = '<iron-iconset-svg name="tienda"></iron-iconset-svg><i icon="tienda:bolsa"></i><i icon="menu"></i>';
+  assert.deepEqual(importsOf(own, { specifier: (tag) => tag }), ['iron-iconset-svg', '@peipers/iron-icons'], 'un conjunto escrito ahí mismo no se importa');
+  assert.deepEqual(importsOf('<i icon="caja:una"></i><script>defineIconset(\n  \'caja\', …</script>', library), [], 'ni el que se da de alta en su script');
   assert.deepEqual(importsOf("<script type=\"module\">import '@peipers/x-uno'; import { a } from '@peipers/x-dos/otro.js';</script>", library), ['@peipers/x-uno', '@peipers/x-dos/otro.js']);
 });
 
@@ -205,6 +270,46 @@ test('lo que encuentra el buscador: la página, su API y sus ejemplos', async ()
   assert.deepEqual(entries.find(({ title }) => title === 'Con otro'), { title: 'Con otro', text: 'Ejemplo de x-uno', hash: '#con-otro' });
 });
 
+test('un paquete sin etiqueta enseña lo que exporta, cada cosa con su importación', async () => {
+  const { body, index, entries } = await make(SHARED, 'x-base', sharedSite());
+  const api = section(body, 'api');
+  assert.deepEqual(index.find(({ title }) => title === 'API').children.map(({ title }) => title), ['BaseUno', 'Funciones', 'Estilos', 'Constantes']);
+  assert.match(api, /<h3 id="baseuno"><code>BaseUno<\/code>[\s\S]*<p>Lo que se pulsa\. Extiende <code>LitElement<\/code>\.<\/p>/);
+  assert.match(api, /<code>_pintar\(\)<\/code><span class="flags">para quien la extiende<\/span>/);
+  assert.match(api, /<code class="long">suelta\(uno: Element\)<\/code><\/paper-cell><paper-cell><code>void<\/code><\/paper-cell><paper-cell>Lo suelta\.<\/paper-cell><paper-cell><code>uno\.js<\/code>/);
+  assert.match(api, /<code>letraUno<\/code><\/paper-cell><paper-cell>La letra normal\.<\/paper-cell><paper-cell><code>letra\.js<\/code><\/paper-cell><paper-cell><code>--x-letra<\/code>/);
+  assert.match(api, /<code>MEDIDA<\/code><\/paper-cell><paper-cell><code>number<\/code>/);
+  assert.ok(entries.some(({ title, text, hash }) => title === 'suelta' && text === 'Función de x-base. Lo suelta.' && hash === '#funciones'));
+  const install = section(body, 'instalacion');
+  assert.match(install, /\{ <\/span>|import \{ letraUno, MEDIDA \} from|letraUno/);
+  assert.match(install, /'@peipers\/x-base\/letra\.js'/);
+  assert.match(install, /'@peipers\/paper\/letra\.js'/);
+});
+
+test('de una clase que extiende otra del paquete solo sale lo que añade, y va detrás de ella', async () => {
+  const [base] = EXPORTS.classes;
+  const more = { ...base, name: 'AltaUno', base: 'BaseUno', summary: 'Con sombra.', api: { ...base.api, properties: [...base.api.properties, { ...API.properties[4], name: 'alto', attribute: 'alto' }] } };
+  const { body, index } = await make(SHARED, 'x-base', sharedSite({ ...EXPORTS, classes: [more, base] }));
+  assert.deepEqual(index.find(({ title }) => title === 'API').children.slice(0, 2).map(({ title }) => title), ['BaseUno', 'AltaUno']);
+  const [, own] = section(body, 'api').split('<h3 id="altauno">');
+  assert.match(own, /^[\s\S]*?<p>Con sombra\. Extiende <a href="#baseuno"><code>BaseUno<\/code><\/a>, y tiene también lo suyo\.<\/p>/);
+  assert.match(own, /<code>alto<\/code>/);
+  assert.doesNotMatch(own.split('<h3')[0], /<code>raised<\/code>|validate/);
+});
+
+test('lo que un paquete sin etiqueta exporta sin explicar para la página', async () => {
+  const mute = { ...EXPORTS, functions: [{ ...EXPORTS.functions[0], description: '' }], styles: [{ ...EXPORTS.styles[0], description: undefined }] };
+  const said = await fails(make(SHARED, 'x-base', sharedSite(mute)));
+  assert.match(said, /x-base: la función `suelta` no tiene descripción/);
+  assert.match(said, /x-base: los estilos `letraUno` no tienen descripción/);
+});
+
+test('un ejemplo puede definir su propia etiqueta', () => {
+  const markup = `<mi-uno></mi-uno><script type="module">customElements.define('mi-uno', class extends BaseUno {});</script>`;
+  assert.deepEqual(importsOf(markup, library), []);
+  assert.throws(() => importsOf('<mi-uno></mi-uno>', library), /mi-uno/);
+});
+
 test('una página de texto: su título, su índice y sus ejemplos en marcha', () => {
   const source = '# Empezar\n\nLo primero.\n\n## Uno\n\n```html demo\n<x-uno>Uno</x-uno>\n```\n\n### Dos\n\nVer [otra](components/x/x-dos.md#api) y `x-dos`.\n\n<!-- lista -->\n';
   const page = textPage(parse(source, 'index.md'), { path: 'dist/documentation/index.html', file: 'index.md', library, pages: site.pages, directives: { lista: () => '<p>la lista</p>' } });
@@ -217,4 +322,16 @@ test('una página de texto: su título, su índice y sus ejemplos en marcha', ()
   assert.deepEqual(page.index, [{ id: 'uno', title: 'Uno', children: [{ id: 'dos', title: 'Dos' }] }]);
   assert.deepEqual(page.entries, [{ title: 'Empezar', text: 'Lo primero.', hash: '' }, { title: 'Uno', text: 'En «Empezar»', hash: '#uno' }, { title: 'Dos', text: 'En «Empezar»', hash: '#dos' }]);
   assert.throws(() => textPage(parse('Sin título.', 'a.md'), { path: 'dist/documentation/a.html', file: 'a.md', library, pages: site.pages }), /a\.md: empieza por su título: `# …`/);
+});
+
+test('un paquete compartido que además trae una etiqueta: primero lo que exporta, después ella', async () => {
+  const own = sharedSite();
+  const base = own.library.packages.get('x-base');
+  own.library.packages.set('x-base', { ...base, tags: ['x-uno'] });
+  const { body } = await make(SHARED, 'x-base', own);
+  const said = section(body, 'api');
+  assert.match(said, /<h3 id="baseuno">/);
+  assert.match(said, /<h3 id="x-uno">[\s\S]*<h4 id="x-uno-atributos-y-propiedades">/);
+  assert.ok(said.indexOf('id="baseuno"') < said.indexOf('id="x-uno"'));
+  assert.match(section(body, 'instalacion'), /@peipers\/x-uno/);
 });

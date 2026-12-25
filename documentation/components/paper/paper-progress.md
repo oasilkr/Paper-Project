@@ -2,7 +2,7 @@ Una barra, o un anillo, que enseña cuánto se lleva de algo. También sirve cua
 
 ## Demostración
 
-```html playground value show-percentage circular indeterminate disabled --paper-progress-active-color
+```html playground value secondary-progress show-percentage circular indeterminate disabled --paper-progress-active-color --paper-progress-secondary-color --paper-progress-container-color --paper-progress-height --paper-progress-circular-size --paper-progress-circular-width
 <paper-progress value="40" secondary-progress="70" aria-label="Descarga"></paper-progress>
 ```
 

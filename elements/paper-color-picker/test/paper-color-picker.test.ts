@@ -2,6 +2,8 @@
 import '../paper-color-picker.js';
 import { parseColorHex, colorToHex, type PaperColorPicker } from '../paper-color-picker.js';
 import type { PaperSlider } from '../../paper-slider/paper-slider.js';
+import '../../paper-swatch-picker/paper-swatch-picker.js';
+import { normalizeColor } from '../color-utils.js';
 import { count, equal, fixture, key, run, settle, test, wait } from '../../test-support/harness.js';
 
 const mount = async (attributes = '') => {
@@ -265,6 +267,93 @@ test('disabled: ni la rueda ni los canales se pueden usar', async () => {
   const box = wheel(picker).getBoundingClientRect();
   wheel(picker).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0, pointerId: 1, clientX: box.right - 1, clientY: box.top + box.height / 2 }));
   equal(picker.value, '#ff0000', 'ni con el puntero');
+});
+
+test('pulsar su <label> lleva el foco al área, o a la rueda', async () => {
+  for (const [attribute, id] of [['', 'area'], ['color-wheel', 'wheel']] as const) {
+    fixture.innerHTML = `<label for="color">Color</label><paper-color-picker id="color" ${attribute}></paper-color-picker>`;
+    const picker = fixture.querySelector<PaperColorPicker>('paper-color-picker')!;
+    await settle(picker);
+    fixture.querySelector('label')!.click();
+    equal(picker.shadowRoot!.activeElement?.id, id, id);
+  }
+});
+
+test('sin cambio de color no hay change: en el tope, al pulsar donde ya está o al escribir el mismo', async () => {
+  const picker = await mount('value="red"');
+  const finals = count(picker, 'change');
+  key(area(picker), 'keydown', 'ArrowRight');
+  equal(finals(), 0, 'una flecha en el tope');
+  const box = area(picker).getBoundingClientRect();
+  const init: PointerEventInit = { button: 0, pointerId: 5, bubbles: true, composed: true, cancelable: true, clientX: box.right, clientY: box.top };
+  const press = (x: number) => area(picker).dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: x }));
+  const release = () => window.dispatchEvent(new PointerEvent('pointerup', init));
+  press(box.right);
+  release();
+  equal(finals(), 0, 'pulsar donde ya está');
+  press(box.left);
+  window.dispatchEvent(new PointerEvent('pointermove', init));
+  release();
+  equal(finals(), 0, 'ir y volver');
+  field(picker).value = '#F00';
+  field(picker).dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  equal(finals(), 0, 'escribir el mismo');
+  picker.value = '#0000ff';
+  await settle(picker);
+  key(area(picker), 'keydown', 'ArrowRight');
+  equal(finals(), 0, 'puesto por código');
+  key(area(picker), 'keydown', 'ArrowLeft');
+  equal(finals(), 1, 'y con cambio, uno');
+});
+
+test('el campo hexadecimal muestra siempre el color que vale', async () => {
+  const picker = await mount('value="#ff0000"');
+  for (const typed of ['#f00', 'FF0000', '#ff000080']) {
+    field(picker).value = typed;
+    field(picker).dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    await settle(picker);
+    equal(`${field(picker).value} ${picker.value}`, '#ff0000 #ff0000', typed);
+  }
+});
+
+test('una paleta dentro: elegir en ella cambia el color, y ella marca el del selector', async () => {
+  fixture.innerHTML = '<paper-color-picker value="#009688cc" alpha><paper-swatch-picker inline storage-key="" color-list="#f44336 #009688 #3f51b5"></paper-swatch-picker></paper-color-picker>';
+  const picker = fixture.querySelector<PaperColorPicker>('paper-color-picker')!;
+  const palette = fixture.querySelector('paper-swatch-picker')!;
+  const marked = () => palette.shadowRoot!.querySelector<HTMLElement>('.swatch[aria-selected="true"]')?.dataset['color'];
+  await settle(picker);
+  await settle(palette);
+  equal(marked(), '#009688', 'marca el de partida, sin mirar la transparencia');
+  const notices = ['value-changed', 'change'].map((type) => count(picker, type));
+  const swatch = (color: string) => palette.shadowRoot!.querySelector<HTMLElement>(`.swatch[data-color="${color}"]`)!;
+  swatch('#f44336').click();
+  await settle(picker);
+  equal(`${picker.value} ${field(picker).value}`, '#f44336 #f44336', 'elegido en la paleta');
+  equal(notices.map((read) => read()).join(), '1,1', 'un aviso de cada');
+  picker.value = '#3f51b5';
+  await settle(picker);
+  await settle(palette);
+  equal(marked(), '#3f51b5', 'la paleta sigue al selector');
+  equal(notices.map((read) => read()).join(), '1,1', 'sin avisos: no lo eligió nadie');
+  key(area(picker), 'keydown', 'ArrowLeft', { shiftKey: true });
+  await settle(picker);
+  await settle(palette);
+  equal(marked(), undefined, 'uno que no tiene');
+  swatch('#3f51b5').click();
+  await settle(picker);
+  equal(picker.value, '#3f51b5', 'y se puede volver a él');
+});
+
+test('lee también los colores CSS de otros espacios; lo que no se puede saber no es un color', async () => {
+  const read = (text: string) => normalizeColor(text);
+  equal(read('color-mix(in srgb, red, blue)'), '#800080', 'color-mix()');
+  equal(read('color(srgb 1 0.5 0)'), '#ff8000', 'color()');
+  equal(read('oklch(1 0 0)'), '#ffffff', 'oklch()');
+  equal(read('lab(0% 0 0 / 0.5)'), '#00000080', 'lab() con transparencia');
+  equal(read('color(display-p3 1 0 0)'), '#ff0000', 'fuera de sRGB, el más parecido');
+  equal(read('var(--no-existe)'), null, 'una variable');
+  equal(read('#000'), '#000000', 'el negro sí');
+  equal(read('black'), '#000000', 'y con su nombre');
 });
 
 await run();

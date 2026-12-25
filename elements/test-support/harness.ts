@@ -58,8 +58,8 @@ export function pointerDown(target: Element, button = 0): void {
 
 export const pointerUp = () => window.dispatchEvent(new PointerEvent('pointerup'));
 
-export async function until(condition: () => unknown, label: string): Promise<void> {
-  const limit = Date.now() + 4000;
+export async function until(condition: () => unknown, label: string, ms = 4000): Promise<void> {
+  const limit = Date.now() + ms;
   while (!condition()) {
     if (Date.now() > limit) throw new Error(`tiempo agotado: ${label}`);
     await new Promise((resolve) => setTimeout(resolve, 25));

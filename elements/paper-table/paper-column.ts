@@ -17,37 +17,18 @@ import type { IronMediaQuery } from '../iron-media-query/iron-media-query.js';
  *       <template><paper-chip mini colors="Pagado: #43a047">[[item.estado]]</paper-chip></template>
  *     </paper-column>
  *
- * - `key`: la ruta del valor en cada dato (`cliente.nombre`). `name` la
- *   nombra en `columns` de la tabla si no tiene `key` (una de botones).
- * - `label`: la cabecera; sin él, el texto de la columna. Si no lleva rótulo
- *   (una de botones), `aria-label` la nombra para el lector de pantalla.
- * - `format`: `number:2`, `integer`, `percent`, `currency:CRC`,
- *   `unit:day`, `plural:vencida:vencidas`, `date`, `datetime:24h`, `time`,
- *   `relative`… (ver `formatCellValue`). Los de números van a la derecha.
- *   Con formato, el texto de la celda no se parte en líneas: si no cabe, la
- *   tabla se desplaza a lo ancho.
- * - `secondary` y `secondary-format`: una segunda línea, más pequeña y gris.
- * - `placeholder`: lo que se ve si no hay valor (`—`). `prefix`, `suffix`.
- * - `icon`: un icono delante del valor.
- * - `<template>`: la celda a medida, con `[[item.…]]`, `[[index]]`,
- *   `[[count]]`, `[[first]]`, `[[last]]`, `[[even]]`, `[[odd]]`,
- *   `[[selected]]`, `[[expanded]]` y `[[text.id]]` (el texto formateado de
- *   otra columna).
- * - `align` (`start`, `center`, `end`), `width` (una pista de la rejilla:
- *   `120px`, `2fr`, `minmax(8rem, 1fr)`; por defecto `auto`, nunca más
- *   estrecha que su rótulo y su pie), `strong` (letra media), `mono` (de
- *   ancho fijo y gris, para códigos), `nowrap` (el texto no se parte),
- *   `locale`.
- * - `sortable`: se ordena al pulsar la cabecera; `sort-key`, otra ruta.
- * - `sticky` (al inicio) o `sticky="end"`: queda fija al desplazar de lado.
- * - `footer`: el pie, con `{sum}`, `{avg}`, `{min}`, `{max}` o `{count}`
- *   de las filas a la vista, con el formato de la columna.
- * - `hidden`: no se muestra; su texto sigue en `[[text.id]]` de las
- *   plantillas (una fecha formateada para el detalle, por ejemplo).
- * - `media`: solo se muestra si la pantalla cumple esa consulta, como en
- *   `<link media>`: `media="(min-width: 600px)"`.
+ * Los formatos de número van a la derecha, y con formato el texto de la celda no
+ * se parte en líneas: si no cabe, la tabla se desplaza a lo ancho.
  *
- * Avisa a la tabla con `paper-column-change` (burbujea) al cambiar.
+ * Con un `<template>` dentro, la celda es a medida y ve lo que cuenta
+ * `paper-table`. Una columna sin rótulo, como una de botones, se nombra con
+ * `aria-label` para el lector de pantalla. Con `hidden` no se muestra, y su texto
+ * sigue en `[[text.id]]` de las plantillas.
+ *
+ * Eventos: `paper-column-change` (ha cambiado algo suyo; es el aviso para la
+ * tabla y burbujea).
+ *
+ * @slot - El rótulo, si no hay `label`, y la plantilla de la celda.
  */
 export class PaperColumn extends LitElement {
   static override styles = css`
@@ -80,30 +61,47 @@ export class PaperColumn extends LitElement {
     media: { type: String },
   };
 
+  /** La ruta del valor en cada dato (`cliente.nombre`). */
   declare key: string | null | undefined;
+  /** Cómo la llama `columns` de la tabla, si no tiene `key`: una de botones. */
   declare name: string | null | undefined;
+  /** La cabecera. Sin él, el texto de dentro. */
   declare label: string | null | undefined;
+  /** Cómo se escribe el valor: `number:2`, `integer`, `percent`, `currency:CRC`, `unit:day`, `plural:vencida:vencidas`, `date`, `datetime:24h`, `time`, `relative`. */
   declare format: string | null | undefined;
+  /** La ruta de una segunda línea, más pequeña y gris. */
   declare secondary: string | null | undefined;
+  /** El formato de la segunda línea. */
   declare secondaryFormat: string | null | undefined;
+  /** Lo que se ve si no hay valor. */
   declare placeholder: string | null | undefined;
-  /** `prefix`: delante del valor (`#`). */
+  /** Lo que va delante del valor. */
   declare valuePrefix: string | null | undefined;
-  /** `suffix`: detrás del valor. */
+  /** Lo que va detrás del valor. */
   declare valueSuffix: string | null | undefined;
+  /** Un icono delante del valor. */
   declare icon: string | null | undefined;
+  /** A qué lado va: `start`, `center` o `end`. Sin él, los números a `end`. */
   declare align: string | null | undefined;
+  /** El ancho: `120px`, `2fr`, `minmax(8rem, 1fr)`. Sin él, lo que pida el contenido, y nunca menos que su rótulo y su pie. */
   declare width: string | null | undefined;
+  /** La letra, media. */
   declare strong: boolean;
+  /** La letra, de ancho fijo y gris: para códigos. */
   declare mono: boolean;
+  /** El idioma de esta columna, si no es el de la tabla. */
   declare locale: string | null | undefined;
+  /** Se ordena al pulsar su cabecera: sube, baja y sin orden. */
   declare sortable: boolean;
+  /** La ruta por la que se ordena, si no es la del valor. */
   declare sortKey: string | null | undefined;
+  /** Queda fija al desplazar de lado: al inicio, o con `end`, al final. */
   declare sticky: string | null | undefined;
-  /** El texto de sus celdas no se parte en líneas (los de `format`, nunca). */
+  /** El texto no se parte en líneas. Con `format`, nunca. */
   declare nowrap: boolean;
+  /** El pie: un texto, con `{sum}`, `{avg}`, `{min}`, `{max}` o `{count}` de las filas a la vista. */
   declare footer: string | null | undefined;
-  /** La consulta de medios que la deja ver (`(min-width: 600px)`). */
+  /** Solo se ve si la pantalla cumple esa consulta (`(min-width: 600px)`). */
   declare media: string | null | undefined;
 
   constructor() {
@@ -114,12 +112,12 @@ export class PaperColumn extends LitElement {
     this.nowrap = false;
   }
 
-  /** Cómo se la nombra en `columns`: `name` o `key`. */
+  /** Su nombre: `name` o `key`. */
   get columnId(): string {
     return (this.name || this.key || '').trim();
   }
 
-  /** La cabecera: `label` o el texto propio, sin el de la plantilla. */
+  /** Lo que se lee en la cabecera. */
   get headerText(): string {
     if (this.label !== null && this.label !== undefined) return this.label;
     return [...this.childNodes]
@@ -130,7 +128,7 @@ export class PaperColumn extends LitElement {
       .trim();
   }
 
-  /** Si toca mostrarla: sin `hidden` y, con `media`, si la pantalla la cumple. */
+  /** Se ve: no tiene `hidden`, y la pantalla cumple `media`. */
   get shown(): boolean {
     if (this.hidden) return false;
     return !this.media || (this.renderRoot?.querySelector<IronMediaQuery>('iron-media-query')?.queryMatches ?? false);
@@ -141,7 +139,7 @@ export class PaperColumn extends LitElement {
     return [...this.children].find((child): child is HTMLTemplateElement => child instanceof HTMLTemplateElement) ?? null;
   }
 
-  /** `start`, `end` o nada: `sticky` sin valor es al inicio. */
+  /** A qué lado queda fija, o `null`. */
   get stickySide(): 'start' | 'end' | null {
     if (this.sticky === null || this.sticky === undefined) return null;
     return this.sticky.trim().toLowerCase() === 'end' ? 'end' : 'start';

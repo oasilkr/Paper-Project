@@ -1014,4 +1014,73 @@ test('un avatar en slot="icon" conserva su color; un icono toma el de la celda',
   equal(getComputedStyle(avatar.shadowRoot!.querySelector('.initials')!).color, 'rgb(1, 2, 3)', 'color');
 });
 
+/** Lo que tiene el foco, también dentro de un shadow root. */
+const focused = () => {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+};
+const ACTIONS = `<paper-column key="cliente" label="Cliente" sortable></paper-column>
+  <paper-column name="acciones" aria-label="Acciones"><template><button class="uno">Ver</button><button class="dos">Quitar</button></template></paper-column>`;
+
+test('ordenar no pierde el foco, tampoco con la tabla dentro de un shadow root', async () => {
+  fixture.innerHTML = '<div></div>';
+  const root = fixture.firstElementChild!.attachShadow({ mode: 'open' });
+  root.innerHTML = `<paper-table row-key="id" aria-label="t">${ACTIONS}</paper-table>`;
+  const table = root.querySelector('paper-table')!;
+  table.items = copy();
+  await refresh(table);
+  const button = table.rows[2]!.querySelector<HTMLElement>('.dos')!;
+  button.focus();
+  table.sortBy = '-cliente';
+  await refresh(table);
+  equal(rowsText(table), 'Carlos,Bea,Ana', 'ordenada');
+  equal(focused(), button, 'el mismo botón');
+});
+
+test('si se va la fila que tiene el foco, pasa al mismo sitio de la que ocupa su lugar', async () => {
+  const table = await mount(`<paper-table row-key="id" aria-label="t">${ACTIONS}</paper-table>`, copy());
+  const place = () => `${focused()?.className ?? ''} ${space(focused()?.closest('paper-row')?.querySelector('paper-cell')?.textContent ?? '')}`;
+  table.rows[1]!.querySelector<HTMLElement>('.dos')!.focus();
+  table.items = table.items!.filter((_, i) => i !== 1);
+  await refresh(table);
+  equal(place(), 'dos Bea', 'la que sube');
+  table.items = table.items!.slice(0, 1);
+  await refresh(table);
+  equal(place(), 'dos Ana', 'si era la última, la de antes');
+  table.items = copy().map((one) => ({ ...one, id: one.id + 10 }));
+  await refresh(table);
+  equal(place(), 'dos Ana', 'con todos los datos nuevos, también');
+  focused()!.closest('paper-row')!.querySelector<HTMLElement>('.uno')!.blur();
+  (document.activeElement as HTMLElement).blur();
+  table.items = table.items!.slice(1);
+  await refresh(table);
+  equal(focused(), document.body, 'si ya no estaba en ella, no se toca');
+});
+
+test('si se va la fila enfocada, el foco pasa a otra fila; también en las escritas', async () => {
+  const table = await mount(
+    `<paper-table selectable aria-label="t"><paper-column label="A"></paper-column>
+      <paper-row><paper-cell>uno</paper-cell></paper-row><paper-row><paper-cell>dos</paper-cell></paper-row><paper-row><paper-cell>tres</paper-cell></paper-row></paper-table>`,
+  );
+  table.rows[1]!.focus();
+  table.rows[1]!.remove();
+  await refresh(table);
+  equal(focused(), table.rows[1]!, 'la que ocupa su lugar');
+  equal(space(focused()!.textContent!), 'tres', 'es la siguiente');
+  equal(table.rows[1]!.getAttribute('tabindex'), '0', 'y a ella llega Tab');
+});
+
+test('sin locale, las cifras van en el idioma de la página', async () => {
+  const table = await mount(
+    '<div lang="de"><paper-table aria-label="t"><paper-column key="saldo" format="number:2" footer="{sum}"></paper-column></paper-table></div>',
+    copy(),
+  );
+  equal(rowsText(table), '25.000,00,150.000,50,0,00', 'celdas');
+  equal(cellText(table.shadowRoot!.querySelector('.tf')!), '175.000,50', 'pie');
+  table.locale = 'en';
+  await refresh(table);
+  equal(rowsText(table), '25,000.00,150,000.50,0.00', 'locale manda');
+});
+
 void run();

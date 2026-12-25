@@ -1,7 +1,7 @@
 import '../iron-input.js';
 import type { IronInput } from '../iron-input.js';
 import { IronA11yAnnouncer } from '../../iron-a11y-announcer/iron-a11y-announcer.js';
-import { count, equal, mountElement, run, settle, test, until } from '../../test-support/harness.js';
+import { count, equal, fixture, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const mount = async (markup: string) => {
   const element = await mountElement<IronInput>('iron-input', markup);
@@ -51,11 +51,21 @@ test('allowed-pattern impide escribir y revierte lo pegado', async () => {
   element.addEventListener('iron-announce', (event) => announced.push((event as CustomEvent).detail.text));
   equal(beforeInput(input, '5').defaultPrevented, false, 'permitido');
   equal(beforeInput(input, 'a').defaultPrevented, true, 'rechazado');
-  equal(announced[0], 'Invalid character a not entered.', 'anuncio');
+  equal(announced[0], 'No se admite el carácter a.', 'anuncio');
   type(input, '12');
   type(input, '12x');
+  equal(announced[1], 'No se admite ese texto.', 'anuncio de lo pegado');
   equal(input.value, '12', 'revertido');
   equal(element.bindValue, '12', 'bindValue');
+});
+
+test('lo que se rechaza se anuncia en el idioma de la página', async () => {
+  const { element, input } = await mount('<iron-input lang="en" allowed-pattern="[0-9]"><input></iron-input>');
+  const announced: string[] = [];
+  element.addEventListener('iron-announce', (event) => announced.push((event as CustomEvent).detail.text));
+  beforeInput(input, 'a');
+  type(input, 'x');
+  equal(announced.join(' | '), 'Invalid character a not entered. | Invalid string of characters not entered.', 'inglés');
 });
 
 test('un input numérico solo admite caracteres de número', async () => {
@@ -96,6 +106,28 @@ test('el anunciador compartido escribe el texto pedido', async () => {
   await until(() => announcer.shadowRoot!.textContent!.includes('Aviso de prueba'), 'texto');
   await settle(announcer);
   equal(announcer.shadowRoot!.querySelector('div')!.getAttribute('aria-live'), 'polite', 'aria-live');
+});
+
+test('al restablecer el formulario, bindValue vuelve con el input; si se anula, no', async () => {
+  fixture.innerHTML = '<form><iron-input allowed-pattern="[a-z]"><input value="uno"></iron-input></form>';
+  const form = fixture.querySelector('form')!;
+  const element = form.querySelector('iron-input')!;
+  const input = form.querySelector('input')!;
+  await until(() => element.bindValue === 'uno', 'inicial');
+  type(input, 'dos');
+  equal(element.bindValue, 'dos', 'escrito');
+  form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  form.reset();
+  await wait(30);
+  equal(`${input.value} ${element.bindValue}`, 'dos dos', 'anulado');
+  const changes = count(element, 'bind-value-changed');
+  form.reset();
+  await until(() => element.bindValue === 'uno', 'vuelve');
+  equal(`${input.value} ${changes()}`, 'uno 1', 'y avisa una vez');
+  form.append(document.createElement('div').appendChild(element));
+  type(input, 'tres');
+  form.reset();
+  await until(() => element.bindValue === 'uno', 'también tras moverlo');
 });
 
 await run();

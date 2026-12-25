@@ -18,8 +18,12 @@ const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperC
 
 /** Los módulos que hacen falta para que funcione un trozo de HTML: sus etiquetas, sus iconos y lo que importen sus scripts. */
 export function importsOf(markup, library) {
-  const found = new Set([...markup.matchAll(/<([a-z]+(?:-[a-z0-9]+)+)(?=[\s>/])/g)].map(([, tag]) => library.specifier(tag)));
-  for (const [, set] of markup.matchAll(/\s(?:[a-z-]+-)?icon="(?:([\w-]+):)?[\w-]+"/g)) found.add(`${SCOPE}/iron-icons${set && set !== 'icons' ? `/${set}-icons.js` : ''}`);
+  // Las que define el propio ejemplo no se importan.
+  const defined = [...markup.matchAll(/customElements\.define\(\s*'([^']+)'/g)].map(([, tag]) => tag);
+  const found = new Set([...markup.matchAll(/<([a-z]+(?:-[a-z0-9]+)+)(?=[\s>/])/g)].filter(([, tag]) => !defined.includes(tag)).map(([, tag]) => library.specifier(tag)));
+  // Tampoco los conjuntos de iconos que trae escritos, o da de alta en su script.
+  const sets = [...markup.matchAll(/<iron-iconset(?:-svg)?\s[^>]*?\bname="([\w-]+)"|defineIconset\(\s*'([\w-]+)'/g)].map(([, written, made]) => written ?? made);
+  for (const [, set] of markup.matchAll(/\s(?:[a-z-]+-)?icon="(?:([\w-]+):)?[\w-]+"/g)) if (!sets.includes(set)) found.add(`${SCOPE}/iron-icons${set && set !== 'icons' ? `/${set}-icons.js` : ''}`);
   for (const [, one] of markup.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*'(@peipers\/[^']+)'/g)) found.add(one);
   return [...found];
 }
@@ -42,6 +46,10 @@ function reading(properties) {
   return said.filter(Boolean).join(' ');
 }
 
+const RESERVED_FOR = 'para quien la extiende';
+/** `nombre(uno: tipo, otro?: tipo)`. */
+const called = ({ name, parameters }) => `${name}(${parameters.map((one) => `${one.name}${one.optional ? '?' : ''}: ${one.type}`).join(', ')})`;
+
 /** Las tablas de una etiqueta: `{ title, columns, rows, note }`, sin las vacías; y sus nombres, para el buscador: `[nombre, qué es, qué hace]`. */
 function tables({ properties, methods, events, slots, parts: own, variables }, text) {
   const phrase = (one = '') => text(sentence(one));
@@ -59,6 +67,7 @@ function tables({ properties, methods, events, slots, parts: own, variables }, t
             ...(one.attribute && one.name && camel(one.attribute) !== one.name ? [`propiedad ${code(one.name)}`] : []),
             ...(one.reflects && one.attribute ? ['se refleja'] : []),
             ...(one.readonly ? ['solo lectura'] : []),
+            ...(one.reserved ? [RESERVED_FOR] : []),
           ]),
         code(one.type),
         one.default === undefined ? '—' : code(one.default),
@@ -66,7 +75,7 @@ function tables({ properties, methods, events, slots, parts: own, variables }, t
       ]),
       note: reading(properties),
     },
-    { title: 'Métodos', names: named(methods, 'Método'), columns: ['Nombre', 'Devuelve', 'Descripción'], rows: methods.map((one) => [code(`${one.name}(${one.parameters.map(({ name, type, optional }) => `${name}${optional ? '?' : ''}: ${type}`).join(', ')})`), code(one.returns), phrase(one.description)]) },
+    { title: 'Métodos', names: named(methods, 'Método'), columns: ['Nombre', 'Devuelve', 'Descripción'], rows: methods.map((one) => [code(called(one)) + flags(one.reserved ? [RESERVED_FOR] : []), code(one.returns), phrase(one.description)]) },
     {
       title: 'Eventos',
       names: events.map((one) => [one.name, 'Evento', happens(one)]),
@@ -78,6 +87,26 @@ function tables({ properties, methods, events, slots, parts: own, variables }, t
     { title: 'Variables CSS', names: named(variables, 'Variable'), columns: ['Nombre', 'De serie', 'Descripción'], rows: variables.map((one) => [code(one.name), one.default === undefined ? '—' : code(one.default), phrase(one.description)]) },
   ].filter(({ rows }) => rows.length);
 }
+
+/** Las tablas de lo que exporta un paquete compartido, además de sus clases. */
+function exportTables({ functions, styles, constants }, text) {
+  const phrase = (one = '') => text(sentence(one));
+  const from = (one) => code(posix.basename(one.from));
+  const named = (list, kind) => list.map((one) => [one.name, kind, one.description]);
+  return [
+    { title: 'Funciones', names: named(functions, 'Función'), columns: ['Nombre', 'Devuelve', 'Descripción', 'Módulo'], rows: functions.map((one) => [code(called(one)), code(one.returns), phrase(one.description), from(one)]) },
+    { title: 'Estilos', names: named(styles, 'Estilos'), columns: ['Nombre', 'Descripción', 'Módulo', 'Variables que lee'], rows: styles.map((one) => [code(one.name), phrase(one.description), from(one), one.variables.map(code).join('<br>') || '—']) },
+    { title: 'Constantes', names: named(constants, 'Constante'), columns: ['Nombre', 'Tipo', 'Descripción', 'Módulo'], rows: constants.map((one) => [code(one.name), code(one.type), phrase(one.description), from(one)]) },
+  ].filter(({ rows }) => rows.length);
+}
+
+/** Lo que exporta sin explicar un paquete compartido. */
+const unexplained = (name, { classes, functions, styles, constants }) => [
+  ...classes.flatMap((one) => [...(one.summary?.trim() ? [] : [`${name}: la clase \`${one.name}\` no tiene descripción: se escribe en su comentario`]), ...undescribed(one.name, one.api)]),
+  ...[[functions, 'la función', 'tiene'], [styles, 'los estilos', 'tienen'], [constants, 'la constante', 'tiene']].flatMap(([list, kind, has]) =>
+    list.filter(({ description }) => !description?.trim()).map((one) => `${name}: ${kind} \`${one.name}\` no ${has} descripción: se escribe en su comentario`),
+  ),
+];
 
 /** Lo que falta por decir en la API de una etiqueta. */
 export function undescribed(tag, api) {
@@ -101,7 +130,13 @@ export function undescribed(tag, api) {
 
 const listbox = (options, selected) => `<paper-listbox slot="dropdown-content" attr-for-selected="value" selected="${escape(selected)}">${options.map(([value, label]) => `<paper-item value="${escape(value)}">${escape(label)}</paper-item>`).join('')}</paper-listbox>`;
 
-/** Un control: `raised`, `sort=a|b` (con esas opciones), `texto` (lo de dentro) o `--variable`. */
+/** Con más controles que estos, van debajo del componente y en columnas. */
+const BESIDE = 7;
+
+/** Si una variable es un color: por su nombre o por lo que se dice de ella. */
+const colored = ({ name, description = '' }) => /(?:color|background|ink)$/.test(name) || /^el (?:color|fondo|texto)\b/i.test(description);
+
+/** Un control: `raised`, `sort=a|b` (con esas opciones), `texto` (lo de dentro) o `--variable`. `api`: la de quien la lee. */
 function control(wanted, tag, source, api) {
   const [name, given] = wanted.split(/=(.*)/s);
   const opening = new RegExp(`<${tag}(?=[\\s>])((?:"[^"]*"|[^>"])*)>`).exec(source);
@@ -109,19 +144,29 @@ function control(wanted, tag, source, api) {
   const value = now ? (now[1] ?? '') : '';
   const data = `data-control="${escape(name)}"`;
   const field = (type, label, current, hint) => `<paper-input ${data}${type === 'text' ? '' : ` type="${type}"`} label="${escape(label)}" value="${escape(current)}"${hint ? ` placeholder="${escape(hint)}"` : ''} always-float-label></paper-input>`;
+  const swatch = (current) => `<paper-swatch-picker ${data} label="${escape(name)}"${current ? ` color="${escape(current)}"` : ''} storage-key="" no-alpha></paper-swatch-picker>${code(name)}`;
   if (name === 'texto') return field('text', 'Texto', source.slice(opening.index + opening[0].length, source.indexOf(`</${tag}>`)).trim());
   if (name.startsWith('--')) {
     const known = api.variables.find((one) => one.name === name);
     if (!known) return undefined;
-    return /color|background/.test(name) ? `<paper-swatch-picker ${data} label="${escape(name)}" storage-key="" no-alpha></paper-swatch-picker>${code(name)}` : field('text', name, '', known.default);
+    const styles = /(?:^|\s)style="([^"]*)"/.exec(opening[1])?.[1] ?? '';
+    const current = new RegExp(`(?:^|[;\\s])${name}:\\s*([^;]*)`).exec(styles)?.[1].trim() ?? '';
+    return colored(known) ? swatch(current) : field('text', name, current, known.default);
   }
   const known = api.properties.find(({ attribute }) => attribute === name);
   if (!known || known.readonly) return undefined;
+  if (name === 'color') return swatch(value);
   if (known.type === 'boolean') return `<paper-toggle-button ${data}${now ? ' checked' : ''}>${code(name)}</paper-toggle-button>`;
   const basic = known.default?.replace(/^'|'$/g, '') ?? '';
   const literals = /^'[^']*'(?: \| '[^']*')*$/.test(known.type) ? [...known.type.matchAll(/'([^']*)'/g)].map(([, one]) => one) : undefined;
-  const menu = (options, selected, rest = '') => `<paper-dropdown-menu ${data}${rest} label="${escape(name)}" always-float-label>${listbox(options, selected)}</paper-dropdown-menu>`;
-  if (given) return menu([['', 'sin ponerlo'], ...given.split('|').map((one) => [one, one])], value);
+  const menu = (options, selected, rest = '') => `<paper-dropdown-menu dynamic-align ${data}${rest} label="${escape(name)}" always-float-label>${listbox(options, selected)}</paper-dropdown-menu>`;
+  if (given) {
+    const options = given.split('|');
+    const serve = /^[\w-]+$/.test(basic) && !['null', 'undefined'].includes(basic);
+    if (!serve) return menu([['', 'sin ponerlo'], ...options.map((one) => [one, one])], value);
+    // El valor de serie se conoce: es una opción más, y la elegida.
+    return menu((options.includes(basic) ? options : [basic, ...options]).map((one) => [one, one]), value || basic, ` data-default="${escape(basic)}"`);
+  }
   if (literals) return menu(literals.map((one) => [one, one || 'ninguno']), value || basic, ` data-default="${escape(basic)}"`);
   return field(known.type === 'number' ? 'number' : 'text', name, value, basic);
 }
@@ -150,15 +195,15 @@ function examples({ library, own = [], fail }) {
       return [];
     }
   };
-  /** Un ejemplo: funcionando y, debajo, su código. `beside`: lo que va a su lado. */
-  const card = (block, { attributes = 'class="example"', beside = '' } = {}) => {
+  /** Un ejemplo: funcionando y, debajo, su código. `beside`: lo que va a su lado; `bench`, cómo se colocan los dos. */
+  const card = (block, { attributes = 'class="example"', beside = '', bench = 'bench' } = {}) => {
     for (const [, id] of block.code.matchAll(/\sid="([^"]*)"/g)) unique(id, block.line);
     // Lo que el ejemplo ya importa no se repite.
     const more = needed(block).filter((one) => !own.some((tag) => library.specifier(tag) === one) && !block.code.includes(`'${one}'`));
     const stage = `<div class="stage">\n${block.code}\n</div>`;
     return [
       `<paper-card ${attributes} data-example="${++count}">`,
-      beside ? `<div class="bench">${stage}\n${beside}</div>` : stage,
+      beside ? `<div class="${bench}">${stage}\n${beside}</div>` : stage,
       codeBlock(block.code, block.lang) + (more.length ? `\n<p class="needs">Además, importa ${more.map(code).join(', ').replace(/, (?=[^,]*$)/, ' y ')}.</p>` : ''),
       '</paper-card>',
     ].join('\n');
@@ -215,6 +260,8 @@ export function textPage(parsed, { path, library, pages, file, directives = {} }
 
 /** Las letras de una línea de código: con más, pasa por debajo del botón de copiar. */
 const WIDEST = 90;
+/** Un `import` más largo que esto se parte: así se lee entero sin desplazarlo. */
+const IMPORT = 64;
 const NPMRC = `${SCOPE}:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=SU_TOKEN`;
 
 /**
@@ -236,6 +283,9 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
   }
   const apis = new Map(about.tags.map((tag) => [tag, library.api(tag)]));
   for (const [tag, api] of apis) problems.push(...undescribed(tag, api));
+  /** De un paquete compartido, lo que exporta. Puede traer además alguna etiqueta. */
+  const given = about.kind === 'shared' ? library.exports(name) : undefined;
+  if (given) problems.push(...unexplained(name, given));
   const written = sections.flatMap(({ blocks }) => blocks);
   const sheets = new Map();
   if (written.some((one) => (one.type === 'directive' && one.name === 'css') || one.info?.[0] === 'playground')) for (const tag of about.tags) sheets.set(tag, await library.sheet(tag));
@@ -270,14 +320,27 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
         fail(block.line, `la demostración no tiene ninguna etiqueta de \`${name}\``);
         return '';
       }
-      const controls = options.map((one) => {
-        const made = control(one, tag, block.code, apis.get(tag));
-        if (!made) fail(block.line, `\`${one}\` no es un atributo ni una variable de \`${tag}\` que se pueda cambiar`);
-        return `<div class="control">${made}</div>`;
+      // Las variables se heredan: también sirven las de lo que lleva dentro, en el ejemplo o en su shadow root.
+      const written = [...block.code.matchAll(/<([a-z]\w*-[\w-]+)/g)].map(([, one]) => one);
+      const used = [...about.needs].filter(([, { types }]) => !types).flatMap(([one]) => library.packages.get(one)?.tags ?? []);
+      const inside = [...new Set([...written, ...used])].filter((one) => one !== tag && library.elements.has(one));
+      const reader = (wanted) => (wanted.startsWith('--') ? [tag, ...inside].map((one) => apis.get(one) ?? library.api(one)).find(({ variables }) => variables.some((known) => known.name === wanted)) : undefined);
+      const made = options.map((one) => {
+        const shown = control(one, tag, block.code, reader(one) ?? apis.get(tag));
+        if (!shown) fail(block.line, `\`${one}\` no es un atributo ni una variable de \`${tag}\` que se pueda cambiar`);
+        return `<div class="control">${shown}</div>`;
       });
-      const wide = !/:host\s*\{[^}]*\b(display:\s*inline|position:\s*absolute|width:\s*fit-content)/.test(sheets.get(tag));
+      // En columnas, cada clase con las suyas: lo que se escribe o se elige, lo que se enciende y los colores; cada una empieza fila.
+      const many = made.length > BESIDE;
+      const kinds = ['paper-toggle-button', 'paper-swatch-picker'];
+      const rank = (one) => kinds.findIndex((kind) => one.includes(`<${kind} `));
+      const controls = many
+        ? made.toSorted((a, b) => rank(a) - rank(b)).map((one, i, all) => (i && rank(one) !== rank(all[i - 1]) ? one.replace('class="control"', 'class="control row"') : one))
+        : made;
+      const wide = !/:host\s*\{[^}]*\b(display:\s*inline|position:\s*(?:absolute|fixed)|width:\s*fit-content)/.test(sheets.get(tag));
       return live.card(block, {
         attributes: `class="example playground${wide ? ' wide' : ''}" data-tag="${tag}"`,
+        bench: many ? 'bench many' : 'bench',
         beside: `<div class="controls" role="group" aria-label="Controles">\n${controls.join('\n')}\n</div>`,
       });
     }
@@ -306,40 +369,66 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
 
   const automatic = {
     Instalación: () => {
-      const own = about.tags.length ? [...new Set(about.tags.map((tag) => library.specifier(tag)))] : [`${SCOPE}/${name}`];
-      const whole = own.map((one) => `${SCOPE}/paper/${one.endsWith('.js') ? one.split('/').at(-1) : `${name}.js`}`);
-      const lines = (list) => codeBlock(list.map((one) => `import '${one}';`).join('\n'), 'js');
+      // De una etiqueta basta con el módulo; de lo demás se trae cada cosa por su nombre.
+      const modules = [
+        ...[...Map.groupBy(Object.values(given ?? {}).flat(), ({ from }) => from)].map(([from, list]) => [from, list.map((one) => one.name)]),
+        ...[...new Set(about.tags.map((tag) => library.specifier(tag)))].map((one) => [one, []]),
+      ];
+      const whole = modules.map(([one, names]) => [`${SCOPE}/paper/${one.endsWith('.js') ? one.split('/').at(-1) : `${name}.js`}`, names]);
+      const line = ([from, names]) => {
+        if (!names.length) return `import '${from}';`;
+        const short = `import { ${names.join(', ')} } from '${from}';`;
+        return short.length <= IMPORT ? short : `import {\n${names.map((one) => `  ${one},\n`).join('')}} from '${from}';`;
+      };
+      const lines = (list) => codeBlock(list.map(line).join('\n'), 'js');
       return [
         codeBlock(`npm install ${SCOPE}/${name}`, 'bash'),
         `<p>Los paquetes son privados. La primera vez hace falta un token de GitHub con el permiso ${code('read:packages')} en su ${code('~/.npmrc')}:</p>`,
         codeBlock(NPMRC, 'text'),
-        '<p>Se importa una vez, en cualquier módulo de la página:</p>',
-        lines(own),
+        given ? '<p>De cada módulo se importa lo que haga falta:</p>' : '<p>Se importa una vez, en cualquier módulo de la página:</p>',
+        lines(modules),
         `<p>Con la biblioteca entera instalada (${code(`${SCOPE}/paper`)}), es:</p>`,
         lines(whole),
       ].join('\n');
     },
     API: (children) => {
       let told = false;
-      return [...apis]
-        .map(([tag, api]) => {
-          const several = apis.size > 1;
-          const own = tables(api, text).map(({ title, columns, rows, names, note }) => {
-            const id = several ? `${tag}-${slug(title)}` : slug(title);
-            unique(id, 1);
-            entries.push(...names.map(([one, kind, does = '']) => ({ title: one, text: `${kind} de ${tag}. ${sentence(does)}`.trim(), hash: `#${id}` })));
-            if (!several) children.push({ id, title });
-            // Con una vez basta, en la primera etiqueta que la necesite.
-            const after = note && !told ? `\n<p>${note}</p>` : '';
-            told ||= Boolean(note);
-            return `${heading(several ? 4 : 3, id, title)}\n${table(columns, rows, `${title} de ${tag}`)}${after}`;
-          });
-          if (!several) return own.join('\n');
-          unique(tag, 1);
-          children.push({ id: tag, title: tag });
-          return `${heading(3, tag, tag, code(`<${tag}>`))}\n${own.join('\n')}`;
-        })
-        .join('\n');
+      const several = given ?? apis.size > 1;
+      /** Unas tablas, cada una con su título. `of`: de qué son; `prefix`, si puede haber otras iguales. */
+      const write = (list, of, level, prefix = '') =>
+        list.map(({ title, columns, rows, names, note }) => {
+          const id = `${prefix}${slug(title)}`;
+          unique(id, 1);
+          entries.push(...names.map(([one, kind, does = '']) => ({ title: one, text: `${kind} de ${of}. ${sentence(does)}`.trim(), hash: `#${id}` })));
+          if (level === 3) children.push({ id, title });
+          // Con una vez basta, en la primera etiqueta que la necesite.
+          const after = note && !told ? `\n<p>${note}</p>` : '';
+          told ||= Boolean(note);
+          return `${heading(level, id, title)}\n${table(columns, rows, `${title} de ${of}`)}${after}`;
+        });
+      const whole = (id, title, shown, says, api) => {
+        unique(id, 1);
+        children.push({ id, title });
+        return [heading(3, id, title, code(shown)), ...(says ? [`<p>${says}</p>`] : []), ...write(tables(api, text), title, 4, `${id}-`)].join('\n');
+      };
+      const tagged = () => [...apis].map(([tag, api]) => (several ? whole(tag, tag, `<${tag}>`, '', api) : write(tables(api, text), tag, 3).join('\n')));
+      if (given) {
+        const parent = ({ base }) => given.classes.find(({ name: one }) => one === base);
+        const depth = (one) => (parent(one) ? depth(parent(one)) + 1 : 0);
+        const kin = (one) => {
+          if (one.mixin) return `Es un mixin: ${text(`\`class … extends ${one.name}(LitElement)\``)}.`;
+          if (!one.base) return '';
+          return parent(one) ? `Extiende <a href="#${slug(one.base)}">${code(one.base)}</a>, y tiene también lo suyo.` : `Extiende ${code(one.base)}.`;
+        };
+        // Lo que hereda de otra del paquete ya está en ella.
+        const added = (one) => {
+          const from = parent(one)?.api;
+          return from ? Object.fromEntries(Object.entries(one.api).map(([kind, list]) => [kind, list.filter((item) => !from[kind].some((old) => old.name === item.name && old.description === item.description))])) : one.api;
+        };
+        const classes = given.classes.toSorted((a, b) => depth(a) - depth(b));
+        return [...classes.map((one) => whole(slug(one.name), one.name, one.name, `${text(sentence(one.summary ?? ''))} ${kin(one)}`.trim(), added(one))), ...write(exportTables(given, text), name, 3), ...tagged()].join('\n');
+      }
+      return tagged().join('\n');
     },
     Procedencia: () => `<p>No viene de Polymer: es propio de Paper.${about.adapted ? ` Su funcionamiento sigue a ${text(about.adapted)}; ni su código ni sus estilos.` : ''}</p>`,
     Cambios: () => {
@@ -391,7 +480,7 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
       // El lado es para el dibujo; quien lee no lo necesita.
       html = html.replace('<ol>', '<ol class="legend">').replace(/(<code>[^<]*<\/code>(?:<\/a>)?), [a-z]+\)/g, '$1)');
     }
-    if (title === 'Demostración' && about.demo) html += `\n<p><a href="${to(`${library.folder(name)}/demo/index.html`)}">Abrir su demostración completa</a></p>`;
+    if (title === (given ? 'Ejemplos' : 'Demostración') && about.demo) html += `\n<p><a href="${to(`${library.folder(name)}/demo/index.html`)}">Abrir su demostración completa</a></p>`;
     if (title === 'Dependencias') {
       const all = new Set();
       const nodes = tree(name, all);

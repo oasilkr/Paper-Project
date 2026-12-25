@@ -47,11 +47,11 @@
     </paper-card>
 
     <h2>Con transparencia y colores hechos</h2>
-    <p><code>alpha</code> añade la franja de transparencia (el valor sale como <code>#rrggbbaa</code>). Debajo, el contenido propio: un <code>paper-swatch-picker</code>.</p>
+    <p><code>alpha</code> añade la franja de transparencia (el valor sale como <code>#rrggbbaa</code>). Debajo, un <code>paper-swatch-picker</code>: basta con ponerlo dentro para que sea su paleta.</p>
     <paper-card>
       <div class="card-content">
-        <paper-color-picker id="dos" value="#e91e63cc" alpha>
-          <paper-swatch-picker id="paleta" color="#e91e63"></paper-swatch-picker>
+        <paper-color-picker value="#e91e63cc" alpha>
+          <paper-swatch-picker></paper-swatch-picker>
         </paper-color-picker>
       </div>
     </paper-card>
@@ -89,7 +89,6 @@
     <script type="module">
       const $ = (id) => document.getElementById(id);
       $('uno').addEventListener('value-changed', (e) => { $('muestra').style.background = e.detail.value; });
-      $('paleta').addEventListener('color-changed', (e) => { $('dos').value = e.detail.value; });
       $('abrir').addEventListener('click', () => $('dialogo').open());
       $('dialogo').addEventListener('iron-overlay-closed', (e) => { if (e.detail.confirmed) $('resultado').textContent = $('en-dialogo').value; });
       $('pestanas').addEventListener('selected-changed', (e) => { $('paginas').selected = e.currentTarget.selected; });

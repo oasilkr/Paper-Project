@@ -11,7 +11,7 @@ import '../paper-ripple/paper-ripple.js';
 import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
 
 /**
- * Elemento que se pulsa y hace una onda. La onda se crea la primera vez que
+ * La base de lo que se pulsa y hace una onda. La onda se crea la primera vez que
  * hace falta (al enfocar o pulsar) y la maneja el propio elemento. Atributo:
  * `noink`.
  */
@@ -72,15 +72,18 @@ export abstract class PaperRippleBehavior extends IronButtonStateElement {
     return this.shadowRoot;
   }
 
+  /** Crea la onda. Para darle otra forma, se cambia lo que devuelve. */
   protected _createRipple(): PaperRipple {
     return document.createElement('paper-ripple');
   }
 
+  /** Empieza la onda, donde se pulsa o en el centro. Al cambiarlo, llame a `super`. */
   protected override _pressStart(event?: PointerEvent): void {
     this.ensureRipple();
     this._ripple?.uiDownAction(event);
   }
 
+  /** La suelta. Al cambiarlo, llame a `super`. */
   protected override _pressEnd(): void {
     this._ripple?.upAction();
   }

@@ -16,19 +16,12 @@ import { NeonAnimationRunner } from '../neon-animation/neon-animation-runner-beh
 export type DropdownAnimationConfig = AnimationConfig | AnimationConfig[];
 
 /**
- * El contenido va en `slot="dropdown-content"`. Se alinea arriba a la izquierda
- * del elemento que lo contiene (`horizontal-align`, `vertical-align`).
+ * Algo que se despliega junto a otro elemento, por encima de la página.
  *
- * Mientras está abierto bloquea el desplazamiento exterior; con
- * `allow-outside-scroll` se recoloca, y con `scroll-action="cancel"` se cierra.
+ * Eventos: `focused-changed` (entra o sale el foco; `detail.value`) y
+ * `neon-animation-finish` (ha terminado la animación de abrir o de cerrar).
  *
- * `animation` elige un efecto ya preparado, sin script ni importaciones:
- * `fade`, `scale` (crece desde la esquina alineada), `slide-down`, `slide-up`,
- * `slide-left`, `slide-right` o `none`.
- *
- * Para otra cosa, `openAnimationConfig` y `closeAnimationConfig` son
- * configuraciones de `neon-animation`; las animaciones que nombren hay que
- * importarlas. `animation` tiene preferencia sobre ellas.
+ * @slot dropdown-content - Lo que se despliega: un solo elemento.
  */
 export class IronDropdown extends IronOverlayBehavior {
   static override styles = css`
@@ -64,12 +57,21 @@ export class IronDropdown extends IronOverlayBehavior {
     allowOutsideScroll: { type: Boolean, attribute: 'allow-outside-scroll', noAccessor: true },
   };
 
+  /** No se abre. */
   declare disabled: boolean;
+  /**
+   * Cómo aparece: `fade`, `scale` (crece desde su esquina), `slide-down`,
+   * `slide-up`, `slide-left`, `slide-right` o `none`. Está por encima de
+   * `openAnimationConfig` y `closeAnimationConfig`.
+   */
   declare animation: string | undefined;
+  /** Otra animación para abrir, de `neon-animation`. Hay que importarla. */
   declare openAnimationConfig: DropdownAnimationConfig | undefined;
+  /** Otra animación para cerrar, de `neon-animation`. Hay que importarla. */
   declare closeAnimationConfig: DropdownAnimationConfig | undefined;
-  /** Recibe el foco al abrir, en lugar del contenido. */
+  /** Quién recibe el foco al abrir, en lugar del contenido. */
   declare focusTarget: HTMLElement | undefined;
+  /** Se abre y se cierra de golpe, haya la animación que haya. */
   declare noAnimations: boolean;
 
   private _allowOutsideScroll = false;
@@ -94,6 +96,7 @@ export class IronDropdown extends IronOverlayBehavior {
     this.addEventListener('neon-animation-finish', this._onAnimationFinish);
   }
 
+  /** Deja mover la página mientras está abierto, y se recoloca. */
   get allowOutsideScroll(): boolean {
     return this._allowOutsideScroll;
   }
@@ -106,11 +109,12 @@ export class IronDropdown extends IronOverlayBehavior {
     this.requestUpdate('allowOutsideScroll', old);
   }
 
+  /** Tiene el foco. */
   get focused(): boolean {
     return this._controlState.focused;
   }
 
-  /** El elemento de `slot="dropdown-content"`. */
+  /** Lo que se despliega. */
   get containedElement(): HTMLElement | undefined {
     const child = [...this.children].find((one) => one.slot === 'dropdown-content');
     if (child instanceof HTMLSlotElement) return child.assignedElements({ flatten: true })[0] as HTMLElement | undefined;

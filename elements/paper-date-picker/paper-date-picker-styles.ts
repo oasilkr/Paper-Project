@@ -18,9 +18,7 @@ export const paperDatePickerStyles = [
       display: none !important;
     }
 
-    /* El botón no hace el campo más alto que los demás. */
     .toggle {
-      margin-block: -8px;
       color: var(--paper-date-picker-icon-color, var(--secondary-text-color, #737373));
     }
 

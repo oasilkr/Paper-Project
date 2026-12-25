@@ -55,6 +55,21 @@ document.addEventListener('click', async ({ target }) => {
   }
 });
 
+/* ---------- en qué página se está ---------- */
+
+/** El menú es largo: baja hasta la fila de esta página si no se ve. */
+const menu = document.querySelector('.pages');
+const current = menu.querySelector('[aria-current=page]');
+if (current) {
+  const sized = new ResizeObserver(() => {
+    const [row, all] = [current.getBoundingClientRect(), menu.getBoundingClientRect()];
+    if (!row.height || !all.height) return;
+    sized.disconnect();
+    if (row.bottom > all.bottom) menu.scrollTop += row.top - all.top - (all.height - row.height) / 2;
+  });
+  sized.observe(current);
+}
+
 /* ---------- por dónde se va ---------- */
 
 const entries = [...document.querySelectorAll('nav.index paper-item')].map((item) => ({ item, child: item.classList.contains('child'), place: document.getElementById(decodeURIComponent(item.getAttribute('href').slice(1))) }));
@@ -113,12 +128,21 @@ const KINDS = {
   'paper-swatch-picker': { event: 'color-changed', read: (one) => one.color ?? '', write: (one, value) => (one.color = value || undefined) },
 };
 
+/** Quitar un atributo deja su propiedad en `null`: se le devuelve el valor de serie. */
+function restore(element, name) {
+  const [property] = [...(element.constructor.elementProperties ?? [])].find(([key, { attribute }]) => (typeof attribute === 'string' ? attribute : String(key).toLowerCase()) === name) ?? [];
+  if (property && element[property] === null) element[property] = document.createElement(element.localName)[property];
+}
+
 /** Lo mismo que `edit` hace en el código, en el elemento que se ve. */
 function apply(element, name, value) {
   if (name === 'texto') element.textContent = value;
   else if (name.startsWith('--')) element.style.setProperty(name, value);
   else if (value === true) element.setAttribute(name, '');
-  else if (value === false || value === '') element.removeAttribute(name);
+  else if (value === false || value === '') {
+    element.removeAttribute(name);
+    restore(element, name);
+  }
   else element.setAttribute(name, value);
 }
 

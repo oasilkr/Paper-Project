@@ -5,7 +5,6 @@
  * original en Polymer.
  */
 import { css } from 'lit';
-import { isNestedChoice } from '../iron-behaviors/composition.js';
 import { PaperDropdownMenu } from './paper-dropdown-menu.js';
 
 type Selector = HTMLElement & {
@@ -35,16 +34,12 @@ const multiStyles = css`
  * valores de `attr-for-selected`). El campo muestra los textos elegidos, en el
  * orden de la lista y separados por comas.
  *
- * `value` es ese texto; `selectedItems` y `selectedItemLabels`, la lista. Con
- * `name`, el formulario recibe una entrada por cada elegido, como un
+ * El formulario recibe una entrada por cada elegido, como un
  * `<select multiple>`; con `required` hace falta elegir al menos uno.
  *
- * Atributos, partes y variables: los de `paper-dropdown-menu`, también
- * `outlined`.
- *
- * Eventos: `change` (el usuario marcó o desmarcó; burbujea) y, con `detail.value` y sin
- * burbujeo, `value-changed`, `selected-items-changed`,
- * `selected-item-labels-changed`, `opened-changed` e `invalid-changed`.
+ * Eventos: `change` (el usuario ha marcado o desmarcado una opción; burbujea),
+ * `selected-items-changed` (han cambiado los elegidos; `detail.value`) y
+ * `selected-item-labels-changed` (han cambiado sus textos; `detail.value`).
  *
  * @slot dropdown-content - El menú: un `paper-listbox` o cualquier selector.
  */
@@ -57,18 +52,18 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
   /** Filas y lista a las que el menú puso `checkbox` y `multi`. */
   private readonly _marked = new Set<HTMLElement>();
   private _setMulti = false;
-  private _byUser = false;
 
   constructor() {
     super();
-    this.addEventListener('iron-activate', this._onActivate);
     this.addEventListener('keydown', this._onTab);
   }
 
+  /** Los elementos elegidos, en el orden de la lista. */
   get selectedItems(): HTMLElement[] {
     return [...this._chosen];
   }
 
+  /** Los textos de los elegidos. */
   get selectedItemLabels(): string[] {
     return [...this._labels];
   }
@@ -112,11 +107,13 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
   }
 
   /** Cualquier cambio de la selección se lee entero de la lista. */
-  protected override _onChoice(): void {
-    const byUser = this._byUser;
-    this._byUser = false;
+  protected override _onChoice(): boolean {
     this._refresh();
-    if (byUser) this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    return true;
+  }
+
+  protected override _onTexts(): void {
+    if (!sameItems(this._chosen.map((item) => this._labelOf(item)), this._labels)) this._refresh();
   }
 
   protected override _adoptContent(): void {
@@ -201,13 +198,6 @@ export class PaperDropdownMenuMulti extends PaperDropdownMenu {
   private readonly _onItems = (): void => {
     this._markItems();
     this._refresh();
-  };
-
-  /** La selección cambia justo después, en la misma tarea. */
-  private readonly _onActivate = (event: Event): void => {
-    if (isNestedChoice(event, this.contentElement)) return;
-    this._byUser = true;
-    queueMicrotask(() => (this._byUser = false));
   };
 
   private readonly _onTab = (event: KeyboardEvent): void => {

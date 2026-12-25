@@ -37,7 +37,8 @@
   "iron-a11y-announcer": {
     "category": "Avisos y espera",
     "origin": "Polymer",
-    "description": "Región compartida de anuncios para lectores de pantalla"
+    "description": "Región compartida de anuncios para lectores de pantalla",
+    "kind": "data"
   },
   "iron-a11y-keys": {
     "category": "Página y teclado",
@@ -117,7 +118,8 @@
   "iron-form": {
     "category": "Campos",
     "origin": "Polymer",
-    "description": "Formulario que reúne, valida y envía los valores de sus piezas"
+    "description": "Formulario que reúne, valida y envía los valores de sus piezas",
+    "kind": "data"
   },
   "iron-group": {
     "category": "Datos",
@@ -197,7 +199,8 @@
   "iron-overlay-behavior": {
     "category": "Superposiciones",
     "origin": "Polymer",
-    "description": "Superposiciones: apertura, cierre, fondo y foco, compartido"
+    "description": "Superposiciones: apertura, cierre, fondo y foco, compartido",
+    "kind": "shared"
   },
   "iron-pages": {
     "category": "Navegación",

@@ -2,7 +2,7 @@ Un interruptor: enciende o apaga algo al momento. Se pulsa, se arrastra o se cam
 
 ## Demostración
 
-```html playground checked disabled invalid noink --paper-toggle-button-checked-bar-color
+```html playground checked disabled invalid noink texto --paper-toggle-button-checked-bar-color --paper-toggle-button-checked-button-color --paper-toggle-button-unchecked-bar-color --paper-toggle-button-unchecked-button-color --paper-toggle-button-label-color --paper-toggle-button-label-spacing
 <paper-toggle-button checked>Wifi</paper-toggle-button>
 ```
 

@@ -7,7 +7,11 @@ import { LitElement, css, html } from 'lit';
 import { paperFontCaption } from '../paper-styles/typography.js';
 import { announceAddon, type PaperInputAddon, type PaperInputState } from './paper-input-addon.js';
 
-/** Contador de caracteres, con el máximo si el control tiene `maxlength`. */
+/**
+ * El contador de un `paper-input-container`: cuántos caracteres hay y, si el
+ * control tiene `maxlength`, cuántos caben. `paper-input` ya trae el suyo con
+ * `char-counter`.
+ */
 export class PaperInputCharCounter extends LitElement implements PaperInputAddon {
   static override styles = css`
     :host {
@@ -34,23 +38,47 @@ export class PaperInputCharCounter extends LitElement implements PaperInputAddon
   static override properties = { _text: { state: true } };
 
   private declare _text: string;
+  private _input: HTMLElement | null = null;
+  private _length = 0;
+  /** El máximo puede cambiar sin que cambie lo escrito. */
+  private readonly _maximum = new MutationObserver(() => this._write());
 
   constructor() {
     super();
     this._text = '0';
   }
 
+  /** Lo llama `paper-input-container` cuando cambia el campo. */
   updateAddon(state: PaperInputState): void {
     const input = state.inputElement;
     if (!input) return;
-    const length = String(state.value ?? '').length;
-    const max = input.getAttribute('maxlength');
-    this._text = max === null ? String(length) : `${length}/${max}`;
+    if (input !== this._input) {
+      this._input = input;
+      this._watch();
+    }
+    this._length = String(state.value ?? '').length;
+    this._write();
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this._watch();
     announceAddon(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._maximum.disconnect();
+  }
+
+  private _watch(): void {
+    this._maximum.disconnect();
+    if (this._input) this._maximum.observe(this._input, { attributeFilter: ['maxlength'] });
+  }
+
+  private _write(): void {
+    const max = this._input?.getAttribute('maxlength') ?? null;
+    this._text = max === null ? String(this._length) : `${this._length}/${max}`;
   }
 
   override render() {

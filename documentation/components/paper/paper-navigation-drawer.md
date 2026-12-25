@@ -2,7 +2,7 @@ La lista de destinos de un cajón lateral, con un título, secciones y separador
 
 ## Demostración
 
-```html playground --paper-navigation-drawer-background-color
+```html playground disabled --paper-navigation-drawer-background-color --paper-navigation-item-color --paper-navigation-item-selected-color --paper-navigation-item-selected-background --paper-navigation-item-ink
 <paper-navigation-drawer aria-label="Correo" style="width: 256px">
   <span slot="headline">Correo</span>
   <paper-navigation-item icon="inbox" badge="12">Recibidos</paper-navigation-item>

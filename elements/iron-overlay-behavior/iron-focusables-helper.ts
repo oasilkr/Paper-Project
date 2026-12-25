@@ -22,6 +22,7 @@ function* tabbables(element: Element): Generator<HTMLElement> {
   for (const child of children) yield* tabbables(child);
 }
 
+/** A lo que se llega con Tab dentro de `root`, en orden, entrando en los shadow DOM. */
 export function getTabbableNodes(root: Element): HTMLElement[] {
   // Primero los de tabindex positivo, en su orden; `sort` es estable.
   const order = (element: Element) => tabIndexOf(element) || Number.MAX_SAFE_INTEGER;
@@ -55,8 +56,9 @@ function hasStops(scroller: HTMLElement): boolean {
 export function syncScrollerStop(
   scroller: HTMLElement,
   surface: Element | null | undefined,
-  { role = 'group', busy = () => hasStops(scroller) }: { role?: string; busy?: () => boolean } = {},
+  options: { role?: string; busy?: () => boolean } = {},
 ): void {
+  const { role = 'group', busy = () => hasStops(scroller) } = options;
   const needed = scrolls(scroller) && !busy();
   if (scroller === surface) {
     scroller.setAttribute('tabindex', needed ? '0' : '-1');

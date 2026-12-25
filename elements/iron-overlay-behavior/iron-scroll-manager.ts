@@ -12,12 +12,14 @@ const OPTIONS = { capture: true, passive: false } as const;
 const locking: Element[] = [];
 let touch = { x: 0, y: 0 };
 
+/** La rueda y el dedo dejan de mover lo que está fuera de `element`. */
 export function pushScrollLock(element: Element): void {
   if (locking.includes(element)) return;
   if (!locking.length) for (const type of EVENTS) document.addEventListener(type, onScrollInteraction, OPTIONS);
   locking.push(element);
 }
 
+/** Deja de impedirlo. */
 export function removeScrollLock(element: Element): void {
   const at = locking.indexOf(element);
   if (at < 0) return;

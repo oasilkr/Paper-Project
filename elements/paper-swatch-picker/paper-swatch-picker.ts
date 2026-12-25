@@ -116,54 +116,47 @@ const colorListConverter = {
       const parsed: unknown = JSON.parse(value);
       if (Array.isArray(parsed)) return parsed.map(String);
     } catch {
-      /* se admite también separado por espacios o `;` */
+      /* se admite también separado por espacios, comas o `;` */
     }
-    return value.split(/[;\s]+/).filter(Boolean);
+    // Los de dentro de un paréntesis son del color: `rgb(0, 128, 0)`.
+    return value.split(/[;,\s]+(?![^(]*\))/).filter(Boolean);
   },
 };
 
 /**
  * Un botón que despliega los colores; con `inline`, el panel fijo en la página.
+ * Si no cabe donde le toca, se abre hacia el otro lado o se corre lo justo.
  *
- * `color` es el elegido (`#rrggbb`, o `#rrggbbaa` con transparencia).
- * `heading` pone un título al panel, como en `paper-card`; de serie no tiene.
- * `palette-name` cambia el nombre de la paleta de serie («Colores»).
  * El panel tiene tres vistas: `grid` (cuadrícula), `list` (por nombres, con
  * grupos que se pliegan, barra de desplazamiento y un tirador para cambiar su
- * alto) y `custom` (un `paper-color-picker` con su rueda y sus canales). `views`
- * dice cuáles hay y `view`, la que se ve.
+ * alto) y `custom` (un `paper-color-picker` con su rueda y sus canales).
  *
- * Como en el original: `color-list` (matriz o JSON) y `column-count` (columnas
- * de esa lista: cada una, un color y sus tonos), `icon`, `noink`,
- * `horizontal-align`, `vertical-align`.
- *
- * Paletas propias (crear, duplicar, renombrar, eliminar, guardar y quitar
- * colores): se guardan en `localStorage` bajo `storage-key`
- * (`paper-swatch-picker`; vacío, no se guardan). `palette` es la elegida
- * (`default`, la de serie). `no-palette-editing` quita la gestión y
- * `no-palettes`, además, la elección. `no-alpha` quita la transparencia.
+ * Paletas propias: se crean, duplican, renombran y eliminan, y en ellas se
+ * guardan y se quitan colores. Las comparten todos los selectores con el mismo
+ * `storage-key`.
  *
  * Al pie, «Valores del color» despliega el color en HEX (con su botón para
  * copiarlo), RGB, CMYK, HSV y HSL. El panel no cambia de tamaño: los colores
- * ceden el sitio y se desplazan. `no-values` lo quita.
+ * ceden el sitio y se desplazan.
  *
- * Desplegado, elegir una muestra lo cierra (`keep-open` lo evita). En un
- * `<form>` envía el color con `name`. También `disabled`, `label` y
- * `open()`/`close()`.
- *
- * Los textos salen en el idioma de `locale` (si no, el `lang` del marcado), en
- * español o inglés; la propiedad `labels` cambia los que se quiera.
+ * Los textos salen en español o en inglés.
  *
  * Teclado: flechas, Inicio y Fin recorren los colores; Intro o Espacio eligen;
  * Supr quita uno de una paleta propia.
  *
- * Eventos: `color-picker-selected` (`detail.color`) y `change` cuando elige el
- * usuario; `color-changed`, `palette-changed` y `opened-changed`
- * (`detail.value`, no burbujean).
+ * Eventos: `color-picker-selected` (el usuario ha elegido un color, que va en
+ * `detail.color`), `change` (el usuario ha elegido un color), `color-changed`
+ * (ha cambiado el color, también por código; `detail.value`),
+ * `palette-changed` (ha cambiado la paleta que se ve; `detail.value`) y
+ * `opened-changed` (se ha abierto o cerrado; `detail.value`).
  *
- * Variables: `--paper-swatch-picker-color-size` (20px),
- * `--paper-swatch-picker-color-radius` (0), `--paper-swatch-picker-list-height`
- * (280px). Partes: `trigger`, `panel`, `swatch`, `list`, `values`.
+ * Variables: `--paper-swatch-picker-color-size` (el lado de cada muestra,
+ * 20px), `--paper-swatch-picker-color-radius` (el redondeo de cada muestra, 0)
+ * y `--paper-swatch-picker-list-height` (el alto máximo de la lista, 280px).
+ *
+ * Partes: `trigger` (el botón que lo abre), `panel` (todo el panel), `swatch`
+ * (cada muestra), `list` (la caja que se desplaza en la vista de lista) y
+ * `values` (los valores del color).
  */
 export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(LitElement)) implements IronFormField, IronResizable {
   static readonly keepsOwnChoices: boolean = true;
@@ -204,30 +197,47 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     _listHeight: { state: true },
   };
 
+  /** Los colores que se ofrecen, en lugar de los de Material: una matriz o, en el atributo, JSON o una lista separada por espacios o comas. */
   declare colorList: string[] | undefined;
+  /** Columnas de `color-list`. Con más colores que columnas, cada columna es un color y sus tonos, de arriba abajo. */
   declare columnCount: number;
+  /** Qué lado del panel se alinea con el del botón. */
   declare horizontalAlign: HorizontalAlign;
+  /** `top` lo abre hacia abajo y `bottom`, hacia arriba. */
   declare verticalAlign: VerticalAlign;
+  /** El icono del botón. */
   declare icon: string;
   /** Sin onda al pulsar. */
   declare noink: boolean;
+  /** El panel fijo en la página, sin botón. */
   declare inline: boolean;
+  /** Elegir una muestra no cierra el panel. */
   declare keepOpen: boolean;
+  /** Las vistas que hay, separadas por espacios. Con una sola no hay pestañas. */
   declare views: string;
+  /** Sin transparencia en «Personalizado». */
   declare noAlpha: boolean;
+  /** Sin paletas propias: ni elegirlas ni gestionarlas. */
   declare noPalettes: boolean;
+  /** Las paletas propias se eligen, pero no se cambian. */
   declare noPaletteEditing: boolean;
+  /** Sin los valores del color al pie. */
   declare noValues: boolean;
+  /** Con qué nombre se guardan las paletas propias en `localStorage`. Vacío, no se guardan. */
   declare storageKey: string;
   /** Título del panel; sin él no hay. */
   declare heading: string | undefined;
   /** Nombre de la paleta de serie; sin él, «Colores». */
   declare paletteName: string | undefined;
+  /** No se puede abrir ni elegir en él. */
   declare disabled: boolean;
   /** El nombre del selector: lo dice un lector de pantalla. */
   declare label: string | undefined;
+  /** El idioma de los textos. Sin él, el `lang` de la página. */
   declare locale: string | undefined;
+  /** Los textos que se quieran cambiar. */
   declare labels: Partial<SwatchPickerLabels> | undefined;
+  /** El nombre con el que envía el color en un `<form>`. */
   declare name: string | undefined;
   declare _editor: 'rename' | 'delete' | null;
   declare _status: string;
@@ -278,6 +288,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
 
   /* ------------------------------------------------------------- estado */
 
+  /** El elegido: `#rrggbb`, o `#rrggbbaa` con transparencia. Admite cualquier color CSS. */
   get color(): string | undefined {
     return this._color;
   }
@@ -287,6 +298,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     this._committed = this._color;
   }
 
+  /** La vista que se ve. Sin ella, la primera de `views`. */
   get view(): SwatchView {
     const offered = this._offeredViews;
     return this._view && offered.includes(this._view) ? this._view : offered[0]!;
@@ -298,6 +310,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     this.requestUpdate('view', old);
   }
 
+  /** El identificador de la paleta que se ve; `default` es la de serie. */
   get palette(): string {
     return this._palette;
   }
@@ -319,10 +332,12 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     return this.noPalettes ? [this._builtIn] : [this._builtIn, ...(this._store?.palettes ?? [])];
   }
 
+  /** La paleta que se ve: su nombre y sus colores. */
   get currentPalette(): SwatchPalette {
     return this.palettes.find((one) => one.id === this._palette) ?? this.palettes[0]!;
   }
 
+  /** El panel está abierto. */
   get opened(): boolean {
     return this._opened;
   }
@@ -332,10 +347,12 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     else this.close();
   }
 
+  /** Abre el panel. Fijo o deshabilitado, no hace nada. */
   open(): void {
     if (!this.inline && !this._isDisabled) this._menu?.open();
   }
 
+  /** Cierra el panel. */
   close(): void {
     this._menu?.close();
   }
@@ -385,22 +402,26 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     return Boolean(color && this._store?.removeColor(this._palette, color));
   }
 
+  /** Crea una paleta vacía y la elige. */
   createPalette(name?: string): SwatchPalette | undefined {
     const created = this._store?.create(name, this._texts.numberedPalette);
     if (created) this.palette = created.id;
     return created;
   }
 
+  /** Copia la paleta que se ve y elige la copia. */
   duplicatePalette(): SwatchPalette | undefined {
     const copy = this._store?.duplicate(this.currentPalette, this._texts.copyName);
     if (copy) this.palette = copy.id;
     return copy;
   }
 
+  /** Cambia el nombre de la paleta propia que se ve. `false` si es la de serie. */
   renamePalette(name: string): boolean {
     return this._store?.rename(this._palette, name) ?? false;
   }
 
+  /** Elimina la paleta propia que se ve y vuelve a la de serie. `false` si ya es esa. */
   deletePalette(): boolean {
     if (!this._store?.remove(this._palette)) return false;
     this.palette = DEFAULT_PALETTE;
@@ -432,10 +453,13 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     super.connectedCallback();
     if (this._defaultColor === null) this._defaultColor = this.getAttribute('color') ?? this._color;
     if (this.hasUpdated) this._subscribe();
+    // Antes que las superposiciones, que escuchan Escape en `document`.
+    window.addEventListener('keydown', this._onEscape, true);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener('keydown', this._onEscape, true);
     this._store?.removeEventListener('change', this._onStore);
     this._store = undefined;
     this._stopDrag?.();
@@ -477,6 +501,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
         id="menu"
         .horizontalAlign=${this.horizontalAlign}
         .verticalAlign=${this.verticalAlign}
+        .dynamicAlign=${true}
         .disabled=${this._isDisabled}
         @opened-changed=${this._onMenuOpened}
       >
@@ -549,7 +574,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
       ${chooser
         ? keyed(
             all.map((one) => `${one.id} ${one.name}`).join('\n'),
-            html`<paper-dropdown-menu no-label-float aria-label=${texts.palette}>
+            html`<paper-dropdown-menu no-label-float dynamic-align aria-label=${texts.palette}>
               <paper-listbox slot="dropdown-content" attr-for-selected="value" .selected=${palette.id} @iron-activate=${this._onPalette}>
                 ${all.map((one) => html`<paper-item value=${one.id}>${one.name}</paper-item>`)}
               </paper-listbox>
@@ -568,7 +593,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   private _renderManage(align: VerticalAlign) {
     const builtIn = this.currentPalette.builtIn ?? false;
     const texts = this._texts;
-    return html`<paper-menu-button id="manage" close-on-activate horizontal-align="right" vertical-align=${align} .restoreFocusOnClose=${false}>
+    return html`<paper-menu-button id="manage" close-on-activate horizontal-align="right" vertical-align=${align} dynamic-align .restoreFocusOnClose=${false}>
       <paper-icon-button slot="dropdown-trigger" icon="more-vert" alt=${texts.manage} title=${texts.manage}></paper-icon-button>
       <paper-listbox slot="dropdown-content" @iron-activate=${this._onManage}>
         <paper-item data-action="create">${texts.newPalette}</paper-item>
@@ -687,6 +712,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
         alpha-label=${texts.opacity}
         @value-changed=${this._onCustom}
         @change=${this._onCustomChange}
+        @click=${this._onCustomClick}
       ></paper-color-picker>
     </div>`;
   }
@@ -852,7 +878,7 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
     const [r, c] = this._active.split(':').map(Number);
     if (this._active && rows[r!]?.[c!]) return this._active;
     for (const [row, cells] of rows.entries()) {
-      const column = cells.findIndex((cell) => cell?.color === this._color);
+      const column = cells.findIndex((cell) => cell && cell.color === this._color);
       if (column >= 0) return `${row}:${column}`;
     }
     const column = rows[0]?.findIndex(Boolean) ?? 0;
@@ -887,9 +913,14 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   };
 
   private readonly _onCustomChange = (event: Event): void => {
-    // También si se elige el blanco del que parte cuando no hay color.
     this._setColor((event.currentTarget as PaperColorPicker).value);
     this._commit();
+  };
+
+  /** Sin color se parte del blanco: pulsar en él lo elige, aunque la rueda no cambie. */
+  private readonly _onCustomClick = (event: Event): void => {
+    const onWheel = event.composedPath().some((one) => one instanceof Element && one.part.contains('wheel'));
+    if (!this._color && onWheel) this._onCustomChange(event);
   };
 
   /** El usuario ha terminado de elegir. */
@@ -1150,13 +1181,18 @@ export class PaperSwatchPicker extends IronFormFieldMixin(IronResizableMixin(Lit
   };
 
   private readonly _onRenameKey = (event: KeyboardEvent): void => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      this._acceptRename();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      this._closeEditor();
-    }
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    this._acceptRename();
+  };
+
+  /** Escape en el editor de paletas lo cancela, y nada más: ni cierra el panel ni el diálogo que lo contenga. */
+  private readonly _onEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this._editor || event.defaultPrevented || event.isComposing) return;
+    if (!event.composedPath().includes(this.renderRoot.querySelector('.header')!)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this._closeEditor();
   };
 
   /* ---------------------------------------------------- panel y desplegable */

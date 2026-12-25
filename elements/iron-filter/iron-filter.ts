@@ -4,7 +4,7 @@
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { isAside, isSeparator } from '../iron-behaviors/composition.js';
-import { ElementLink, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
+import { ElementLink, IdWatch, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
 import {
   compileFilter,
   defineOperator,
@@ -118,47 +118,27 @@ export function whereFromCondition(clause: WhereFromClause, value: unknown): Rec
  * la propiedad `items` de `for` (un `iron-list`, por ejemplo) y en
  * `filtered`. Con `from` hacia otro `iron-filter` se encadenan.
  *
- * Atributos:
- * - `query`: búsqueda escrita (`ana -pérez edad>=18 ciudad:lima OR rol=admin`;
- *   ver `parseSearch`). `query-from="id"` la toma del valor de un control.
- * - `fields`: rutas donde busca el texto libre (`nombre, dirección.ciudad`);
- *   sin ellas, en todo el dato, o en el texto de la fila.
- * - `where`: condición en JSON, al estilo de MongoDB:
- *   `{"edad": {"$gte": 18}, "$or": [{"rol": "admin"}, {"etiquetas": "vip"}]}`.
- *   Como propiedad también admite expresiones regulares, fechas y funciones.
- *   Se cumple junto con `query`.
- * - `where-from`: condiciones con el valor de otros controles, sin script:
- *   `vence>=desde, vence<=hasta, estado=estados`. Cada una es `ruta operador
- *   id`, con `=`, `!=`, `>`, `>=`, `<`, `<=` o `:` (contiene). Un control
- *   vacío (sin texto, sin elección, casilla sin marcar) no filtra. Una fecha
- *   `AAAA-MM-DD` (`paper-date-picker`) cuenta el día entero y un intervalo
- *   (`paper-date-picker-range`), de un día al otro; una elección múltiple vale
- *   si coincide con cualquiera. De una lista se toma `selected` (con
- *   `attr-for-selected`, su valor; un `value=""` es «todos»). Se cumple junto
- *   con `where` y `query`.
- * - `case-sensitive`, `diacritic-sensitive`: el texto distingue mayúsculas o
- *   acentos.
- * - `sort` (`-edad, nombre`, con la sintaxis de `iron-sort`) y `limit`: solo
- *   con datos.
- * - `debounce`: milisegundos de espera tras cambiar `query` (al escribir).
- * - `for`, `from`, `from-property`, `to-property` (por defecto `items`),
- *   `query-from`.
- * - Escape en el control de `query-from` borra la búsqueda; si ya está vacía,
- *   Escape sigue su camino (cierra un diálogo, por ejemplo). `no-escape` lo
- *   desactiva.
- * - Se refleja `empty` cuando nada cumple; con `:has()` la página puede
- *   enseñar «sin resultados» sin script.
+ * Una condición de `where-from` se escribe `ruta operador id`, con `=`, `!=`,
+ * `>`, `>=`, `<`, `<=` o `:` (contiene). Un control vacío (sin texto, sin
+ * elección, casilla sin marcar) no filtra. Una fecha `AAAA-MM-DD`
+ * (`paper-date-picker`) cuenta el día entero y un intervalo
+ * (`paper-date-picker-range`), de un día al otro; una elección múltiple vale si
+ * coincide con cualquiera. De una lista se toma `selected`. Se cumple junto con
+ * `where` y `query`.
  *
- * Propiedades: `items`, `filter` (una función más, que también debe
- * cumplirse), `operators` (operadores solo para este filtro).
- * Solo lectura: `filtered` y `count`. Método `refilter()`.
- * Eventos (`detail.value`, sin burbujeo): `filtered-changed`, `count-changed`.
- * Evento `iron-filter-error` (burbujea; `detail.error`) si `query` o una condición
- * no se entiende: la lista se queda como estaba.
+ * Escape en el control de `query-from` borra la búsqueda; si ya está vacía,
+ * Escape sigue su camino (cierra un diálogo, por ejemplo).
  *
- * `IronFilter.defineOperator('$par', (valor) => valor % 2 === 0)` añade un
- * operador a todos. El motor (`filterItems`, `compileFilter`, `parseSearch`)
- * está en `iron-filter-query`, sin dependencias, y se puede usar sin el elemento.
+ * Lleva el atributo `empty` cuando nada cumple; con `:has()` la página puede
+ * enseñar «sin resultados» sin script.
+ *
+ * Eventos: `filtered-changed` (cambia lo que cumple; `detail.value`),
+ * `count-changed` (cambia cuántos cumplen; `detail.value`) y
+ * `iron-filter-error` (no se entiende `query` o una condición, y la lista se
+ * queda como estaba; `detail.error`).
+ *
+ * El motor (`filterItems`, `compileFilter`, `parseSearch`) está en
+ * `iron-filter-query`, sin dependencias, y se puede usar sin el elemento.
  */
 export class IronFilter extends LitElement {
   static override styles = css`
@@ -193,23 +173,41 @@ export class IronFilter extends LitElement {
     defineOperator(name, operator);
   }
 
+  /** Los datos, si no salen de `from`. */
   declare items: readonly unknown[] | null | undefined;
+  /** La búsqueda, como se escribe: `ana -pérez edad>=18 ciudad:lima`. */
   declare query: string | null | undefined;
+  /** Dónde se busca el texto: `nombre, dirección.ciudad`. Si no se dice, en todo el dato o en el texto de la fila. */
   declare fields: string | null | undefined;
+  /** Una condición en JSON: `{"edad": {"$gte": 18}}`. Se cumple junto con `query`. */
   declare where: FilterQuery | null | undefined;
+  /** Una función propia, que también se tiene que cumplir. */
   declare filter: ((item: unknown) => boolean) | null | undefined;
+  /** Operadores propios, solo para este filtro. */
   declare operators: Readonly<Record<string, FilterOperator>> | null | undefined;
+  /** El texto distingue mayúsculas. */
   declare caseSensitive: boolean;
+  /** El texto distingue tildes. */
   declare diacriticSensitive: boolean;
+  /** El orden del resultado, como en `iron-sort`. Solo con datos. */
   declare sort: string | null | undefined;
+  /** Cuántos salen como mucho. Solo con datos. */
   declare limit: number | null | undefined;
+  /** Cuántos milisegundos espera a que se deje de escribir. */
   declare debounce: number;
+  /** El `id` de la lista: filtra sus filas o recibe los datos. Puede llegar después. */
   declare for: string | null | undefined;
+  /** El `id` de dónde salen los datos: un `iron-ajax`, otro `iron-filter`… */
   declare from: string | null | undefined;
+  /** Qué propiedad de `from` lleva los datos, si no es la suya de siempre. */
   declare fromProperty: string | null | undefined;
+  /** Qué propiedad de `for` recibe el resultado, si no es `items`. */
   declare toProperty: string | null | undefined;
+  /** El `id` del campo donde se escribe la búsqueda. */
   declare queryFrom: string | null | undefined;
+  /** Condiciones con el valor de otros controles: `vence>=desde, estado=estados`. */
   declare whereFrom: string | null | undefined;
+  /** Escape no borra la búsqueda. */
   declare noEscape: boolean;
 
   private _filtered: unknown[] = [];
@@ -220,6 +218,11 @@ export class IronFilter extends LitElement {
   /** Filas que ocultó este filtro: solo esas vuelve a enseñar. */
   private readonly _hidden = new Set<Element>();
   private readonly _rows = new MutationObserver(() => this._schedule(0));
+  /** Lo que nombran `for` y los demás puede llegar después, o cambiarse. */
+  private readonly _named = new IdWatch(this, () => {
+    this._connectLinks();
+    this._schedule(0);
+  });
   private readonly _source = new ElementLink(this, () => this._schedule(0));
   private readonly _queryLink = new ElementLink(this, (value) => {
     this._watchEscape(this._queryLink.element);
@@ -237,16 +240,17 @@ export class IronFilter extends LitElement {
     this.noEscape = false;
   }
 
-  /** Lo que cumple el filtro (en filas, las que quedan visibles). */
+  /** Lo que cumple el filtro. En filas, las que quedan a la vista. */
   get filtered(): unknown[] {
     return this._filtered;
   }
 
+  /** Cuántos cumplen el filtro. */
   get count(): number {
     return this._filtered.length;
   }
 
-  /** El error de la última consulta (un operador desconocido, un JSON roto), o `null`. */
+  /** Por qué no se entendió la última búsqueda, o `null`. */
   get error(): unknown {
     return this._error;
   }
@@ -266,6 +270,7 @@ export class IronFilter extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearTimeout(this._timer);
+    this._named.stop();
     this._source.disconnect();
     this._queryLink.disconnect();
     this._disconnectWhere();
@@ -290,8 +295,7 @@ export class IronFilter extends LitElement {
     }
     this._watchEscape(this._queryLink.element);
     this._connectWhere();
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const target = this.for ? ((root.getElementById?.(this.for) ?? null) as Linked | null) : null;
+    const target = (this._named.watch([this.for])[0] ?? null) as Linked | null;
     if (target !== this._target) {
       this._showAll();
       this._rows.disconnect();

@@ -20,24 +20,34 @@ type Control = HTMLElement & {
 };
 
 /**
- * Etiqueta flotante, subrayado y añadidos alrededor de un control.
+ * El marco de un campo: la etiqueta que sube, la línea o el borde, y lo que va
+ * debajo. Lo llevan dentro `paper-input` y `paper-textarea`, y sirve para
+ * vestir igual un `<input>` propio.
  *
- * Slots: `prefix`, `label`, `input`, `suffix`, `add-on`.
- * Atributos: `no-label-float`, `always-float-label`, `attr-for-value`,
- * `auto-validate`, `invalid`, `inline`, `disabled`, `outlined`; reflejado,
- * `focused`.
- * Evento `focused-changed` (`detail.value`, no burbujea).
+ *     <paper-input-container>
+ *       <label slot="label">Clave</label>
+ *       <input slot="input">
+ *     </paper-input-container>
  *
- * Con `outlined` el campo lleva borde en vez de subrayado y la etiqueta
- * flotante se posa sobre el borde, en un hueco a su medida (el texto del hueco
- * se toma de la etiqueta). No está en el original.
+ * Además, `inline` lo pone en la línea del texto y `disabled` lo atenúa.
+ *
+ * Eventos: `focused-changed` (entró o salió el foco; `detail.value`, no
+ * burbujea).
  *
  * Variables: `--paper-input-container-color` (la etiqueta y la línea en reposo),
  * `--paper-input-container-focus-color` (con el foco),
  * `--paper-input-container-invalid-color` (cuando no es válido),
  * `--paper-input-container-input-color` (lo escrito) y
  * `--paper-input-container-input-align` (el `vertical-align` de lo escrito).
- * Partes: `input-wrapper`, `unfocused-line`, `focused-line`, `outline` y `add-on`.
+ * Partes: `input-wrapper` (el renglón de lo escrito, con lo de antes y lo de
+ * después), `unfocused-line` (la línea en reposo), `focused-line` (la línea con el
+ * foco), `outline` (el borde, con `outlined`) y `add-on` (lo que va debajo).
+ *
+ * @slot prefix - Antes de lo escrito.
+ * @slot label - La etiqueta: un `<label>`.
+ * @slot input - El control: un `<input>`, un `<textarea>` o un `iron-input`.
+ * @slot suffix - Después de lo escrito.
+ * @slot add-on - Debajo: `paper-input-error` y `paper-input-char-counter`.
  */
 export class PaperInputContainer extends LitElement {
   static override styles = css`
@@ -165,11 +175,32 @@ export class PaperInputContainer extends LitElement {
       ${paperInputSharedInputStyle}
     }
 
+    /* Si son varios y el campo es estrecho, ninguno baja a otro renglón. */
+    .prefix,
+    .suffix {
+      white-space: nowrap;
+    }
+
     .prefix ::slotted(*),
     .suffix ::slotted(*) {
       display: inline-block;
+      white-space: normal;
       flex: none;
       ${paperFontSubhead}
+    }
+
+    /* Lo que sobra de un botón de icono, que es su zona de pulsación, no hace más
+       alto el campo: sale por igual por arriba y por debajo del renglón. */
+    .prefix ::slotted(paper-icon-button),
+    .suffix ::slotted(paper-icon-button),
+    .prefix ::slotted(paper-swatch-picker),
+    .suffix ::slotted(paper-swatch-picker) {
+      margin-block: -8px;
+    }
+
+    .prefix ::slotted(paper-menu-button),
+    .suffix ::slotted(paper-menu-button) {
+      margin-block: -16px;
     }
 
     .input-content ::slotted(input) {
@@ -317,11 +348,15 @@ export class PaperInputContainer extends LitElement {
     _labelText: { state: true },
   };
 
+  /** La etiqueta no sube al escribir: desaparece. */
   declare noLabelFloat: boolean;
+  /** La etiqueta va siempre arriba. */
   declare alwaysFloatLabel: boolean;
+  /** En qué atributo del control está lo escrito. Solo para controles propios. */
   declare attrForValue: string;
+  /** Valida el control al escribir y al salir de él. */
   declare autoValidate: boolean;
-  /** Campo con borde y la etiqueta sobre él, en vez de subrayado. */
+  /** Con borde alrededor, en vez de la línea de abajo. */
   declare outlined: boolean;
   private declare _focused: boolean;
   private declare _hasContent: boolean;
@@ -361,6 +396,7 @@ export class PaperInputContainer extends LitElement {
     });
   }
 
+  /** El control no vale: todo en rojo, y se ve el error. */
   get invalid(): boolean {
     return this._invalid;
   }
@@ -371,6 +407,7 @@ export class PaperInputContainer extends LitElement {
     this._updateAddons({ invalid: value });
   }
 
+  /** El control tiene el foco. */
   get focused(): boolean {
     return this._focused;
   }
@@ -485,6 +522,8 @@ export class PaperInputContainer extends LitElement {
   private readonly _onInputReady = (): void => {
     const control = this._control;
     if (!control) return;
+    // El `<input>` de dentro no es de aquí: el aspecto se lo pasa su envoltorio.
+    if (control.localName === 'iron-input') control.toggleAttribute('plain', true);
     const value = this._value(control);
     if (value !== undefined && value !== '') this._check();
     else this._handleValue(control);

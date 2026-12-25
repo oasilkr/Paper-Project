@@ -10,11 +10,14 @@
  */
 import { fromNestedPopup, isAside, isHelper, pressPath } from './composition.js';
 
+/** El `slot` del inicio de una fila. */
 export const ROW_ICON_SLOT = 'item-icon';
+/** El `slot` de las acciones de una fila, al final. */
 export const ROW_ACTION_SLOT = 'item-action';
 
-/** Partes del `shadowRoot` de la fila que envuelven el inicio y el final. */
+/** La parte de la fila que envuelve el inicio. */
 export const ROW_ICON_PART = 'content-icon';
+/** La parte de la fila que envuelve las acciones. */
 export const ROW_ACTION_PART = 'content-action';
 
 /* Los elementos propios van por su nombre: valen aunque aún no estén registrados. */

@@ -13,6 +13,8 @@ import type { IronValidatorLike } from '../iron-validatable-behavior/iron-valida
 export interface IronValidatorElement extends IronValidatorLike {
   /** Nombre con el que se registra: la etiqueta del elemento. */
   readonly validatorName: string;
+  /** Dice si un valor vale. Se redefine; sin redefinirlo, todo vale. */
+  validate(value: any): boolean;
 }
 
 type Constructor<T> = abstract new (...args: any[]) => T;

@@ -122,30 +122,64 @@ export function openSources(config) {
       else loose.get(file).push({ ...one, end: first.getText().startsWith('changedEvent(') ? '-changed' : (/\$\{[^}]*\}((?:-[a-z]+)+)`$/.exec(first.getText())?.[1] ?? '') });
     }
   }
+  /** Los archivos que importa uno, y los que importan esos, del más cercano al más lejano. */
+  const imported = new Map();
+  function reach(file) {
+    if (!imported.has(file)) {
+      const all = new Set([file]);
+      for (const from of all) {
+        for (const statement of program.getSourceFile(from)?.statements ?? []) {
+          const path = statement.moduleSpecifier?.text;
+          const to = path?.startsWith('.') && resolve(dirname(from), path.replace(/\.js$/, '.ts'));
+          if (to && made.has(to)) all.add(to);
+        }
+      }
+      imported.set(file, [...all]);
+    }
+    return imported.get(file);
+  }
+
   for (const call of calls) {
     const { expression } = call.node;
     const name = is.isPropertyAccessExpression(expression) ? expression.name.text : is.isIdentifier(expression) ? expression.text : '';
     const same = makers.filter((one) => one.name === name);
-    // La de su archivo; si no hay, la que se llame igual en otro (la que hereda o importa).
-    const own = same.find((one) => one.file === call.file) ?? same.find((one) => one.scope.maker.parameters.length >= call.node.arguments.length) ?? same[0];
-    if (!own) continue;
+    if (!same.length) continue;
+    // La de su archivo o, si no hay, la del más cercano de los que importa.
+    const near = reach(call.file).flatMap((file) => same.filter((one) => one.file === file));
+    const fits = (one) => one.scope.maker.parameters.length >= call.node.arguments.length;
+    const own = near.find((one) => one.file === call.file) ?? near.find(fits) ?? same.find(fits) ?? same[0];
     for (const event of names(call.node.arguments[own.index], call.scope)) add(call.file, event, own, call);
   }
 
-  /** El evento en el primero de esos archivos que lo lanza. */
+  /** El evento, si lo lanza ese archivo. */
+  function launched(name, file) {
+    let found = events.get(file)?.get(name);
+    if (!found) {
+      const maker = loose.get(file)?.find(({ end }) => end && name.endsWith(end));
+      if (maker) add(file, name, maker);
+      found = events.get(file)?.get(name);
+    }
+    if (!found) return undefined;
+    const details = [...new Set(found.map((one) => one.detail()).filter(Boolean))];
+    return { type: found[0].type, bubbles: join(found.map((one) => one.bubbles)), composed: join(found.map((one) => one.composed)), cancelable: join(found.map((one) => one.cancelable)), detail: details.length ? details.join(' | ') : undefined, file };
+  }
+
+  const NATIVE = /<(?:input|textarea)\b/;
+
+  /** El evento en el primero de esos archivos que lo lanza o, si no, el que sale de lo que llevan dentro. */
   function event(name, among) {
     for (const file of among) {
-      let found = events.get(file)?.get(name);
-      if (!found) {
-        const maker = loose.get(file)?.find(({ end }) => end && name.endsWith(end));
-        if (maker) add(file, name, maker);
-        found = events.get(file)?.get(name);
-      }
-      if (!found) continue;
-      const details = [...new Set(found.map((one) => one.detail()).filter(Boolean))];
-      return { type: found[0].type, bubbles: join(found.map((one) => one.bubbles)), composed: join(found.map((one) => one.composed)), cancelable: join(found.map((one) => one.cancelable)), detail: details.length ? details.join(' | ') : undefined, file };
+      const own = launched(name, file);
+      if (own) return own;
     }
-    return undefined;
+    const inside = [...new Set(among.flatMap((file) => (made.has(file) ? reach(file) : [])))];
+    for (const file of inside) {
+      const other = launched(name, file);
+      if (other?.bubbles === true && other.composed === true) return other;
+    }
+    // De los que lanza el navegador en un campo, solo `input` sale de un shadow root.
+    const native = name === 'input' && inside.find((file) => NATIVE.test(program.getSourceFile(file).text));
+    return native ? { type: 'InputEvent', bubbles: true, composed: true, cancelable: false, detail: undefined, file: native } : undefined;
   }
 
   return { event, files, close: () => api.close?.() };

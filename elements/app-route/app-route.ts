@@ -7,7 +7,7 @@
  */
 import { LitElement, css, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import type { QueryParams } from '../iron-location/iron-query-params.js';
-import { notify } from '../iron-behaviors/element-link.js';
+import { IdWatch, notify } from '../iron-behaviors/element-link.js';
 import type { AppRouteObject } from './app-route-converter-behavior.js';
 
 export type { AppRouteObject } from './app-route-converter-behavior.js';
@@ -173,6 +173,8 @@ export class AppRoute extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._sourceWatch.stop();
+    this._targetsWatch.stop();
     this._listenSource(null);
     this._listenTargets([]);
   }
@@ -312,9 +314,13 @@ export class AppRoute extends LitElement {
 
   // `from`
 
+  /** Pueden llegar después, o cambiarse por otros. */
+  private readonly _sourceWatch = new IdWatch(this, () => this._connectSource());
+  private readonly _targetsWatch = new IdWatch(this, () => this._connectTargets());
+
   private _connectSource(): void {
     if (!this.isConnected) return;
-    this._listenSource(this._find(this.from)[0] ?? null);
+    this._listenSource(this._sourceWatch.watch([this.from])[0] ?? null);
   }
 
   private _listenSource(source: RouteSource | null): void {
@@ -339,7 +345,8 @@ export class AppRoute extends LitElement {
 
   private _connectTargets(): void {
     if (!this.isConnected) return;
-    this._listenTargets(this._find(this.for));
+    const found = this._targetsWatch.watch((this.for ?? '').split(/\s+/));
+    this._listenTargets(found.filter((one): one is HTMLElement => one !== null));
     this._syncTargets();
   }
 
@@ -400,16 +407,6 @@ export class AppRoute extends LitElement {
     this._data = data;
     notify(this, 'data-changed', data);
     this._setRoute({ ...route, path: this._getLink({}) });
-  }
-
-  private _find(ids: string | null | undefined): HTMLElement[] {
-    if (!ids || !this.isConnected) return [];
-    const root = this.getRootNode() as Document | ShadowRoot;
-    return ids
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((id) => root.getElementById?.(id))
-      .filter((element): element is HTMLElement => element instanceof HTMLElement);
   }
 }
 

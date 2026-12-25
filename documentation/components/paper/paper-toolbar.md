@@ -2,7 +2,7 @@ La barra de arriba de una pantalla: el título, el botón de menú y unas pocas 
 
 ## Demostración
 
-```html playground justify=start|center|end|justified|around --paper-toolbar-background
+```html playground justify=start|center|end|justified|around --paper-toolbar-height --paper-toolbar-background --paper-toolbar-color
 <paper-toolbar aria-label="Foto">
   <paper-icon-button slot="top" icon="arrow-back" alt="Volver"></paper-icon-button>
   <paper-icon-button slot="top" icon="favorite" alt="Favorita"></paper-icon-button>

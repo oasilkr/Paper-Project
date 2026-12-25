@@ -23,3 +23,7 @@ export function press(target: Element, x: number, extra: PointerEventInit = {}) 
     },
   };
 }
+
+/** Espera a que acaben las transiciones que haya en marcha dentro de `host`, tarden lo que tarden. */
+export const still = (host: Element) =>
+  Promise.allSettled(host.shadowRoot!.getAnimations().map((animation) => animation.finished));

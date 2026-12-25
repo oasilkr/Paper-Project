@@ -93,6 +93,7 @@ function parseKeyCombo(text: string): KeyCombo {
 /** Combinaciones separadas por espacios: `"enter ctrl+s esc:keyup"`. */
 export const parseKeys = (text: string): KeyCombo[] => text.trim().split(/\s+/).filter(Boolean).map(parseKeyCombo);
 
+/** Dice si un evento del teclado es esa combinación, ya interpretada. */
 export function keyComboMatchesEvent(combo: KeyCombo, event: KeyboardEvent): boolean {
   if (normalizedKeyForEvent(event, Boolean(combo.hasModifiers)) !== combo.key) return false;
   if (!combo.hasModifiers) return true;
@@ -109,12 +110,15 @@ export const keyboardEventMatchesKeys = (event: KeyboardEvent, keys: string): bo
   parseKeys(keys).some((combo) => keyComboMatchesEvent(combo, event));
 
 export interface IronA11yKeys {
-  /** De dónde se escuchan las teclas; `null` deja de escuchar. Por omisión, el propio elemento. */
+  /** Dónde se escuchan las teclas. De serie, en el propio elemento; con `null`, en ninguna parte. */
   keyEventTarget: EventTarget | null;
-  /** Detiene la propagación de los eventos de teclado que atiende. */
+  /** Lo que atiende no sigue subiendo por la página. */
   stopKeyboardEventPropagation: boolean;
+  /** Añade una combinación a este elemento, además de las de su clase. */
   addOwnKeyBinding(keys: string, handler: KeyHandler): void;
+  /** Quita las que se añadieron con `addOwnKeyBinding()`. */
   removeOwnKeyBindings(): void;
+  /** Dice si un evento del teclado es una de esas combinaciones. */
   keyboardEventMatchesKeys(event: KeyboardEvent, keys: string): boolean;
 }
 

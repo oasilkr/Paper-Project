@@ -9,7 +9,9 @@
 import { pressPath } from '../iron-behaviors/composition.js';
 import { IronOverlayBackdrop } from './iron-overlay-backdrop.js';
 
+/** Lo que el gestor necesita de una superposición. */
 export interface ManagedOverlay extends HTMLElement {
+  opened: boolean;
   withBackdrop: boolean;
   alwaysOnTop: boolean;
   allowClickThrough: boolean;
@@ -22,6 +24,11 @@ export interface ManagedOverlay extends HTMLElement {
   handleTab(event: KeyboardEvent): void;
 }
 
+/**
+ * La pila de superposiciones abiertas: cuál va encima, a cuál le tocan el foco,
+ * Escape, Tab y los clics fuera, y dónde va la capa oscura. Hay una para toda la
+ * página: `IronOverlayManager`.
+ */
 export class IronOverlayManagerClass {
   private readonly _overlays: ManagedOverlay[] = [];
   private _minimumZ = 101;
@@ -35,32 +42,37 @@ export class IronOverlayManagerClass {
     document.addEventListener('keydown', this._onKeyDown, true);
   }
 
+  /** La capa oscura, que es una para todas. */
   get backdropElement(): IronOverlayBackdrop {
     return (this._backdrop ??= new IronOverlayBackdrop());
   }
 
+  /** Quién tiene el foco, también dentro de un shadow DOM. */
   get deepActiveElement(): HTMLElement {
     let active = (document.activeElement as HTMLElement | null) ?? document.body;
     while (active.shadowRoot?.activeElement) active = active.shadowRoot.activeElement as HTMLElement;
     return active;
   }
 
+  /** La que está encima. */
   currentOverlay(): ManagedOverlay | undefined {
     return this._overlays.at(-1);
   }
 
   /**
    * Da el foco a la superposición abierta más alta que lo admita; mejor a
-   * `previous`, donde estaba, si le pertenece. Añadido propio.
+   * `previous`, donde estaba, si le pertenece.
    */
   returnFocus(previous: HTMLElement | null): void {
     [...this._overlays].reverse().find((one) => !one.noAutoFocus)?.takeFocus(previous);
   }
 
+  /** El `z-index` más bajo que se da, si su página usa números altos. */
   ensureMinimumZ(z: number): void {
     this._minimumZ = Math.max(this._minimumZ, z);
   }
 
+  /** La pone encima. Lo llama ella al abrirse. */
   addOverlay(overlay: ManagedOverlay): void {
     const at = this._overlays.indexOf(overlay);
     if (at >= 0) this._overlays.splice(at, 1);
@@ -77,6 +89,7 @@ export class IronOverlayManagerClass {
     this.trackBackdrop();
   }
 
+  /** La quita. Lo llama ella al cerrarse. */
   removeOverlay(overlay: ManagedOverlay): void {
     const at = this._overlays.indexOf(overlay);
     if (at < 0) return;
@@ -84,6 +97,7 @@ export class IronOverlayManagerClass {
     this.trackBackdrop();
   }
 
+  /** Pone la capa oscura detrás de la más alta que la pida, o la quita. */
   trackBackdrop(): void {
     const overlay = [...this._overlays].reverse().find((one) => one.withBackdrop);
     if (!overlay && !this._backdrop) return;
@@ -137,9 +151,11 @@ export class IronOverlayManagerClass {
   private readonly _onFocus = (event: Event): void => this._holder(event)?.handleFocus(event);
 
   private readonly _onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') this.currentOverlay()?.handleEsc(event);
+    // La que se está cerrando sigue en la pila hasta el fotograma siguiente: ya no cuenta.
+    if (event.key === 'Escape') [...this._overlays].reverse().find((one) => one.opened)?.handleEsc(event);
     else if (event.key === 'Tab') this._holder(event)?.handleTab(event);
   };
 }
 
+/** El gestor de la página. */
 export const IronOverlayManager = new IronOverlayManagerClass();

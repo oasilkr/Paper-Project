@@ -28,6 +28,9 @@ const composedContains = (ancestor: Node, node: Node | null): boolean => {
 };
 
 /**
+ * La base de lo que se abre encima de la página: los diálogos, los avisos, los
+ * desplegables.
+ *
  * Eventos: `opened-changed` (se ha abierto o cerrado; `detail.value`),
  * `iron-overlay-opened` (abierto del todo, con su animación acabada),
  * `iron-overlay-canceled` (se va a cancelar; se puede evitar, y `detail` es el

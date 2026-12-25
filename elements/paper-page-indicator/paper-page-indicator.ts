@@ -5,6 +5,7 @@
  * detalle de las filas de `paper-table`; el aspecto es el de Paper.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { GESTURE_GAP, WheelPager } from '../iron-behaviors/wheel-pager.js';
 
 /** Lo que puede ir en `for`: páginas, pestañas o cualquier selección por hijos. */
@@ -213,6 +214,7 @@ export class PaperPageIndicator extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._targetWatch.stop();
     this._watch(null);
   }
 
@@ -246,11 +248,14 @@ export class PaperPageIndicator extends LitElement {
     return html`${dots}`;
   }
 
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _targetWatch = new IdWatch(this, () => this._link());
+
   private _link(): void {
     if (!this.isConnected) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
+    const named = (this._targetWatch.watch([this.for])[0] as Pages | undefined) ?? null;
     const target = this.for
-      ? ((root.getElementById?.(this.for) ?? null) as Pages | null)
+      ? named
       : this.hasAttribute('count')
         ? null
         : this._parentPages();

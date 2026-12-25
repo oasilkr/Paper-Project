@@ -384,14 +384,17 @@ export class Paginator<T> {
     return iterableSource(source as Iterable<T> | AsyncIterable<T>);
   }
 
+  /** Lo que hay a la vista: `items` e `info`. */
   get state(): PageState<T> {
     return this._state;
   }
 
+  /** Cuántos elementos lleva cada página. */
   get pageSize(): number {
     return this._pageSize;
   }
 
+  /** `true` si va por cursores y no por números. */
   get cursorMode(): boolean {
     return Boolean(this._options.cursor);
   }
@@ -439,6 +442,7 @@ export class Paginator<T> {
     return pageCount === null ? page <= current + (hasNext ? 1 : 0) : page <= pageCount;
   }
 
+  /** Va a una página. Con cursores, solo a una ya vista o a la siguiente. */
   goTo(page: number): Promise<PageState<T>> {
     const target = Math.max(1, Math.floor(page));
     const count = this._state.info.pageCount;
@@ -448,16 +452,19 @@ export class Paginator<T> {
     return this._fetch(clamped, clamped > current ? 'next' : clamped < current ? 'previous' : 'jump', 'replace');
   }
 
+  /** Va a la página siguiente, si la hay. */
   next(): Promise<PageState<T>> {
     if (!this._state.info.hasNext) return Promise.resolve(this._state);
     return this._fetch(this._lastPage() + 1, 'next', 'replace');
   }
 
+  /** Va a la página anterior, si la hay. */
   previous(): Promise<PageState<T>> {
     if (!this._state.info.hasPrevious) return Promise.resolve(this._state);
     return this._fetch(this._firstPage() - 1, 'previous', 'replace');
   }
 
+  /** Va a la primera página. */
   first(): Promise<PageState<T>> {
     return this._fetch(1, 'previous', 'replace');
   }

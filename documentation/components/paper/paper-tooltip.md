@@ -4,7 +4,7 @@ Una etiqueta pequeña que sale al pasar el puntero por algo o al darle el foco. 
 
 Pase el puntero por el botón, o llegue a él con el tabulador.
 
-```html playground position=bottom|top|left|right animation=fade|scale|slide-down|none offset
+```html playground position=bottom|top|left|right animation=fade|scale|slide-down|none offset --paper-tooltip-background --paper-tooltip-text-color --paper-tooltip-opacity --paper-tooltip-delay-in --paper-tooltip-duration-in
 <paper-button raised>
   Guardar
   <paper-tooltip>Guarda y sigue editando</paper-tooltip>
@@ -223,9 +223,11 @@ Vacío no sale.
 - `paper-toolbar`, `paper-input`, `paper-tabs` y `paper-listbox`: puesto al lado, con `for`, también se ve, y no cuenta como un elemento más. <!-- prueba: un rótulo hermano se ve también en barra, sufijo, disparador, filas, pestañas y páginas -->
 - `paper-dialog`: no le cambia los márgenes. <!-- prueba: un rótulo antes o después del contenido no cambia los márgenes del diálogo -->
 - `paper-toggle-button`: no lo toma por su etiqueta. <!-- prueba: el interruptor no toma un rótulo por etiqueta -->
+- Un elemento que llega después, o se cambia por otro con el mismo `id`: lo encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-tooltip, for -->
 
 ## Dependencias
 
+- `iron-behaviors`: encontrar su elemento por el `id`.
 - `paper-styles`: la letra y el borde con los colores forzados del sistema.
 
 ## Diferencias con Polymer

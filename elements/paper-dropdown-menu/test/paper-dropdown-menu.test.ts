@@ -73,6 +73,54 @@ test('el atributo label del elemento manda y deseleccionar vacía', async () => 
   equal(menu.selectedItem, null, 'sin elemento');
 });
 
+test('pasar de una opción a otra avisa una vez, sin quedarse vacío entre medias', async () => {
+  const menu = await mount('', 'selected="0"');
+  await until(() => menu.value === 'Uno', 'la primera');
+  const seen: string[] = [];
+  menu.addEventListener('value-changed', (event) => seen.push(`${(event as CustomEvent).detail.value}`));
+  menu.addEventListener('selected-item-changed', (event) => seen.push((event as CustomEvent).detail.value?.textContent ?? 'nada'));
+  list(menu).selected = 1;
+  await until(() => menu.value === 'Dos', 'la segunda');
+  equal(seen.join(' '), 'Dos Dos', 'un aviso de cada');
+});
+
+test('change: solo cuando el usuario elige otra; burbujea', async () => {
+  const menu = await mount('', 'selected="0"');
+  await until(() => menu.value === 'Uno', 'la primera');
+  const changes: string[] = [];
+  const listen = (event: Event) => changes.push(`${(event.target as PaperDropdownMenu).localName} ${menu.value}`);
+  fixture.addEventListener('change', listen);
+  list(menu).selected = 1;
+  await until(() => menu.value === 'Dos', 'por código');
+  equal(changes.join(), '', 'por código, no');
+  await opened(menu, () => menu.open());
+  await closed(menu, () => item(menu, 1).click());
+  equal(changes.join(), '', 'la misma, no');
+  await opened(menu, () => menu.open());
+  await closed(menu, () => item(menu, 2).click());
+  equal(changes.join(), 'paper-dropdown-menu Tercera', 'otra, una vez y con el valor puesto');
+  list(menu).selected = 0;
+  await until(() => menu.value === 'Uno', 'otra vez por código');
+  equal(changes.length, 1, 'nada pendiente');
+  fixture.removeEventListener('change', listen);
+});
+
+test('si cambia el texto de la opción elegida, el campo también', async () => {
+  const menu = await mount('', 'selected="1"');
+  await until(() => menu.value === 'Dos', 'al empezar');
+  item(menu, 1).firstChild!.nodeValue = 'Segunda';
+  await until(() => menu.value === 'Segunda', 'su texto');
+  item(menu, 1).setAttribute('label', 'La de en medio');
+  await until(() => menu.value === 'La de en medio', 'su label');
+  item(menu, 0).textContent = 'Primera';
+  await wait(40);
+  equal(menu.value, 'La de en medio', 'la de otra no cuenta');
+  menu.value = 'A mano';
+  item(menu, 0).textContent = 'Uno';
+  await wait(40);
+  equal(menu.value, 'A mano', 'lo escrito a mano se queda');
+});
+
 test('pulsar lo ya elegido también cierra', async () => {
   const menu = await mount('', 'selected="0"');
   await opened(menu, () => menu.open());

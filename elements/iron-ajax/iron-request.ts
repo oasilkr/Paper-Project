@@ -42,9 +42,7 @@ type Xhr = XMLHttpRequest & { _responseType?: string; _jsonPrefix?: string };
  * Una petición `XMLHttpRequest`. La usa `iron-ajax`; también se puede crear a
  * mano y llamar a `send(opciones)`, que devuelve la promesa `completes`.
  *
- * Propiedades de solo lectura: `xhr`, `response`, `status`, `statusText`,
- * `progress`, `aborted`, `errored`, `timedOut`, `succeeded`, `url` y (propia)
- * `fromCache`. Evento `iron-request-progress-changed` (`detail.value`).
+ * Eventos: `iron-request-progress-changed` (cambia `progress`; `detail.value`).
  *
  * Propio: `respondWith()` y `failWith()` la terminan sin red, con lo que dio
  * la caché u otra petición igual (las usa `iron-ajax` con `cache`).
@@ -56,27 +54,40 @@ export class IronRequest extends LitElement {
     }
   `;
 
+  /** El `XMLHttpRequest` de dentro. */
   readonly xhr: Xhr = new XMLHttpRequest();
+  /** La respuesta, ya leída. */
   response: unknown = null;
+  /** El código del servidor: 200, 404… */
   status = 0;
+  /** Lo que dice el servidor junto al código. */
   statusText = '';
+  /** Cuánto ha llegado: `loaded` y `total`. */
   progress: RequestProgress = {};
+  /** Se canceló. */
   aborted = false;
+  /** No hubo conexión. */
   errored = false;
+  /** Se pasó del tiempo. */
   timedOut = false;
+  /** La dirección a la que se pidió. */
   url = '';
   /** La respuesta no vino de la red para esta petición: la dio la caché o la compartió otra igual. */
   fromCache = false;
   /** Lo que hace `abort()` además de cancelar `xhr` (en las que termina la caché). */
   abortHandler: (() => void) | null = null;
   private _settled = false;
+  /** Da por buena la petición. */
   resolveCompletes!: (request: IronRequest) => void;
+  /** Da por fallida la petición. */
   rejectCompletes!: (reason: unknown) => void;
+  /** La promesa: se cumple con la petición, o falla. */
   readonly completes: Promise<IronRequest> = new Promise((resolve, reject) => {
     this.resolveCompletes = resolve;
     this.rejectCompletes = reject;
   });
 
+  /** Ha ido bien: un código de 200 a 299. */
   get succeeded(): boolean {
     if (this.errored || this.aborted || this.timedOut) return false;
     // Las que terminó la caché no usaron su `xhr`.
@@ -175,6 +186,7 @@ export class IronRequest extends LitElement {
     }
   }
 
+  /** La cancela. */
   abort(): void {
     this.aborted = true;
     this.xhr.abort();

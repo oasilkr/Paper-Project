@@ -2,7 +2,7 @@ Tarjetas apiladas como un mazo. Se ve la de arriba y asoma el borde de la siguie
 
 ## Demostración
 
-```html playground wheel wheel-delay wheel-trap no-animation --paper-card-stack-peek
+```html playground wheel wheel-delay wheel-trap no-animation --paper-card-stack-peek --paper-card-stack-inset --paper-card-stack-indicator-inset --paper-page-indicator-color
 <paper-card-stack wheel-delay="50">
   <paper-card heading="Lunes"><div class="card-content">Dos visitas</div></paper-card>
   <paper-card heading="Martes"><div class="card-content">Sin visitas</div></paper-card>

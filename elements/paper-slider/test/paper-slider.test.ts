@@ -1,8 +1,8 @@
-import { count, equal, fixture, key, mountElement, run, settle, test, wait } from '../../test-support/harness.js';
+import { count, equal, fixture, key, mountElement, run, settle, test } from '../../test-support/harness.js';
 import '../paper-slider.js';
 import type { PaperSlider } from '../paper-slider.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
-import { at, press } from './pointer.js';
+import { at, press, still } from './pointer.js';
 
 const mount = (attributes = '') =>
   mountElement<PaperSlider>('paper-slider', `<paper-slider aria-label="Volumen" ${attributes}></paper-slider>`);
@@ -230,7 +230,7 @@ test('mientras se pulsa o se arrastra hay halo, salvo con noink', async () => {
       gesture.move(at(element, 0.7));
       await settle(element);
       equal(has(element, 'halo'), expected, `al arrastrar, ${pointerType} «${attributes}»`);
-      await wait(260);
+      await still(element);
       equal(ring(), expected ? 1 : 0, `a la vista, ${pointerType} «${attributes}»`);
       gesture.release();
       await settle(element);
@@ -262,7 +262,7 @@ test('el globo solo con pin, y solo mientras se pulsa', async () => {
   equal(shown(), 0, 'escondido');
   const gesture = press(knob(element), at(element, 0.3));
   await settle(element);
-  await wait(260);
+  await still(element);
   equal(shown(), 1, 'a la vista');
   gesture.release();
 });
@@ -386,6 +386,17 @@ test('en un formulario envía el valor, vuelve al inicial y obedece al fieldset'
   fixture.querySelector('fieldset')!.disabled = false;
   await settle(element);
   equal(element.getAttribute('tabindex'), '0', 'vuelve');
+});
+
+test('sin escalones, las teclas mueven una centésima del intervalo', async () => {
+  const element = await mount('step="0" min="10" max="20" value="12.5"');
+  const changes = count(element, 'change');
+  key(element, 'keydown', 'ArrowRight');
+  equal(element.value.toFixed(4), '12.6000', 'sube');
+  key(element, 'keydown', 'PageDown');
+  key(element, 'keydown', 'ArrowDown');
+  equal(element.value.toFixed(4), '12.4000', 'baja');
+  equal(changes(), 3, 'con sus avisos');
 });
 
 await run();

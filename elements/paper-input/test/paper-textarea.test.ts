@@ -111,6 +111,14 @@ test('contador de caracteres cuenta los saltos de línea', async () => {
   await until(() => counter.shadowRoot!.textContent!.trim() === '5/20', 'contador');
 });
 
+test('el contador sigue a maxlength si cambia', async () => {
+  const element = await mount('<paper-textarea char-counter value="hola" maxlength="10"></paper-textarea>');
+  const text = () => part(element, 'paper-input-char-counter').shadowRoot!.textContent!.trim();
+  await until(() => text() === '4/10', 'con el primero');
+  element.maxlength = 20;
+  await until(() => text() === '4/20', 'con el nuevo');
+});
+
 test('change llega fuera una sola vez', async () => {
   const element = await mount('<paper-textarea></paper-textarea>');
   const changes = count(fixture, 'change');

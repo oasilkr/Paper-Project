@@ -117,3 +117,45 @@ Ninguna a la vista.
 
 No es un enlace.
 `;
+
+/** Un paquete sin etiqueta, y lo que exporta. */
+const { properties, methods, events } = API;
+export const EXPORTS = {
+  classes: [{ name: 'BaseUno', mixin: false, from: '@peipers/x-base/uno.js', base: 'LitElement', summary: 'Lo que se pulsa.', api: { properties: [properties[0]], methods: [...methods, { name: '_pintar', reserved: true, parameters: [], returns: 'void', description: 'Lo que hace al pulsar.' }], events, slots: [], parts: [], variables: [] } }],
+  functions: [{ name: 'suelta', from: '@peipers/x-base/uno.js', parameters: [{ name: 'uno', type: 'Element', optional: false }], returns: 'void', description: 'Lo suelta.' }],
+  styles: [{ name: 'letraUno', from: '@peipers/x-base/letra.js', variables: ['--x-letra'], description: 'La letra normal.' }],
+  constants: [{ name: 'MEDIDA', from: '@peipers/x-base/letra.js', type: 'number', description: 'Lo que mide.' }],
+};
+export const base = { name: 'x-base', family: 'x', kind: 'shared', origin: 'Paper', category: 'Compartido', description: 'Base', tags: [], modules: ['letra', 'uno'], needs: new Map(), demo: false, tests: { page: false, files: [], names: [] } };
+export const sharedSite = (exports = EXPORTS) => ({ ...site, library: { ...library, packages: new Map(packages).set('x-base', base), exports: () => exports } });
+export const SHARED = `Lo que tienen en común los que se pulsan.
+
+## Cuándo usarlo
+
+Para hacer uno propio.
+
+## Uso básico
+
+\`\`\`html demo
+<mi-uno>Uno</mi-uno>
+
+<script type="module">
+  import { html } from 'lit';
+  import { BaseUno } from '@peipers/x-base/uno.js';
+
+  customElements.define('mi-uno', class extends BaseUno {});
+</script>
+\`\`\`
+
+## Ejemplos
+
+### Otro
+
+\`\`\`html demo
+<x-dos></x-dos>
+\`\`\`
+
+## Limitaciones
+
+Ninguna.
+`;

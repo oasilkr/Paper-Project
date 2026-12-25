@@ -2,7 +2,7 @@ De dos a cinco opciones cortas pegadas en una sola pieza. Se elige una, o varias
 
 ## Demostración
 
-```html playground multi disabled --paper-segmented-button-border-color
+```html playground multi disabled --paper-segmented-button-height --paper-segmented-button-border-color --paper-segment-color --paper-segment-selected-color --paper-segment-selected-background
 <paper-segmented-button aria-label="Vista" selected="semana">
   <paper-segment value="dia">Día</paper-segment>
   <paper-segment value="semana">Semana</paper-segment>

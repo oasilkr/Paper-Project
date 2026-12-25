@@ -8,6 +8,7 @@
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../iron-icon/iron-icon.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
@@ -113,6 +114,8 @@ export class PaperBadge extends LitElement {
   }
 
   private _target: Element | null = null;
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _targetWatch = new IdWatch(this, () => this._scheduleTarget());
   /** Caja respecto a la que se coloca, ya observada. */
   private _container: Element | null = null;
   private _frame = 0;
@@ -134,11 +137,13 @@ export class PaperBadge extends LitElement {
     if (!this.hasAttribute('role')) this.setAttribute('role', 'status');
     if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '0');
     window.addEventListener('resize', this._onWindowResize);
+    this._targetWatch.watch([this.for]);
     this._scheduleTarget();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._targetWatch.stop();
     window.removeEventListener('resize', this._onWindowResize);
     cancelAnimationFrame(this._frame);
     this._observer.disconnect();
@@ -179,7 +184,10 @@ export class PaperBadge extends LitElement {
 
   protected override updated(changed: PropertyValues): void {
     if (changed.has('blank') && !this.blank) this._scheduleTarget();
-    if (changed.has('for')) this._scheduleTarget();
+    if (changed.has('for')) {
+      this._targetWatch.watch([this.for]);
+      this._scheduleTarget();
+    }
     if (changed.has('label')) {
       if (this.label != null) this.setAttribute('aria-label', this.label);
       else if (changed.get('label') != null) this.removeAttribute('aria-label');

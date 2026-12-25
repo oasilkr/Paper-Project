@@ -153,4 +153,18 @@ test('page-from y page-size-from: controles sin script, en los dos sentidos', as
   equal(`${pager.page} ${ns(pager.paged)}`, '3 21,22,23', 'sigue mostrando el mismo elemento');
 });
 
+test('for, next-from e info-to: pueden llegar después', async () => {
+  fixture.innerHTML = '<iron-paginate page-size="2" for="lista" next-from="sigue" info-to="dice"></iron-paginate>';
+  const paginate = fixture.querySelector('iron-paginate')!;
+  paginate.items = [1, 2, 3];
+  await until(() => paginate.paged.length === 2, 'la primera página');
+  const list = Object.assign(document.createElement('iron-list'), { id: 'lista' });
+  const next = Object.assign(document.createElement('button'), { id: 'sigue' });
+  const info = Object.assign(document.createElement('p'), { id: 'dice' });
+  fixture.append(list, next, info);
+  await until(() => list.items?.length === 2 && info.textContent !== '', 'la lista y el resumen');
+  next.click();
+  await until(() => list.items?.length === 1, 'el botón');
+});
+
 run();

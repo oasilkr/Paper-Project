@@ -19,21 +19,16 @@ const drawsOutside = (element: Element): boolean =>
  *
  *     <paper-row><paper-cell>#2391</paper-cell><paper-cell align="end">25,000.00</paper-cell></paper-row>
  *
- * - `align`: `start`, `center` o `end` (números).
- * - `value`: el valor para ordenar y sumar, si el texto no lo dice bien
- *   (`<paper-cell value="2026-12-16">16/12/2026</paper-cell>`). Sin él, el
- *   texto.
- * - `strong` (letra media), `mono` (de ancho fijo y gris, para códigos).
- * - `column`: el nombre de su columna, para el CSS de la página
- *   (`paper-cell[column="total"]`). Lo pone `paper-table` en las suyas.
- * - `slot="icon"`: un icono delante, fuera del texto.
+ * La tabla le pone lo que diga su `paper-column`, salvo lo que la celda traiga.
  *
- * La tabla le pone lo que diga su `paper-column` (`align`, `strong`, `mono`,
- * `sticky`) si la celda no lo trae.
+ * Variables: `--paper-cell-padding` (el margen de dentro, 4px 16px; puesta en la
+ * tabla, la cabecera, el pie y las casillas lo siguen a lo ancho) y
+ * `--paper-cell-icon-color` (el color del icono; sin ella, el del texto).
  *
- * Variables: `--paper-cell-padding` (4px 16px; puesta en la tabla, la cabecera,
- * el pie y las casillas siguen su margen a lo ancho), `--paper-cell-icon-color`.
- * Parte `content` (el texto, sin el icono).
+ * Partes: `content` (el contenido, sin el icono).
+ *
+ * @slot - El contenido.
+ * @slot icon - Un icono delante.
  */
 export class PaperCell extends LitElement {
   static override styles = css`
@@ -129,11 +124,17 @@ export class PaperCell extends LitElement {
     _whole: { state: true },
   };
 
+  /** A qué lado va: `start`, `center` o `end`. */
   declare align: string | null | undefined;
+  /** El valor para ordenar y sumar, si el texto no lo dice bien: `2026-12-16` para «16/12/2026». */
   declare value: string | null | undefined;
+  /** La letra, media. */
   declare strong: boolean;
+  /** La letra, de ancho fijo y gris: para códigos. */
   declare mono: boolean;
+  /** El texto no se parte en líneas. */
   declare nowrap: boolean;
+  /** El nombre de su columna, para el CSS de la página. Lo pone la tabla. */
   declare column: string | null | undefined;
   /** Lleva algo que dibuja fuera de su caja: no se recorta. */
   declare private _whole: boolean;

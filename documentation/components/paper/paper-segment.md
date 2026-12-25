@@ -2,7 +2,7 @@ Cada una de las opciones de un `paper-segmented-button`: un texto, un icono si h
 
 ## Demostración
 
-```html playground icon disabled noink --paper-segment-selected-color
+```html playground icon disabled noink --paper-segment-color --paper-segment-selected-color --paper-segment-selected-background --paper-segment-border-color
 <paper-segmented-button aria-label="Vista" selected="dia">
   <paper-segment value="dia">Día</paper-segment>
   <paper-segment value="mes">Mes</paper-segment>

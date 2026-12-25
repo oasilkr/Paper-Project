@@ -150,11 +150,26 @@ test('en un formulario envía lo elegido; con multi, uno por segmento y en el or
   equal(sent(), '', 'restablecido');
 });
 
-test('las esquinas de Paper: 2 px, mida lo que mida', async () => {
+test('las esquinas: 6 px, mida lo que mida', async () => {
   const { group } = await mount();
-  equal(getComputedStyle(group).borderRadius, '2px', 'de serie');
+  equal(getComputedStyle(group).borderRadius, '6px', 'de serie');
   group.style.setProperty('--paper-segmented-button-height', '56px');
-  equal(getComputedStyle(group).borderRadius, '2px', 'más alto');
+  equal(getComputedStyle(group).borderRadius, '6px', 'más alto');
+});
+
+test('las opciones de los extremos siguen las esquinas del grupo, también de derecha a izquierda', async () => {
+  const corners = (item: PaperSegment) => {
+    const { borderTopLeftRadius, borderTopRightRadius, borderBottomRightRadius, borderBottomLeftRadius } = getComputedStyle(item);
+    return [borderTopLeftRadius, borderTopRightRadius, borderBottomRightRadius, borderBottomLeftRadius].map(parseFloat).join(' ');
+  };
+  const { group, items } = await mount('', `${SEGMENTS}<paper-tooltip for="x">Ayuda</paper-tooltip>`);
+  // El borde del grupo mide 1 px: por dentro, la esquina es de 5.
+  equal(items.map(corners).join(' | '), '5 0 0 5 | 0 0 0 0 | 0 0 0 0 | 0 5 5 0', 'de izquierda a derecha');
+  group.dir = 'rtl';
+  await settle(group);
+  equal(items.map(corners).join(' | '), '0 5 5 0 | 0 0 0 0 | 0 0 0 0 | 5 0 0 5', 'de derecha a izquierda');
+  const single = await mount('', '<paper-segment value="a">A</paper-segment>');
+  equal(corners(single.items[0]!), '5 5 5 5', 'una sola, las cuatro');
 });
 
 await run();

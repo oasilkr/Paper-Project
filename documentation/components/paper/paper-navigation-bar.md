@@ -2,7 +2,7 @@ La barra de abajo de una aplicación en el teléfono: de tres a cinco destinos, 
 
 ## Demostración
 
-```html playground horizontal --paper-navigation-bar-height --paper-navigation-bar-background-color
+```html playground horizontal disabled --paper-navigation-bar-height --paper-navigation-bar-background-color --paper-navigation-item-color --paper-navigation-item-selected-color --paper-navigation-item-selected-background --paper-navigation-item-ink
 <paper-navigation-bar aria-label="Principal">
   <paper-navigation-item icon="home">Inicio</paper-navigation-item>
   <paper-navigation-item icon="search" badge="2">Buscar</paper-navigation-item>
@@ -181,9 +181,11 @@ equal(getComputedStyle(barra).backgroundColor, 'rgb(38, 50, 56)', 'el fondo');
 - `iron-pages`: las páginas siguen al destino, y él a ellas. <!-- prueba: for: las páginas siguen al destino y al revés; reselect-scroll y navigation-reselect -->
 - `paper-dialog`: elegir un destino no lo cierra. <!-- prueba: paper-navigation-bar en un diálogo: elegir un destino no lo cierra; Escape sí -->
 - `paper-item`: dentro de una fila, elegir un destino no la elige. <!-- prueba: paper-navigation-bar en una fila: elegir un destino no elige la fila; las flechas son de la barra -->
+- Unas páginas que llegan después, o se cambian por otras con el mismo `id`: las encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-navigation-bar, for -->
 
 ## Dependencias
 
+- `iron-behaviors`: encontrar lo que se desplaza por su `id`.
 - `paper-navigation-item`: los destinos, y lo que comparte con el riel y el cajón.
 - `paper-styles`: la letra.
 

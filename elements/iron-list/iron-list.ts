@@ -55,17 +55,11 @@ const isBox = (element: Element) => element.localName.includes('-') || /^(div|sp
  * plantilla. `modelForElement(nodo)` da el modelo de la fila de un nodo.
  *
  * Tamaño: la lista necesita alto (fijo o por flex) y se desplaza sola; o
- * `scroll-target` (un `id` o `document`) le da otro que se desplaza.
- * `items` también admite JSON en el atributo. Tras cambiar el contenido de
+ * `scroll-target` le da otro que se desplaza. Tras cambiar el contenido de
  * `items`, se asigna de nuevo o se llama a `requestUpdate('items')`.
  *
- * `grid`: rejilla; las filas deben tener ancho y alto fijos.
- *
- * Selección: `selection-enabled` (un clic o Enter en la fila; no si es en un
- * control de dentro), `multi-selection`; `selectedItem`, `selectedItems`;
- * `selectItem`, `selectIndex`, `deselectItem`, `deselectIndex`,
- * `toggleSelectionForItem`, `toggleSelectionForIndex`, `clearSelection`. La
- * fila elegida lleva la clase `iron-selected` y `aria-selected`. Con elección,
+ * Selección: con un clic o Enter en la fila; no si es en un control de dentro.
+ * La fila elegida lleva la clase `iron-selected` y `aria-selected`. Con elección,
  * la lista es un `listbox` y sus filas `option`; sin ella, una `list` y sus
  * filas `listitem` (también un `paper-item`), salvo que sean enlaces, botones o
  * lo que diga la plantilla. Cada una dice su posición y el total (añadido
@@ -75,13 +69,16 @@ const isBox = (element: Element) => element.localName.includes('-') || /^(div|sp
  * Teclado: la lista maneja `tabindex` de las filas (una sola entra con Tab);
  * flechas arriba y abajo (y a los lados en rejilla) mueven el foco.
  *
- * Otros: `scrollToIndex`, `scrollToItem`, `focusItem`, `firstVisibleIndex`,
- * `lastVisibleIndex`, `updateSizeForIndex`, `updateSizeForItem`,
- * `scroll-offset`, `max-physical-count`. Las filas que cambian de alto se
- * recolocan solas (añadido propio), igual que al cambiar el tamaño de la lista.
+ * Las filas que cambian de alto se recolocan solas (añadido propio), igual que
+ * al cambiar el tamaño de la lista.
  *
- * Eventos: `selected-item-changed`, `selected-items-changed` (`detail.value`).
- * Parte: `items` (el contenedor de las filas).
+ * Eventos: `selected-item-changed` (cambia `selectedItem`; `detail.value`),
+ * `selected-items-changed` (cambia `selectedItems`; `detail.value`) e
+ * `iron-resize` (ha cambiado de tamaño).
+ *
+ * Partes: `items` (el contenedor de las filas).
+ *
+ * @slot - La plantilla, un `<template>` con un solo elemento.
  */
 export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElement)) implements IronResizable, IronScrollTarget {
   static override styles = css`
@@ -130,15 +127,25 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     renderItem: { attribute: false },
   };
 
+  /** Los datos, uno por fila. En el atributo, en JSON. */
   declare items: unknown[] | null | undefined;
+  /** Cómo se llama el dato en la plantilla. */
   declare as: string;
+  /** Cómo se llama el puesto, desde 0, en la plantilla. */
   declare indexAs: string;
+  /** Cómo se llama en la plantilla si la fila está elegida. */
   declare selectedAs: string;
+  /** Varias por línea, las que quepan. Todas miden lo mismo: lo que la primera. */
   declare grid: boolean;
+  /** Al pulsar una fila, o con Intro, se elige. */
   declare selectionEnabled: boolean;
+  /** Se pueden elegir varias. */
   declare multiSelection: boolean;
+  /** Lo que hay por encima de la lista dentro de lo que se desplaza, en píxeles. */
   declare scrollOffset: number;
+  /** Cuántas filas puede haber a la vez en la página, como mucho. */
   declare maxPhysicalCount: number;
+  /** En lugar de la plantilla: una función que da la fila, con `html` de Lit. */
   declare renderItem: RenderItem | null | undefined;
 
   /** Sin `multi-selection`, el dato elegido o `null`. */
@@ -591,6 +598,7 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     }
   }
 
+  /** Desplaza hasta que la fila de ese dato quede arriba. */
   scrollToItem(item: unknown): void {
     this.scrollToIndex(this._list.indexOf(item));
   }
@@ -616,12 +624,14 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     this._render();
   }
 
+  /** Vuelve a medir la fila de ese dato. */
   updateSizeForItem(item: unknown): void {
     this.updateSizeForIndex(this._list.indexOf(item));
   }
 
   // --- Selección ------------------------------------------------------------
 
+  /** Elige un dato. */
   selectItem(item: unknown): void {
     if (!this._list.includes(item) || this._selection.has(item)) return;
     if (!this.multiSelection) this._selection.clear();
@@ -629,27 +639,33 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
     this._selectionChanged();
   }
 
+  /** Elige el que ocupa ese puesto, contando desde 0. */
   selectIndex(index: number): void {
     if (index >= 0 && index < this._list.length) this.selectItem(this._list[index]);
   }
 
+  /** Deja de estar elegido. */
   deselectItem(item: unknown): void {
     if (this._selection.delete(item)) this._selectionChanged();
   }
 
+  /** Deja de estar elegido el de ese puesto. */
   deselectIndex(index: number): void {
     this.deselectItem(this._list[index]);
   }
 
+  /** Lo elige si no lo estaba, y al revés. */
   toggleSelectionForItem(item: unknown): void {
     if (this._selection.has(item)) this.deselectItem(item);
     else this.selectItem(item);
   }
 
+  /** Lo mismo, por su puesto. */
   toggleSelectionForIndex(index: number): void {
     if (index >= 0 && index < this._list.length) this.toggleSelectionForItem(this._list[index]);
   }
 
+  /** Ninguno queda elegido. */
   clearSelection(): void {
     if (!this._selection.size) return;
     this._selection.clear();
@@ -664,7 +680,7 @@ export class IronList extends IronResizableMixin(IronScrollTargetMixin(LitElemen
 
   private _announceSelection(): void {
     const items = [...this._selection];
-    const item = this.multiSelection ? null : (items[0] ?? null);
+    const item: unknown = this.multiSelection ? null : (items[0] ?? null);
     if (item !== this.selectedItem) {
       this.selectedItem = item;
       this.dispatchEvent(new CustomEvent('selected-item-changed', { detail: { value: item } }));

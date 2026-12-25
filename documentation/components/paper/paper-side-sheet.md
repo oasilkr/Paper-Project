@@ -2,8 +2,8 @@ Una hoja a un lado de la página, con filtros, detalles o ajustes. Al abrirla es
 
 ## Demostración
 
-```html demo
-<div style="display: flex; min-height: 280px">
+```html playground headline align=start modal back no-close-button --paper-side-sheet-width --paper-side-sheet-background-color --paper-side-sheet-scrim-background
+<div style="display: flex; width: 100%; min-height: 280px">
   <div style="flex: 1">
     <paper-button raised id="filtrar">Filtros</paper-button>
     <p>Doce fotos de marzo.</p>
@@ -261,9 +261,11 @@ Los botones se llaman «Cerrar» y «Volver»; en otro idioma, `close-label` y `
 
 - `paper-dialog`: abierta dentro, Escape la cierra a ella y no al diálogo. <!-- prueba: paper-side-sheet en un diálogo: abrirla modal y cerrarla con Escape no cierra el diálogo -->
 - `paper-input`: con uno al final, el tabulador no se sale de la hoja modal. <!-- prueba: modal: Tab no sale desde un paper-input al final -->
+- Un botón que llega después, o se cambia por otro con el mismo `id`: lo encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-side-sheet, for -->
 
 ## Dependencias
 
+- `iron-behaviors`: encontrar por su `id` al que la abre.
 - `iron-icon`: pintar el aspa y la flecha.
 - `iron-icons`: guardarlos como un juego de iconos.
 - `iron-overlay-behavior`: el turno de Escape entre lo que esté abierto, y que el tabulador no salga.

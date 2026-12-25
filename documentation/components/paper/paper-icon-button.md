@@ -2,7 +2,7 @@ Un botón redondo que solo lleva un icono. La onda sale del centro, y con el foc
 
 ## Demostración
 
-```html playground icon noink disabled --paper-icon-button-ink-color
+```html playground icon active-icon toggles active disabled noink --paper-icon-button-ink-color --paper-icon-button-disabled-text
 <paper-icon-button icon="favorite" alt="Favorito"></paper-icon-button>
 ```
 

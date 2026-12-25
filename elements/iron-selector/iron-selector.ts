@@ -5,7 +5,11 @@
  */
 import { IronSelectableElement } from './iron-selectable.js';
 
-/** Lista sin estilo que gestiona qué hijo está seleccionado. */
+/**
+ * Lleva la cuenta de cuál de sus hijos está elegido. No tiene aspecto propio.
+ *
+ * @slot - Los elementos entre los que se elige.
+ */
 export class IronSelector extends IronSelectableElement {}
 
 declare global {

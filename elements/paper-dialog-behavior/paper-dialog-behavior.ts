@@ -18,7 +18,10 @@ interface Cancelling {
 let titles = 0;
 
 /**
- * `role="dialog"`. Un clic en algo con `dialog-confirm` o `dialog-dismiss` lo
+ * La base de un diálogo: se coloca en el centro, lo cierran sus botones y toma
+ * el nombre de su título.
+ *
+ * Lleva `role="dialog"`. Un clic en algo con `dialog-confirm` o `dialog-dismiss` lo
  * cierra, y `closingReason.confirmed` dice cuál fue. `modal` implica
  * `with-backdrop`, `no-cancel-on-outside-click` y `no-cancel-on-esc-key`.
  *

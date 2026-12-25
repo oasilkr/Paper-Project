@@ -2,7 +2,7 @@ Una fila de elementos que se recorre deslizando. El primero es el elegido, y los
 
 ## Demostración
 
-```html playground layout=hero|hero-center|uncontained item-width small-width gap no-wheel --paper-carousel-height
+```html playground layout=hero|hero-center|uncontained item-width small-width gap snap no-wheel --paper-carousel-height --paper-carousel-item-radius --paper-carousel-edge-space
 <paper-carousel aria-label="Lugares">
   <paper-card image="../../../../elements/demo-assets/harbor.svg" alt="Un puerto">
     <div class="card-content">Puerto</div>

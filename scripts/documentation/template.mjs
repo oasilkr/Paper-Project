@@ -19,12 +19,12 @@ export const SECTIONS = [
   { title: 'Cuándo usarlo', in: ALL, says: 'Para qué es, para qué no y qué usar en su lugar' },
   { title: 'Instalación', in: ALL, auto: true, says: 'El comando y lo que se importa' },
   { title: 'Uso básico', in: ALL, says: 'El ejemplo completo más pequeño, con su importación' },
-  { title: 'Configuración', in: ['data', 'shared'], says: 'Lo que se le puede decir, y cómo' },
-  { title: 'Entrada y salida', in: ['data', 'shared'], says: 'Qué recibe, qué devuelve y dónde lo deja' },
+  { title: 'Configuración', in: ['data', 'shared'], optional: ['shared'], says: 'Lo que se le puede decir, y cómo' },
+  { title: 'Entrada y salida', in: ['data', 'shared'], optional: ['shared'], says: 'Qué recibe, qué devuelve y dónde lo deja' },
   { title: 'Ejemplos', in: ALL, says: 'Un apartado por cosa que se quiere explicar, cada uno con su código en marcha' },
-  { title: 'Casos límite', in: ['data', 'shared'], says: 'Sin datos, con huecos, con empates, con miles' },
-  { title: 'Errores', in: ['data', 'shared'], says: 'Qué puede fallar, cómo se sabe y qué queda' },
-  { title: 'Complejidad', in: ['data', 'shared'], says: 'Cuánto trabajo cuesta y cuántas veces se hace' },
+  { title: 'Casos límite', in: ['data', 'shared'], optional: ['shared'], says: 'Sin datos, con huecos, con empates, con miles' },
+  { title: 'Errores', in: ['data', 'shared'], optional: ['shared'], says: 'Qué puede fallar, cómo se sabe y qué queda' },
+  { title: 'Complejidad', in: ['data', 'shared'], optional: ['shared'], says: 'Cuánto trabajo cuesta y cuántas veces se hace' },
   { title: 'API', in: ALL, auto: true, says: 'Las tablas, sacadas del código' },
   { title: 'Animación', in: ['motion'], says: 'Origen y destino, duración, fotogramas, eventos, interrupción y movimiento reducido' },
   { title: 'Anatomía', in: ['visual'], says: 'Sus partes, señaladas sobre el componente de verdad' },
@@ -67,9 +67,11 @@ export function parts(blocks) {
 /** Lo que se pide a cada sección, además de que esté. Devuelve los problemas. */
 const RULES = {
   Demostración: ({ blocks }) => (code(blocks, 'playground').length || blocks.length ? [] : ['«Demostración» está vacía: si no se puede, di por qué']),
-  'Uso básico': ({ blocks }, { name }) => {
-    const wanted = `import '${SCOPE}/${name}`;
-    return code(blocks, 'demo').some((one) => one.code.includes(wanted)) ? [] : [`«Uso básico» lleva un ejemplo que se pueda copiar entero, con su ${wanted}'`];
+  'Uso básico': ({ blocks }, { name, kind }) => {
+    const wanted = `${kind === 'shared' ? 'from' : 'import'} '${SCOPE}/${name}`;
+    // De un paquete compartido se toma algo, o basta con cargarlo, como los iconos.
+    const enough = kind === 'shared' ? [wanted, `import '${SCOPE}/${name}`] : [wanted];
+    return code(blocks, 'demo').some((one) => enough.some((line) => one.code.includes(line))) ? [] : [`«Uso básico» lleva un ejemplo que se pueda copiar entero, con su ${wanted}'`];
   },
   Ejemplos: ({ blocks }) => {
     const all = parts(blocks);

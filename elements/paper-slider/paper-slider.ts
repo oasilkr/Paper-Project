@@ -37,43 +37,49 @@ interface Gesture {
 /**
  * Deslizador para elegir un valor entre `min` y `max`.
  *
- * Atributos: `value`, `min`, `max`, `step` (ver `IronRangeElement`),
- * `secondary-progress`, `snaps` (con marcas, hasta `max-markers`), `editable`
- * (campo numérico al lado), `ignore-bar-touch` (arrastrar el dedo por la barra
- * no mueve el control; un toque sí), `disabled`, `name`. De solo lectura:
- * `immediateValue`, `dragging`, `expand`, `transiting`, `markers`, `ratio`.
- *
  * El halo sale mientras se pulsa o se arrastra, con ratón o con el dedo, y con
- * el foco de teclado. Opcionales: `focus-halo` lo deja también con el foco
- * llegado al pulsar (tras soltar); `noink` lo quita al pulsar y arrastrar, no
- * con el teclado; `pin` muestra un globo con el valor mientras se pulsa.
+ * el foco de teclado.
  *
- * Teclado: flechas, Re Pág y Av Pág suben o bajan un escalón; Inicio y Fin van
- * a los extremos. De derecha a izquierda, propio o heredado, el deslizador se
- * voltea y las flechas laterales con él.
+ * Teclado: flechas, Re Pág y Av Pág suben o bajan un escalón (con `step="0"`,
+ * una centésima del intervalo); Inicio y Fin van a los extremos. De derecha a
+ * izquierda, propio o heredado, el deslizador se voltea y las flechas laterales
+ * con él.
  *
  * Eventos: `change` (el usuario cambió el valor: al soltar, con una tecla o en
- * el campo; como un `input` nativo de tipo `range`), `value-change`,
- * `immediate-value-change` (mientras se arrastra); `value-changed`,
- * `immediate-value-changed`, `dragging-changed` y `secondary-progress-changed`
- * (`detail.value`, no burbujean).
+ * el campo, como un `input` nativo de tipo `range`), `value-change` (cambió
+ * `value`, también por código), `immediate-value-change` (cambió
+ * `immediateValue` mientras se arrastra), `value-changed` (cambió `value`; no
+ * burbujea), `immediate-value-changed` (cambió `immediateValue`, arrastrando o
+ * no; no burbujea), `dragging-changed` (empieza o acaba un arrastre; no
+ * burbujea) y `secondary-progress-changed` (cambió `secondaryProgress`; no
+ * burbujea).
  *
  * En un `<form>` envía su valor con `name` y vuelve al inicial al restaurar.
  * Conviene darle un `aria-label`. Con `editable` son dos paradas de Tab, la bola
  * y el campo, con ese mismo nombre.
  *
- * Variables: `--paper-slider-height` (2px), `--paper-slider-vertical-room` y
- * `--paper-slider-pin-room` (relleno arriba y abajo, y arriba con `pin`; los
- * ponen los desplegables, que recortan), `--paper-slider-container-color`,
- * `--paper-slider-bar-color`, `--paper-slider-active-color`,
- * `--paper-slider-secondary-color`, `--paper-slider-knob-color`,
- * `--paper-slider-knob-start-color`, `--paper-slider-knob-start-border-color`,
- * `--paper-slider-disabled-knob-color`, `--paper-slider-disabled-active-color`,
- * `--paper-slider-disabled-secondary-color`, `--paper-slider-pin-color`,
- * `--paper-slider-pin-start-color`, `--paper-slider-font-color`,
- * `--paper-slider-markers-color`, `--paper-slider-halo-color`.
+ * Variables: `--paper-slider-height` (el grosor de la barra),
+ * `--paper-slider-vertical-room` (relleno arriba y abajo; lo ponen los
+ * desplegables, que recortan), `--paper-slider-pin-room` (relleno arriba con
+ * `pin`, para el globo; lo ponen los desplegables),
+ * `--paper-slider-container-color` (el color de la barra sin recorrer),
+ * `--paper-slider-bar-color` (el fondo de la zona de la barra),
+ * `--paper-slider-active-color` (el color de lo recorrido),
+ * `--paper-slider-secondary-color` (el color del avance secundario),
+ * `--paper-slider-knob-color` (el color de la bola),
+ * `--paper-slider-knob-start-color` (el relleno de la bola en el mínimo),
+ * `--paper-slider-knob-start-border-color` (el borde de la bola en el mínimo),
+ * `--paper-slider-disabled-knob-color` (el color de la bola deshabilitada),
+ * `--paper-slider-disabled-active-color` (el color de lo recorrido,
+ * deshabilitado), `--paper-slider-disabled-secondary-color` (el color del avance
+ * secundario, deshabilitado), `--paper-slider-pin-color` (el color del globo),
+ * `--paper-slider-pin-start-color` (el color del globo en el mínimo),
+ * `--paper-slider-font-color` (el color del número del globo),
+ * `--paper-slider-markers-color` (el color de las marcas) y
+ * `--paper-slider-halo-color` (el color del halo).
  *
- * Partes: `bar`, `knob`, `input` (el campo) e `input-field` (su `input`).
+ * Partes: `bar` (la barra, un `paper-progress`), `knob` (la bola), `input` (el
+ * campo, un `paper-input`) e `input-field` (el `input` nativo del campo).
  */
 export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements IronFormField {
   static override styles = [
@@ -147,6 +153,7 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
     return this._immediate;
   }
 
+  /** Un segundo avance en la barra, como lo ya descargado de un vídeo. */
   get secondaryProgress(): number {
     return this._secondary;
   }

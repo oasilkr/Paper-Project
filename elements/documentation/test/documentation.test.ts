@@ -7,6 +7,7 @@
  * Una página nueva entra sola. Antes hay que generarla: `npm run docs`.
  */
 import type { AxeResults, NodeResult, RunOptions } from 'axe-core';
+import type { LitElement } from 'lit';
 import { ALLOWED } from '../../accessibility/test/allowed.js';
 import { count, equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
 
@@ -42,9 +43,10 @@ const KNOWN: typeof ALLOWED = [
   },
 ];
 
-/** El `<input>` de verdad de un campo, esté lo dentro que esté. */
+/** El `<input>` o el `<textarea>` de verdad de un campo, esté lo dentro que esté. */
 function input(field: Element): HTMLInputElement {
-  return [...deep(field.shadowRoot!)].find((one) => one.localName === 'input') as HTMLInputElement;
+  if (field.matches('input, textarea')) return field as HTMLInputElement;
+  return [...deep(field.shadowRoot!)].find((one) => one.matches('input, textarea')) as HTMLInputElement;
 }
 
 // Los eventos se crean en la ventana de la página: los de otra no son `instanceof` los suyos.
@@ -83,10 +85,19 @@ async function open(path: string, width = 1280, height = 900) {
   while (frame.contentWindow!.location.href === 'about:blank') await wait(0);
   const view = frame.contentWindow as View;
   const errors: string[] = [];
-  view.addEventListener('error', (event) => errors.push(event.message || `no carga ${(event.target as HTMLImageElement).src ?? (event.target as HTMLLinkElement).href}`), true);
+  view.addEventListener(
+    'error',
+    (event) => {
+      // El `error` de `iron-ajax` es suyo: no es de la página.
+      if ((event as Event) instanceof view.CustomEvent) return;
+      errors.push(event.message || `no carga ${(event.target as HTMLImageElement).src ?? (event.target as HTMLLinkElement).href}`);
+    },
+    true,
+  );
   view.addEventListener('unhandledrejection', (event) => errors.push(String(event.reason)));
   view.console.error = (...said: unknown[]) => errors.push(said.join(' '));
-  await until(() => view.document.readyState === 'complete', `${path}: termina de cargar`);
+  // Con varias a la vez, la primera carga todos los módulos y puede tardar.
+  await until(() => view.document.readyState === 'complete', `${path}: termina de cargar`, 15000);
   await until(() => !view.document.querySelector(':not(:defined)'), `${path}: todo definido`);
   await view.document.fonts.ready;
   here = { path, width, view, errors };
@@ -194,8 +205,9 @@ const TOUCH: Record<string, (control: any) => () => void> = {
     return () => write(before);
   },
   'paper-swatch-picker': (control) => {
+    const before = control.color;
     control.color = '#ff4081';
-    return () => (control.color = undefined);
+    return () => (control.color = before);
   },
 };
 
@@ -207,15 +219,20 @@ function playgrounds({ path }: Page) {
       const live = playground.querySelector<HTMLElement>(`.stage ${playground.dataset.tag}`)!;
       const before = code.textContent!;
       const state = () => `${live.getAttributeNames().sort().map((name) => `${name}=${live.getAttribute(name)}`).join(' ')} ${live.style.cssText} ${live.textContent}`;
+      const properties = [...((live.constructor as typeof LitElement).elementProperties ?? [])];
       for (const control of playground.querySelectorAll<HTMLElement>('[data-control]')) {
         const name = control.dataset.control!;
+        const [property] = properties.find(([key, { attribute }]) => (typeof attribute === 'string' ? attribute : String(key).toLowerCase()) === name) ?? [];
+        const said = () => String((live as unknown as Record<PropertyKey, unknown>)[property!] ?? '');
         const was = state();
+        const value = said();
         const undo = TOUCH[control.localName]!(control);
         await until(() => code.textContent !== before, `${name}: cambia el código`);
         await wait(0);
         if (state() === was) throw new Error(`${name}: el código cambia y el ejemplo no`);
         undo();
         await until(() => code.textContent === before, `${name}: vuelve el código de antes`);
+        equal(said(), value, `${name}: vuelve a su valor`);
       }
     }
   });
@@ -261,7 +278,7 @@ function drawn({ path }: Page) {
   test(`${path}: todos los iconos tienen dibujo`, async () => {
     const { view } = await open(path);
     const empty = [...deep(view.document.body)]
-      .filter((one) => one.localName === 'iron-icon' && one.getAttribute('icon') && !one.shadowRoot?.querySelector('svg'))
+      .filter((one) => one.localName === 'iron-icon' && one.getAttribute('icon') && !one.shadowRoot?.querySelector('svg') && !(one as HTMLElement).style.backgroundImage)
       .map((one) => one.getAttribute('icon'));
     equal([...new Set(empty)].join(' '), '', 'sin dibujo');
   });
@@ -273,6 +290,9 @@ function accessible({ path }: Page) {
     for (const element of deep(view.document.body)) {
       for (const animation of element.getAnimations()) if (Number.isFinite(Number(animation.effect?.getComputedTiming().endTime))) animation.finish();
     }
+    // Lo que se está cerrando sigue pintado un momento, ya con aria-hidden.
+    const closing = (element: Element) => element.localName === 'iron-dropdown' && element.getAttribute('aria-hidden') === 'true';
+    await until(() => ![...deep(view.document.body)].some((one) => closing(one) && one.getClientRects().length > 0), 'se cierra lo que se cerraba');
     if (!view.axe) {
       const script = view.document.createElement('script');
       script.src = '/node_modules/axe-core/axe.min.js';
@@ -354,9 +374,11 @@ function frame(path: string) {
   test('buscar un apartado de la misma página: va a él, y el campo queda libre', async () => {
     const { view } = await open(path);
     const find = write(view, 'elevation');
-    await until(() => find.querySelector('paper-item'), 'hay resultados');
-    const [, hash] = find.querySelector('paper-item')!.getAttribute('value')!.split('#');
-    (find.querySelector('paper-item') as HTMLElement).click();
+    // Otras páginas tienen también un `elevation`: aquí importa el de esta.
+    const mine = () => [...find.querySelectorAll<HTMLElement>('paper-item')].find((one) => one.getAttribute('value')!.includes(`${path}#`));
+    await until(mine, 'hay resultados de esta página');
+    const [, hash] = mine()!.getAttribute('value')!.split('#');
+    mine()!.click();
     await until(() => view.location.hash === `#${hash}`, `llega a #${hash}`);
     await until(() => find.text === '', 'el campo, vacío');
     equal(find.querySelectorAll('paper-item').length, 0, 'sin resultados de antes');
@@ -411,6 +433,16 @@ for (const page of pages) {
   test(`${page.path}: se abre sin errores`, async () => {
     const { errors } = await open(page.path);
     equal(errors.join('; '), '', 'errores');
+  });
+  test(`${page.path}: el menú enseña en qué página se está`, async () => {
+    const { view } = await open(page.path);
+    const menu = view.document.querySelector('.pages')!;
+    const row = menu.querySelector('[aria-current=page]')!;
+    await until(() => {
+      const [inside, all] = [row.getBoundingClientRect(), menu.getBoundingClientRect()];
+      return inside.height > 0 && inside.top >= all.top && inside.bottom <= all.bottom;
+    }, 'su fila, a la vista');
+    equal(view.scrollY, 0, 'la página no se mueve');
   });
   examples(page);
   structures(page);

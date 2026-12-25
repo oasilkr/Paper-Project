@@ -2,7 +2,7 @@ La onda que sale al pulsar. Se pone dentro de lo que se pulsa y nace justo donde
 
 ## Demostración
 
-```html playground recenters center noink color wave-speed
+```html playground recenters center hold-down noink color initial-opacity opacity-decay-velocity wave-speed
 <paper-card style="cursor: pointer">
   <div class="card-content">Pulse la tarjeta</div>
   <paper-ripple color="#3f51b5"></paper-ripple>

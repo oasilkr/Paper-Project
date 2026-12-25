@@ -2,9 +2,9 @@ Una fila de una lista. Puede llevar un icono, dos o tres líneas de texto y boto
 
 ## Demostración
 
-```html playground elevation checkbox disabled --paper-item-min-height
+```html playground elevation=0|1|2|3|4|5 checkbox swipe dismissible disabled --paper-item-min-height --paper-item-selected-weight --paper-item-disabled-color
 <paper-listbox aria-label="Correo" selected="0">
-  <paper-item elevation="0">Recibidos</paper-item>
+  <paper-item>Recibidos</paper-item>
 </paper-listbox>
 ```
 

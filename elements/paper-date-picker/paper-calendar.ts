@@ -81,41 +81,36 @@ interface Choice {
 }
 
 /**
- * Los días de un mes; el botón del mes y año lleva a la vista de años y, de
- * ella, a la de meses. Debajo, «Borrar» y «Hoy» (`no-clear`, `no-today`).
+ * Un calendario suelto. Enseña los días de un mes; el botón del mes y el año
+ * lleva a los años y, de ellos, a los meses.
  *
- * `value` es `AAAA-MM-DD`. Con `range` se eligen inicio y final (`start`,
- * `end`) y `value` es `inicio/final` cuando están los dos.
+ *     <paper-calendar value="2026-05-14"></paper-calendar>
  *
- * Límites: `min`, `max`, `disabled-weekdays` (`"0 6"`; 0 es domingo),
- * `disabled-dates` y la propiedad `dateFilter(date, iso)`. `min` y `max`,
- * además, no dejan pasar de largo. `marked` señala fechas con un punto;
- * `dayParts(iso)` les da partes propias.
+ * Con `range` se elige un intervalo, con dos pulsaciones o arrastrando;
+ * arrastrar un extremo lo mueve.
  *
- * `locale` (si no, el `lang` del marcado) fija nombres y primer día de la
- * semana (`first-day-of-week`, 0 domingo). Textos en `labels`. `start-view`
- * (`month`, `year`, `multi-year`) y `start-at` dicen por dónde empieza.
- * También `disabled`, `readonly`, `required`, `name` y `elevation`.
+ * `min` y `max`, además de quitar días, no dejan pasar de largo. Con el atributo
+ * `elevation` lleva la sombra de `paper-material`.
  *
- * Un intervalo se elige con dos pulsaciones o arrastrando; arrastrar un extremo
- * lo mueve. `show-adjacent` enseña en gris los días de los meses vecinos,
- * `solid-range` dibuja el intervalo como una franja continua, `centered` centra
- * el mes y el año entre las flechas y `collapsible` pone abajo un tirador que
- * deja solo la semana (`compact`).
- *
- * Teclado en los días: flechas (día, semana), Inicio y Fin (del mes), RePág y
- * AvPág (mes; con Alt, año), Intro o Espacio eligen. En meses y años, lo
+ * Teclado en los días: flechas (día, semana), Inicio y Fin (del mes), Re Pág y
+ * Av Pág (mes; con Alt, año), Intro o Espacio eligen. En meses y años, lo
  * equivalente.
  *
- * Eventos: `change` cuando elige quien lo usa (en un intervalo, al completarlo
- * o borrarlo); `value-changed`, `view-changed` y `compact-changed`
- * (`detail.value`, no burbujean) y `paper-calendar-pick` (`detail.source`:
- * `cell`, `today` o `clear`; `detail.complete`) con cada elección.
+ * Eventos: `change` (quien lo usa eligió; en un intervalo, al completarlo o
+ * borrarlo), `value-changed` (cambió `value`, también por código;
+ * `detail.value`, no burbujea), `view-changed` (se pasó a los días, los meses o
+ * los años; `detail.value`, no burbujea), `compact-changed` (se plegó o se
+ * desplegó el mes; `detail.value`, no burbujea) y `paper-calendar-pick` (con
+ * cada pulsación que elige; `detail.source` es `cell`, `today` o `clear`, y
+ * `detail.complete`, `false` mientras falta el final; no burbujea).
  *
- * Variables: `--paper-calendar-width` (304px), `--paper-calendar-background`,
- * `--paper-calendar-selected-color` (`--primary-color`),
- * `--paper-calendar-selected-text-color`. Partes: `header`, `period`, `grid`,
- * `day`, `footer`, `handle`.
+ * Variables: `--paper-calendar-width` (el ancho, 304px),
+ * `--paper-calendar-background` (el fondo), `--paper-calendar-selected-color` (el
+ * color de lo elegido; sin ella, el principal del tema) y
+ * `--paper-calendar-selected-text-color` (la letra de lo elegido, blanca).
+ * Partes: `header` (el mes y las flechas), `period` (el botón del mes y el año),
+ * `grid` (los días), `day` (cada día), `footer` (los botones de abajo) y
+ * `handle` (el tirador que pliega el mes).
  *
  * @slot actions - Botones propios, bajo «Borrar» y «Hoy».
  */
@@ -160,28 +155,51 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     _drag: { state: true },
   };
 
+  /** Se elige un intervalo: el inicio y el final. */
   declare range: boolean;
+  /** La primera fecha que vale, `AAAA-MM-DD`. */
   declare min: string | undefined;
+  /** La última fecha que vale, `AAAA-MM-DD`. */
   declare max: string | undefined;
+  /** Los días de la semana que no se eligen: `0` es domingo (`"0 6"`). */
   declare disabledWeekdays: string | undefined;
+  /** Las fechas que no se eligen, separadas por espacios o comas. */
   declare disabledDates: string | undefined;
+  /** Las fechas que llevan un punto, separadas por espacios o comas. */
   declare marked: string | undefined;
+  /** Dice, de cada día, si se puede elegir. Recibe la fecha, a medianoche UTC, y su `AAAA-MM-DD`. */
   declare dateFilter: ((date: Date, iso: string) => boolean) | undefined;
+  /** Dice, de cada día, qué partes añadirle, para darle estilo con `::part()`. */
   declare dayParts: ((iso: string) => string) | undefined;
+  /** El idioma de los nombres y de sus textos. Sin él, el de la página. */
   declare locale: string | undefined;
+  /** Con qué día empieza la semana; `0` es domingo. Sin él, como en el idioma. */
   declare firstDayOfWeek: number | undefined;
+  /** Sus textos, para cambiar alguno. */
   declare labels: Partial<DateLabels> | undefined;
+  /** La fecha en la que se abre el calendario. Sin ella, la elegida, o hoy. */
   declare startAt: string | undefined;
+  /** Por dónde empieza: los días (`month`), los meses (`year`) o los años (`multi-year`). */
   declare startView: CalendarView | undefined;
+  /** Sin el botón «Hoy». */
   declare noToday: boolean;
+  /** Sin el botón «Borrar». */
   declare noClear: boolean;
+  /** Enseña en gris los días de los meses vecinos. */
   declare showAdjacent: boolean;
+  /** El intervalo va en una franja continua del color de lo elegido. */
   declare solidRange: boolean;
+  /** El mes y el año van en el centro, entre las flechas. */
   declare centered: boolean;
+  /** Lleva abajo un tirador que deja solo la semana. */
   declare collapsible: boolean;
+  /** No se puede usar, ni se envía. */
   declare disabled: boolean;
+  /** Se mira, pero no se elige. */
   declare readonly: boolean;
+  /** No vale vacío. */
   declare required: boolean;
+  /** El nombre con que se envía `value` en un formulario. */
   declare name: string | undefined;
   /** Día en el que está el teclado; sin él, se deduce de lo elegido. */
   declare _cursor: Date | null;
@@ -198,6 +216,8 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
   private _default: string | null = null;
   private _compact = false;
   private _stopDrag: (() => void) | null = null;
+  /** Lo que tenía el foco antes de dibujar. */
+  private _held: Element | null = null;
   /** El clic que sigue a un arrastre ya está atendido. */
   private _dragged = false;
 
@@ -223,6 +243,7 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
 
   /* ------------------------------------------------------------- estado */
 
+  /** La fecha, `AAAA-MM-DD`; con `range`, `inicio/final` cuando están las dos. */
   get value(): string {
     if (!this.range) return this._start;
     return this._start && this._end ? `${this._start}/${this._end}` : '';
@@ -232,6 +253,7 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     this._assign(...splitRange(value));
   }
 
+  /** El inicio, `AAAA-MM-DD`. Sin `range`, la fecha. */
   get start(): string {
     return this._start;
   }
@@ -240,6 +262,7 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     this._assign(cleanIso(value), this._end);
   }
 
+  /** El final, `AAAA-MM-DD`. */
   get end(): string {
     return this._end;
   }
@@ -254,6 +277,7 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     return date ? new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) : null;
   }
 
+  /** Lo que se ve: los días (`month`), los meses (`year`) o los años (`multi-year`). */
   get view(): CalendarView {
     const wanted = this._view ?? this.startView;
     return wanted && VIEWS.includes(wanted) ? wanted : 'month';
@@ -266,7 +290,7 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     if (this.view !== old) this._notify('view-changed', this.view);
   }
 
-  /** Solo la semana del día en el que está el teclado. */
+  /** Enseña solo una semana. */
   get compact(): boolean {
     return this._compact;
   }
@@ -339,7 +363,17 @@ export class PaperCalendar extends IronFormFieldMixin(LitElement) implements Iro
     this._stopDrag?.();
   }
 
+  protected override willUpdate(): void {
+    this._held = this.shadowRoot?.activeElement ?? null;
+  }
+
   protected override updated(changed: PropertyValues): void {
+    // El botón que llega al límite se deshabilita: el foco no se pierde con él.
+    if (this._held?.matches('.previous, .next') && !this._canStep(this._held.matches('.next') ? 1 : -1)) {
+      const other = this._held.matches('.next') ? '.previous' : '.next';
+      const target = this.renderRoot.querySelector<HTMLElement & { disabled: boolean }>(other)!;
+      (target.disabled ? this._activeButton : target)?.focus();
+    }
     if (changed.has('disabled') || changed.has('_formDisabled')) this._controlState.applyDisabled(this._isDisabled);
     if (!this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby')) {
       this._internals.ariaLabel = this._texts.calendar;

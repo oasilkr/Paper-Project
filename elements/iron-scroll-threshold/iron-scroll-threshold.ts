@@ -22,14 +22,14 @@ const THROTTLE = 200;
  * Sin `scroll-target`, se desplaza él mismo (`overflow: auto`): basta con darle
  * un alto. Con `scroll-target="document"` o el id de otro elemento, vigila ese.
  *
- * Atributos: `upper-threshold` y `lower-threshold` (px, 100; 0 o vacío no
- * avisa), `horizontal`. Propiedades de solo lectura `upperTriggered` y
- * `lowerTriggered`, también reflejadas como atributos `upper-triggered` y
- * `lower-triggered` (añadido propio).
+ * `upperTriggered` y `lowerTriggered` se escriben también como atributos,
+ * `upper-triggered` y `lower-triggered` (añadido propio). Tras cargar lo nuevo,
+ * `clearTriggers()` vuelve a vigilar.
  *
- * Eventos `upper-threshold` y `lower-threshold` (burbujean), y
- * `upper-triggered-changed` / `lower-triggered-changed` (`detail.value`). Tras
- * cargar lo nuevo, `clearTriggers()` vuelve a vigilar.
+ * Eventos: `upper-threshold` (ha llegado cerca del principio),
+ * `lower-threshold` (ha llegado cerca del final), `upper-triggered-changed`
+ * (cambia `upperTriggered`; `detail.value`) y `lower-triggered-changed` (cambia
+ * `lowerTriggered`; `detail.value`).
  *
  * @slot - El contenido.
  */
@@ -55,8 +55,11 @@ export class IronScrollThreshold extends IronScrollTargetMixin(LitElement) imple
     horizontal: { type: Boolean },
   };
 
+  /** A cuántos píxeles del principio avisa. Con 0, no avisa. */
   declare upperThreshold: number;
+  /** A cuántos píxeles del final avisa. Con 0, no avisa. */
   declare lowerThreshold: number;
+  /** Mira a los lados, no arriba y abajo. */
   declare horizontal: boolean;
 
   private _upper = false;
@@ -70,10 +73,12 @@ export class IronScrollThreshold extends IronScrollTargetMixin(LitElement) imple
     this.horizontal = false;
   }
 
+  /** Ya ha avisado del principio. No vuelve a avisar hasta `clearTriggers()`. */
   get upperTriggered(): boolean {
     return this._upper;
   }
 
+  /** Ya ha avisado del final. No vuelve a avisar hasta `clearTriggers()`. */
   get lowerTriggered(): boolean {
     return this._lower;
   }
@@ -96,7 +101,7 @@ export class IronScrollThreshold extends IronScrollTargetMixin(LitElement) imple
     }, THROTTLE);
   }
 
-  /** Comprueba los dos límites; se llama sola al desplazarse. */
+  /** Comprueba los dos límites. Lo hace solo al desplazarse. */
   checkScrollThresholds(): void {
     const target = this.scrollTarget;
     if (!target || (this._lower && this._upper)) return;
@@ -114,12 +119,12 @@ export class IronScrollThreshold extends IronScrollTargetMixin(LitElement) imple
     }
   }
 
-  /** Nombre con la errata del original, que también existe allí. */
+  /** Lo mismo, con la errata que tenía en Polymer. */
   checkScrollThesholds(): void {
     this.checkScrollThresholds();
   }
 
-  /** Vuelve a vigilar los dos límites, por ejemplo tras cargar más filas. */
+  /** Vuelve a vigilar los dos límites, después de cargar más. */
   clearTriggers(): void {
     this._setTriggered('upper', false);
     this._setTriggered('lower', false);

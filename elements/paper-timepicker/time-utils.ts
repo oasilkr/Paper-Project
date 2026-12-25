@@ -58,11 +58,11 @@ export function parseInterval(text: string | number | null | undefined): number 
   return total > 0 ? total : null;
 }
 
-/** Las horas de la lista: las de `options`, o de `min` a `max` cada `interval`. */
+/** Las horas de la lista, de `min` a `max`: las de `options`, o cada `interval`. */
 export function timeOptions(interval: number, min: number | null, max: number | null, options?: readonly number[]): number[] {
-  if (options?.length) return [...new Set(options)].sort((a, b) => a - b);
   const start = min ?? 0;
   const end = max ?? MINUTES_PER_DAY - 1;
+  if (options?.length) return [...new Set(options)].filter((time) => time >= start && time <= end).sort((a, b) => a - b);
   const list: number[] = [];
   const step = Math.max(1, Math.round(interval));
   for (let time = start; time <= end && list.length < MINUTES_PER_DAY; time += step) list.push(time);

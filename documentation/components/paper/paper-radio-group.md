@@ -2,7 +2,7 @@ Reúne varios `paper-radio-button` y deja marcado solo uno. Se recorre con las f
 
 ## Demostración
 
-```html playground allow-empty-selection disabled --paper-radio-group-item-padding
+```html playground allow-empty-selection disabled --paper-radio-group-item-padding --paper-radio-button-checked-color --paper-radio-button-unchecked-color --paper-radio-button-label-color --paper-radio-button-size
 <paper-radio-group selected="correo" aria-label="Cómo avisar">
   <paper-radio-button name="correo">Correo</paper-radio-button>
   <paper-radio-button name="telefono">Teléfono</paper-radio-button>

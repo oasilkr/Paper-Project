@@ -11,36 +11,37 @@ import '../paper-checkbox/paper-checkbox.js';
 
 /**
  * Una fila: sus `paper-cell` y, si las hay, una casilla para elegirla y un
- * detalle que se abre debajo (`slot="detail"`).
+ * detalle que se abre debajo.
  *
  *     <paper-row>
  *       <paper-cell>Día</paper-cell><paper-cell>₡3 000,00</paper-cell>
  *       <div slot="detail">…</div>
  *     </paper-row>
  *
- * Va dentro de `paper-table`, que la ordena en columnas, le pone la casilla
- * (`checkbox`, con `multi`) y la deja elegir (`selectable`) o abrir
- * (`expandable`, si tiene detalle).
+ * Va dentro de `paper-table`, que la ordena en columnas y le dice si lleva
+ * casilla y si se elige o se abre.
  *
- * - `selected`, `expanded`, `disabled`: se reflejan, para el CSS. Lo que la
- *   página ponga en `selected` cuenta como elegido en la tabla.
- * - `no-select`: no se puede elegir (su casilla sale deshabilitada), pero sí
- *   abrir y activar. Con texto (`no-select="Tiene apartados sin cancelar"`),
- *   es el motivo: se lee al pasar por la casilla.
- * - `select-label`: el nombre de su casilla; sin él, el que diga la tabla.
- * - `item`: el dato de la fila, si viene de datos.
- *
- * Eventos: `selected-changed` y `expanded-changed` (`detail.value`, no burbujean).
+ * Eventos: `selected-changed` (se ha elegido o dejado de elegir;
+ * `detail.value`), `expanded-changed` (se ha abierto o cerrado; `detail.value`).
  * Eventos internos: `paper-row-select`, `paper-row-expand` y `paper-row-cells`
  * (para la tabla que la contiene).
  *
- * Variables: `--paper-row-background`, `--paper-row-hover-background`,
- * `--paper-row-selected-background`, `--paper-row-selected-hover-background`,
- * `--paper-row-expanded-background`
- * (#f1f1f1), `--paper-row-expanded-bar-color` (el principal),
- * `--paper-row-detail-padding` (4px 16px 16px), `--paper-table-row-height`
- * (42px), `--paper-table-divider-color`. Partes: `summary`, `select`,
- * `checkbox`, `detail`, `detail-content`.
+ * Variables: `--paper-row-background` (el fondo),
+ * `--paper-row-hover-background` (el fondo con el puntero encima),
+ * `--paper-row-selected-background` (el fondo elegida),
+ * `--paper-row-selected-hover-background` (el fondo elegida y con el puntero
+ * encima), `--paper-row-expanded-background` (el fondo abierta, #f1f1f1),
+ * `--paper-row-expanded-bar-color` (la raya de la fila abierta; sin ella, el
+ * color principal), `--paper-row-detail-padding` (el margen del detalle, 4px
+ * 16px 16px), `--paper-table-row-height` (el alto mínimo, 42px) y
+ * `--paper-table-divider-color` (la raya de abajo; sin ella, la del tema).
+ *
+ * Partes: `summary` (las celdas), `select` (la celda de la casilla), `checkbox`
+ * (la casilla), `detail` (lo que se abre) y `detail-content` (el contenido del
+ * detalle).
+ *
+ * @slot - Sus celdas, `paper-cell`.
+ * @slot detail - El detalle. Con él, la fila se puede abrir.
  */
 export class PaperRow extends LitElement {
   static override styles = css`
@@ -178,16 +179,25 @@ export class PaperRow extends LitElement {
     item: { attribute: false },
   };
 
+  /** Está elegida. Si lo pone la página, cuenta en la tabla. */
   declare selected: boolean;
+  /** Está abierta. */
   declare expanded: boolean;
+  /** No se puede elegir, abrir ni activar. */
   declare disabled: boolean;
+  /** Lleva casilla. Lo pone la tabla. */
   declare checkbox: boolean;
+  /** Se puede elegir. Lo pone la tabla. */
   declare selectable: boolean;
+  /** Se puede abrir. Lo pone la tabla. */
   declare expandable: boolean;
+  /** Pulsarla hace algo. Lo pone la tabla. */
   declare interactive: boolean;
+  /** El nombre de su casilla. Sin él, el que diga la tabla. */
   declare selectLabel: string;
-  /** `no-select`, con el motivo si lo dice. */
+  /** No se puede elegir, pero sí abrir y activar. Con texto, es el motivo, y se lee al pasar por la casilla. */
   declare noSelect: string | boolean | null | undefined;
+  /** El dato de la fila, si viene de datos. */
   declare item: unknown;
 
   constructor() {
@@ -207,17 +217,17 @@ export class PaperRow extends LitElement {
     return [...this.children].filter((child) => child.localName === 'paper-cell');
   }
 
-  /** `true` si no se puede elegir. */
+  /** No se puede elegir. */
   get selectBlocked(): boolean {
     return this.noSelect !== null && this.noSelect !== undefined && this.noSelect !== false;
   }
 
-  /** `true` si tiene detalle que abrir. */
+  /** Tiene un detalle que abrir. */
   get hasDetail(): boolean {
     return [...this.children].some((child) => child.getAttribute('slot') === 'detail');
   }
 
-  /** `true` si `node` está en su detalle: lo que pasa ahí no es de la fila. */
+  /** Si `node` está en su detalle. */
   inDetail(node: EventTarget | null): boolean {
     if (!(node instanceof Node)) return false;
     const detail = this.renderRoot.querySelector('#detail');

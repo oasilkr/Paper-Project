@@ -8,10 +8,9 @@
 import { LitElement, css, html } from 'lit';
 
 /**
- * Región `aria-live` compartida. Otros elementos piden un anuncio con el
- * evento `iron-announce` (`detail.text`).
- *
- * Atributos: `mode` (`polite` o `assertive`), `timeout` en milisegundos.
+ * Lee un texto con el lector de pantalla, sin que se vea en la página. Hay uno
+ * para toda la página, y a él llega lo que se pida con el evento
+ * `iron-announce`, con el texto en `detail.text`.
  */
 export class IronA11yAnnouncer extends LitElement {
   static instance: IronA11yAnnouncer | null = null;
@@ -36,7 +35,9 @@ export class IronA11yAnnouncer extends LitElement {
     _text: { state: true },
   };
 
+  /** `polite` espera a que acabe lo que se esté leyendo; `assertive` lo interrumpe. */
   declare mode: 'polite' | 'assertive';
+  /** Los milisegundos entre vaciar la región y escribir el texto. */
   declare timeout: number;
   private declare _text: string;
   private _pending: ReturnType<typeof setTimeout> | undefined;
@@ -61,7 +62,7 @@ export class IronA11yAnnouncer extends LitElement {
     clearTimeout(this._pending);
   }
 
-  /** Vacía la región y escribe el texto después, para que se vuelva a leer. */
+  /** Lee el texto, aunque sea el mismo de antes. */
   announce(text: string): void {
     this._text = '';
     clearTimeout(this._pending);

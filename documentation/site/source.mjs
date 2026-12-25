@@ -14,6 +14,7 @@ export function edit(source, tag, changes) {
   const [open, inside] = found;
   const start = found.index;
   const attributes = new Map([...inside.matchAll(/([^\s=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/g)].map(([, name, a, b, c]) => [name, a ?? b ?? c]));
+  const original = JSON.stringify([...attributes]);
   let after = source.slice(start + open.length);
 
   for (const [name, value] of Object.entries(changes)) {
@@ -30,6 +31,8 @@ export function edit(source, tag, changes) {
     else attributes.set(name, escape(value));
   }
 
+  // Con los atributos de antes, la etiqueta se queda con sus líneas.
+  if (JSON.stringify([...attributes]) === original) return source.slice(0, start) + open + after;
   const written = [...attributes].map(([name, value]) => (value === undefined ? name : `${name}="${value}"`));
   const indent = /[^\n]*$/.exec(source.slice(0, start))[0].match(/^\s*/)[0];
   const line = [`<${tag}`, ...written].join(' ');

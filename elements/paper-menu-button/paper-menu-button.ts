@@ -153,6 +153,9 @@ export class PaperMenuButton extends LitElement {
   /** Abierto, sigue el tamaño de su contenido. */
   private readonly _resizes = new ResizeObserver(() => this.refit());
 
+  /** Con `no-overlap`: debajo o encima antes que al costado. */
+  _stacks = false;
+
   constructor() {
     super();
     this.disabled = false;
@@ -267,6 +270,7 @@ export class PaperMenuButton extends LitElement {
         .horizontalOffset=${this.horizontalOffset}
         .verticalOffset=${this.verticalOffset}
         .noOverlap=${this.noOverlap}
+        ._stacks=${this._stacks}
         .openAnimationConfig=${this.openAnimationConfig}
         .closeAnimationConfig=${this.closeAnimationConfig}
         .noAnimations=${this.noAnimations}

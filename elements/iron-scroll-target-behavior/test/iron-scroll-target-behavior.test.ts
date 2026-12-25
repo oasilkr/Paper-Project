@@ -36,6 +36,22 @@ test('por id, aunque venga después en la página', async () => {
   equal(watcher._scrollTargetWidth, 100, 'ancho');
 });
 
+test('por id: puede llegar mucho después, y cambiarse por otro', async () => {
+  const watcher = await mount('<x-watcher scroll-target="tarde"></x-watcher>');
+  await wait(60);
+  const arrive = async () => {
+    fixture.querySelector('#tarde')?.remove();
+    fixture.insertAdjacentHTML('beforeend', box('tarde'));
+    await wait(20);
+    watcher.seen = 0;
+    fixture.querySelector('#tarde')!.scrollTop = 30;
+  };
+  await arrive();
+  await until(() => watcher.seen > 0, 'atiende al que llegó');
+  await arrive();
+  await until(() => watcher.seen > 0, 'y al que lo sustituye');
+});
+
 test('por referencia; al cambiar deja el anterior', async () => {
   const watcher = await mount(`<x-watcher></x-watcher>${box('a')}${box('b')}`);
   const a = fixture.querySelector<HTMLElement>('#a')!;

@@ -15,11 +15,16 @@ import { helperSlotStyles } from '../iron-behaviors/helper-slot.js';
  * Más ligero que `paper-dropdown-menu`; dibuja él mismo el campo. Ancho de 200
  * px por omisión.
  *
- * Variables: `--paper-dropdown-menu-color`, `--paper-dropdown-menu-focus-color`,
- * `--paper-dropdown-menu-disabled-opacity`, `--paper-dropdown-error-color`.
- * Partes: `trigger`, `label`, `input`, `icon`, `error`.
+ * Variables: `--paper-dropdown-menu-color` (el rótulo, el texto y la línea; sin
+ * ella, los del tema), `--paper-dropdown-menu-focus-color` (el rótulo y la línea
+ * con el foco; sin ella, el del tema), `--paper-dropdown-menu-disabled-opacity`
+ * (la opacidad deshabilitado, 0.33) y `--paper-dropdown-error-color` (el rótulo,
+ * la línea y el mensaje si no es válido; sin ella, el del tema).
  *
- * @slot dropdown-content - El menú.
+ * Partes: `trigger` (todo el campo), `label` (el rótulo), `input` (el texto
+ * elegido), `icon` (la flecha) y `error` (el mensaje de error).
+ *
+ * @slot dropdown-content - El menú: un `paper-listbox` o cualquier selector.
  */
 export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
   static override styles = [
@@ -62,6 +67,11 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         box-sizing: border-box;
         padding: 12px 20px 0 0;
         outline: none;
+      }
+
+      /* El placeholder, como en paper-input. */
+      #input.empty {
+        color: var(--paper-dropdown-menu-color, var(--secondary-text-color, #737373));
       }
 
       #input:dir(rtl) {
@@ -216,7 +226,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
     `,
   ];
 
-  /** `true` si hay valor. */
+  /** Hay algo elegido. */
   get hasContent(): boolean {
     return this._hasContent;
   }
@@ -232,8 +242,9 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
   }
 
   protected override _renderTrigger() {
-    const floating = !this.noLabelFloat && (this.hasContent || this.alwaysFloatLabel);
-    const labelClass = this.noLabelFloat && this.hasContent ? 'label-is-hidden' : floating ? 'label-is-floating' : '';
+    const written = this.hasContent || Boolean(this.placeholder);
+    const floating = !this.noLabelFloat && (written || this.alwaysFloatLabel);
+    const labelClass = this.noLabelFloat && written ? 'label-is-hidden' : floating ? 'label-is-floating' : '';
     return html`
       <div
         id="dropdown-trigger"
@@ -253,7 +264,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         <!-- Lo que se lee aquí es su valor: el rótulo y el error los da él. -->
         <label id="label" part="label" class=${labelClass} aria-hidden="true">${this.label}</label>
         <!-- El espacio duro mantiene el alto sin valor. -->
-        <div id="input" part="input" tabindex="-1">${this.value || '\u00a0'}</div>
+        <div id="input" part="input" class=${this.hasContent ? '' : 'empty'} tabindex="-1">${this.value || this.placeholder || '\u00a0'}</div>
         <iron-icon part="icon" icon="paper-dropdown-menu:arrow-drop-down"></iron-icon>
       </div>
     `;

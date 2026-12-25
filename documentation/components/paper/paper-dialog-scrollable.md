@@ -2,7 +2,7 @@ La parte de un diálogo que se desplaza cuando no cabe. El título y los botones
 
 ## Demostración
 
-```html demo
+```html playground --divider-color
 <paper-button raised id="ver">Ver las condiciones</paper-button>
 
 <paper-dialog id="condiciones" style="width: 320px; max-height: 360px">

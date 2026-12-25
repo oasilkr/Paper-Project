@@ -110,43 +110,77 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
 
   /** La etiqueta del campo. */
   declare label: string | undefined;
+  /** La ayuda que se ve con el campo vacío. */
   declare placeholder: string;
+  /** La primera fecha que vale, `AAAA-MM-DD`. */
   declare min: string | undefined;
+  /** La última fecha que vale, `AAAA-MM-DD`. */
   declare max: string | undefined;
+  /** Los días de la semana que no se eligen: `0` es domingo (`"0 6"`). */
   declare disabledWeekdays: string | undefined;
+  /** Las fechas que no se eligen, separadas por espacios o comas. */
   declare disabledDates: string | undefined;
+  /** Las fechas que llevan un punto, separadas por espacios o comas. */
   declare marked: string | undefined;
+  /** Dice, de cada día, si se puede elegir. Recibe la fecha, a medianoche UTC, y su `AAAA-MM-DD`. */
   declare dateFilter: ((date: Date, iso: string) => boolean) | undefined;
+  /** Dice, de cada día, qué partes añadirle, para darle estilo con `::part()`. */
   declare dayParts: ((iso: string) => string) | undefined;
+  /** El idioma en que se escribe la fecha y el de sus textos. Sin él, el de la página. */
   declare locale: string | undefined;
-  /** Cómo se escribe la fecha: `numeric`, `medium`, `long` o `full`. */
+  /** Cómo se escribe la fecha: `numeric` (14/5/2026), `medium`, `long` o `full`. */
   declare format: DateStyle | undefined;
+  /** Con qué día empieza la semana; `0` es domingo. Sin él, como en el idioma. */
   declare firstDayOfWeek: number | undefined;
+  /** Sus textos, para cambiar alguno: los botones, los nombres que se leen y los errores. */
   declare labels: Partial<DateLabels> | undefined;
+  /** La fecha en la que se abre el calendario. Sin ella, la elegida, o hoy. */
   declare startAt: string | undefined;
+  /** Por dónde empieza: los días (`month`), los meses (`year`) o los años (`multi-year`). */
   declare startView: CalendarView | undefined;
+  /** Enseña en gris los días de los meses vecinos. El intervalo los lleva siempre. */
   declare showAdjacent: boolean;
+  /** Sin el botón «Hoy». */
   declare noToday: boolean;
+  /** Sin el botón «Borrar». */
   declare noClear: boolean;
+  /** No vale vacío. */
   declare required: boolean;
+  /** Se lee y se copia, pero no se cambia. */
   declare readonly: boolean;
+  /** No se puede usar, ni se envía. */
   declare disabled: boolean;
+  /** El nombre con que se envía `value` en un formulario. */
   declare name: string | undefined;
+  /** El mensaje de error. Sin él, uno que dice qué falla, en el idioma de la página. */
   declare errorMessage: string | undefined;
+  /** Se valida al elegir y al salir del campo. */
   declare autoValidate: boolean;
+  /** La etiqueta no sube al escribir: desaparece. */
   declare noLabelFloat: boolean;
+  /** La etiqueta va siempre arriba. */
   declare alwaysFloatLabel: boolean;
+  /** No se escribe: solo se elige en el calendario, que se abre también al pulsar el campo. */
   declare noTyping: boolean;
+  /** No se abre el calendario: solo se escribe. */
   declare noCalendar: boolean;
+  /** El calendario se abre en un diálogo, en el centro. */
   declare modal: boolean;
+  /** Lo elegido no vale hasta pulsar «Aceptar». */
   declare confirm: boolean;
+  /** Elegir no cierra el calendario. */
   declare keepOpen: boolean;
+  /** El icono del botón, en vez del calendario. */
   declare icon: string | undefined;
+  /** Dónde va el botón: `after`, al final del campo, o `before`, delante. */
   declare togglePosition: 'before' | 'after' | undefined;
+  /** Con qué lado del campo se alinea el calendario. */
   declare horizontalAlign: HorizontalAlign;
+  /** Dónde se abre: `top`, debajo del campo, o `bottom`, encima. Si no cabe, al revés. */
   declare verticalAlign: VerticalAlign;
+  /** El calendario se abre y se cierra sin animación. */
   declare noAnimations: boolean;
-  /** Otro efecto en lugar del de los menús: `fade`, `scale`, `slide-down`… */
+  /** Otro efecto al abrir y cerrar, en vez del de los menús: `fade`, `scale`, `slide-down`… */
   declare animation: string | undefined;
   /** Sin la onda al pulsar el campo. */
   declare noink: boolean;
@@ -210,6 +244,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
 
   /* ------------------------------------------------------------- estado */
 
+  /** El calendario está abierto. */
   get opened(): boolean {
     return this._opened;
   }
@@ -228,7 +263,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     return false;
   }
 
-  /** Por qué no vale lo que hay, o `null`. */
+  /** Por qué no vale: `badInput`, `valueMissing`, `rangeUnderflow`, `rangeOverflow`, `unavailable`, `incomplete`, `reversed` o `null`. */
   get problem(): DatePickerProblem | null {
     if (this._hasBadInput) return 'badInput';
     const start = this._start;
@@ -251,7 +286,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
 
   /* ------------------------------------------------------------ órdenes */
 
-  /** Despliega el calendario. */
+  /** Abre el calendario. */
   open(): void {
     if (this._opened || this._blocked) return;
     this._used = true;
@@ -259,6 +294,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     void this._show();
   }
 
+  /** Cierra el calendario. */
   close(): void {
     if (!this._opened) return;
     if (this.modal && this._surface) this._clip(this._surface, true);
@@ -266,12 +302,13 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     this._setOpened(false);
   }
 
+  /** Abre el calendario o lo cierra. */
   toggle(): void {
     if (this._opened) this.close();
     else this.open();
   }
 
-  /** Deja el selector sin fecha. */
+  /** Lo deja sin fecha. */
   clear(): void {
     this._external('', '');
   }
@@ -637,6 +674,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     const beside = Math.max(window.innerHeight - box.bottom, box.top) >= height;
     dropdown.positionTarget = field;
     dropdown.noOverlap = beside;
+    dropdown._stacks = true;
     dropdown.verticalAlign = beside ? this.verticalAlign : 'middle';
   }
 
@@ -710,7 +748,12 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
 
   private _onFieldChange(event: Event): void {
     event.stopPropagation();
-    const field = event.currentTarget as PaperInput;
+    this._commitTyped();
+  }
+
+  /** Lee lo escrito en el campo. */
+  private _commitTyped(): void {
+    const field = this._field!;
     const text = String(field.value ?? '');
     const read = text.trim() ? this._read(text) : (['', ''] as const);
     if (read) this._setDates(...(read as [string, string]));
@@ -728,6 +771,8 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
     if (opens && (event.composedPath()[0] as Element).localName === 'input') {
       event.preventDefault();
       if (!this._opened) this._simulateInk();
+      // El calendario se abre en lo que se acaba de escribir.
+      if (!this.noTyping && this._field!.value !== this._shown) this._commitTyped();
       this.open();
       return;
     }

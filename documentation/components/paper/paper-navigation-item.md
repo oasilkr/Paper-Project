@@ -2,7 +2,7 @@ Un destino: el sitio al que lleva una barra, un riel o un cajón de navegación.
 
 ## Demostración
 
-```html playground icon badge disabled noink --paper-navigation-item-selected-color
+```html playground icon active-icon badge disabled noink --paper-navigation-item-color --paper-navigation-item-selected-color --paper-navigation-item-selected-background --paper-navigation-item-ink --paper-navigation-item-focus-background
 <paper-navigation-drawer aria-label="Correo" style="width: 240px">
   <paper-navigation-item icon="inbox">Recibidos</paper-navigation-item>
   <paper-navigation-item icon="send">Enviados</paper-navigation-item>

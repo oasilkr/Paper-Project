@@ -2,7 +2,7 @@ Una columna de destinos junto al borde de la ventana. Replegada enseña los icon
 
 ## Demostración
 
-```html playground expanded align=center --paper-navigation-rail-expanded-width
+```html playground expanded align=center disabled --paper-navigation-rail-width --paper-navigation-rail-expanded-width --paper-navigation-rail-background-color --paper-navigation-item-color --paper-navigation-item-selected-color --paper-navigation-item-selected-background --paper-navigation-item-ink
 <paper-navigation-rail aria-label="Principal" style="height: 280px">
   <paper-icon-button slot="menu" icon="menu" aria-label="Menú"></paper-icon-button>
   <paper-navigation-item icon="home">Inicio</paper-navigation-item>

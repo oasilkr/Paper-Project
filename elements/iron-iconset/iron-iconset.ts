@@ -26,14 +26,11 @@ const ICON_STYLES = ['background-image', 'background-position', 'background-size
  *         icons="casa coche tren bus"></iron-iconset>
  *     <iron-icon icon="mios:coche"></iron-icon>
  *
- * Atributos: `name` (con él se registra), `src`, `icons` (nombres separados
- * por espacios, en el orden de la imagen), `size` (lado de cada icono, 24) y
- * `width` (ancho de la imagen; hace falta si los iconos van en varias filas).
- *
  * Temas: un hijo `<property theme="rojo" offset-x="0" offset-y="48">` desplaza
  * los iconos a otra zona de la imagen; `iron-icon` lo elige con `theme`.
  *
- * Evento `iron-iconset-added` en `window` (`detail`: el conjunto).
+ * Eventos: `iron-iconset-added` (ya se puede usar, o ha cambiado; se emite en `window`, y
+ * `detail` es el conjunto).
  */
 export class IronIconsetElement extends LitElement {
   static override styles = css`
@@ -50,10 +47,15 @@ export class IronIconsetElement extends LitElement {
     size: { type: Number },
   };
 
+  /** La dirección de la imagen. */
   declare src: string | undefined;
+  /** El nombre del conjunto: lo que va antes de los dos puntos en `icon`. */
   declare name: string | undefined;
+  /** El ancho de la imagen, en píxeles. Hace falta si los iconos van en varias filas. */
   declare width: number;
+  /** Los nombres, separados por espacios y en el orden de la imagen. */
   declare icons: string | undefined;
+  /** El lado de cada icono, en píxeles. */
   declare size: number;
 
   private _registered: string | undefined;
@@ -65,11 +67,12 @@ export class IronIconsetElement extends LitElement {
     this.size = 24;
   }
 
-  /** Nombres completos (`conjunto:icono`). */
+  /** Los nombres completos: `conjunto:icono`. */
   get iconNames(): string[] {
     return this._names().map((icon) => `${this.name}:${icon}`);
   }
 
+  /** Lo mismo que `iconNames`, como en `iron-iconset-svg`. */
   getIconNames(): string[] {
     return this.iconNames;
   }
@@ -85,7 +88,8 @@ export class IronIconsetElement extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('name') || changed.has('src')) this._register(changed.has('src'));
+    // Los que ya lo usan se redibujan al oír que ha cambiado.
+    this._register((['src', 'icons', 'size', 'width'] as const).some((name) => changed.has(name)));
   }
 
   /**

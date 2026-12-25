@@ -2,7 +2,7 @@ Una hoja que sube desde abajo con unas pocas acciones o un contenido corto. En u
 
 ## Demostración
 
-```html demo
+```html playground modal no-backdrop no-animation --paper-bottom-sheet-background-color --paper-dialog-color --paper-bottom-sheet-max-width --paper-bottom-sheet-max-height --paper-bottom-sheet-radius
 <paper-button raised id="compartir">Compartir</paper-button>
 
 <paper-bottom-sheet for="compartir" aria-label="Compartir">

@@ -2,7 +2,7 @@ Un botón de Material Design, plano o elevado, con una onda que nace donde se pu
 
 ## Demostración
 
-```html playground raised toggles disabled noink texto --paper-button-ink-color
+```html playground raised toggles active disabled noink texto --paper-button-ink-color
 <paper-button raised>Guardar</paper-button>
 ```
 

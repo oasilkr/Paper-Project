@@ -8,6 +8,7 @@
  * desplazar); el aspecto es el de Paper.
  */
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { NavigationBase } from '../paper-navigation-item/navigation-base.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
@@ -136,19 +137,22 @@ export class PaperNavigationBar extends NavigationBase {
     return html`<div id="container" part="container"><slot></slot></div>`;
   }
 
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _scrollWatch = new IdWatch(this, () => this._watchScroll());
+
   private _watchScroll(): void {
     this._unwatchScroll();
     if (!this.hideOnScroll) {
       this.removeAttribute('scroll-hidden');
       return;
     }
-    const byId = this.scrollTarget ? ((this.getRootNode() as Document | ShadowRoot).getElementById?.(this.scrollTarget) ?? null) : null;
-    this._scroller = byId ?? window;
+    this._scroller = this._scrollWatch.watch([this.scrollTarget])[0] ?? window;
     this._lastY = this._position();
     this._scroller.addEventListener('scroll', this._onScroll, { passive: true });
   }
 
   private _unwatchScroll(): void {
+    this._scrollWatch.stop();
     this._scroller?.removeEventListener('scroll', this._onScroll);
     this._scroller = null;
   }

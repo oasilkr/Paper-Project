@@ -2,7 +2,7 @@ Un panel con una cabecera que lo abre y lo cierra. Dentro de un `paper-accordion
 
 ## Demostración
 
-```html playground opened disabled hide-toggle noink heading description
+```html playground heading description opened disabled hide-toggle toggle-position=before noink no-animation elevation=0|1|2|3|4|5 --paper-card-background-color --paper-item-min-height
 <paper-expansion-panel heading="Envío" description="A domicilio, el martes">
   Calle Mayor, 12. De nueve a dos.
 </paper-expansion-panel>

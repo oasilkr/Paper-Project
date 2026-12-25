@@ -9,6 +9,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import '../paper-icon-button/paper-icon-button.js';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { getTabbableNodes, keepTabInside, syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { IronOverlayManager, type ManagedOverlay } from '../iron-overlay-behavior/iron-overlay-manager.js';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
@@ -358,6 +359,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     super.disconnectedCallback();
     this._mutations.disconnect();
     window.removeEventListener('resize', this._measure);
+    this._openerWatch.stop();
     this._opener?.removeEventListener('click', this._onOpenerClick);
     this._opener = null;
     this._manage(false);
@@ -391,7 +393,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     if (changed.has('opened')) {
       this._opener?.setAttribute('aria-expanded', String(this.opened));
       if (changed.get('opened') !== undefined || this.opened) {
-        this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: this.opened } }));
+        this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: this.opened }, composed: true }));
       }
       if (!this.opened) {
         this._returnFocus?.focus?.();
@@ -465,10 +467,13 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
     this._narrow = this.modalBelow > 0 && window.innerWidth < this.modalBelow;
   };
 
+  /** El que la abre puede llegar después, o cambiarse por otro. */
+  private readonly _openerWatch = new IdWatch(this, () => this._link());
+
   /** Con `for`, el elemento con ese `id` la abre y la cierra. */
   private _link(): void {
     this._opener?.removeEventListener('click', this._onOpenerClick);
-    this._opener = this.for ? ((this.getRootNode() as Document | ShadowRoot).getElementById?.(this.for) ?? null) : null;
+    this._opener = this._openerWatch.watch([this.for])[0] ?? null;
     this._opener?.addEventListener('click', this._onOpenerClick);
     this._opener?.setAttribute('aria-expanded', String(this.opened));
   }

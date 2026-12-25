@@ -8,8 +8,10 @@
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { aggregate } from '../iron-aggregate/iron-aggregate.js';
-import { fromNestedPopup, isAside } from '../iron-behaviors/composition.js';
-import { changedEvent, dataProperty, guessProperty } from '../iron-behaviors/element-link.js';
+import { fromNestedPopup } from '../iron-behaviors/composition.js';
+import { OpenLayers } from '../iron-behaviors/open-layers.js';
+import { IdWatch, changedEvent, dataProperty, guessProperty } from '../iron-behaviors/element-link.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import { isControl, isRowControl } from '../iron-behaviors/row-action.js';
 import {
   applyBindings,
@@ -21,7 +23,7 @@ import {
 } from '../iron-behaviors/template-stamp.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
 import '../iron-icon/iron-icon.js';
-import { syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
+import { getTabbableNodes, syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
 import { compileSort } from '../iron-sort-compare/iron-sort-compare.js';
 import '../paper-checkbox/paper-checkbox.js';
 import '../paper-item/paper-item-body.js';
@@ -76,8 +78,6 @@ const AGGREGATES: readonly Aggregate[] = ['sum', 'avg', 'min', 'max', 'count'];
 const SUMMARY_SLOTS = ['summary', 'summary-center', 'summary-end'];
 /** El nombre de la casilla de una fila que no dice otro. */
 const DEFAULT_SELECT_LABEL = 'Elegir fila';
-/** Avisos de lo que se abre por encima desde una celda. En captura: el de `paper-menu` no burbujea. */
-const POPUP_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-closed'];
 
 const COLUMNS_EVENTS = ['selected-changed', 'selected-values-changed', 'value-changed', 'iron-select', 'iron-deselect', 'change', 'input'];
 
@@ -101,8 +101,8 @@ const sameValues = (a: unknown[], b: unknown[]): boolean =>
   });
 
 /**
- * Una tabla con columnas alineadas, para datos (`from`, `items`) o para filas
- * escritas (`paper-row`), o las dos a la vez.
+ * Una tabla con columnas alineadas, para datos o para filas escritas
+ * (`paper-row`), o las dos a la vez.
  *
  *     <iron-ajax id="ajax" url="apartados.json" auto></iron-ajax>
  *     <paper-table from="ajax" multi sort-by="-vence" row-key="id">
@@ -112,84 +112,64 @@ const sameValues = (a: unknown[], b: unknown[]): boolean =>
  *       <div slot="empty">Sin apartados</div>
  *     </paper-table>
  *
- * Datos: `items`, o `from` con el `id` de otra pieza (`iron-ajax`,
- * `iron-filter`, `iron-sort`, `iron-paginate`; `from-property` y
- * `items-path` para leer más adentro). Mientras alguna de la cadena carga
- * (`loading`), se ve `slot="loading"`; sin filas, `slot="empty"`. Un
- * `iron-filter`, `iron-sort` o `iron-paginate` con `for` apuntando aquí
- * también le da los datos; con filas escritas, las filtra u ordena.
+ * Un `iron-filter`, `iron-sort` o `iron-paginate` con `for` apuntando aquí
+ * también le da los datos; con filas escritas, las filtra u ordena. Si los datos
+ * pasan por un `iron-sort`, es él quien ordena: todos, no solo la página.
  *
- * Columnas: los `paper-column` hijos, en su orden; `columns` (`nombre,
- * peso`, por su `name` o `key`) dice cuáles y en qué orden. `columns-from`,
- * el `id` de otra pieza que las elige: de una lista de elección múltiple,
- * las marcadas, en el orden de la tabla; de unas pestañas o una lista de
- * una sola, el valor elegido (`value="nombre, peso"`). Sin columnas, una por
- * cada campo del primer dato. En las filas escritas va una celda por cada
- * `paper-column`, en su orden: la de una columna que no se ve no se ve, y si
- * `columns` cambia el orden, la siguen.
+ * Columnas: los `paper-column` hijos, en su orden. Sin ellos, una por cada campo
+ * del primer dato. En las filas escritas va una celda por cada `paper-column`:
+ * la de una columna que no se ve no se ve, y si cambian de orden, la siguen.
  *
- * - `sort-by`: la columna por la que se ordena (`vence`, `-vence` al revés).
- *   Pulsar una cabecera `sortable` lo cambia: sube, baja, sin orden. Si los
- *   datos pasan por un `iron-sort`, es él quien ordena (todos los datos, no
- *   solo la página).
- * - `multi`: una casilla por fila y otra en la cabecera para todas.
- *   `select-by`: con qué se elige con `multi`: `row` (por defecto), la
- *   casilla o pulsar la fila; `checkbox`, solo la casilla (pulsar la fila no
- *   la elige; Espacio con la fila enfocada sí, como la casilla). Una fila con
- *   `no-select` no se elige de ninguna forma, pero se abre y se activa.
- *   `selectable`: se elige una al pulsarla. `selectedItems` y `selected`
- *   (con `selected-items-changed`, `selected-changed`). `row-key`: la ruta
- *   que identifica cada dato, para no perder la elección ni lo abierto
- *   cuando llegan datos nuevos.
- * - `virtual`: con muchos datos, solo se crean las filas que se ven (y
- *   `overscan` de más a cada lado, 5); el resto es un hueco con la altura que
- *   tendrían. Todas las filas miden lo mismo (`row-height`, o lo que mida la
- *   primera). Solo para datos (`items`, `from`); no abre detalles y las filas
- *   escritas no se virtualizan. La elección, el orden, los totales y la casilla
- *   de todas cuentan todos los datos, se vean o no. `scrollToIndex(i)` lleva
- *   una fila a la vista (y la devuelve). El teclado recorre todos los datos.
- * - Filas que se abren: con `<template slot="detail">` (para los datos) o
- *   `<div slot="detail">` dentro de un `paper-row`. Una abierta a la vez;
- *   `multi-expand`, varias. Avisa con `row-toggle`.
- * - Plantillas de celda (`<template>` dentro de un `paper-column`) y de
- *   detalle: ven `[[item]]`, `[[index]]`, `[[count]]`, `[[first]]`,
- *   `[[last]]`, `[[even]]`, `[[odd]]`, `[[selected]]`, `[[expanded]]` y
- *   `[[text.id]]`, el texto ya formateado de cada columna (también de las
- *   `hidden`, que sirven solo para eso).
- * - `activatable`: las filas se pueden activar con el teclado aunque no se
- *   elijan ni se abran. Al pulsar una fila (o Enter) se emite `row-activate`
- *   (cancelable), antes de abrirla o elegirla.
- * - Barra de abajo: lo que lleve `slot="summary"` (a la izquierda),
- *   `slot="summary-center"` o `slot="summary-end"` (a la derecha). Con
- *   `<template slot="summary">`, sus piezas van por orden a la izquierda, al
- *   centro y a la derecha, y ven `[[count]]`, `[[total]]`, `[[selected]]` y
- *   `[[sum.id]]`, `[[avg.id]]`, `[[min.id]]`, `[[max.id]]` de las filas a la
- *   vista, con el formato de cada columna. Cada área ocupa lo que su contenido
- *   pide; si no caben en una línea (un `paper-paginator` en `summary-end`, por
- *   ejemplo), las de la derecha bajan a otra.
- * - `no-header`, `locale` (de los formatos), `select-label`,
- *   `select-all-label`.
+ * Filas que se abren: con `<template slot="detail">` para los datos, o con un
+ * `slot="detail"` dentro de un `paper-row`.
  *
- * Teclado (con filas que se eligen, se abren o se activan): flechas arriba y
- * abajo, Inicio, Fin, Re Pág y Av Pág entre filas; Espacio elige; Enter
- * activa; derecha y izquierda abren y cierran.
+ * Las plantillas de celda y de detalle ven `[[item]]`, `[[index]]`, `[[count]]`,
+ * `[[first]]`, `[[last]]`, `[[even]]`, `[[odd]]`, `[[selected]]`, `[[expanded]]`
+ * y `[[text.id]]`, el texto ya formateado de cada columna, también de las
+ * ocultas. La de `slot="summary"` ve `[[count]]`, `[[total]]`, `[[selected]]`, y
+ * `[[sum.id]]`, `[[avg.id]]`, `[[min.id]]` y `[[max.id]]` de las filas a la vista;
+ * sus piezas van por orden a la izquierda, al centro y a la derecha.
  *
- * Con altura (`height`, o `--paper-table-max-height`), la cabecera y el pie
- * quedan fijos al desplazar. Si no cabe y dentro no hay nada que tome el foco,
- * se llega a ella con Tab y las flechas la desplazan.
+ * Teclado, con filas que se eligen, se abren o se activan: flechas arriba y
+ * abajo, Inicio, Fin, Re Pág y Av Pág entre filas; Espacio elige; Intro
+ * activa; derecha e izquierda abren y cierran. Si se va la fila que tiene el
+ * foco, este pasa a la que ocupa su lugar.
  *
- * Eventos: `selected-items-changed`, `selected-changed` y `sort-by-changed`
- * (`detail.value`, no burbujean), `row-toggle` al abrir o cerrar una fila y
- * `row-activate` (cancelable) al activarla.
+ * Con una altura, la cabecera y el pie quedan fijos al desplazar. Si no cabe y
+ * dentro no hay nada que tome el foco, se llega a ella con Tab y las flechas la
+ * desplazan.
  *
- * Variables: `--paper-table-background`, `--paper-table-color`,
- * `--paper-table-header-color`, `--paper-table-header-background`,
- * `--paper-table-header-height` (42px), `--paper-table-row-height` (42px),
- * `--paper-table-divider-color`, `--paper-table-checkbox-color`,
- * `--paper-table-max-height`, y las de
- * `paper-row` y `paper-cell`. Partes: `scroller`, `grid`, `header`,
- * `header-cell`, `sort-button`, `select-all`, `footer`, `footer-cell`,
- * `loading`, `empty`, `summary`.
+ * Eventos: `selected-items-changed` (han cambiado los elegidos;
+ * `detail.value`), `selected-changed` (ha cambiado el elegido, o el primero;
+ * `detail.value`), `sort-by-changed` (ha cambiado la columna que ordena;
+ * `detail.value`), `row-toggle` (se ha abierto o cerrado una fila; burbujea) y
+ * `row-activate` (se ha pulsado una fila, o Intro en ella, antes de abrirla o
+ * elegirla; se puede cancelar).
+ *
+ * Variables: `--paper-table-background` (el fondo; sin ella, el del tema),
+ * `--paper-table-color` (el texto; sin ella, el del tema),
+ * `--paper-table-header-color` (el texto de la cabecera),
+ * `--paper-table-header-background` (el fondo de la cabecera y del pie; sin
+ * ella, el de la tabla), `--paper-table-header-height` (el alto de la cabecera,
+ * 42px), `--paper-table-row-height` (el alto mínimo de las filas y del pie,
+ * 42px), `--paper-table-divider-color` (las rayas; sin ella, las del tema),
+ * `--paper-table-checkbox-color` (las casillas sin marcar) y
+ * `--paper-table-max-height` (el alto a partir del que se desplaza). Las de
+ * `paper-row` y `paper-cell`, puestas en la tabla, valen para todas.
+ *
+ * Partes: `scroller` (lo que se desplaza), `grid` (la rejilla), `header` (la
+ * cabecera), `header-cell` (cada rótulo de la cabecera), `sort-button` (el botón
+ * que ordena), `select-all` (la casilla de todas), `footer` (el pie),
+ * `footer-cell` (cada celda del pie), `loading` (la fila de «cargando»), `empty`
+ * (la fila de «sin datos») y `summary` (la barra de abajo).
+ *
+ * @slot - Las columnas, `paper-column`, y las filas escritas, `paper-row`.
+ * @slot loading - Lo que se ve mientras cargan los datos.
+ * @slot empty - Lo que se ve si no hay filas.
+ * @slot detail - Un `<template>` con el detalle de cada dato.
+ * @slot summary - La barra de abajo, a la izquierda. También un `<template>`.
+ * @slot summary-center - La barra de abajo, al centro.
+ * @slot summary-end - La barra de abajo, a la derecha.
  */
 export class PaperTable extends LitElement {
   static override styles = css`
@@ -479,27 +459,47 @@ export class PaperTable extends LitElement {
     selectAllLabel: { type: String, attribute: 'select-all-label' },
   };
 
+  /** Los datos, uno por fila. */
   declare items: unknown[] | null | undefined;
+  /** El `id` de la pieza que le da los datos: `iron-ajax`, `iron-filter`, `iron-sort`, `iron-paginate`… */
   declare from: string | null | undefined;
+  /** Qué propiedad de esa pieza leer, si no es la suya de siempre. */
   declare fromProperty: string | null | undefined;
+  /** Dónde está la lista dentro de lo que llega (`data.filas`). */
   declare itemsPath: string | null | undefined;
+  /** Qué columnas se ven y en qué orden, por su `name` o su `key` (`nombre, peso`). */
   declare columns: string | string[] | null | undefined;
+  /** El `id` de la pieza que elige las columnas: una lista de elección múltiple, unas pestañas o un campo. */
   declare columnsFrom: string | null | undefined;
+  /** La ruta que identifica cada dato. Con ella no se pierde lo elegido ni lo abierto cuando llegan datos nuevos. */
   declare rowKey: string | null | undefined;
+  /** Sin cabecera. */
   declare noHeader: boolean;
+  /** Se pueden elegir varias filas: una casilla en cada una, y otra en la cabecera para todas. */
   declare multi: boolean;
+  /** Se elige una fila al pulsarla. */
   declare selectable: boolean;
+  /** Las filas se pueden pulsar y recorrer con el teclado aunque no se elijan ni se abran. */
   declare activatable: boolean;
+  /** Puede haber varias filas abiertas a la vez. */
   declare multiExpand: boolean;
-  /** Con `multi`: `row` (casilla o fila) o `checkbox` (solo la casilla). */
+  /** Con `multi`, cómo se elige: `row`, pulsando la fila o su casilla; `checkbox`, solo con la casilla. */
   declare selectBy: 'row' | 'checkbox';
+  /** Solo crea las filas que se ven. Para miles de datos; todas miden lo mismo y no se abren. */
   declare virtual: boolean;
+  /** Con `virtual`, cuántas filas de más crea a cada lado. */
   declare overscan: number;
+  /** Con `virtual`, lo que mide cada fila, en píxeles. Sin él, lo que mida la primera. */
   declare rowHeight: number;
+  /** La columna por la que se ordena (`vence`, o `-vence` al revés). Pulsar una cabecera lo cambia. */
   declare sortBy: string | null | undefined;
+  /** El idioma de las cifras, las fechas y el orden. Sin él, el de la página. */
   declare locale: string | null | undefined;
+  /** Está cargando: enseña `slot="loading"`. Con `from`, lo pone ella. */
   declare loading: boolean;
+  /** El nombre de la casilla de cada fila, para el lector de pantalla. */
   declare selectLabel: string;
+  /** El nombre de la casilla de todas. */
   declare selectAllLabel: string;
 
   private _specs: ColumnSpec[] = [];
@@ -524,6 +524,10 @@ export class PaperTable extends LitElement {
   private _lastSelection: unknown[] = [];
   private _expanded = new Set<unknown>();
   private _focusRow: PaperRow | null = null;
+  /** Dónde está el foco: la fila, su puesto, la celda y cuál de sus controles. Por si la fila se va. */
+  private _focusPlace: { row: PaperRow; index: number; cell: number; control: number } | null = null;
+  /** El idioma de la página. */
+  private _language = '';
   private _visibleCount = 0;
   /** Con `virtual`: todos los datos en su orden, y cuáles tienen fila. */
   private _all: unknown[] = [];
@@ -564,8 +568,12 @@ export class PaperTable extends LitElement {
   private _pending = false;
   /** Ya terminó la primera actualización. */
   private _shown = false;
-  /** Los menús y diálogos de las celdas que están a la vista. */
-  private readonly _popups = new Set<Element>();
+  /**
+   * Un menú o un diálogo de una celda se ve por encima de lo que rodea a la
+   * tabla: desde que se abre hasta que termina de cerrarse, la tabla no
+   * encierra sus capas.
+   */
+  private readonly _layers = new OpenLayers(this, (any) => this.renderRoot?.querySelector('#scroller')?.classList.toggle('open', any));
   /** Ya se leyeron las columnas una vez. */
   private _read = false;
   private _sortPending = false;
@@ -597,11 +605,11 @@ export class PaperTable extends LitElement {
     this.addEventListener('click', this._onClick);
     this.addEventListener('keydown', this._onKeyDown);
     this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('focusout', this._onFocusOut);
     this.addEventListener('paper-row-select', this._onRowSelect);
     this.addEventListener('paper-row-expand', this._onRowExpand);
     this.addEventListener('paper-row-cells', this._onRowCells);
     this.addEventListener('paper-column-change', this._onColumnChange);
-    for (const type of POPUP_EVENTS) this.addEventListener(type, this._onPopup, true);
   }
 
   /* ------------------------------------------------------------ lectura */
@@ -635,7 +643,7 @@ export class PaperTable extends LitElement {
     this._selectionChanged();
   }
 
-  /** Elige todas las filas a la vista. */
+  /** Elige todas las filas a la vista; con `virtual`, todos los datos. */
   selectAll(): void {
     for (const [key, value] of this._entries()) this._selection.set(key, value);
     this._selectionChanged();
@@ -647,6 +655,7 @@ export class PaperTable extends LitElement {
     return this.visibleRows.filter((row) => !row.disabled && !row.selectBlocked).map((row) => [this._keyFor(row), this._valueFor(row)]);
   }
 
+  /** Deja todo sin elegir. */
   clearSelection(): void {
     for (const row of this.rows) this._learn(row);
     if (!this._selection.size) return;
@@ -662,11 +671,12 @@ export class PaperTable extends LitElement {
     this._selectionChanged();
   }
 
+  /** Deja de elegir un dato o una fila. */
   deselect(value: unknown): void {
     if (this._selection.delete(this._keyOfValue(value))) this._selectionChanged();
   }
 
-  /** Abre o cierra la fila (o la del dato) que tenga detalle. */
+  /** Abre o cierra una fila con detalle, o la de un dato. `force` dice cuál de las dos. */
   toggleRow(target: unknown, force?: boolean): void {
     const row = this._rowOf(target);
     if (!row || !row.expandable || row.disabled) return;
@@ -676,6 +686,7 @@ export class PaperTable extends LitElement {
     row.expanded = open;
   }
 
+  /** Cierra todas las filas abiertas. */
   collapseAll(): void {
     for (const row of this.rows) if (row.expanded) row.expanded = false;
   }
@@ -740,7 +751,7 @@ export class PaperTable extends LitElement {
     }
     const watched = ['items', 'columns', 'rowKey', 'multi', 'selectable', 'activatable', 'multiExpand', 'sortBy', 'locale', 'noHeader', 'selectLabel', 'virtual', 'overscan', 'rowHeight'];
     if (watched.some((name) => changed.has(name as keyof PaperTable))) this._schedule();
-    if (this._popups.size > 0) this._syncLayers();
+    if (this._layers.size > 0) this._layers.sync();
     this._layoutSticky();
     if (this.virtual) this._measure();
     this._syncStop();
@@ -857,9 +868,7 @@ export class PaperTable extends LitElement {
   private _connectColumns(): void {
     this._disconnectColumns();
     const id = this.columnsFrom;
-    if (!id || !this.isConnected) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const found = (root.getElementById?.(id) ?? null) as Source | null;
+    const found = this._columnsWatch.watch([id])[0] as Source | null | undefined;
     if (!found) return;
     if (!found.matches(':defined')) {
       void customElements.whenDefined(found.localName).then(() => this.isConnected && this.columnsFrom === id && this._connectColumns());
@@ -872,6 +881,7 @@ export class PaperTable extends LitElement {
   }
 
   private _disconnectColumns(): void {
+    this._columnsWatch.stop();
     const source = this._columnsSource;
     if (source) for (const type of COLUMNS_EVENTS) source.removeEventListener(type, this._onColumnsSource);
     this._columnsObserver.disconnect();
@@ -970,8 +980,8 @@ export class PaperTable extends LitElement {
     return isNumericCellFormat(spec.format) ? 'end' : 'start';
   }
 
-  private _localeOf(spec: ColumnSpec): string | undefined {
-    return spec.locale || this.locale || undefined;
+  private _localeOf(spec: ColumnSpec): string {
+    return spec.locale || this.locale || this._language;
   }
 
   /** La pista de la rejilla de una columna (`-1`, la de las casillas). */
@@ -1021,11 +1031,13 @@ export class PaperTable extends LitElement {
     return Array.isArray(this.items) ? this.items : [];
   }
 
+  /** Pueden llegar después, o cambiarse por otros. */
+  private readonly _sourceWatch = new IdWatch(this, () => this._connectSource());
+  private readonly _columnsWatch = new IdWatch(this, () => this._connectColumns());
+
   private _connectSource(): void {
     this._disconnectSource();
-    if (!this.from || !this.isConnected) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const found = (root.getElementById?.(this.from) ?? null) as Source | null;
+    const found = this._sourceWatch.watch([this.from])[0] as Source | null | undefined;
     if (!found) return;
     if (!found.matches(':defined')) {
       void customElements.whenDefined(found.localName).then(() => this.isConnected && this._connectSource());
@@ -1035,10 +1047,11 @@ export class PaperTable extends LitElement {
     this._sourceProperty = this.fromProperty || dataProperty(found);
     found.addEventListener(changedEvent(this._sourceProperty), this._onData);
     // La cadena hacia atrás (`from` de `from`…): quién carga y quién ordena.
+    const ids = [this.from];
     const chain: HTMLElement[] = [found];
-    for (let one: HTMLElement | null = found; one && chain.length < 8; ) {
-      const next: string | null = one.getAttribute('from');
-      one = next ? ((root.getElementById?.(next) ?? null) as HTMLElement | null) : null;
+    for (let one: HTMLElement | null | undefined = found; one && chain.length < 8; ) {
+      ids.push(one.getAttribute('from'));
+      one = this._sourceWatch.watch(ids)[chain.length];
       if (one && !chain.includes(one)) chain.push(one);
       else break;
     }
@@ -1054,6 +1067,7 @@ export class PaperTable extends LitElement {
 
   private _disconnectSource(): void {
     const source = this._source;
+    this._sourceWatch.stop();
     if (source) source.removeEventListener(changedEvent(this._sourceProperty), this._onData);
     for (const one of this._chain) one.removeEventListener('loading-changed', this._onLoading);
     this._loadingObserver.disconnect();
@@ -1736,10 +1750,13 @@ export class PaperTable extends LitElement {
     if (light) {
       this._syncDataRows(true);
       this._decorate(this.rows);
+      // Una fila que deja de verse al desplazar no se ha ido.
+      if (this._focusPlace && !this._isRow(this._focusPlace.row)) this._focusPlace = null;
       this._observer.takeRecords();
       this.requestUpdate();
       return;
     }
+    this._language = resolveLocale(null, this);
     this._specs = this._readColumns();
     this._read = true;
     this._watchSorter(this._findSorter());
@@ -1766,6 +1783,7 @@ export class PaperTable extends LitElement {
     this._notifySelection();
     this._observer.takeRecords();
     this.requestUpdate();
+    void this._passFocus();
   }
 
   /** Mutaciones que cambian filas o columnas, no las de dentro de las celdas. */
@@ -1777,12 +1795,38 @@ export class PaperTable extends LitElement {
     return record.target instanceof Element && record.target.parentElement === this;
   }
 
+  /** Lo que tiene el foco en el árbol de la tabla. */
+  private get _active(): Element | null {
+    return (this.getRootNode() as Document | ShadowRoot).activeElement;
+  }
+
   /** Mueve filas sin perder el foco que tenga una de ellas. */
   private _keepFocus(move: () => void): void {
-    const active = document.activeElement;
-    const row = active instanceof Element ? active.closest('paper-row') : null;
+    const active = this._active;
+    const row = active?.closest('paper-row');
     move();
-    if (row && active instanceof HTMLElement && row.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+    if (row?.isConnected && active instanceof HTMLElement && this._active !== active) active.focus({ preventScroll: true });
+  }
+
+  /** Si se ha ido la fila que tenía el foco, pasa al mismo sitio de la que ocupa su lugar. */
+  private async _passFocus(): Promise<void> {
+    const place = this._focusPlace;
+    if (!place) return;
+    const rows = this.visibleRows;
+    if (this._isRow(place.row)) {
+      place.index = rows.indexOf(place.row);
+      return;
+    }
+    this._focusPlace = null;
+    const row = rows[Math.min(place.index, rows.length - 1)];
+    if (!row) return;
+    // Lo de una fila nueva aún no se ha dibujado.
+    await Promise.all([row, ...row.querySelectorAll('*')].map((one) => (one as Partial<LitElement>).updateComplete));
+    if (!this._isRow(row) || (document.activeElement && document.activeElement !== document.body)) return;
+    const cell = row.cells[place.cell];
+    const controls = cell ? getTabbableNodes(cell) : [];
+    const next = controls[place.control] ?? controls.at(-1) ?? (this._interactive() ? row : getTabbableNodes(row)[0]);
+    next?.focus({ preventScroll: true });
   }
 
   /* --------------------------------------------------------- selección */
@@ -1901,24 +1945,6 @@ export class PaperTable extends LitElement {
     if (this._isRow(row) && !this._isDataRow(row)) this._schedule();
   };
 
-  /**
-   * Un menú o un diálogo de una celda se ve por encima de lo que rodea a la
-   * tabla: desde que se abre hasta que termina de cerrarse, la tabla no
-   * encierra sus capas.
-   */
-  private readonly _onPopup = (event: Event): void => {
-    const popup = event.composedPath()[0] as Element & { opened?: boolean };
-    if (popup.opened && isAside(popup)) this._popups.add(popup);
-    // Lo que se cierra con animación avisa al terminar.
-    else if (event.type === 'iron-overlay-closed' || !('closingReason' in popup)) this._popups.delete(popup);
-    this._syncLayers();
-  };
-
-  private _syncLayers(): void {
-    for (const popup of this._popups) if (!popup.isConnected) this._popups.delete(popup);
-    this.renderRoot.querySelector('#scroller')?.classList.toggle('open', this._popups.size > 0);
-  }
-
   private readonly _onColumnChange = (event: Event): void => {
     if ((event.target as Element).parentElement === this) this._schedule();
   };
@@ -2025,9 +2051,22 @@ export class PaperTable extends LitElement {
 
   private readonly _onFocusIn = (event: FocusEvent): void => {
     const row = this._rowFromEvent(event);
-    if (!row || row === this._focusRow) return;
+    if (!row) return;
+    const [target] = event.composedPath() as [HTMLElement];
+    const cell = row.cells.findIndex((one) => event.composedPath().includes(one));
+    const control = cell < 0 ? 0 : getTabbableNodes(row.cells[cell]!).indexOf(target);
+    this._focusPlace = { row, index: this.visibleRows.indexOf(row), cell, control };
+    if (row === this._focusRow) return;
     this._focusRow = row;
     if (this._interactive()) this._tabStops();
+  };
+
+  /** El foco se va a otro sitio; si se ha ido con su fila, no. */
+  private readonly _onFocusOut = (): void => {
+    queueMicrotask(() => {
+      const row = this._focusPlace?.row;
+      if (row && this._isRow(row) && !row.contains(this._active)) this._focusPlace = null;
+    });
   };
 }
 

@@ -19,6 +19,7 @@ export interface ItemLink {
   _renderLink(): unknown;
 }
 
+/** Lo que extiende el enlace por toda la fila. */
 export const itemLinkStyles = css`
   #link {
     position: absolute;

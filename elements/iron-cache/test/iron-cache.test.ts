@@ -130,6 +130,16 @@ test('sin script: clear-from, invalidate-from, prune-from y stats-to', async () 
   equal(element.size, 1, 'un botón desactivado no hace nada');
 });
 
+test('clear-from y stats-to: pueden llegar después', async () => {
+  const element = await mountElement<IronCache>('iron-cache', `<iron-cache clear-from="vaciar" stats-to="estado" stats-format="{entries}"></iron-cache>`);
+  element.set('a', 1);
+  await wait(150);
+  fixture.insertAdjacentHTML('beforeend', '<paper-button id="vaciar">Vaciar</paper-button> <span id="estado"></span>');
+  await until(() => $('#estado').textContent === '1', 'las estadísticas');
+  $('#vaciar').click();
+  equal(element.size, 0, 'y el botón');
+});
+
 test('loading mientras carga; iron-cache-refresh al renovar en segundo plano', async () => {
   const element = await mountElement<IronCache>('iron-cache', '<iron-cache ttl="0" stale="1m"></iron-cache>');
   let version = 0;

@@ -2,7 +2,7 @@ Una barra con las acciones de la página o de lo que está elegido. Va de lado a
 
 ## Demostración
 
-```html playground vibrant variant=floating position=bottom no-elevation --paper-app-bar-height
+```html playground vibrant no-elevation variant=floating position=bottom --paper-app-bar-height --paper-app-bar-background-color --paper-app-bar-color --paper-app-bar-vibrant-background-color --paper-app-bar-vibrant-color
 <paper-app-bar aria-label="Mensaje">
   <paper-icon-button slot="leading" icon="arrow-back" aria-label="Volver">
   </paper-icon-button>

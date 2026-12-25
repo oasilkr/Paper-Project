@@ -15,6 +15,15 @@ test('una página, un ancla o un archivo que no están', () => {
   assert.deepEqual(brokenLinks(broken, exists), ['d/c.html: `z.html` no existe', 'd/c.html: no hay ningún `#tres` en `a.html`', 'd/c.html: no hay ningún `#cuatro` en la página', 'd/c.html: `f.png` no existe', 'd/c.html: `no.json` no existe']);
 });
 
+test('los parámetros de una dirección no son parte del archivo', () => {
+  const asked = new Map(pages).set('d/c.html', '<a href="?pedido=1">1</a><a href="a.html?b=2#uno">2</a><a href="z.html?b=2">3</a>');
+  assert.deepEqual(brokenLinks(asked, exists), ['d/c.html: `z.html` no existe']);
+});
+
+test('una dirección con huecos por rellenar no se busca', () => {
+  assert.deepEqual(brokenLinks(new Map([['d/a.html', '<iron-paginate src="pedidos/{page}.json"></iron-paginate>']]), exists), []);
+});
+
 test('lo que hay en el mapa de importación también tiene que estar', () => {
   const map = (url) => new Map([['d/a.html', `<script type="importmap">{"imports":{"lit/":"../n/lit/","x":"${url}"}}</script>`]]);
   assert.deepEqual(brokenLinks(map('./s/s.js'), exists), []);

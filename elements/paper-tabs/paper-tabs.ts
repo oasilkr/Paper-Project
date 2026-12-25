@@ -10,6 +10,7 @@
  */
 import { css, html, type PropertyDeclarations, type PropertyValues, unsafeCSS } from 'lit';
 import { ASIDE_SELECTOR } from '../iron-behaviors/composition.js';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { reducedMotion } from '../iron-behaviors/reduced-motion.js';
 import { IronMenubarElement } from '../iron-menu-behavior/iron-menubar-behavior.js';
 import '../paper-icon-button/paper-icon-button.js';
@@ -245,8 +246,6 @@ export class PaperTabs extends IronMenubarElement {
     this.addEventListener('focusout', this._onItemBlur);
     this.addEventListener('selected-changed', () => {
       this._syncTarget();
-      // Por si las páginas se añadieron después que las pestañas.
-      if (this.hasUpdated && !this._watched) this._linkPanels();
     });
   }
 
@@ -258,6 +257,7 @@ export class PaperTabs extends IronMenubarElement {
     super.connectedCallback();
     if (!this.hasUpdated) return;
     this._observeSizes();
+    this._targetWatch.watch([this.for]);
     this._linkPanels();
   }
 
@@ -267,6 +267,7 @@ export class PaperTabs extends IronMenubarElement {
     this._stopScrolling();
     this._endDrag();
     this._cancelActivation();
+    this._targetWatch.stop();
     this._unlinkPanels();
     this._watch(null);
   }
@@ -284,6 +285,7 @@ export class PaperTabs extends IronMenubarElement {
       for (const tab of this.querySelectorAll('paper-tab')) tab.toggleAttribute('noink', this.noink);
     }
     if (has('for')) {
+      this._targetWatch.watch([this.for]);
       this._syncTarget();
       this._linkPanels();
     }
@@ -526,6 +528,12 @@ export class PaperTabs extends IronMenubarElement {
     window.clearTimeout(this._pending?.timer);
     this._pending = undefined;
   }
+
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _targetWatch = new IdWatch(this, () => {
+    this._syncTarget();
+    this._linkPanels();
+  });
 
   private _findTarget(): Target | null {
     if (!this.for || !this.isConnected) return null;

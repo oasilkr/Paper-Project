@@ -68,4 +68,16 @@ test('al salir de la página deja de estar registrado', async () => {
   equal(new IronMeta({ type: 'iconset' }).byKey('fuera'), undefined, 'fuera');
 });
 
+test('cambiar el conjunto redibuja los iconos que ya lo usan', async () => {
+  fixture.innerHTML = `${SET}<iron-icon icon="t:b"></iron-icon>`;
+  const set = fixture.querySelector('iron-iconset')!;
+  const icon = fixture.querySelector('iron-icon')!;
+  await until(() => icon.style.backgroundPosition === '-24px 0px', 'dibujado');
+  set.size = 48;
+  await until(() => icon.style.width === '48px' && icon.style.backgroundPosition === '-48px 0px', 'a su nuevo tamaño');
+  set.size = 24;
+  set.icons = 'b a';
+  await until(() => icon.style.backgroundPosition === '0px 0px', 'en su nuevo sitio');
+});
+
 await run();

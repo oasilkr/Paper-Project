@@ -2,7 +2,7 @@ Los controles para pasar las páginas de unos datos: cuántas filas se ven, cuá
 
 ## Demostración
 
-```html playground total page-size page-sizes first-last --paper-paginator-color
+```html playground total page-size page-sizes page-size-label info-format first-last --paper-paginator-color --paper-paginator-size-width
 <paper-paginator total="120" page-sizes="10, 25, 50"></paper-paginator>
 ```
 
@@ -180,6 +180,7 @@ equal(getComputedStyle(paginador).color, 'rgb(33, 33, 33)', 'el color');
 - `iron-paginate` y `paper-table`: en la barra de abajo, pagina sus datos. <!-- prueba: paper-paginator en la barra de una tabla: pagina sus datos y la tabla sigue entera -->
 - `paper-item`: en una fila, sus botones no la eligen. <!-- prueba: paper-paginator: en una fila, sus botones y su selector no eligen la fila; con for pasa las páginas -->
 - `paper-dialog`: ni los botones ni el selector lo cierran. <!-- prueba: paper-paginator en un diálogo: sus botones y su selector no lo cierran -->
+- Una lista que llega después, o se cambia por otra con el mismo `id`: la encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-paginator, for -->
 
 ## Dependencias
 

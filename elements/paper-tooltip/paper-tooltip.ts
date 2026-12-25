@@ -7,6 +7,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import { css, html, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { paperFontCommonBase } from '../paper-styles/typography.js';
 
@@ -262,6 +263,8 @@ export class PaperTooltip extends LitElement {
   private _playing = false;
   private _anchor: Element | null = null;
   private _listening: Element | null = null;
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _targetWatch = new IdWatch(this, () => this._findTarget());
   /** Lo que tiene puesta la descripción, y con qué atributo. */
   private _described: { target: Element; attribute: 'aria-describedby' | 'aria-description' } | null = null;
 
@@ -300,13 +303,13 @@ export class PaperTooltip extends LitElement {
     // vista, se sumaría al nombre del que lo contiene.
     if (!this.hasAttribute('aria-hidden')) this.setAttribute('aria-hidden', 'true');
     this.id ||= `paper-tooltip-${++tooltipIds}`;
+    this._targetWatch.watch([this.for]);
     this._findTarget();
-    // El destino puede insertarse justo después que el rótulo.
-    if (!this._anchor) queueMicrotask(() => this.isConnected && this._findTarget());
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._targetWatch.stop();
     this._unlisten();
     this._undescribe();
     this._reset();
@@ -314,6 +317,7 @@ export class PaperTooltip extends LitElement {
 
   protected override updated(changed: PropertyValues): void {
     const has = (name: string) => changed.has(name as keyof PaperTooltip);
+    if (has('for')) this._targetWatch.watch([this.for]);
     if (has('for') || has('manualMode')) this._findTarget();
     if (this._showing && (has('position') || has('offset') || has('fitToVisibleBounds'))) this.updatePosition();
   }

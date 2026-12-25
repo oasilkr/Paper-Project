@@ -12,13 +12,11 @@ import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 
  *
  * `<iron-media-query query="min-width: 600px"></iron-media-query>`
  *
- * Atributos: `query` (sin paréntesis se los pone, salvo con `full`, que la
- * toma tal cual: `full query="print and (orientation: landscape)"`).
+ * El atributo `query-matches` está puesto mientras se cumple: así el CSS de la
+ * página puede mirarlo con `:has()`, sin script.
  *
- * Propiedad de solo lectura `queryMatches`, que además se refleja en el
- * atributo `query-matches` (añadido propio: así el CSS de la página puede
- * mirarlo con `:has()` sin script). Evento `query-matches-changed`
- * (`detail.value`, no burbujea).
+ * Eventos: `query-matches-changed` (deja de cumplirse o empieza a cumplirse; en
+ * `detail.value`, si se cumple).
  */
 export class IronMediaQuery extends LitElement {
   static override styles = css`
@@ -32,7 +30,9 @@ export class IronMediaQuery extends LitElement {
     full: { type: Boolean },
   };
 
+  /** La consulta. Sin paréntesis se los pone: `min-width: 600px`. */
   declare query: string | undefined;
+  /** Toma `query` tal cual, para una consulta entera: `print and (orientation: landscape)`. */
   declare full: boolean;
 
   private _matches = false;
@@ -43,6 +43,7 @@ export class IronMediaQuery extends LitElement {
     this.full = false;
   }
 
+  /** Si se cumple. Puesto también en el atributo `query-matches`. */
   get queryMatches(): boolean {
     return this._matches;
   }

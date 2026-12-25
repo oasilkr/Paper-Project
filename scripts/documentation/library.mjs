@@ -32,8 +32,14 @@ export async function openLibrary(root) {
   /* ---------- las etiquetas ---------- */
 
   const elements = new Map();
+  /** Lo que se exporta sin etiqueta: clases base, mixins, funciones, estilos. */
+  const shared = [];
   for (const { path, declarations } of catalog.modules) {
-    for (const declaration of declarations) elements.set(declaration.tagName, { tag: declaration.tagName, declaration, module: join(root, path), package: basename(dirname(path)) });
+    for (const declaration of declarations) {
+      const one = { declaration, module: join(root, path), package: basename(dirname(path)) };
+      if (declaration.tagName) elements.set(declaration.tagName, { tag: declaration.tagName, ...one });
+      else shared.push(one);
+    }
   }
   /** El archivo de TypeScript de un módulo compilado. */
   const source = (module) => join(root, here ? 'elements' : '', relative(compiled, join(root, module)).replace(/\.js$/, '.ts'));
@@ -125,8 +131,11 @@ export async function openLibrary(root) {
   function specifier(tag) {
     const element = elements.get(tag);
     if (!element) throw new Error(`No hay ninguna etiqueta \`${tag}\``);
-    const module = basename(element.module, '.js');
-    return `${SCOPE}/${element.package}${module === element.package ? '' : `/${module}.js`}`;
+    return imported(element);
+  }
+  function imported({ module: path, package: name }) {
+    const module = basename(path, '.js');
+    return `${SCOPE}/${name}${module === name ? '' : `/${module}.js`}`;
   }
 
   /** La carpeta de un paquete, desde la raíz del repositorio. */
@@ -145,15 +154,18 @@ export async function openLibrary(root) {
 
   /** El archivo de la clase y los de aquellas que hereda, hasta donde llega el catálogo. */
   function line(tag) {
+    return reach(elements.get(tag));
+  }
+  function reach({ module: from }) {
     const files = [];
     const visit = (module) => {
       if (!module || files.includes(source(module))) return;
       files.push(source(module));
-      const declaration = [...elements.values()].find((one) => one.module === join(root, module))?.declaration;
+      const declaration = [...elements.values(), ...shared].find((one) => one.module === join(root, module) && one.declaration.members)?.declaration;
       visit(declaration?.superclass?.module);
       for (const mixin of declaration?.mixins ?? []) visit(mixin.module);
     };
-    visit(posix(relative(root, elements.get(tag).module)));
+    visit(posix(relative(root, from)));
     return files;
   }
 
@@ -171,21 +183,46 @@ export async function openLibrary(root) {
   }
 
   function api(tag) {
-    const { declaration } = elements.get(tag) ?? {};
-    if (!declaration) throw new Error(`No hay ninguna etiqueta \`${tag}\``);
+    const element = elements.get(tag);
+    if (!element) throw new Error(`No hay ninguna etiqueta \`${tag}\``);
+    return described(element);
+  }
+  const signature = ({ parameters = [], return: result }) => ({ parameters: parameters.map((one) => ({ name: one.name, type: one.type.text, optional: Boolean(one.optional) })), returns: result?.type.text ?? 'void' });
+  function described(element) {
+    const { declaration, tag } = element;
     const members = declaration.members ?? [];
     const events = (declaration.events ?? []).map((one) => {
-      const seen = sources.event(one.name, [...(one.inheritedFrom ? [source(one.inheritedFrom.module)] : []), ...line(tag)]);
+      const seen = sources.event(one.name, [...(one.inheritedFrom ? [source(one.inheritedFrom.module)] : []), ...reach(element)]);
       return { name: one.name, description: one.description, type: seen?.type ?? one.type.text, bubbles: seen?.bubbles, composed: seen?.composed, cancelable: seen?.cancelable, detail: seen?.detail };
     });
     return {
-      properties: members.filter(({ kind }) => kind === 'field').map(({ name, attribute, type, default: value, reflects, readonly, description }) => ({ name, attribute, type: declaration.attributes?.find((one) => one.name === attribute)?.type.text ?? type.text, default: value, reflects: Boolean(reflects), readonly: Boolean(readonly), description })),
-      methods: members.filter(({ kind }) => kind === 'method').map(({ name, parameters = [], return: result, description }) => ({ name, parameters: parameters.map((one) => ({ name: one.name, type: one.type.text, optional: Boolean(one.optional) })), returns: result?.type.text ?? 'void', description })),
+      properties: members.filter(({ kind }) => kind === 'field').map(({ name, privacy, attribute, type, default: value, reflects, readonly, description }) => ({ name, ...(privacy && { reserved: true }), attribute, type: declaration.attributes?.find((one) => one.name === attribute)?.type.text ?? type.text, default: value, reflects: Boolean(reflects), readonly: Boolean(readonly), description })),
+      methods: members.filter(({ kind }) => kind === 'method').map((one) => ({ name: one.name, ...(one.privacy && { reserved: true }), ...signature(one), description: one.description })),
       events,
       slots: (declaration.slots ?? []).map(({ name, description }) => ({ name, description })),
-      parts: (declaration.cssParts ?? []).map(({ name, description }) => ({ name, owner: partOwner(tag, name), description })),
+      parts: (declaration.cssParts ?? []).map(({ name, description }) => ({ name, owner: tag && partOwner(tag, name), description })),
       variables: (declaration.cssProperties ?? []).map(({ name, default: value, description }) => ({ name, default: value, description })),
     };
+  }
+
+  /** Lo que exporta un paquete compartido. `from`: lo que se escribe para importarlo; `base`: de quién hereda. */
+  function exports(name) {
+    if (packages.get(name).kind !== 'shared') return undefined;
+    const own = shared.filter((one) => one.package === name).sort((a, b) => byName(a.module, b.module));
+    const all = (kinds, more) => own.filter(({ declaration }) => kinds(declaration)).map((one) => ({ name: one.declaration.name, from: imported(one), description: one.declaration.description, ...more(one) }));
+    const styles = ({ kind, type }) => kind === 'variable' && type.text === 'CSSResult';
+    return {
+      classes: all(({ kind }) => kind === 'class' || kind === 'mixin', (one) => ({ mixin: one.declaration.kind === 'mixin', summary: one.declaration.summary, base: one.declaration.superclass?.name, api: described(one) })),
+      functions: all(({ kind }) => kind === 'function', ({ declaration }) => signature(declaration)),
+      styles: all(styles, ({ declaration }) => ({ variables: (declaration.cssProperties ?? []).map((one) => one.name) })),
+      constants: all((one) => one.kind === 'variable' && !styles(one), ({ declaration }) => ({ type: declaration.type.text })),
+    };
+  }
+
+  /** Lo que se escribe en `import` para tener algo de un paquete sin etiqueta. */
+  function specifierOf(wanted) {
+    const one = shared.find(({ declaration }) => declaration.name === wanted);
+    return one && imported(one);
   }
 
   /** El CSS de una etiqueta, ya montado, tal como lo aplica el navegador. */
@@ -194,5 +231,5 @@ export async function openLibrary(root) {
     return (customElements.get(tag).elementStyles ?? []).map((one) => one.cssText).join('\n');
   }
 
-  return { root, here, compiled, version, packages, elements, specifier, folder, module, api, sheet, proof, partOwner, source, close: () => sources.close() };
+  return { root, here, compiled, version, packages, elements, specifier, specifierOf, folder, module, api, exports, sheet, proof, partOwner, source, close: () => sources.close() };
 }

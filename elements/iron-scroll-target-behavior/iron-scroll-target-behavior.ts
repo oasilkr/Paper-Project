@@ -7,6 +7,7 @@
  * http://polymer.github.io/LICENSE.txt).
  */
 import type { LitElement, PropertyDeclarations } from 'lit';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 
 /** Lo que ofrece quien usa el comportamiento. */
 export interface IronScrollTarget {
@@ -52,7 +53,8 @@ export function IronScrollTargetMixin<T extends Constructor<LitElement>>(Base: T
     /** Dónde está puesta la escucha. */
     _scrollListening: EventTarget | null = null;
     _scrollEnabled = true;
-    _scrollRetry = 0;
+    /** El elemento señalado por su `id` puede llegar después, o cambiarse por otro. */
+    readonly _scrollNamed = new IdWatch(this, () => this._listenToTarget());
 
     get scrollTarget(): HTMLElement | null {
       const choice = this._scrollChoice;
@@ -81,13 +83,11 @@ export function IronScrollTargetMixin<T extends Constructor<LitElement>>(Base: T
     override connectedCallback(): void {
       super.connectedCallback();
       this.refreshScrollTarget();
-      // El elemento señalado por su `id` puede venir después en la página.
-      if (!this.scrollTarget) this._scrollRetry = requestAnimationFrame(() => this.refreshScrollTarget());
     }
 
     override disconnectedCallback(): void {
       super.disconnectedCallback();
-      cancelAnimationFrame(this._scrollRetry);
+      this._scrollNamed.stop();
       this._listenScroll(null);
     }
 
@@ -97,6 +97,12 @@ export function IronScrollTargetMixin<T extends Constructor<LitElement>>(Base: T
     }
 
     refreshScrollTarget(): void {
+      const choice = this._scrollChoice;
+      this._scrollNamed.watch([typeof choice === 'string' && choice !== 'document' ? choice : null]);
+      this._listenToTarget();
+    }
+
+    _listenToTarget(): void {
       const target = this.isConnected && this._scrollEnabled ? this.scrollTarget : null;
       // El desplazamiento de la página se anuncia en la ventana.
       this._listenScroll(target === this._pageScroller ? window : target);

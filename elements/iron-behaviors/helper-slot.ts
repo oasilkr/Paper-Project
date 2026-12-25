@@ -5,8 +5,10 @@
  */
 import { css, html } from 'lit';
 
+/** La ranura, para poner en `render()`. */
 export const helperSlot = html`<slot class="helpers"></slot>`;
 
+/** Lo que hace que solo se vean los rótulos y las insignias. */
 export const helperSlotStyles = css`
   /* Una caja sin alto: el texto suelto no se ve ni ocupa sitio. */
   slot.helpers {

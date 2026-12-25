@@ -26,12 +26,12 @@ const ADDED = 'iron-iconset-added';
 /**
  * Un icono de 24px, de un conjunto registrado o de un archivo.
  *
- * Atributos: `icon` (`conjunto:nombre`; sin conjunto, `icons`), `theme`, `src`.
- * Si hay `icon`, se usa en lugar de `src`. Los iconos vienen aparte, en
- * `iron-icons`, o de un `iron-iconset-svg` propio.
+ * Los iconos vienen aparte: en `iron-icons`, o en un conjunto propio hecho con
+ * `iron-iconset-svg` o `iron-iconset`.
  *
- * Variables: `--iron-icon-width`, `--iron-icon-height` (24px),
- * `--iron-icon-fill-color` (`currentcolor`), `--iron-icon-stroke-color`.
+ * Variables: `--iron-icon-width` (el ancho), `--iron-icon-height` (el alto),
+ * `--iron-icon-fill-color` (el color de relleno; de serie, el del texto) y
+ * `--iron-icon-stroke-color` (el color del trazo).
  */
 export class IronIcon extends LitElement {
   static override styles = [
@@ -61,8 +61,11 @@ export class IronIcon extends LitElement {
     src: { type: String },
   };
 
+  /** Cuál: `conjunto:nombre`. Sin conjunto, el de `icons`. */
   declare icon: string | null | undefined;
+  /** El tema del conjunto, si los tiene: es cosa de `iron-iconset`. */
   declare theme: string | null | undefined;
+  /** La dirección de una imagen, para usarla de icono. Si también hay `icon`, no se usa. */
   declare src: string | null | undefined;
 
   /** Conjunto que dibujó el icono actual. */
@@ -71,6 +74,7 @@ export class IronIcon extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener(ADDED, this._onIconsetAdded);
     if (this.hasUpdated) this._updateIcon();
   }
 
@@ -88,10 +92,17 @@ export class IronIcon extends LitElement {
     return helperSlot;
   }
 
-  private readonly _onIconsetAdded = (): void => this._updateIcon();
+  /** Su conjunto ha llegado, o ha cambiado. */
+  private readonly _onIconsetAdded = (event: Event): void => {
+    const { name } = ((event as CustomEvent).detail ?? {}) as { name?: string };
+    if (this.icon && (!name || name === this._iconsetName)) this._updateIcon();
+  };
+
+  private get _iconsetName(): string {
+    return (this.icon ?? '').split(':').at(-2) || DEFAULT_ICONSET;
+  }
 
   private _updateIcon(): void {
-    window.removeEventListener(ADDED, this._onIconsetAdded);
     if (!this.icon && this.src) {
       this._clearIcon();
       this._showImage(this.src);
@@ -99,21 +110,17 @@ export class IronIcon extends LitElement {
     }
     this._image?.remove();
 
-    const parts = (this.icon ?? '').split(':');
-    const name = parts.pop();
+    const name = (this.icon ?? '').split(':').pop();
     if (!name) {
       this._clearIcon();
       return;
     }
-    const iconset = new IronMeta({ type: 'iconset' }).byKey(parts.pop() || DEFAULT_ICONSET) as
+    const iconset = new IronMeta({ type: 'iconset' }).byKey(this._iconsetName) as
       | IronIconset
       | undefined;
     // El icono de otro conjunto no debe quedarse puesto.
     if (iconset !== this._iconset) this._clearIcon();
-    if (!iconset) {
-      if (this.isConnected) window.addEventListener(ADDED, this._onIconsetAdded);
-      return;
-    }
+    if (!iconset) return;
     iconset.applyIcon(this, name, this.theme ?? undefined);
     this._iconset = iconset;
   }

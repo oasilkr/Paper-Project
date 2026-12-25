@@ -17,13 +17,16 @@ import { helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 /**
  * El campo es un `paper-input` de solo lectura, del que valen sus variables de
  * estilo (`--paper-input-container-color`, `-focus-color`, `-invalid-color`,
- * `-input-color`). Partes: `input-field` (el `paper-input`), `field`, `outline`,
- * `label`, `input` y `error`.
+ * `-input-color`).
  *
  * Con `outlined` el campo es el de `paper-input` con borde, con el rótulo
  * sobre él. No está en el original.
  *
- * @slot dropdown-content - El menú.
+ * Partes: `input-field` (el `paper-input`), `field` (la caja del campo),
+ * `outline` (el borde, con `outlined`), `label` (el rótulo), `input` (el texto
+ * elegido) y `error` (el mensaje de error).
+ *
+ * @slot dropdown-content - El menú: un `paper-listbox` o cualquier selector.
  */
 export class PaperDropdownMenu extends PaperDropdownMenuBase {
   static override styles = [
@@ -72,6 +75,7 @@ export class PaperDropdownMenu extends PaperDropdownMenuBase {
   /** La onda va en la plantilla, sobre el disparador. */
   override ensureRipple(): void {}
 
+  /** La onda del campo. */
   override getRipple(): PaperRipple {
     return this.renderRoot.querySelector('paper-ripple')!;
   }

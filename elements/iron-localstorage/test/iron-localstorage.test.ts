@@ -6,7 +6,7 @@ import '../../paper-item/paper-item.js';
 import '../../paper-listbox/paper-listbox.js';
 import '../../paper-tabs/paper-tabs.js';
 import type { IronLocalstorage } from '../iron-localstorage.js';
-import { count, equal, fixture, mountElement, run, settle, test, wait } from '../../test-support/harness.js';
+import { count, equal, fixture, mountElement, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const KEY = 'iron-localstorage-prueba';
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -150,6 +150,22 @@ test('for: si apunta a otro mientras el primero no está definido, se queda con 
   (fixture.querySelector('paper-checkbox') as HTMLElement).click();
   await frame();
   equal(localStorage.getItem(KEY), 'false', 'guarda el de ahora');
+});
+
+test('for: el control puede llegar después, o cambiarse por otro', async () => {
+  localStorage.setItem(KEY, '"Ana"');
+  fixture.innerHTML = `<iron-localstorage name="${KEY}" for="c"></iron-localstorage>`;
+  await settle(fixture.querySelector('iron-localstorage') as IronLocalstorage);
+  const make = () => Object.assign(document.createElement('paper-input'), { id: 'c' }) as HTMLElement & { value: string };
+  const one = make();
+  fixture.append(one);
+  await until(() => one.value === 'Ana', 'el que llegó después lo recibe');
+  one.value = 'Bea';
+  await frame();
+  await until(() => localStorage.getItem(KEY) === '"Bea"', 'y lo guarda');
+  const two = make();
+  one.replaceWith(two);
+  await until(() => two.value === 'Bea', 'el que lo cambió, también');
 });
 
 await run();

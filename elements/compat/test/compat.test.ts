@@ -1,6 +1,7 @@
 /** Las piezas de la colección, unas dentro de otras. */
 import type { LitElement } from 'lit';
 import '../../app-layout/app-layout.js';
+import '../../app-route/app-route.js';
 import '../../iron-collapse/iron-collapse.js';
 import '../../iron-form/iron-form.js';
 import '../../iron-icons/iron-icons.js';
@@ -1139,6 +1140,41 @@ test('un diálogo con fondo dentro de otro queda delante del fondo, que vuelve a
   await wait(300);
 });
 
+test('lo que se abre dentro de una página con barra y cajón sale por delante de los dos', async () => {
+  await mount(`<app-drawer-layout><app-drawer slot="drawer">Cajón</app-drawer>
+    <app-header-layout><app-header slot="header" fixed><app-toolbar id="barra">Barra</app-toolbar></app-header>
+      <div style="position:absolute;z-index:5;top:0;left:0;right:0;height:90px">de la página</div>
+      <div style="height:200px"></div>
+      <paper-dialog with-backdrop no-animations><h2>diálogo</h2><div class="buttons"><paper-button>ok</paper-button></div></paper-dialog>
+      <paper-side-sheet headline="hoja" modal></paper-side-sheet>
+      <div id="propio"></div>
+    </app-header-layout></app-drawer-layout>`);
+  // Una hoja puede estar también en el shadow root de un elemento de la aplicación.
+  const root = $('#propio').attachShadow({ mode: 'open' });
+  root.innerHTML = '<paper-side-sheet headline="otra" modal></paper-side-sheet>';
+  const at = (x: number, y: number) => document.elementFromPoint(x, y);
+  const bar = () => {
+    const { left, top } = box($('#barra'));
+    return Boolean(at(left + 40, top + 30)?.closest('app-header'));
+  };
+  await until(bar, 'con todo cerrado, la barra tapa lo de la página');
+
+  const dialog = $<PaperDialog>('paper-dialog');
+  await opened(dialog);
+  equal(front($('paper-dialog paper-button'))?.closest('paper-button') ?? null, $('paper-dialog paper-button'), 'el diálogo, delante de su fondo');
+  equal(front($('#barra')), dialog.backdropElement, 'la barra, detrás del fondo');
+  dialog.close();
+  await until(bar, 'cerrado el diálogo, la barra otra vez');
+
+  for (const sheet of [$('paper-side-sheet'), root.querySelector('paper-side-sheet')!] as (HTMLElement & { opened: boolean })[]) {
+    sheet.opened = true;
+    const where = sheet.getRootNode() === root ? 'en un shadow root' : 'en la página';
+    await until(() => at(innerWidth - 30, 20)?.closest('paper-side-sheet, #propio') === (sheet.getRootNode() === root ? $('#propio') : sheet), `${where}: el título de la hoja, delante de la barra`);
+    sheet.opened = false;
+    await until(bar, `${where}: cerrada la hoja, la barra otra vez`);
+  }
+});
+
 test('un selector modal dentro de un diálogo se puede usar', async () => {
   const element = await dialog('<paper-date-picker modal label="Aviso" value="2026-04-05"></paper-date-picker>');
   element.withBackdrop = true;
@@ -2085,13 +2121,14 @@ test('paper-color-picker en un diálogo y en pestañas: arrastrar no cierra, Esc
 });
 
 test('paper-color-picker con un paper-swatch-picker dentro: elegir un color de la paleta lo pasa al selector', async () => {
-  await mount('<paper-color-picker value="#ff0000"><paper-swatch-picker id="paleta"></paper-swatch-picker></paper-color-picker>');
+  await mount('<paper-color-picker value="#ff0000"><paper-swatch-picker id="paleta" storage-key=""></paper-swatch-picker></paper-color-picker>');
   const picker = $<PaperColorPicker>('paper-color-picker');
   const swatches = $<PaperSwatchPicker>('#paleta');
-  picker.value = '#00ff00';
-  await settle(picker);
-  equal(picker.value, '#00ff00', 'el selector admite el valor');
   equal(box(swatches).width > 0, true, 'la paleta se ve debajo');
+  await openPicker(swatches);
+  swatchIn(swatches, '#009688').click();
+  await settle(picker);
+  equal(picker.value, '#009688', 'el selector toma el color');
 });
 
 test('paper-progress circular dentro de una fila, un botón y una tarjeta: mide lo suyo y no estorba', async () => {
@@ -2233,6 +2270,7 @@ test('en un diálogo, el calendario, el riel, los destinos, el mazo y el contene
     const element = $<PaperDialog>('paper-dialog');
     element.open();
     await settle(element);
+    await until(() => box($(selector)).width, 'abierto');
     await wait(100);
     const now = getComputedStyle($(selector));
     equal(`${now.paddingTop} ${now.paddingLeft} ${now.width}`, `${paddingTop} ${paddingLeft} ${width}`, `${selector}: relleno y ancho`);
@@ -2246,5 +2284,202 @@ test('iron-autogrow-textarea cabe en una tarjeta estrecha', async () => {
   const content = box($('.card-content'));
   near(box($('iron-autogrow-textarea')).right, content.right - 16, 'llega al relleno de la tarjeta');
 });
+
+test('un campo mide lo mismo con un botón de icono dentro, y el botón queda a la altura del texto', async () => {
+  const pieces: Array<[string, string]> = [
+    ['paper-icon-button', '<paper-icon-button slot="S" icon="menu" alt="m"></paper-icon-button>'],
+    ['paper-swatch-picker', '<paper-swatch-picker slot="S" color="#009688" label="Color"></paper-swatch-picker>'],
+    ['paper-menu-button', '<paper-menu-button slot="S"><paper-icon-button slot="dropdown-trigger" icon="menu" alt="m"></paper-icon-button></paper-menu-button>'],
+  ];
+  const fields = ['', 'outlined', 'no-label-float', 'outlined no-label-float'].map((more) => ['paper-input', more]);
+  fields.push(['paper-autocomplete', ''], ['paper-timepicker', ''], ['paper-date-picker', ''], ['paper-country-picker', '']);
+  // Todos a la vez, uno por columna: así cada uno guarda su alto y se espera una sola vez.
+  const cells: string[] = [];
+  for (const [tag, more] of fields) {
+    const field = (name: string, inner: string) => cells.push(`<${tag} label="n" ${more} data-name="${tag} ${more} ${name}">${inner}</${tag}>`);
+    field('solo', '');
+    for (const slot of ['prefix', 'suffix']) for (const [name, markup] of pieces) field(`${name} ${slot}`, markup.replace('"S"', `"${slot}"`));
+  }
+  await mount(`<div style="display:grid;grid-template-columns:repeat(7,200px);align-items:start">${cells.join('')}</div>`);
+  await wait(200);
+  let alone = 0;
+  for (const field of fixture.querySelectorAll<HTMLElement>('[data-name]')) {
+    const name = field.dataset['name']!;
+    const piece = field.firstElementChild;
+    if (!piece) {
+      alone = box(field).height;
+      continue;
+    }
+    near(box(field).height, alone, `${name}: alto`);
+    let line: Element = field;
+    while (line.shadowRoot && !line.matches('paper-input-container')) line = line.shadowRoot.querySelector('paper-input, paper-input-container')!;
+    const text = box(inside(line as HTMLElement, '.input-content'));
+    near(box(piece).top + box(piece).height / 2, text.top + text.height / 2, `${name}: centrado`);
+  }
+});
+
+test('en un paper-input-container, el control dentro de iron-input se ve como uno suelto', async () => {
+  const LOOK = ['appearance', 'backgroundColor', 'borderTopWidth', 'color', 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'marginTop', 'outlineStyle', 'paddingLeft', 'textAlign', 'width', 'height'] as const;
+  const field = (more: string, inner: string) => `<paper-input-container ${more} style="width:240px"><label slot="label">L</label>${inner}</paper-input-container>`;
+  const look = (selector: string) => {
+    const style = getComputedStyle($(selector));
+    const { top, left } = box($(selector));
+    const outer = box($('paper-input-container'));
+    return [...LOOK.map((name) => `${name}: ${style[name]}`), `arriba: ${top - outer.top}`, `a la izquierda: ${left - outer.left}`, `el campo: ${outer.height}`];
+  };
+  for (const more of ['', 'outlined', 'no-label-float']) {
+    for (const [tag, markup] of [['input', '<input S>'], ['textarea', '<textarea rows="1" S></textarea>']] as const) {
+      await mount(field(more, markup.replace('S', 'slot="input"')));
+      const alone = look(tag);
+      await mount(field(more, `<iron-input slot="input">${markup.replace('S', '')}</iron-input>`));
+      await settle($('iron-input'));
+      const nested = look(tag);
+      const wrong = nested.flatMap((one, index) => (one === alone[index] ? [] : [`${one}, no ${alone[index]}`]));
+      equal(wrong.join(), '', `${tag} ${more}: lo que cambia`);
+    }
+  }
+});
+
+/**
+ * Lo que se enlaza por `id`: el destino puede llegar mucho después que la
+ * pieza (un `@if`, un `*ngIf`, datos que tardan) y cambiarse por otro.
+ */
+type Loose = HTMLElement & Record<string, any>;
+const PAGES = '<iron-pages id="tarde" selected="0"><p>Uno</p><p>Dos</p><p>Tres</p></iron-pages>';
+const PEOPLE = [{ nombre: 'Ana', ciudad: 'Lugo' }, { nombre: 'Blas', ciudad: 'Vigo' }];
+interface Late {
+  piece: string;
+  /** El destino: el que llega tarde (0) y el que lo sustituye (1), distintos. */
+  target: string | ((turn: number) => string);
+  ready?: (target: Loose, piece: Loose, turn: number) => void;
+  works: (piece: Loose, target: Loose, turn: number) => boolean;
+}
+const people = (target: Loose, _: Loose, turn: number) => { target['items'] = PEOPLE.slice(turn); };
+const LATE: Record<string, Late> = {
+  'app-route, for': {
+    piece: '<app-route pattern="/:vista" for="tarde"></app-route>',
+    target: PAGES.replace('selected="0"', 'attr-for-selected="data-page" selected="dos"').replace('<p>Dos', '<p data-page="dos">Dos').replace('<p>Tres', '<p data-page="tres">Tres'),
+    ready: (_, piece) => { piece['route'] = { prefix: '', path: '/tres', __queryParams: {} }; },
+    works: (_, target) => target['selected'] === 'tres',
+  },
+  'app-route, from': {
+    piece: '<app-route pattern="/:vista" from="tarde"></app-route>',
+    target: '<app-route id="tarde" pattern="/:zona"></app-route>',
+    ready: (target, _, turn) => { target['route'] = { prefix: '', path: `/tienda/pan${turn}`, __queryParams: {} }; },
+    works: (piece, _, turn) => piece['data']?.vista === `pan${turn}`,
+  },
+  'paper-autocomplete, from': {
+    piece: '<paper-autocomplete label="Persona" from="tarde"></paper-autocomplete>',
+    target: '<iron-sort id="tarde" sort-by="nombre"></iron-sort>',
+    ready: people,
+    works: (piece, target) => piece.querySelectorAll('paper-item').length === target['items'].length,
+  },
+  'paper-badge, for': {
+    piece: '<paper-badge for="tarde" label="3"></paper-badge>',
+    target: (turn) => `<paper-button id="tarde" raised style="margin: 40px 0 0 ${200 + turn * 100}px">Avisos</paper-button>`,
+    works: (piece, target) => {
+      const [own, box] = [piece.getBoundingClientRect(), target.getBoundingClientRect()];
+      return Math.abs((own.left + own.right) / 2 - box.right) < 16 && Math.abs((own.top + own.bottom) / 2 - box.top) < 16;
+    },
+  },
+  'paper-menu, for': {
+    piece: '<paper-menu for="tarde"><paper-item>Copiar</paper-item></paper-menu>',
+    target: '<paper-button id="tarde">Más</paper-button>',
+    works: (piece, target) => {
+      target.click();
+      const { opened } = piece;
+      piece['close']();
+      return opened && target.getAttribute('aria-haspopup') === 'menu';
+    },
+  },
+  'paper-navigation-bar, for': {
+    piece: `<paper-navigation-bar for="tarde" selected="1">${'<paper-navigation-item label="Uno" icon="home"></paper-navigation-item>'.repeat(3)}</paper-navigation-bar>`,
+    target: PAGES,
+    works: (_, target) => String(target['selected']) === '1',
+  },
+  'paper-navigation-bar, scroll-target': {
+    piece: `<paper-navigation-bar hide-on-scroll scroll-target="tarde">${'<paper-navigation-item label="Uno" icon="home"></paper-navigation-item>'.repeat(3)}</paper-navigation-bar>`,
+    target: '<div id="tarde" style="height: 100px; overflow: auto"><p style="height: 2000px"></p></div>',
+    ready: (_, piece) => piece.removeAttribute('scroll-hidden'),
+    works: (piece, target) => {
+      target.scrollTop += 200;
+      return piece.hasAttribute('scroll-hidden');
+    },
+  },
+  'paper-page-indicator, for': {
+    piece: '<paper-page-indicator for="tarde"></paper-page-indicator>',
+    target: PAGES,
+    works: (piece, target) => {
+      piece.shadowRoot!.querySelectorAll('button')[1]?.click();
+      return String(target['selected']) === '1';
+    },
+  },
+  'paper-paginator, for': {
+    piece: '<paper-paginator for="tarde"></paper-paginator>',
+    target: '<iron-paginate id="tarde" page-size="1"></iron-paginate>',
+    ready: people,
+    works: (piece, target) => piece['info'].total === target['items'].length,
+  },
+  'paper-side-sheet, for': {
+    piece: '<paper-side-sheet for="tarde" headline="Filtros"></paper-side-sheet>',
+    target: '<paper-button id="tarde">Filtros</paper-button>',
+    works: (piece, target) => {
+      target.click();
+      const { opened } = piece;
+      if (opened) target.click();
+      return opened;
+    },
+  },
+  'paper-table, from': {
+    piece: '<paper-table from="tarde" columns="nombre, ciudad"></paper-table>',
+    target: '<iron-sort id="tarde" sort-by="nombre"></iron-sort>',
+    ready: people,
+    works: (piece, target) => piece['items']?.length === target['items'].length,
+  },
+  'paper-table, quien carga al principio de la cadena': {
+    piece: '<paper-table from="medio" columns="nombre"></paper-table><iron-sort id="medio" from="tarde"></iron-sort>',
+    target: '<iron-ajax id="tarde" loading></iron-ajax>',
+    works: (piece) => piece['loading'] === true,
+  },
+  'paper-table, columns-from': {
+    piece: '<paper-table columns-from="tarde"></paper-table>',
+    target: (turn) => `<paper-tabs id="tarde" attr-for-selected="value" selected="dato${turn}"><paper-tab value="dato${turn}">Uno</paper-tab></paper-tabs>`,
+    works: (piece, _, turn) => piece['columns'] === `dato${turn}`,
+  },
+  'paper-tooltip, for': {
+    piece: '<paper-tooltip for="tarde" animation="none">Guardar</paper-tooltip>',
+    target: (turn) => `<paper-button id="tarde" raised style="margin-left: ${turn * 100}px">G</paper-button>`,
+    works: (piece, target) => {
+      target.dispatchEvent(new MouseEvent('mouseenter'));
+      const shown = !piece.shadowRoot!.querySelector('#tooltip')!.classList.contains('hidden');
+      target.dispatchEvent(new MouseEvent('mouseleave'));
+      return shown;
+    },
+  },
+  'paper-tabs, for': {
+    piece: '<paper-tabs for="tarde" selected="1"><paper-tab>Uno</paper-tab><paper-tab>Dos</paper-tab></paper-tabs>',
+    target: PAGES,
+    works: (_, target) => String(target['selected']) === '1',
+  },
+};
+
+for (const [name, { piece, target, ready, works }] of Object.entries(LATE)) {
+  test(`el destino puede llegar después, y cambiarse por otro: ${name}`, async () => {
+    fixture.innerHTML = `<div>${piece}</div>`;
+    const box = fixture.firstElementChild as HTMLElement;
+    const one = box.firstElementChild as Loose;
+    await wait(150);
+    for (const [turn, which] of ['el que llega tarde', 'el que lo sustituye'].entries()) {
+      const holder = document.createElement('div');
+      holder.innerHTML = typeof target === 'string' ? target : target(turn);
+      const next = holder.firstElementChild as Loose;
+      box.querySelector(':scope > #tarde')?.remove();
+      await wait(50);
+      box.append(next);
+      ready?.(next, one, turn);
+      await until(() => works(one, next, turn), which, 1000);
+    }
+  });
+}
 
 await run();

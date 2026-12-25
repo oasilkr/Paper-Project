@@ -117,4 +117,15 @@ test('use-global-rtl-attribute mira html o body', async () => {
   equal(mirrored, 'scale(-1, 1)', 'reflejado');
 });
 
+test('cambiar el conjunto redibuja los iconos que ya lo usan', async () => {
+  const { iconset, icon } = await mount(`${set('vivo', '', '<g id="m" mirror-in-rtl></g>')}<div dir="rtl"><iron-icon icon="vivo:m"></iron-icon></div>`);
+  const svg = () => icon.shadowRoot!.querySelector('svg');
+  await until(() => svg(), 'dibujado');
+  equal(svg()!.style.transform, '', 'sin reflejar');
+  iconset.rtlMirroring = true;
+  await until(() => svg()!.style.transform === 'scale(-1, 1)', 'reflejado');
+  iconset.size = 48;
+  await until(() => svg()!.getAttribute('viewBox') === '0 0 48 48', 'a su nuevo tamaño');
+});
+
 await run();

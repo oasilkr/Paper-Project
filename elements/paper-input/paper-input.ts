@@ -19,32 +19,32 @@ export type { PaperInputChangedEvent } from './paper-input-base.js';
 const TYPES_WITH_TEXT = ['date', 'datetime', 'datetime-local', 'month', 'time', 'week', 'file'];
 
 /**
- * Campo de texto Material de una línea, asociado a formularios.
+ * Un campo de texto de una línea.
  *
- * Atributos propios: `label`, `value`, `error-message`, `char-counter`,
- * `auto-validate`, `no-label-float`, `always-float-label`, `allowed-pattern`,
- * `disabled`, `invalid`, `input-role`, `input-aria-haspopup` y `outlined`
- * (borde en vez de subrayado; no está en el original). Se pasan al
- * `<input>`: `type`, `pattern`, `required`, `readonly`, `placeholder`, `name`,
- * `autocomplete`, `autocapitalize`, `autocorrect`, `inputmode`, `minlength`,
- * `maxlength`, `min`, `max`, `step`, `size`, `list`, `title`, `autosave`,
- * `results`, `accept`, `multiple`. Propiedad `validator`.
+ *     <paper-input label="Nombre"></paper-input>
  *
- * Eventos: `value-changed`, `invalid-changed`, `disabled-changed` y
- * `focused-changed` (`detail.value`, síncronos, no burbujean) y `change`
- * (`detail.sourceEvent`).
- * El `input` nativo sale del elemento con `value` ya actualizado.
+ * Se maneja como un `<input>`: `type`, `pattern`, `min`, `maxlength`,
+ * `autocomplete`… se le pasan a uno que lleva dentro.
  *
- * En un `<form>` envía su valor con `name`, participa en la validación y en el
- * reinicio, y Enter envía el formulario. Si al enviar no vale, se marca y recibe
- * el foco, sin el globo del navegador: el motivo se escribe en `error-message`.
+ * En un `<form>` envía `value` con `name`, participa en la validación y en el
+ * reinicio, e Intro envía el formulario.
  *
- * Variables: las de `paper-input-container`. Partes: `container`, `label`,
- * `input`, `error`, `char-counter`, `input-wrapper`, `unfocused-line`,
- * `focused-line`, `outline`, `add-on`.
+ * Eventos: `input` (con cada letra, con `value` ya puesto al día), `change` (al
+ * salir del campo tras cambiarlo y, si es de una línea, con Intro;
+ * `detail.sourceEvent` es el del navegador), `value-changed` (cambió `value`,
+ * también por código; `detail.value`, no burbujea), `focused-changed` (entró o
+ * salió el foco; `detail.value`, no burbujea) y `disabled-changed` (cambió
+ * `disabled`; `detail.value`, no burbujea).
  *
- * @slot prefix - Contenido antes del campo.
- * @slot suffix - Contenido después del campo.
+ * Variables: las de `paper-input-container`. Partes: `container` (el campo
+ * entero), `label` (la etiqueta), `input` (el `<input>`), `error` (el mensaje),
+ * `char-counter` (el contador), `input-wrapper` (el renglón de lo escrito, con lo
+ * de antes y lo de después), `unfocused-line` (la línea en reposo), `focused-line`
+ * (la línea con el foco), `outline` (el borde, con `outlined`) y `add-on` (lo que
+ * va debajo: el error y el contador).
+ *
+ * @slot prefix - Antes de lo escrito: un icono, un símbolo.
+ * @slot suffix - Después de lo escrito: una unidad, un botón.
  */
 export class PaperInput extends PaperInputBase {
   static override styles = [
@@ -108,21 +108,37 @@ export class PaperInput extends PaperInputBase {
     inputAriaHaspopup: { type: String, attribute: 'input-aria-haspopup' },
   };
 
+  /** Qué caracteres se pueden escribir, como expresión regular: `[0-9]`. Los demás no entran. */
   declare allowedPattern: string | undefined;
+  /** Qué se escribe, como en un `<input>`: `text`, `email`, `password`, `number`, `tel`, `url`, `file`… */
   declare type: string | undefined;
+  /** La forma que tiene que tener todo lo escrito, como expresión regular. */
   declare pattern: string | undefined;
+  /** El mínimo, con `type="number"` o una fecha. */
   declare min: string | undefined;
+  /** El máximo, con `type="number"` o una fecha. */
   declare max: string | undefined;
+  /** De cuánto en cuánto, con `type="number"`; `any` admite cualquier decimal. */
   declare step: string | undefined;
+  /** Lo que mide el `<input>` de dentro, en letras. */
   declare size: number | undefined;
+  /** El `id` de un `<datalist>`. No encuentra los de la página: para sugerir, `paper-autocomplete`. */
   declare list: string | undefined;
+  /** De Safari, con `type="search"`: con qué nombre guarda lo buscado. */
   declare autosave: string | undefined;
+  /** De Safari, con `type="search"`: cuántas búsquedas recuerda. */
   declare results: number | undefined;
+  /** Qué archivos admite, con `type="file"`. */
   declare accept: string | undefined;
+  /** Admite varios archivos o varios correos. */
   declare multiple: boolean;
+  /** Lo que se lee al dejar el ratón encima. */
   declare inputTitle: string | undefined;
+  /** Si el móvil corrige lo escrito: `on` u `off`. */
   declare inputAutocorrect: string;
+  /** El `role` del `<input>` de dentro. */
   declare inputRole: string | undefined;
+  /** El `aria-haspopup` del `<input>` de dentro, si el campo abre algo. */
   declare inputAriaHaspopup: string | undefined;
 
   constructor() {

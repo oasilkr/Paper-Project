@@ -77,13 +77,15 @@ export abstract class IronFitBehavior extends LitElement {
   declare verticalOffset: number;
   /** Sale al lado de aquello con lo que se alinea, sin taparlo. */
   declare noOverlap: boolean;
-  /** Si no cabe, se alinea por el lado contrario. */
+  /** Si no cabe, se alinea por el lado contrario; y si tampoco, se corre lo justo para caber. */
   declare dynamicAlign: boolean;
   /** Se coloca al entrar en la página, sin esperar a abrirse. */
   declare autoFitOnAttach: boolean;
   /** Suma a los límites el grosor de las barras que aparezcan al colocar. */
   declare expandSizingTargetForScrollbars: boolean;
 
+  /** Con `noOverlap` y `dynamicAlign`: si cabe debajo o encima, ahí; al costado solo si no (añadido propio). */
+  _stacks = false;
   private _fitInfo: FitInfo | null = null;
 
   /** Dentro de qué tiene que caber. Si no se dice, la ventana. */
@@ -158,6 +160,12 @@ export abstract class IronFitBehavior extends LitElement {
 
     let left = best.left + margin.left;
     let top = best.top + margin.top;
+    if (this.dynamicAlign && !this.noOverlap) {
+      // Si no cabe por ningún lado, se corre lo justo; salvo donde se separa, que lo taparía (añadido propio).
+      const within = (at: number, length: number, start: number, end: number) => (length > end - start ? at : Math.max(start, Math.min(at, end - length)));
+      if (!this.horizontalOffset) left = within(left, rect.width, area.left + margin.left, area.right - margin.right);
+      if (!this.verticalOffset) top = within(top, rect.height, area.top + margin.top, area.bottom - margin.bottom);
+    }
     const right = Math.min(area.right - margin.right, left + rect.width);
     const bottom = Math.min(area.bottom - margin.bottom, top + rect.height);
     left = Math.max(area.left + margin.left, Math.min(left, right - sizedBy.minWidth));
@@ -314,10 +322,12 @@ export abstract class IronFitBehavior extends LitElement {
     ];
     if (this.noOverlap) {
       // Dos variantes de cada esquina: sin solapar en vertical o en horizontal.
-      list = [
-        ...list.map((c) => ({ ...c, top: c.top + (c.v === 'top' ? overlapH : -overlapH) })),
-        ...list.map((c) => ({ ...c, left: c.left + (c.h === 'left' ? overlapW : -overlapW) })),
-      ];
+      const stacked = list.map((c) => ({ ...c, top: c.top + (c.v === 'top' ? overlapH : -overlapH) }));
+      if (this._stacks) {
+        const best = this._leastCropped(stacked, size, area, v, h);
+        if (best?.offscreen === 0) return best;
+      }
+      list = [...stacked, ...list.map((c) => ({ ...c, left: c.left + (c.h === 'left' ? overlapW : -overlapW) }))];
     }
     if (!h || h === 'center') {
       list.push({ v: 'top', h: 'center', top: topEdge + overlapH, left: centerX });
@@ -328,7 +338,11 @@ export abstract class IronFitBehavior extends LitElement {
       list.push({ v: 'middle', h: 'right', top: middleY, left: rightEdge - overlapW });
     }
     if (v === 'middle' && h === 'center') list.push({ v: 'middle', h: 'center', top: middleY, left: centerX });
+    return this._leastCropped(list, size, area, v, h) ?? list[0]!;
+  }
 
+  /** El primero que cabe donde se pidió; si no, el que menos se corta. */
+  private _leastCropped(list: Candidate[], size: { width: number; height: number }, area: Rect, v?: string, h?: string): Candidate | undefined {
     let best: Candidate | undefined;
     for (const candidate of list) {
       const vOk = candidate.v === v;
@@ -344,6 +358,6 @@ export abstract class IronFitBehavior extends LitElement {
       const difference = candidate.offscreen - best.offscreen!;
       if (difference < 0 || (difference === 0 && (vOk || hOk))) best = candidate;
     }
-    return best ?? list[0]!;
+    return best;
   }
 }

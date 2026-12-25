@@ -1,0 +1,6 @@
+{
+  "total": 7,
+  "pedidos": [
+    { "numero": 1048, "ciudad": "Bogotá", "estado": "Recibido" }
+  ]
+}

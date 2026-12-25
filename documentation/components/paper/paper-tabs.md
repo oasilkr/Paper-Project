@@ -2,7 +2,7 @@ Pestañas para pasar de una vista a otra sin salir de la pantalla. Una raya señ
 
 ## Demostración
 
-```html playground no-bar no-slide align-bottom noink --paper-tabs-selection-bar-color
+```html playground no-bar no-slide align-bottom noink disabled scrollable --paper-tabs-selection-bar-color --paper-tab-ink --paper-tab-content --paper-tab-content-unselected
 <paper-tabs selected="0">
   <paper-tab>Datos</paper-tab>
   <paper-tab>Pagos</paper-tab>
@@ -224,6 +224,7 @@ De derecha a izquierda, las flechas a los lados se invierten.
 - `app-header` y `app-toolbar`: abajo de la barra, se eligen. <!-- prueba: app-layout: barra, cabecera y cajón encajan con las demás piezas -->
 - `paper-tooltip`: entre las pestañas, no cuenta como una más. <!-- prueba: un rótulo hermano se ve también en barra, sufijo, disparador, filas, pestañas y páginas -->
 - `paper-color-picker`: dentro de una de sus páginas, arrastrar no cambia de pestaña. <!-- prueba: paper-color-picker en un diálogo y en pestañas: arrastrar no cierra, Escape sí -->
+- Unas páginas que llegan después, o se cambian por otras con el mismo `id`: las encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-tabs, for -->
 
 ## Dependencias
 

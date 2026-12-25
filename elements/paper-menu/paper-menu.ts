@@ -11,6 +11,7 @@ import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { IronMenuElement } from '../iron-menu-behavior/iron-menu-behavior.js';
 import { IronOverlayManager, type ManagedOverlay } from '../iron-overlay-behavior/iron-overlay-manager.js';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { itemText } from '../iron-behaviors/row-action.js';
 import '../paper-item/paper-item.js';
 import '../paper-divider/paper-divider.js';
@@ -282,6 +283,7 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._targetWatch.stop();
     clearTimeout(this._hover);
     this._unlink();
     this._manage(false);
@@ -322,10 +324,12 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
     return 'menu';
   }
 
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _targetWatch = new IdWatch(this, () => this._link());
+
   private _link(): void {
     this._unlink();
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const target = this.for ? ((root.getElementById?.(this.for) as HTMLElement | null) ?? null) : null;
+    const target = this._targetWatch.watch([this.for])[0];
     if (!target) return;
     this._target = target;
     if (this._opensWith('click')) {

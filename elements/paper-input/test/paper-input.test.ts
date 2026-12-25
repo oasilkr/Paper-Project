@@ -246,6 +246,16 @@ test('contador de caracteres', async () => {
   equal(element.nativeInput!.getAttribute('aria-describedby'), 'char-counter', 'describedby');
 });
 
+test('el contador sigue a maxlength si cambia', async () => {
+  const element = await mount('<paper-input char-counter value="hola"></paper-input>');
+  const text = () => part(element, 'paper-input-char-counter').shadowRoot!.textContent!.trim();
+  await until(() => text() === '4', 'sin máximo');
+  element.maxlength = 10;
+  await until(() => text() === '4/10', 'con él');
+  element.maxlength = undefined;
+  await until(() => text() === '4', 'y otra vez sin él');
+});
+
 test('allowed-pattern', async () => {
   const element = await mount('<paper-input allowed-pattern="[0-9]"></paper-input>');
   await type(element, '12');
@@ -406,10 +416,11 @@ test('outlined: borde en vez de subrayado, con el texto a la misma altura', asyn
   equal(rel(label).startsWith('12 28 '), true, 'etiqueta dentro');
   equal(inside('legend').getBoundingClientRect().width < 1, true, 'hueco cerrado');
   await type(element, 'Ana');
-  await wait(300);
-  const box = label.getBoundingClientRect();
-  equal(Math.round(box.left - host.left), 12, 'etiqueta a 12px');
-  equal(Math.abs(box.top + box.height / 2 - inside('.input-wrapper').getBoundingClientRect().top) <= 1, true, 'sobre el borde');
+  await until(() => {
+    const { top, height } = label.getBoundingClientRect();
+    return Math.abs(top + height / 2 - inside('.input-wrapper').getBoundingClientRect().top) <= 1;
+  }, 'sobre el borde');
+  equal(Math.round(label.getBoundingClientRect().left - host.left), 12, 'etiqueta a 12px');
   const range = document.createRange();
   range.selectNodeContents(label);
   const notch = inside('legend span').getBoundingClientRect().width;

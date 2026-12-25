@@ -74,21 +74,35 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
 
   /** La etiqueta del campo. */
   declare label: string | undefined;
+  /** El mensaje de error. Sin él, el campo que no vale se pone rojo sin decir por qué. */
   declare errorMessage: string | undefined;
+  /** Cuenta lo escrito, abajo a la derecha; con `maxlength`, también el máximo. */
   declare charCounter: boolean;
+  /** Se valida al escribir y al salir del campo. */
   declare autoValidate: boolean;
+  /** La etiqueta no sube al escribir: desaparece. */
   declare noLabelFloat: boolean;
+  /** La etiqueta va siempre arriba. */
   declare alwaysFloatLabel: boolean;
-  /** Campo con borde y la etiqueta sobre él, en vez de subrayado. No está en el original. */
+  /** Con borde alrededor, en vez de la línea de abajo. */
   declare outlined: boolean;
+  /** No vale vacío. */
   declare required: boolean;
+  /** Se lee y se copia, pero no se cambia. */
   declare readonly: boolean;
+  /** La ayuda que se ve con el campo vacío. Con ella, la etiqueta va siempre arriba. */
   declare placeholder: string;
+  /** El nombre con que se envía `value` en un formulario. */
   declare name: string | undefined;
+  /** Qué puede rellenar el navegador: `email`, `name`, `current-password`… */
   declare autocomplete: string;
+  /** Qué teclado saca el móvil: `numeric`, `decimal`, `tel`, `email`… */
   declare inputmode: string | undefined;
+  /** Cuántos caracteres tiene que tener, como poco. */
   declare minlength: number | undefined;
+  /** Cuántos caracteres admite: no deja escribir más. */
   declare maxlength: number | undefined;
+  /** Si el móvil pone mayúsculas: `none`, `sentences`, `words` o `characters`. */
   declare inputAutocapitalize: string;
   private declare _focused: boolean;
 
@@ -135,6 +149,7 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     this._notify('value-changed', next);
   }
 
+  /** No se puede usar, ni se envía. */
   get disabled(): boolean {
     return this._disabled;
   }
@@ -183,11 +198,13 @@ export abstract class PaperInputBase extends IronFormFieldMixin(IronValidatableM
     return valid;
   }
 
+  /** Dice si vale. Si no, lo marca y emite `invalid`. */
   override checkValidity(): boolean {
     this._flush();
     return super.checkValidity();
   }
 
+  /** Como `checkValidity()` y, si no vale, le lleva el foco. */
   override reportValidity(): boolean {
     this._flush();
     return super.reportValidity();

@@ -37,7 +37,9 @@ export async function compose({ library, source, exists }) {
     }
   };
 
-  const written = walk(join(source, 'components'));
+  // Por el nombre, sin la extensión: el punto va detrás del guion.
+  const plain = (path) => path.replace(/\.md$/, '');
+  const written = walk(join(source, 'components')).sort((a, b) => (plain(a) < plain(b) ? -1 : 1));
   const pages = new Map();
   for (const path of written) {
     if (!path.endsWith('.md')) {

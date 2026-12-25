@@ -13,21 +13,17 @@ import { ElementLink } from '../iron-behaviors/element-link.js';
  *
  *     <iron-localstorage name="preferencias"></iron-localstorage>
  *
- * Atributos: `name` (la clave), `use-raw` (sin JSON), `auto-save-disabled`
- * (solo guarda con `save()`). Propiedad `value`: al cambiarla se guarda sola;
- * `null` borra la clave. Como Lit no ve los cambios dentro de un objeto, tras
- * modificarlo hay que volver a asignarlo o llamar a `save()`.
+ * Como Lit no ve los cambios dentro de un objeto, tras modificarlo hay que
+ * volver a asignarlo o llamar a `save()`. Si otra pestaña cambia la clave, se
+ * vuelve a cargar.
  *
- * Añadido propio, sin script: `for="id"` guarda lo que se escribe o elige en
- * ese control y lo devuelve al volver a la página. La propiedad se adivina
- * (`checked` en casillas e interruptores, `selected` en listas y pestañas,
- * `value` en lo demás) o se indica con `property`.
+ * Añadido propio, sin script: con `for`, guarda lo que se escribe o elige en
+ * ese control y lo devuelve al volver a la página.
  *
- * Si otra pestaña cambia la clave, se vuelve a cargar.
- *
- * Eventos: `value-changed` (`detail.value`), `iron-localstorage-load` y
- * `iron-localstorage-load-empty` (`detail.externalChange`, burbujean),
- * `error-message-changed`.
+ * Eventos: `value-changed` (cambia `value`; `detail.value`),
+ * `iron-localstorage-load` (ha leído lo guardado; `detail.externalChange` dice
+ * si lo cambió otra pestaña), `iron-localstorage-load-empty` (no había nada
+ * guardado) y `error-message-changed` (cambia `errorMessage`; `detail.value`).
  */
 export class IronLocalstorage extends LitElement {
   static override styles = css`
@@ -45,11 +41,17 @@ export class IronLocalstorage extends LitElement {
     property: { type: String },
   };
 
+  /** La clave con la que se guarda. */
   declare name: string;
+  /** Guarda el texto tal cual, sin pasarlo a JSON. */
   declare useRaw: boolean;
+  /** No guarda sola: hay que llamar a `save()`. */
   declare autoSaveDisabled: boolean;
+  /** Por qué no se pudo leer o guardar. */
   declare errorMessage: string | undefined;
+  /** El `id` del control cuyo valor se guarda y se devuelve. */
   declare for: string | undefined;
+  /** Qué propiedad del control. Sin ella, `checked`, `selected` o `value`, según cuál tenga. */
   declare property: string | undefined;
 
   private _value: unknown;
@@ -71,6 +73,7 @@ export class IronLocalstorage extends LitElement {
     this.autoSaveDisabled = false;
   }
 
+  /** Lo guardado. Al cambiarlo se guarda solo; `null` borra la clave. */
   get value(): unknown {
     return this._value;
   }
@@ -88,9 +91,6 @@ export class IronLocalstorage extends LitElement {
     super.connectedCallback();
     window.addEventListener('storage', this._onStorage);
     this._connectLink();
-    if (this.for && !this._link.element && document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => this._connectLink(), { once: true });
-    }
   }
 
   override disconnectedCallback(): void {
@@ -154,8 +154,7 @@ export class IronLocalstorage extends LitElement {
     this.value = value;
     this._loading = false;
     if (value !== null) this._toControl();
-    const type = raw === null ? 'iron-localstorage-load-empty' : 'iron-localstorage-load';
-    this.dispatchEvent(new CustomEvent(type, { detail: { externalChange }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(raw === null ? 'iron-localstorage-load-empty' : 'iron-localstorage-load', { detail: { externalChange }, bubbles: true, composed: true }));
   }
 
   private _setError(message: string): void {

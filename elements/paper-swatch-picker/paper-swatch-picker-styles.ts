@@ -37,7 +37,7 @@ export const paperSwatchPickerStyles = css`
     display: block;
     box-sizing: border-box;
     width: max-content;
-    min-width: calc(var(--swatch-size) * 14 + 32px);
+    min-width: min(312px, calc(var(--swatch-size) * 14 + 32px));
     max-width: calc(100vw - 16px);
     color: var(--primary-text-color, #212121);
     background: var(--primary-background-color, #fff);
@@ -423,7 +423,6 @@ export const paperSwatchPickerStyles = css`
   }
 
   .codes paper-icon-button {
-    margin-block: -8px;
     margin-inline-end: -8px;
     color: var(--swatch-accent);
   }

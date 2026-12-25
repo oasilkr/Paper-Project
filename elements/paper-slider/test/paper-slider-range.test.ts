@@ -1,8 +1,8 @@
-import { count, equal, fixture, key, mountElement, run, settle, test, wait } from '../../test-support/harness.js';
+import { count, equal, fixture, key, mountElement, run, settle, test } from '../../test-support/harness.js';
 import '../paper-slider-range.js';
 import type { PaperSliderRange } from '../paper-slider-range.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
-import { at, press } from './pointer.js';
+import { at, press, still } from './pointer.js';
 
 const mount = (attributes = '') =>
   mountElement<PaperSliderRange>('paper-slider-range', `<paper-slider-range aria-label="Precio" ${attributes}></paper-slider-range>`);
@@ -201,7 +201,7 @@ test('pin muestra el globo del control pulsado', async () => {
     new DOMMatrix(getComputedStyle(knob(element, side).firstElementChild!, '::after').transform).a;
   const gesture = press(knob(element, 1), at(element, 0.6));
   await settle(element);
-  await wait(260);
+  await still(element);
   equal(scale(1), 1, 'el pulsado');
   equal(scale(0), 0, 'el otro no');
   gesture.release();
@@ -293,6 +293,36 @@ test('la parte active es el tramo y las variables de paper-slider le llegan', as
   } finally {
     sheet.remove();
   }
+});
+
+test('al restablecer el formulario, o volver a la página, las bolas van a su sitio', async () => {
+  const element = await mountElement<PaperSliderRange>(
+    'paper-slider-range',
+    '<form><paper-slider-range name="precio" value-start="10" value-end="90"></paper-slider-range></form>',
+  );
+  const places = () => [knob(element, 0), knob(element, 1)].map((one) => one.style.left).join(' ');
+  element.valueStart = 40;
+  element.valueEnd = 50;
+  await settle(element);
+  equal(places(), '40% 50%', 'movidas');
+  fixture.querySelector('form')!.reset();
+  await settle(element);
+  equal(places(), '10% 90%', 'restablecido');
+  equal(element.getAttribute('value-start'), '10', 'y el atributo');
+  const state = new FormData();
+  state.append('precio', '20');
+  state.append('precio', '30');
+  element.formStateRestoreCallback(state);
+  await settle(element);
+  equal(places(), '20% 30%', 'recuperado por el navegador');
+});
+
+test('sin escalones, las teclas mueven una centésima del intervalo', async () => {
+  const element = await mount('step="0" max="1" value-start="0.2" value-end="0.8"');
+  key(knob(element, 0), 'keydown', 'ArrowRight');
+  equal(element.valueStart.toFixed(4), '0.2100', 'sube');
+  key(knob(element, 1), 'keydown', 'ArrowDown');
+  equal(element.valueEnd.toFixed(4), '0.7900', 'baja');
 });
 
 await run();

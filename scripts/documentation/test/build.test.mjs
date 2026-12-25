@@ -47,6 +47,14 @@ test('el menú: lo suelto y las familias que tienen páginas', async () => {
   assert.match(text(project.files, 'index.html'), /heading="Proyecto">\s*<paper-item role="link" href="project\/audit\.html">Auditoría</);
 });
 
+test('el menú: un nombre que continúa a otro va detrás de él', async () => {
+  const packages = new Map([...whole.packages, ['x-uno-mas', { ...whole.packages.get('x-uno'), name: 'x-uno-mas' }]]);
+  const { files, problems } = await run({ ...FILES, 'components/x/x-uno-mas.md': PAGE.replace("import '@peipers/x-uno'", "import '@peipers/x-uno-mas'") }, { ...whole, packages });
+  assert.deepEqual(problems, []);
+  const menu = /<div class="pages">[\s\S]*?<\/nav>/.exec(text(files, 'index.html'))[0];
+  assert.deepEqual([...menu.matchAll(/>(x-[^<]*)</g)].map(([, one]) => one), ['x-uno', 'x-uno-mas']);
+});
+
 test('el inventario: todos los paquetes, con lo que les falta', async () => {
   const { files } = await run();
   const rows = JSON.parse(text(files, 'components/inventory.json'));

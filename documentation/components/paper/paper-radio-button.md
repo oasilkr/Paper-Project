@@ -2,7 +2,7 @@ Un círculo con su etiqueta, para elegir una opción entre varias. Lo normal es 
 
 ## Demostración
 
-```html playground checked disabled invalid noink --paper-radio-button-checked-color
+```html playground checked disabled invalid noink texto --paper-radio-button-checked-color --paper-radio-button-unchecked-color --paper-radio-button-label-color --paper-radio-button-error-color --paper-radio-button-size --paper-radio-button-label-spacing
 <paper-radio-button checked>Mensual</paper-radio-button>
 ```
 

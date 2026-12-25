@@ -2,7 +2,7 @@ Una pastilla con una o dos palabras: un estado, una etiqueta, un filtro elegido.
 
 ## Demostración
 
-```html playground color icon mini selected removable disabled
+```html playground color icon mini selected removable disabled texto --paper-chip-background --paper-chip-color --paper-chip-selected-background
 <paper-chip color="#3f51b5">Pendiente</paper-chip>
 ```
 

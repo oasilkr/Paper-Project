@@ -6,6 +6,7 @@
  * y los botones para pasar de página; el aspecto es el de Paper.
  */
 import { LitElement, css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { splitList } from '../iron-behaviors/lists.js';
 import '../iron-icon/iron-icon.js';
 import '../paper-dropdown-menu/paper-dropdown-menu.js';
@@ -211,6 +212,7 @@ export class PaperPaginator extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._targetWatch.stop();
     this._watch(null);
   }
 
@@ -241,7 +243,7 @@ export class PaperPaginator extends LitElement {
       ${sizes.length
         ? html`<span class="size" part="size"
             ><span>${this.pageSizeLabel}</span
-            ><paper-dropdown-menu no-label-float no-animations .label=${this.pageSizeLabel}
+            ><paper-dropdown-menu no-label-float no-animations .label=${this.pageSizeLabel} @change=${(event: Event) => event.stopPropagation()}
               ><paper-listbox
                 slot="dropdown-content"
                 attr-for-selected="value"
@@ -308,10 +310,12 @@ export class PaperPaginator extends LitElement {
 
   /* ---------- Enlace con for ---------- */
 
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _targetWatch = new IdWatch(this, () => this._link());
+
   private _link(): void {
     if (!this.isConnected) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    this._watch(this.for ? ((root.getElementById?.(this.for) ?? null) as Source | null) : null);
+    this._watch((this._targetWatch.watch([this.for])[0] as Source | undefined) ?? null);
   }
 
   private _watch(source: Source | null): void {

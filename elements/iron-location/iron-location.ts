@@ -23,15 +23,13 @@ const decode = (text: string) => {
  *
  * Mientras está en la página, los clics en enlaces del mismo sitio no recargan:
  * solo cambian la dirección (no los de otra ventana, descarga, botón central o
- * con Ctrl/Cmd/Mayús). `url-space-regex` limita qué enlaces se atienden
- * (`^/app/`); vacío, todos los del sitio, como en el original.
+ * con Ctrl/Cmd/Mayús).
  *
- * `dwell-time` (ms, 2000): si la dirección anterior duró menos, se sustituye
- * en el historial en vez de añadir otra entrada; negativo lo desactiva.
- * `encode-space-as-plus-in-query` escribe los espacios de `query` como `+`.
+ * Cuando cambia la dirección lanza `location-changed` en `window`.
  *
- * Eventos `path-changed`, `query-changed`, `hash-changed` (`detail.value`) y
- * `location-changed` en `window` cuando cambia la dirección.
+ * Eventos: `path-changed` (cambia `path`; `detail.value`), `query-changed`
+ * (cambia `query`; `detail.value`) y `hash-changed` (cambia `hash`;
+ * `detail.value`).
  */
 export class IronLocation extends LitElement {
   static override styles = css`
@@ -49,8 +47,11 @@ export class IronLocation extends LitElement {
     encodeSpaceAsPlusInQuery: { type: Boolean, attribute: 'encode-space-as-plus-in-query' },
   };
 
+  /** Si la dirección anterior duró menos milisegundos, el historial no guarda las dos. Negativo: las guarda siempre. */
   declare dwellTime: number;
+  /** Qué enlaces atiende sin recargar, como expresión regular: `^/app/`. Vacío, todos los del sitio. */
   declare urlSpaceRegex: string | RegExp;
+  /** Escribe los espacios de `query` como `+`. */
   declare encodeSpaceAsPlusInQuery: boolean;
 
   private _path = decode(location.pathname);

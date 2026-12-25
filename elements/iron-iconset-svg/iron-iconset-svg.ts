@@ -20,11 +20,8 @@ const applied = new WeakMap<Element, SVGSVGElement>();
  * Escrito en la página, los `id` de sus iconos son `id` del documento: elija
  * nombres que no choquen, o póngalo dentro de un shadow root.
  *
- * Atributos: `name`, `size` (24), `rtl-mirroring` (refleja en RTL los iconos
- * marcados con `mirror-in-rtl`), `use-global-rtl-attribute` (mira el `dir` de
- * `body` o `html` en vez del elemento).
- *
- * Evento `iron-iconset-added` en `window` (`detail`: el conjunto).
+ * Eventos: `iron-iconset-added` (ya se puede usar, o ha cambiado; se emite en `window`, y
+ * `detail` es el conjunto).
  */
 export class IronIconsetSvg extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -34,9 +31,13 @@ export class IronIconsetSvg extends LitElement {
     useGlobalRtlAttribute: { type: Boolean, attribute: 'use-global-rtl-attribute' },
   };
 
+  /** El nombre del conjunto: lo que va antes de los dos puntos en `icon`. */
   declare name: string | null | undefined;
+  /** El lado del cuadrado en que están dibujados, si no llevan su propio `viewBox`. */
   declare size: number;
+  /** Refleja, en textos de derecha a izquierda, los iconos marcados con `mirror-in-rtl`. */
   declare rtlMirroring: boolean;
+  /** Para reflejar, mira el `dir` de la página y no el del icono. */
   declare useGlobalRtlAttribute: boolean;
 
   private _registered: string | undefined;
@@ -56,10 +57,11 @@ export class IronIconsetSvg extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has('name')) this._register();
+    // Los que ya lo usan se redibujan al oír que ha cambiado.
+    this._register(['size', 'rtlMirroring', 'useGlobalRtlAttribute'].some((name) => changed.has(name)));
   }
 
-  /** Nombres completos (`conjunto:id`) de todos los iconos. */
+  /** Los nombres completos: `conjunto:id`. */
   getIconNames(): string[] {
     this._icons = undefined;
     return [...this._iconMap().keys()].map((id) => `${this.name}:${id}`);
@@ -76,15 +78,16 @@ export class IronIconsetSvg extends LitElement {
     return svg;
   }
 
+  /** Quita el que puso `applyIcon`. */
   removeIcon(element: Element): void {
     applied.get(element)?.remove();
     applied.delete(element);
   }
 
-  private _register(): void {
+  private _register(force = false): void {
     const name = this.name || undefined;
-    if (name === this._registered) return;
-    if (this._registered) {
+    if (name === this._registered && !(force && name)) return;
+    if (this._registered && this._registered !== name) {
       const previous = new IronMeta({ type: 'iconset', key: this._registered });
       if (previous.value === this) previous.value = null;
     }

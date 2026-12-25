@@ -12,6 +12,7 @@ import {
   type IronA11yKeysConstructor,
   type KeyComboDetail,
 } from '../iron-a11y-keys-behavior/iron-a11y-keys-behavior.js';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 
 /* Con su tipo escrito, la declaración nombra el constructor en vez del índice de la colección. */
 const IronA11yKeysBase: typeof LitElement & IronA11yKeysConstructor = IronA11yKeysMixin(LitElement);
@@ -22,17 +23,17 @@ const IronA11yKeysBase: typeof LitElement & IronA11yKeysConstructor = IronA11yKe
  *
  * `<iron-a11y-keys for="campo" keys="enter ctrl+s"></iron-a11y-keys>`
  *
- * Atributos: `keys`, combinaciones separadas por espacios con la forma
- * `[modificador+]*tecla[:evento]` (`shift`, `ctrl`, `alt`, `meta`; teclas
- * `a-z`, `0-9`, `*`, `f1`-`f12`, `pageup`, `pagedown`, `left`, `right`, `up`,
- * `down`, `home`, `end`, `esc`, `space`, `tab`, `enter`; eventos `keydown`, el
- * de serie, `keyup` o `keypress`).
+ * Cada combinación tiene la forma `[modificador+]*tecla[:evento]`:
+ * modificadores `shift`, `ctrl`, `alt` y `meta`; teclas `a-z`, `0-9`, `*`,
+ * `f1`-`f12`, `pageup`, `pagedown`, `left`, `right`, `up`, `down`, `home`,
+ * `end`, `esc`, `space`, `tab` y `enter`. Tras los dos puntos van `keydown`,
+ * `keyup` o `keypress`; sin ellos, `keydown`.
  *
- * El destino es la propiedad `target`; sin ella, `for="id"` (añadido propio,
- * como en `paper-tooltip`), y si no, el padre.
+ * Dónde escucha: en lo que diga `target`; si no, en el de `for` (añadido propio,
+ * como en `paper-tooltip`); y sin ninguno de los dos, en su padre.
  *
- * Evento `keys-pressed` (burbujea), con `detail.combo`, `key`, `event` y
- * `keyboardEvent`.
+ * Eventos: `keys-pressed` (se ha pulsado una de las combinaciones;
+ * `detail.combo` dice cuál y `detail.keyboardEvent` es el evento del teclado).
  */
 export class IronA11yKeysElement extends IronA11yKeysBase implements IronA11yKeys {
   static override styles = css`
@@ -47,9 +48,14 @@ export class IronA11yKeysElement extends IronA11yKeysBase implements IronA11yKey
     target: { attribute: false },
   };
 
+  /** Las combinaciones, separadas por espacios: `enter ctrl+s`. */
   declare keys: string | undefined;
+  /** El `id` de dónde se escucha. Puede llegar después, o cambiarse por otro. */
   declare for: string | undefined;
+  /** Dónde se escucha, si no basta con un `id`: `document`, por ejemplo. */
   declare target: EventTarget | null | undefined;
+
+  private readonly _named = new IdWatch(this, () => this._findTarget());
 
   constructor() {
     super();
@@ -63,6 +69,7 @@ export class IronA11yKeysElement extends IronA11yKeysBase implements IronA11yKey
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._named.stop();
     this.keyEventTarget = null;
   }
 
@@ -76,13 +83,9 @@ export class IronA11yKeysElement extends IronA11yKeysBase implements IronA11yKey
 
   private _findTarget(): void {
     if (!this.isConnected) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const byId = this.for ? root.getElementById?.(this.for) : null;
-    // El destino puede venir después en el marcado.
-    if (this.for && !byId && !this.target && document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => this._findTarget(), { once: true });
-    }
-    this.keyEventTarget = this.target ?? byId ?? this.parentNode;
+    const [named] = this._named.watch([this.for]);
+    // Con un `for` que aún no está, a nadie: el padre oiría teclas que no son suyas.
+    this.keyEventTarget = this.target ?? (this.for ? (named ?? null) : this.parentNode);
   }
 
   private _fireKeysPressed(event: CustomEvent<KeyComboDetail>): void {

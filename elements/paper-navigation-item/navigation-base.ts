@@ -4,6 +4,7 @@
  * activo, que se recorre con el teclado y puede llevar unas páginas.
  */
 import type { PropertyDeclarations, PropertyValues } from 'lit';
+import { IdWatch } from '../iron-behaviors/element-link.js';
 import { IronMenuElement } from '../iron-menu-behavior/iron-menu-behavior.js';
 import './paper-navigation-item.js';
 
@@ -68,6 +69,7 @@ export abstract class NavigationBase extends IronMenuElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._targetWatch.stop();
     this._watch(null);
   }
 
@@ -128,9 +130,11 @@ export abstract class NavigationBase extends IronMenuElement {
     return ((this.getRootNode() as Document | ShadowRoot).getElementById?.(id) as HTMLElement | null) ?? null;
   }
 
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _targetWatch = new IdWatch(this, () => this._link());
+
   private _link(): void {
-    const target = this.for ? (this._byId(this.for) as Pages | null) : null;
-    this._watch(target);
+    this._watch((this._targetWatch.watch([this.for])[0] as Pages | undefined) ?? null);
     this._syncTarget();
   }
 

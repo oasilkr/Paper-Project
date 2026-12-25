@@ -2,7 +2,7 @@ Un cuadro sobre la página para pedir una decisión o enseñar un detalle. Se ci
 
 ## Demostración
 
-```html demo
+```html playground modal with-backdrop animation=fade|scale|slide-down|slide-up|slide-left|slide-right horizontal-align=left|center|right vertical-align=top|middle|bottom --paper-dialog-background-color --paper-dialog-color --paper-dialog-button-color
 <paper-button raised id="salir">Salir</paper-button>
 
 <paper-dialog for="salir">

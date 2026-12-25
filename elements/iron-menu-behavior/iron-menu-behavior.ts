@@ -54,6 +54,8 @@ const markSelected = (item: Element, selected: boolean) => {
  * lista): lo que ella maneja por dentro no se toca, y las teclas que nacen en
  * un desplegable o un diálogo declarado dentro de la lista no la mueven. Los
  * rótulos e insignias no cuentan como acciones.
+ *
+ * @slot - Los elementos de la lista.
  */
 export abstract class IronMenuElement extends IronSelectableElement {
   static readonly keepsOwnFocus: boolean = true;

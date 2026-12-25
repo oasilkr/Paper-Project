@@ -2,7 +2,7 @@ Un menú de acciones que sale sobre la página: debajo de un botón o donde se p
 
 ## Demostración
 
-```html demo
+```html playground trigger=contextmenu disabled --paper-menu-background-color --paper-menu-color --paper-menu-min-width
 <paper-button raised id="archivo">Archivo</paper-button>
 
 <paper-menu for="archivo">
@@ -307,6 +307,7 @@ De derecha a izquierda, las flechas de los lados se cambian.
 - `paper-dropdown-menu`: con los dos en la página, cada uno abre y cierra lo suyo. <!-- prueba: paper-menu con un paper-dropdown-menu abierto: no se estorban -->
 - `paper-divider`: entre las acciones no cuenta como una. <!-- prueba: paper-divider: entre las opciones de un menú no es una opción; en una tarjeta ocupa el ancho -->
 - `paper-item` con `href`: la acción es un enlace. <!-- prueba: una acción con href es un enlace: se elige una vez, cierra el menú y se sigue -->
+- Un botón que llega después, o se cambia por otro con el mismo `id`: lo encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-menu, for -->
 
 ## Dependencias
 

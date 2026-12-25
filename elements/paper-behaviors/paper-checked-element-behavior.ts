@@ -12,7 +12,8 @@ import { IronValidatableMixin, type IronValidatable } from '../iron-validatable-
 import { PaperInkyFocusBehavior } from './paper-inky-focus-behavior.js';
 
 /**
- * Base de los elementos que se marcan (casilla, opción, interruptor).
+ * La base de lo que se marca y se envía en un formulario: una casilla, una
+ * opción, un interruptor.
  *
  * Atributos: `checked`, `value` (`on`), `name`, `required`, `invalid`,
  * `validator`; `toggles` viene puesto. `checked` y `active` van a la par.

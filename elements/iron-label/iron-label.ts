@@ -41,10 +41,12 @@ export class IronLabel extends LitElement {
     for: { type: String, reflect: true },
   };
 
+  /** El `id` del destino, si no va dentro. Puede llegar después, o cambiarse por otro. */
   declare for: string;
 
   private _forElement: HTMLElement | null = null;
-  private _observer: MutationObserver | undefined;
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _observer = new MutationObserver(() => this._setTarget(this._findTarget()));
 
   constructor() {
     super();
@@ -55,18 +57,12 @@ export class IronLabel extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.id) this.id = `iron-label-${labelNumber++}`;
-    // El destino de dentro puede llegar después.
-    this._observer = new MutationObserver(() => this._forChanged());
-    this._observer.observe(this, { childList: true });
     this._forChanged();
-    if (this.for && !this._forElement && document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => this._forChanged(), { once: true });
-    }
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this._observer?.disconnect();
+    this._observer.disconnect();
     this._setTarget(null);
   }
 
@@ -93,6 +89,9 @@ export class IronLabel extends LitElement {
 
   private _forChanged(): void {
     if (!this.isConnected) return;
+    this._observer.disconnect();
+    if (this.for) this._observer.observe(this.getRootNode(), { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+    else this._observer.observe(this, { childList: true });
     this._setTarget(this._findTarget());
   }
 

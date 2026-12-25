@@ -2,7 +2,7 @@ Una barra para buscar, con sugerencias debajo mientras se escribe. En una pantal
 
 ## Demostración
 
-```html playground placeholder no-scrim --paper-search-height
+```html playground placeholder no-scrim disabled --paper-search-height --paper-search-background-color --paper-search-scrim-background --paper-search-divider-color --paper-autocomplete-active-background --paper-input-container-input-color
 <paper-search placeholder="Buscar en el correo">
   <paper-item>Factura de enero</paper-item>
   <paper-item>Factura de febrero</paper-item>

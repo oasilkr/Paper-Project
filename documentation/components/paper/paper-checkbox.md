@@ -2,7 +2,7 @@ Una casilla con su etiqueta: sí o no. También puede quedarse a medias, para de
 
 ## Demostración
 
-```html playground checked indeterminate disabled invalid noink --paper-checkbox-checked-color
+```html playground checked indeterminate disabled invalid noink texto --paper-checkbox-checked-color --paper-checkbox-unchecked-color --paper-checkbox-checkmark-color --paper-checkbox-label-color --paper-checkbox-error-color --paper-checkbox-size --paper-checkbox-label-spacing
 <paper-checkbox checked>Recibir avisos</paper-checkbox>
 ```
 

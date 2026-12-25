@@ -270,4 +270,32 @@ test('where-from: fechas, lista, casilla y campo filtran sin script', async () =
   await shows('Ana,Bruno,Carla,Daniel', 'cambiar where-from suelta los otros controles');
 });
 
+test('where-from: una casilla filtra filas por un atributo con valor, o sin él', async () => {
+  const filter = await mountFilter(
+    'for="envios" where-from="urgente=urgentes"',
+    `<paper-checkbox id="urgentes">Solo urgentes</paper-checkbox>
+     <paper-listbox id="envios"><paper-item urgente="true">Uno</paper-item><paper-item urgente="false">Dos</paper-item><paper-item urgente>Tres</paper-item><paper-item>Cuatro</paper-item></paper-listbox>`,
+  );
+  await until(() => filter.count === 4, 'todas');
+  fixture.querySelector<PaperCheckbox>('#urgentes')!.checked = true;
+  await until(() => filter.count < 4, 'filtra');
+  equal((filter.filtered as Element[]).map((one) => one.textContent).join(), 'Uno,Tres', 'las urgentes');
+  filter.query = 'urgente=false';
+  fixture.querySelector<PaperCheckbox>('#urgentes')!.checked = false;
+  await until(() => (filter.filtered as Element[]).map((one) => one.textContent).join() === 'Dos', 'y escrito');
+});
+
+test('for y query-from: pueden llegar después', async () => {
+  fixture.innerHTML = '<iron-filter for="filas" query-from="busca"></iron-filter>';
+  const filter = fixture.querySelector('iron-filter')!;
+  await settle(filter);
+  fixture.insertAdjacentHTML('beforeend', '<input id="busca" value="lima"><div id="filas"><p>Lima</p><p>Quito</p></div>');
+  const [lima, quito] = fixture.querySelectorAll('p');
+  await until(() => quito!.hidden && !lima!.hidden, 'filtra lo que llegó después');
+  fixture.innerHTML = '<iron-filter for="filas" query="lima"></iron-filter>';
+  await settle(fixture.querySelector('iron-filter')!);
+  fixture.insertAdjacentHTML('beforeend', '<div id="filas"><p>Lima</p><p>Quito</p></div>');
+  await until(() => fixture.querySelectorAll('p')[1]!.hidden, 'solo las filas, después');
+});
+
 run();

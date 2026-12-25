@@ -17,18 +17,15 @@ import type { PaperMenuButton } from '../paper-menu-button/paper-menu-button.js'
 import '../paper-menu-button/paper-menu-button.js';
 import './paper-dropdown-menu-icons.js';
 
-type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | null };
+type Content = HTMLElement & { multi?: boolean; selected?: unknown; selectedItem?: HTMLElement | null };
 
 /**
  * El menú va en `slot="dropdown-content"` y debe avisar con `iron-select` e
  * `iron-deselect` (`paper-listbox` o cualquier selector).
  *
- * `selectedItem` es el elemento elegido y `selectedItemLabel` su texto: el
- * `label` del elemento o su contenido. `value` copia ese texto; asignarlo a mano
- * no cambia la selección. Participa en formularios; con `required` y sin valor
- * no es válido, y tampoco si `validator` lo rechaza.
- *
- * `animation` elige el efecto del menú, como en `paper-menu-button`.
+ * El texto de una opción es su `label` o su contenido; si cambia, el del campo
+ * también. En un formulario, con `required` y sin elegir no es válido, y tampoco
+ * si `validator` lo rechaza.
  *
  * Teclado: flechas arriba y abajo, Enter y Espacio abren; Escape cierra.
  *
@@ -36,8 +33,12 @@ type Content = HTMLElement & { selected?: unknown; selectedItem?: HTMLElement | 
  * su rótulo, lo elegido, si es obligatorio y el error. En el original era un
  * botón, que no puede decir lo segundo ni lo tercero.
  *
- * Eventos con `detail.value`, sin burbujeo: `value-changed`, `opened-changed`,
- * `invalid-changed`, `selected-item-changed`, `selected-item-label-changed`.
+ * Eventos: `change` (el usuario ha elegido otra opción; burbujea),
+ * `value-changed` (ha cambiado el valor, también por código; `detail.value`),
+ * `opened-changed` (se ha abierto o cerrado; `detail.value`), `invalid-changed`
+ * (ha cambiado `invalid`; `detail.value`), `selected-item-changed` (ha cambiado
+ * el elemento elegido; `detail.value`) y `selected-item-label-changed` (ha
+ * cambiado su texto; `detail.value`).
  */
 export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValidatableMixin(PaperRippleBehavior)) implements IronFormField, IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
@@ -64,21 +65,35 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     restoreFocusOnClose: { attribute: false },
   };
 
-  /** La etiqueta del campo. */
+  /** El rótulo del campo. */
   declare label: string | undefined;
+  /** Lo que se lee sin nada elegido. */
   declare placeholder: string | undefined;
+  /** Lo que se lee debajo si no es válido. */
   declare errorMessage: string | undefined;
+  /** Hace falta elegir. */
   declare required: boolean;
+  /** El nombre con el que envía el texto elegido en un `<form>`. */
   declare name: string | undefined;
+  /** Con el menú abierto, la página se puede desplazar. */
   declare allowOutsideScroll: boolean;
+  /** El rótulo no sube: desaparece al elegir. */
   declare noLabelFloat: boolean;
+  /** El rótulo, siempre arriba. */
   declare alwaysFloatLabel: boolean;
+  /** Se abre y se cierra sin animación. */
   declare noAnimations: boolean;
+  /** Cómo sale el menú: `fade`, `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o `none`. */
   declare animation: string | undefined;
+  /** Qué lado del menú se alinea con el del campo. */
   declare horizontalAlign: HorizontalAlign;
+  /** `top` lo abre hacia abajo y `bottom`, hacia arriba. */
   declare verticalAlign: VerticalAlign;
+  /** Cuánto se separa del borde del campo, en píxeles. Sin él, 8; con `no-label-float`, −4. */
   declare verticalOffset: number | undefined;
+  /** Si no cabe, se abre hacia el otro lado. */
   declare dynamicAlign: boolean;
+  /** Al cerrarse, el foco vuelve al campo. */
   declare restoreFocusOnClose: boolean;
 
   private _value = '';
@@ -89,6 +104,11 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
   private _triggerSpace = false;
   /** El nombre que puso a la lista. */
   private _listName: string | null = null;
+  /** La elección que llega la ha hecho el usuario. */
+  private _byUser = false;
+  /** El texto de una opción puede cambiar ya elegida: al traducir la página, al llegar los datos. */
+  private readonly _texts = new MutationObserver(() => this._onTexts());
+  private _watched: HTMLElement | undefined;
 
   constructor() {
     super();
@@ -101,17 +121,15 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     this.verticalAlign = 'top';
     this.dynamicAlign = false;
     this.restoreFocusOnClose = true;
-    this.addEventListener('iron-select', (event) => {
-      if (!isNestedChoice(event, this.contentElement)) this._onChoice((event as CustomEvent).detail.item);
-    });
-    this.addEventListener('iron-deselect', (event) => {
-      if (!isNestedChoice(event, this.contentElement)) this._onChoice(null);
-    });
+    this.addEventListener('iron-activate', this._onActivate);
+    this.addEventListener('iron-select', this._onSelection);
+    this.addEventListener('iron-deselect', this._onSelection);
     this.addEventListener('click', this._onHostClick);
     this.addEventListener('keydown', this._onTriggerKeyDown);
     this.addEventListener('keyup', this._onTriggerKeyUp);
   }
 
+  /** El texto de lo elegido, que es lo que se envía. Asignarlo no cambia la selección. */
   get value(): string {
     return this._value;
   }
@@ -126,6 +144,7 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     this._announce('value-changed', next);
   }
 
+  /** El menú está abierto. */
   get opened(): boolean {
     return this._opened;
   }
@@ -139,10 +158,12 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     } else this._setOpened(next);
   }
 
+  /** El elemento elegido, o `null`. */
   get selectedItem(): HTMLElement | null {
     return this._selectedItem;
   }
 
+  /** El texto del elegido: su `label` o su contenido. */
   get selectedItemLabel(): string {
     return this._selectedItemLabel;
   }
@@ -154,11 +175,13 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     return child as HTMLElement | undefined;
   }
 
+  /** Abre el menú. Deshabilitado, no hace nada. */
   open(): void {
     if (this._isDisabled) return;
     this._menu?.open();
   }
 
+  /** Cierra el menú. */
   close(): void {
     this._menu?.close();
   }
@@ -238,7 +261,7 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     return false;
   }
 
-  /** `true` si el menú se abre debajo del campo en vez de taparlo. */
+  /** `true` si el menú se abre debajo del campo, o encima si no cabe, en vez de taparlo. */
   protected get _opensBelow(): boolean {
     return false;
   }
@@ -253,11 +276,40 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
     return [this.value || null];
   }
 
-  /** Cambió la selección del menú: `item` es el recién elegido, o `null`. */
-  protected _onChoice(item: HTMLElement | null): void {
-    if (item === this._selectedItem) return;
+  /** Cambió la selección del menú: `item` es el elegido, o `null`. Devuelve si es otra. */
+  protected _onChoice(item: HTMLElement | null): boolean {
+    if (item === this._selectedItem) return false;
     this._showChoice(item, item ? this._labelOf(item) : '');
+    return true;
   }
+
+  /** Cambió el texto de alguna opción. */
+  protected _onTexts(): void {
+    const item = this._selectedItem;
+    const label = item && this._labelOf(item);
+    if (label !== null && label !== this._selectedItemLabel) this._showChoice(item, label);
+  }
+
+  /** La selección cambia justo después, en la misma tarea. */
+  private readonly _onActivate = (event: Event): void => {
+    if (isNestedChoice(event, this.contentElement)) return;
+    this._byUser = true;
+    queueMicrotask(() => (this._byUser = false));
+  };
+
+  private readonly _onSelection = (event: Event): void => {
+    const content = this.contentElement as Content | undefined;
+    if (isNestedChoice(event, content)) return;
+    const chosen = event.type === 'iron-select';
+    // Al pasar de una a otra, antes llega el aviso de la que se va: el campo no se vacía entre medias.
+    if (!chosen && content && !content.multi && content.selected != null) {
+      queueMicrotask(() => content === this.contentElement && !content.selectedItem && this._onChoice(null));
+      return;
+    }
+    const byUser = this._byUser;
+    this._byUser = false;
+    if (this._onChoice(chosen ? (event as CustomEvent<{ item: HTMLElement }>).detail.item : null) && byUser) this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  };
 
   /** Publica lo elegido. */
   protected _showChoice(item: HTMLElement | null, label: string): void {
@@ -280,6 +332,11 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
   /** Recoge el menú, en cuanto esté registrado: hasta entonces no tiene elección. */
   protected _adoptContent(): void {
     const content = this.contentElement as Content | undefined;
+    if (content !== this._watched) {
+      this._texts.disconnect();
+      this._watched = content;
+      if (content) this._texts.observe(content, { subtree: true, childList: true, characterData: true, attributeFilter: ['label'] });
+    }
     if (!content) return;
     this._nameContent();
     this._applyExpanded();
@@ -339,7 +396,7 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
         id="menuButton"
         .verticalAlign=${this.verticalAlign}
         .horizontalAlign=${this.horizontalAlign}
-        .dynamicAlign=${this.dynamicAlign}
+        .dynamicAlign=${this.dynamicAlign || this._opensBelow}
         .verticalOffset=${offset}
         .disabled=${this._isDisabled}
         .noAnimations=${this.noAnimations}
@@ -347,6 +404,7 @@ export abstract class PaperDropdownMenuBase extends IronFormFieldMixin(IronValid
         .ignoreSelect=${this._staysOpen}
         .closeOnActivate=${!this._staysOpen}
         .noOverlap=${this._opensBelow}
+        ._stacks=${this._opensBelow}
         .allowOutsideScroll=${this.allowOutsideScroll}
         .restoreFocusOnClose=${this.restoreFocusOnClose}
         @opened-changed=${this._onMenuOpened}

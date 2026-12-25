@@ -88,3 +88,33 @@ test('de quién es cada parte', () => {
   assert.equal(library.partOwner('paper-autocomplete', 'field'), 'paper-input');
   assert.equal(library.partOwner('paper-autocomplete', 'outline'), 'paper-input');
 });
+
+test('lo que exporta un paquete sin etiqueta: clases, funciones y estilos, con el módulo de cada uno', () => {
+  const { classes, functions, styles, constants } = library.exports('paper-behaviors');
+  assert.deepEqual(classes.map(({ name }) => name), ['PaperButtonBehavior', 'PaperCheckedElementBehavior', 'PaperInkyFocusBehavior', 'PaperRippleBehavior']);
+  const [button] = classes;
+  assert.equal(button.from, '@peipers/paper-behaviors/paper-button-behavior.js');
+  assert.equal(button.base, 'PaperRippleBehavior');
+  assert.ok(button.api.properties.some(({ name, attribute }) => name === 'noink' && attribute === 'noink'));
+  assert.deepEqual(button.api.events.find(({ name }) => name === 'active-changed').bubbles, false);
+  assert.deepEqual(functions.map(({ name }) => name), ['paperFieldRipple', 'pressFieldRipple']);
+  assert.deepEqual(styles.map(({ name }) => name), ['paperFieldRippleStyles']);
+  assert.equal(constants.length, 0);
+});
+
+test('de lo que exporta un paquete con etiqueta no se dice nada: su página habla de ella', () => {
+  assert.equal(library.exports('paper-button'), undefined);
+});
+
+test('lo que se importa de un paquete compartido, por su nombre', () => {
+  assert.equal(library.specifierOf('PaperButtonBehavior'), '@peipers/paper-behaviors/paper-button-behavior.js');
+  assert.equal(library.specifierOf('sortItems'), '@peipers/iron-sort-compare');
+});
+
+test('un paquete compartido puede traer una etiqueta, y una clase corriente no hereda de nadie', () => {
+  const { classes, functions } = library.exports('iron-overlay-behavior');
+  const base = Object.fromEntries(classes.map((one) => [one.name, one.base]));
+  assert.deepEqual(base, { IronOverlayBehavior: 'IronFitBehavior', IronOverlayManagerClass: undefined });
+  const stop = functions.find(({ name }) => name === 'syncScrollerStop');
+  assert.deepEqual(stop.parameters.map(({ name }) => name), ['scroller', 'surface', 'options']);
+});

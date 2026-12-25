@@ -2,7 +2,7 @@ La cara de una persona en un círculo: su foto o, si no la hay, sus iniciales. T
 
 ## Demostración
 
-```html playground name icon size color square
+```html playground name icon size square color --paper-avatar-color
 <paper-avatar name="Ana Mora" size="56"></paper-avatar>
 ```
 

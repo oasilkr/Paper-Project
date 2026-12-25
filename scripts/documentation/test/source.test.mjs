@@ -47,3 +47,11 @@ test('si no cabe en una línea, un atributo por línea', () => {
 test('una etiqueta que no está es un error', () => {
   assert.throws(() => edit(SOURCE, 'paper-fab', { mini: true }), /paper-fab/);
 });
+
+test('con todo como estaba, el código queda como estaba escrito', () => {
+  const source = `<paper-side-sheet for="filtrar" headline="Filtros" modal-below="840"
+  style="--paper-side-sheet-width: 260px">
+</paper-side-sheet>`;
+  assert.equal(edit(source, 'paper-side-sheet', { headline: 'Filtros', '--paper-side-sheet-width': '260px', modal: false }), source);
+  assert.notEqual(edit(source, 'paper-side-sheet', { headline: 'Otra cosa' }), source);
+});

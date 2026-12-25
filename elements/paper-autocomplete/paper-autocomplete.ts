@@ -12,7 +12,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type PropertyDeclarations, t
 import { forcedEdge } from '../paper-styles/forced-colors.js';
 import { ASIDE_SELECTOR, isAside, isHelper, isSeparator } from '../iron-behaviors/composition.js';
 import { foldText } from '../iron-behaviors/fold-text.js';
-import { changedEvent, dataProperty } from '../iron-behaviors/element-link.js';
+import { IdWatch, changedEvent, dataProperty } from '../iron-behaviors/element-link.js';
 import { readPath } from '../iron-filter-query/iron-filter-query.js';
 import { IronFormFieldMixin, type IronFormField } from '../iron-behaviors/iron-form-field.js';
 import { submitOnEnter } from '../iron-behaviors/implicit-submit.js';
@@ -974,11 +974,14 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     return Boolean(this.queryParam && this._source);
   }
 
+  /** El destino puede llegar después, o cambiarse por otro. */
+  private readonly _sourceWatch = new IdWatch(this, () => this._connectSource());
+
   private _connectSource(): void {
     this._disconnectSource();
-    const root = this.getRootNode() as Document | ShadowRoot;
+    const named = this._sourceWatch.watch([this.from])[0] as Source | undefined;
     const found = this.from
-      ? (root.getElementById?.(this.from) as Source | null)
+      ? named
       : ([...this.children].find((child) => child.localName === 'iron-ajax') as Source | undefined) ?? null;
     if (!found) return;
     if (!found.matches(':defined')) {
@@ -994,6 +997,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
   }
 
   private _disconnectSource(): void {
+    this._sourceWatch.stop();
     const source = this._source;
     if (!source) return;
     source.removeEventListener(changedEvent(this._sourceProperty), this._onData);

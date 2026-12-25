@@ -253,6 +253,14 @@ test('las filas añadidas reciben casilla y quitar una elegida actualiza el valo
   equal(menu.selectedItems.includes(first), false, 'fuera');
 });
 
+test('si cambia el texto de una elegida, el campo también', async () => {
+  const menu = await mount('', 'selected-values="[0, 1]"');
+  await until(() => menu.selectedItemLabels.length === 2, 'dos');
+  menu.selectedItems[1]!.textContent = 'Otro';
+  await until(() => menu.selectedItemLabels[1] === 'Otro', 'su texto');
+  equal(menu.value.endsWith(', Otro'), true, 'el valor');
+});
+
 test('al cambiar de lista, la anterior queda como estaba', async () => {
   const menu = await mount('', 'selected-values="[0]"', '<paper-item>Uno</paper-item><paper-item checkbox>Dos</paper-item>');
   const old = list(menu);
@@ -385,6 +393,17 @@ test('quitar outlined vuelve al campo subrayado con aria-expanded', async () => 
   equal(inner(menu, 'fieldset'), null, 'sin borde');
   await until(() => field(menu).nativeInput!.getAttribute('aria-expanded') === 'false', 'aria-expanded');
   equal(field(menu).nativeInput!.value, 'Rojo', 'valor');
+});
+
+test('si no cabe debajo, el menú se abre encima del campo, no al lado', async () => {
+  const menu = await mount();
+  menu.style.cssText = 'position: fixed; left: 250px; width: 200px; top: 330px';
+  await opened(menu, () => menu.open());
+  const box = field(menu).getBoundingClientRect();
+  await until(() => Math.abs(list(menu).getBoundingClientRect().left - box.left) < 2, 'en su misma columna');
+  const { top, bottom } = list(menu).getBoundingClientRect();
+  equal(top >= 0 && bottom <= box.top + 8, true, `encima: de ${top} a ${bottom}, y el campo en ${box.top}`);
+  await closed(menu, () => menu.close());
 });
 
 run();

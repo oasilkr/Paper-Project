@@ -13,20 +13,16 @@ import { IronValidatableMixin, type IronValidatable, type IronValidator } from '
 export type IronAutogrowValidator = IronValidator;
 
 /**
- * `<textarea>` que crece con su contenido.
+ * Un `<textarea>` que crece con lo que se escribe.
  *
- * Atributos: `value` (o `bind-value`), `rows` (alto mínimo, 1), `max-rows`
- * (alto máximo antes de desplazar; 0 sin límite), `label` (nombre accesible),
- * `description`, `placeholder`, `name`, `required`, `readonly`, `disabled`,
- * `minlength`, `maxlength`, `autocomplete`, `autocapitalize`, `inputmode`;
- * `validator` (nombre; la propiedad admite también función u objeto);
- * reflejados, `invalid` (con `aria-invalid`) y `focused`.
+ * Eventos: `value-changed` (ha cambiado el texto; `detail.value`),
+ * `bind-value-changed` (lo mismo, y burbujea; `detail.value`), `change` (se sale
+ * del campo con el texto cambiado; el evento de origen va en
+ * `detail.sourceEvent`), `disabled-changed` (cambia `disabled`; `detail.value`),
+ * `focused-changed` (entra o sale el foco; `detail.value`), `iron-input-ready`
+ * (ya se puede usar) e `iron-input-validate` (se acaba de validar).
  *
- * Eventos: `bind-value-changed` (burbujea), `value-changed`,
- * `invalid-changed`, `disabled-changed`, `focused-changed`, `change`
- * (`detail.sourceEvent`), `iron-input-ready` e `iron-input-validate`.
- *
- * Partes: `textarea`, `mirror`.
+ * Partes: `textarea` (el campo) y `mirror` (la copia oculta que da el alto).
  */
 export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) implements IronValidatable {
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -109,18 +105,31 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
     inputAutocapitalize: { type: String, attribute: 'autocapitalize' },
   };
 
+  /** Las líneas que se ven aunque esté vacío. */
   declare rows: number;
+  /** Hasta cuántas líneas crece; después, el texto se desplaza. Con 0, sin límite. */
   declare maxRows: number;
+  /** Cómo se llama, para los lectores de pantalla. No se ve. */
   declare label: string | undefined;
+  /** Una explicación, para los lectores de pantalla. No se ve. */
   declare description: string | undefined;
+  /** Lo que se lee mientras está vacío. */
   declare placeholder: string | undefined;
+  /** Su nombre en un formulario. */
   declare name: string | undefined;
+  /** No puede quedar vacío. */
   declare required: boolean;
+  /** Se puede leer y copiar, pero no cambiar. */
   declare readonly: boolean;
+  /** Las letras que hacen falta como poco. */
   declare minlength: number | undefined;
+  /** Las letras que caben. */
   declare maxlength: number | undefined;
+  /** Lo que puede ofrecer el navegador para rellenarlo, como en `<textarea>`. */
   declare autocomplete: string;
+  /** Qué teclado saca el teléfono, como en `<textarea>`. */
   declare inputmode: string | undefined;
+  /** Cuándo pone mayúsculas el teléfono: `none`, `sentences`, `words` o `characters`. */
   declare inputAutocapitalize: string;
 
   private _value = '';
@@ -139,6 +148,7 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
     this.addEventListener('focusout', () => this._setFocused(false));
   }
 
+  /** El texto. */
   get value(): string {
     return this._value;
   }
@@ -154,7 +164,7 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
     this._notify('bind-value-changed', next, true);
   }
 
-  /** Alias de `value`, para `paper-input-container`. */
+  /** Lo mismo que `value`, con el nombre que usa `paper-input-container`. */
   get bindValue(): string {
     return this._value;
   }
@@ -163,6 +173,7 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
     this.value = value;
   }
 
+  /** No se puede usar. */
   get disabled(): boolean {
     return this._disabled;
   }
@@ -173,19 +184,22 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
     this._notify('disabled-changed', value);
   }
 
+  /** Tiene el foco. */
   get focused(): boolean {
     return this._focused;
   }
 
+  /** El `<textarea>` de dentro. */
   get textarea(): HTMLTextAreaElement | null {
     return this.renderRoot?.querySelector('textarea') ?? null;
   }
 
-  /** El control real, con el mismo nombre que en `iron-input`. */
+  /** Lo mismo que `textarea`, con el nombre que usa `iron-input`. */
   get inputElement(): HTMLTextAreaElement | null {
     return this.textarea;
   }
 
+  /** Dónde empieza lo seleccionado. */
   get selectionStart(): number {
     return this.textarea?.selectionStart ?? 0;
   }
@@ -194,6 +208,7 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
     if (this.textarea) this.textarea.selectionStart = value;
   }
 
+  /** Dónde acaba lo seleccionado. */
   get selectionEnd(): number {
     return this.textarea?.selectionEnd ?? 0;
   }
@@ -202,12 +217,12 @@ export class IronAutogrowTextarea extends IronValidatableMixin(LitElement) imple
     if (this.textarea) this.textarea.selectionEnd = value;
   }
 
-  /** Aplica ya los cambios pendientes al `<textarea>`. */
+  /** Aplica ya los cambios pendientes, sin esperar al siguiente repintado. */
   flush(): void {
     if (this.hasUpdated && this.isUpdatePending) this.performUpdate();
   }
 
-  /** Validación nativa, `required` y, si pasan, la de `validator`. */
+  /** Lo valida: primero lo que piden sus atributos, y luego `validator`. */
   override validate(): boolean {
     this.flush();
     // Sin renderizar todavía no hay nada que juzgar; avisará `iron-input-ready`.

@@ -64,7 +64,13 @@ function label(element) {
   const { backgroundColor, backgroundImage, borderStyle, boxShadow } = getComputedStyle(element);
   return backgroundColor === 'rgba(0, 0, 0, 0)' && backgroundImage === 'none' && borderStyle === 'none' && boxShadow === 'none';
 }
-const measured = (node) => (node.nodeType === Node.ELEMENT_NODE && !label(node) ? node.getBoundingClientRect() : written(node));
+function measured(node) {
+  if (node.nodeType !== Node.ELEMENT_NODE || label(node)) return written(node);
+  const rect = node.getBoundingClientRect();
+  // El que no ocupa sitio en su renglón enseña lo que lleva dentro: el contador de un campo.
+  const inside = rect.height ? [] : [...(node.shadowRoot?.children ?? [])].map(measured).filter(({ width, height }) => width && height);
+  return inside.length ? join(inside) : rect;
+}
 
 /** Lo que ocupa a la vista: de un `slot`, lo que recibe; y sin lo que recorten los de fuera. */
 function measure(element) {

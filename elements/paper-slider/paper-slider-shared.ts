@@ -101,14 +101,23 @@ export class SliderFocus {
 
 /** Lo que `PaperSliderMixin` pone en los dos deslizadores. */
 export interface PaperSliderShared {
+  /** Pinta una marca por escalón, hasta `max-markers`. */
   snaps: boolean;
+  /** Muestra un globo con el valor mientras se pulsa. */
   pin: boolean;
+  /** Añade un campo numérico por valor. */
   editable: boolean;
+  /** Cuántas marcas se pintan como mucho con `snaps`. */
   maxMarkers: number;
+  /** Arrastrar el dedo por la barra desplaza la página y no mueve el control; un toque, sí. */
   ignoreBarTouch: boolean;
+  /** Quita el halo al pulsar y al arrastrar; con el teclado sale igual. */
   noink: boolean;
+  /** Deja el halo mientras tenga el foco, también si llegó al pulsar. */
   focusHalo: boolean;
+  /** El nombre con el que se envía en un formulario. */
   name: string | undefined;
+  /** Deshabilita el deslizador. */
   disabled: boolean;
   /** `true` mientras se arrastra. */
   readonly dragging: boolean;
@@ -294,14 +303,16 @@ export function PaperSliderMixin<T extends Constructor<LitElement>>(
 
     _keyTarget(event: KeyboardEvent, value: number): number | null {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
-      const sideways = this._isRtl ? -this.step : this.step;
+      // Sin escalones, una centésima del intervalo, como un `input` nativo.
+      const step = this.step || (this.max - this.min) / 100;
+      const sideways = this._isRtl ? -step : step;
       const targets: Record<string, number> = {
         ArrowLeft: value - sideways,
         ArrowRight: value + sideways,
-        ArrowDown: value - this.step,
-        PageDown: value - this.step,
-        ArrowUp: value + this.step,
-        PageUp: value + this.step,
+        ArrowDown: value - step,
+        PageDown: value - step,
+        ArrowUp: value + step,
+        PageUp: value + step,
         Home: this.min,
         End: this.max,
       };

@@ -2,7 +2,7 @@ Indica que algo está en marcha y no se sabe cuánto falta. `paper-spinner` alte
 
 ## Demostración
 
-```html playground variant=ring|dual|comet|dots|bounce|bars active --paper-spinner-layer-1-color
+```html playground variant=ring|dual|comet|dots|bounce|bars active --paper-spinner-layer-1-color --paper-spinner-layer-2-color --paper-spinner-layer-3-color --paper-spinner-layer-4-color --paper-spinner-track-color --paper-spinner-track-opacity --paper-spinner-stroke-width --paper-spinner-duration
 <paper-spinner active alt="Cargando"></paper-spinner>
 ```
 

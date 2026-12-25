@@ -120,6 +120,11 @@ test('el tamaño y el redondeo salen de variables', async () => {
   equal(getComputedStyle(first).borderRadius, '50%', 'redondeo');
 });
 
+test('con pocas columnas, unas muestras grandes no ensanchan el panel', async () => {
+  const element = await panel('views="grid" column-count="3" color-list="red lime blue" style="--paper-swatch-picker-color-size: 40px"');
+  equal(element.offsetWidth, 312, 'el ancho de siempre');
+});
+
 test('elegir desde el botón: cambia, avisa una vez y se cierra', async () => {
   const element = await mount('no-palettes');
   const changes = count(element, 'change');
@@ -154,12 +159,42 @@ test('fijo en la página no se cierra', async () => {
   equal(`${element.color} ${one(element, '.panel') !== null}`, '#2196f3 true', 'sigue ahí');
 });
 
+test('si abajo no cabe se abre hacia arriba, y a media ventana se corre: nunca sale recortado', async () => {
+  // Diez filas: cabe en la ventana, pero no en media.
+  const colors = Array.from({ length: 20 }, (_, i) => `#0000${10 + i}`);
+  const element = await mount(`no-palettes no-values views="grid" column-count="2" color-list='${JSON.stringify(colors)}'`);
+  for (const [place, top] of [['arriba', 0], ['en medio', innerHeight / 2 - 20], ['abajo', innerHeight - 40]] as const) {
+    element.style.cssText = `position: fixed; left: 0; top: ${top}px`;
+    await opened(element);
+    const popup = one(element, '#popup');
+    const box = popup.getBoundingClientRect();
+    equal(box.height > innerHeight / 2, true, `${place}: ${box.height} px son más de media ventana`);
+    equal(popup.scrollHeight - popup.clientHeight, 0, `${place}: sin barra`);
+    equal(box.top >= 0 && box.bottom <= innerHeight, true, `${place}: dentro de la ventana, de ${box.top} a ${box.bottom}`);
+    element.close();
+    await until(() => !element.opened, 'cerrado');
+    await wait(400);
+  }
+});
+
 test('al abrir, el foco va al color elegido', async () => {
   const element = await mount('color="#4caf50"');
   element.focus();
   await opened(element);
   equal(focused(element)?.dataset['name'], 'Verde 500', 'foco');
   equal(all(element, '.swatch[tabindex="0"]').length, 1, 'una sola parada');
+  element.close();
+});
+
+test('sin color, se entra con el teclado por la primera muestra', async () => {
+  for (const view of ['grid', 'list']) {
+    const element = await panel(`view="${view}"`);
+    const stops = all(element, '.swatch[tabindex="0"]').map((one) => one.dataset['color']);
+    equal(stops.join(' '), '#ffebee', `${view}: una parada`);
+  }
+  const element = await mount();
+  await opened(element);
+  equal(focused(element)?.dataset['color'], '#ffebee', 'al abrir, el foco');
   element.close();
 });
 
@@ -205,6 +240,16 @@ test('color-list y column-count: cada columna es un color y sus tonos', async ()
   const rows = all(element, '.row').map((row) => [...row.querySelectorAll<HTMLElement>('.swatch')].map((s) => s.dataset['color']).join());
   equal(rows.join(' | '), '#100000,#000010 | #200000,#000020 | #300000,#000030', 'columnas');
   equal(element.currentPalette.name, 'Colores', 'paleta');
+});
+
+test('color-list también separado por espacios, comas o punto y coma, con cualquier color CSS', async () => {
+  const element = await panel('views="grid"');
+  const colors = () => all(element, '.swatch').map((s) => s.dataset['color']).join(' ');
+  for (const list of ['red blue rgb(0, 128, 0)', 'red, blue, rgb(0 128 0)', 'red;blue;hsl(120, 100%, 25.1%)']) {
+    element.setAttribute('color-list', list);
+    await ready(element);
+    equal(colors(), '#ff0000 #0000ff #008000', list);
+  }
 });
 
 test('color-list admite una matriz; si cambia y no hay color propio, vale el primero', async () => {
@@ -400,8 +445,12 @@ test('personalizado sin color parte del blanco, pero no lo elige ni avisa', asyn
   equal(element.color, undefined, 'sin color');
   equal(new FormData(form).get('color'), null, 'no envía nada');
   equal(notices.map((read) => read()).join(), '0,0,0', 'avisos');
-  // Soltar en el mismo blanco sí es elegirlo.
-  custom(element).dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  // Pulsar en el blanco del centro sí es elegirlo.
+  const wheel = inCustom(element, '#wheel');
+  const box = wheel.getBoundingClientRect();
+  const init: PointerEventInit = { button: 0, pointerId: 8, bubbles: true, composed: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+  for (const type of ['pointerdown', 'pointerup', 'click']) wheel.dispatchEvent(new PointerEvent(type, init));
+  await ready(element);
   equal(`${element.color} ${notices.map((read) => read()).join()}`, '#ffffff 1,1,1', 'elegido');
 });
 
@@ -541,6 +590,27 @@ test('desde el menú: renombrar con Intro y eliminar confirmando', async () => {
   one(element, '#accept').click();
   await ready(element);
   equal(element.palettes.length, 1, 'eliminada');
+});
+
+test('Escape al renombrar o al confirmar cancela eso, y no cierra el panel', async () => {
+  const element = await mount('color="#f44336"');
+  await opened(element);
+  element.createPalette('Equipo');
+  await ready(element);
+  for (const action of ['rename', 'delete']) {
+    await manage(element, action);
+    const field = one(element, action === 'rename' ? '#rename' : '#cancel');
+    equal(field !== null, true, `${action}: editor`);
+    key(field, 'keydown', 'Escape');
+    await ready(element);
+    equal(one(element, '#rename, #cancel'), null, `${action}: cancelado`);
+    equal(element.opened, true, `${action}: el panel sigue`);
+  }
+  equal(element.currentPalette.name, 'Equipo', 'sin tocar');
+  element.palette = 'default';
+  await ready(element);
+  key(swatch(element, '#f44336'), 'keydown', 'Escape');
+  await until(() => !element.opened, 'sin nada que cancelar, lo cierra');
 });
 
 test('elegir otra paleta en la lista de arriba', async () => {

@@ -55,7 +55,9 @@ equal(clics(), 1, 'un clic');
 
 ### La demostración con controles
 
-Detrás de `playground` van los controles. El generador sabe de qué tipo es cada uno.
+Detrás de `playground` van los controles. El generador sabe de qué tipo es cada uno. Tienen que dejar cambiar todo lo que se nota: los estados, la forma, las medidas y los colores principales, también el de la onda y el del texto. No hace falta repetir la API entera.
+
+Con más de siete, van debajo del ejemplo y en columnas.
 
 ````text
 ```html playground raised type=button|submit texto --paper-button-ink-color
@@ -66,9 +68,9 @@ Detrás de `playground` van los controles. El generador sabe de qué tipo es cad
 | Se escribe | Sale |
 | --- | --- |
 | `raised` | Un interruptor, o un campo si el atributo no es booleano |
-| `type=button\|submit` | Una lista con esas opciones |
+| `type=button\|submit` | Una lista con esas opciones, y la de serie ya elegida |
 | `texto` | Un campo con el texto de dentro |
-| `--variable` | Un color |
+| `--variable` | Un color, o un campo si es una medida. Puede ser de otra pieza que esté en el ejemplo |
 
 ### La anatomía
 
@@ -101,6 +103,25 @@ Cada punto cita la prueba que lo demuestra, con su nombre exacto. Si no existe, 
 
 ````text
 - `paper-dialog`: lo cierra. <!-- prueba: nombre de la prueba -->
+````
+
+## Los paquetes sin etiqueta
+
+Los que solo exportan clases, funciones o estilos, como `paper-styles`, no llevan demostración, anatomía ni estados. Su API sale del comentario que va justo antes de cada `export`, y no falta ninguno. De una clase que extiende otra del mismo paquete solo se cuenta lo que añade.
+
+En sus ejemplos se define un elemento propio, con un nombre que empiece por `mi-`.
+
+````text
+```html demo
+<mi-boton>Guardar</mi-boton>
+
+<script type="module">
+  import { PaperButtonBehavior } from '@peipers/paper-behaviors/paper-button-behavior.js';
+
+  class MiBoton extends PaperButtonBehavior { … }
+  customElements.define('mi-boton', MiBoton);
+</script>
+```
 ````
 
 ## Lo que se pide a cada sección

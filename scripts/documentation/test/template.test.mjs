@@ -115,6 +115,14 @@ test('a uno sin dibujo no se le pide anatomía, y sí casos límite', () => {
   assert.deepEqual(said, ['Configuración', 'Entrada y salida', 'Casos límite', 'Errores', 'Complejidad'].map((title) => `x-uno.md: falta la sección «${title}»`));
 });
 
+test('a uno compartido no se le piden las secciones de los datos: si le hacen falta, las lleva', () => {
+  const about = { name: 'x-base', kind: 'shared', origin: 'Paper', needs: new Map() };
+  const titles = ['Configuración', 'Entrada y salida', 'Casos límite', 'Errores', 'Complejidad'];
+  const said = (() => { try { arrange(parse('Uno.\n', 'x.md'), about); } catch ({ message }) { return message; } })();
+  for (const title of titles) assert.doesNotMatch(said, new RegExp(`«${title}»`));
+  assert.match(said, /«Ejemplos»/);
+});
+
 test('uno propio de Paper no lleva diferencias con Polymer', () => {
   assert.deepEqual(problems(VISUAL, { origin: 'Paper' }), [`x-uno.md:${at('Diferencias con Polymer')}: sobra la sección «Diferencias con Polymer»`]);
   assert.ok(arranged(without('Diferencias con Polymer'), { origin: 'Paper' }).some(({ title }) => title === 'Procedencia'));

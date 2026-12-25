@@ -2,7 +2,7 @@ Un árbol de nodos que se despliegan, con uno elegido: carpetas, categorías o u
 
 ## Demostración
 
-```html demo
+```html playground --paper-tree-node-selected-color --paper-tree-node-selected-background --paper-tree-node-icon-color --paper-tree-node-indent --paper-tree-node-height
 <paper-tree aria-label="Archivos" selected="indice">
   <paper-tree-node label="Proyecto" icon="folder" expanded-icon="folder-open" expanded>
     <paper-tree-node label="Textos" icon="folder" expanded-icon="folder-open" expanded>

@@ -357,11 +357,12 @@ section > paper-card {
 
 .bench .stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
 }
 
-/* Lo que ocupa todo el ancho que le den, con el de un campo. */
-.wide .stage > * {
+/* Lo que ocupa todo el ancho que le den, con el de un campo. El botón que lo abre y lo que dice qué pasa, no. */
+.wide .stage > :not(paper-button, paper-chip) {
   width: min(320px, 100%);
 }
 
@@ -374,13 +375,35 @@ section > paper-card {
   border-left: 1px solid rgba(0, 0, 0, 0.12);
 }
 
+/* Con muchos controles: el componente arriba, y ellos debajo, en columnas. */
+.bench.many {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.many .stage {
+  min-height: 128px;
+}
+
+.many .controls {
+  grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr));
+  gap: 8px 24px;
+  align-items: center;
+  border-left: 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+/* Lo que se enciende y los colores, cada uno desde su fila. */
+.many .row {
+  grid-column-start: 1;
+}
+
 /* El rótulo de un color va a su lado: el selector no lleva texto. */
 .control:has(> code) {
   display: flex;
   align-items: center;
 }
 
-.controls .control > code {
+.controls code:not(.long) {
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;

@@ -8,6 +8,7 @@
  */
 import { LitElement, css, html } from 'lit';
 import { IronA11yAnnouncer } from '../iron-a11y-announcer/iron-a11y-announcer.js';
+import { resolveLocale } from '../iron-behaviors/locale.js';
 import { IronValidatableMixin, type IronValidatable, type IronValidator } from '../iron-validatable-behavior/iron-validatable-behavior.js';
 
 /** Nombre registrado, función u objeto con `validate`. */
@@ -15,17 +16,22 @@ export type IronInputValidator = IronValidator;
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
+/** Lo que se anuncia al rechazar algo. */
+const REJECTED: Record<string, { character: (one: string) => string; text: string }> = {
+  es: { character: (one) => `No se admite el carácter ${one}.`, text: 'No se admite ese texto.' },
+  en: { character: (one) => `Invalid character ${one} not entered.`, text: 'Invalid string of characters not entered.' },
+};
+
 /**
- * Envoltorio de un `<input>` nativo hijo: refleja su valor en `bindValue`,
- * impide caracteres no permitidos y valida.
+ * Envuelve un `<input>` corriente: avisa de cada cambio de su valor, impide
+ * escribir lo que no se admite y lo valida.
  *
- * Atributos: `bind-value`, `allowed-pattern` (expresión que debe cumplir cada
- * carácter), `auto-validate`, `validator` (nombre; la propiedad admite también
- * función u objeto); reflejado, `invalid`, con `aria-invalid`.
+ * Eventos: `bind-value-changed` (ha cambiado el valor; `detail.value`),
+ * `iron-input-ready` (ya tiene su `<input>`), `iron-input-validate` (se acaba de
+ * validar) e `iron-announce` (ha rechazado algo; el texto que se lee va en
+ * `detail.text`).
  *
- * Eventos: `bind-value-changed` (burbujea), `invalid-changed`,
- * `iron-input-ready`, `iron-input-validate` e `iron-announce` al rechazar
- * caracteres.
+ * @slot - El `<input>`, o un `<textarea>`.
  */
 export class IronInput extends IronValidatableMixin(LitElement) implements IronValidatable {
   static override styles = css`
@@ -36,33 +42,62 @@ export class IronInput extends IronValidatableMixin(LitElement) implements IronV
     :host([hidden]) {
       display: none !important;
     }
+
+    :host([plain]) ::slotted(input),
+    :host([plain]) ::slotted(textarea) {
+      min-width: 0;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      border: none;
+      padding: 0;
+      outline: none;
+      box-shadow: none;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      font: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      text-align: inherit;
+      vertical-align: bottom;
+      resize: none;
+    }
   `;
 
   static override properties = {
     bindValue: { type: String, attribute: 'bind-value' },
     allowedPattern: { type: String, attribute: 'allowed-pattern' },
     autoValidate: { type: Boolean, attribute: 'auto-validate' },
+    plain: { type: Boolean, reflect: true },
   };
 
+  /** Una expresión regular que tiene que cumplir cada letra: `[0-9]`. Lo demás no se puede escribir. */
   declare allowedPattern: string | undefined;
+  /** Valida con cada cambio. */
   declare autoValidate: boolean;
+  /** El `<input>` va sin marco ni fondo, con la letra y el color de donde está. `paper-input-container` lo pone solo. */
+  declare plain: boolean;
 
   private _bindValue = '';
   private _previousValidInput = '';
   private _ready: TextControl | null = null;
+  private _root: Node | null = null;
 
   constructor() {
     super();
     this.autoValidate = false;
+    this.plain = false;
     this.addEventListener('beforeinput', this._onBeforeInput);
     this.addEventListener('input', this._onInput);
   }
 
-  /** El control nativo hijo. */
+  /** El `<input>` que envuelve. */
   get inputElement(): TextControl | null {
     return this.querySelector<TextControl>(':scope > input, :scope > textarea');
   }
 
+  /** El valor. Al cambiarlo, cambia el `<input>`. */
   get bindValue(): string {
     return this._bindValue;
   }
@@ -78,16 +113,35 @@ export class IronInput extends IronValidatableMixin(LitElement) implements IronV
     );
   }
 
+  /** Lo mismo que `bindValue`. */
   get value(): string {
     return this._bindValue;
+  }
+
+  set value(value: string | undefined | null) {
+    this.bindValue = value;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     IronA11yAnnouncer.requestAvailability();
+    this._root = this.getRootNode();
+    this._root.addEventListener('reset', this._onReset, true);
   }
 
-  /** Validación nativa del control y, si la pasa, la de `validator`. */
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._root?.removeEventListener('reset', this._onReset, true);
+    this._root = null;
+  }
+
+  /** El formulario cambia el `<input>` sin avisar, y lo hace después de su `reset`. */
+  private readonly _onReset = (event: Event): void => {
+    const input = this.inputElement;
+    if (input?.form && event.target === input.form) setTimeout(() => (this.bindValue = input.value));
+  };
+
+  /** Lo valida: primero lo que pide el `<input>`, y luego `validator`. */
   override validate(): boolean {
     if (!this.inputElement) {
       this.invalid = false;
@@ -139,7 +193,7 @@ export class IronInput extends IronValidatableMixin(LitElement) implements IronV
     const rejected = [...data].find((character) => !pattern.test(character));
     if (rejected === undefined) return;
     event.preventDefault();
-    this._announce(`Invalid character ${rejected} not entered.`);
+    this._announce(this._rejected.character(rejected));
   }
 
   private _onInput(): void {
@@ -148,11 +202,15 @@ export class IronInput extends IronValidatableMixin(LitElement) implements IronV
     // Pegar, arrastrar o autocompletar no pasan carácter a carácter.
     const pattern = this.allowedPattern ? this._pattern() : null;
     if (pattern && [...input.value].some((character) => !pattern.test(character))) {
-      this._announce('Invalid string of characters not entered.');
+      this._announce(this._rejected.text);
       input.value = this._previousValidInput;
     }
     this._previousValidInput = input.value;
     this.bindValue = input.value;
+  }
+
+  private get _rejected() {
+    return REJECTED[resolveLocale(null, this).split('-')[0]!] ?? REJECTED['es']!;
   }
 
   private _announce(text: string): void {

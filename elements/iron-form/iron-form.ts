@@ -19,10 +19,15 @@ type Field = HTMLElement & {
   disabled?: unknown;
   validate?: () => boolean;
   type?: string;
+  /** De `iron-input`: el `<input>` que envuelve. */
+  inputElement?: Field | null;
   /** De los nuestros: guarda y restablece él lo que tenga (un valor, una selección…). */
   _saveDefault?: () => void;
   formResetCallback?: () => void;
 };
+
+/** Quién tiene de verdad el valor: el de un `iron-input` es el del `<input>` que lleva. */
+const holder = (field: Field): Field => (field.localName === 'iron-input' && field.inputElement) || field;
 
 interface Defaults {
   value: unknown;
@@ -47,10 +52,6 @@ interface Defaults {
  * (nativo o `paper-button`) o `submit()` lo envían; `type="reset"` o `reset()`
  * lo restablecen.
  *
- * Atributos: `allow-redirect` (envío normal, la página navega), `headers`
- * (JSON), `with-credentials`. `request` es el `iron-ajax` que se usa; en
- * `iron-form-presubmit` se puede cambiar o cancelar el envío.
- *
  * `validate()` comprueba el formulario y llama a `validate()` de cada campo,
  * que así muestra su error. Al pulsar un botón de enviar con campos nuestros
  * inválidos no sale el globo del navegador (añadido propio): cada uno muestra
@@ -60,9 +61,11 @@ interface Defaults {
  * `saveResetValues()` guarda los valores
  * actuales como los que vuelven al restablecer.
  *
- * Eventos (burbujean): `iron-form-invalid`, `iron-form-presubmit`
- * (cancelable), `iron-form-submit` (`detail`: los datos),
- * `iron-form-response`, `iron-form-error`, `iron-form-reset`.
+ * Eventos: `iron-form-invalid` (se quiso enviar y hay algo no válido),
+ * `iron-form-presubmit` (va a enviar; se puede cancelar, o cambiar `request`),
+ * `iron-form-submit` (ha enviado; `detail` son los datos), `iron-form-response`
+ * (ha llegado la respuesta), `iron-form-error` (el envío ha fallado) e
+ * `iron-form-reset` (se ha restablecido).
  *
  * @slot - El `<form>`.
  */
@@ -83,11 +86,14 @@ export class IronForm extends LitElement {
     withCredentials: { type: Boolean, attribute: 'with-credentials' },
   };
 
+  /** Envía como un formulario corriente: la página cambia. */
   declare allowRedirect: boolean;
+  /** Cabeceras de la petición. En el atributo, en JSON. */
   declare headers: Record<string, unknown>;
+  /** Manda las cookies también a otro dominio. */
   declare withCredentials: boolean;
 
-  /** El `iron-ajax` del último envío; se crea en el primero. */
+  /** El `iron-ajax` con el que envía. Se crea en el primer envío. */
   request: IronAjax | undefined;
 
   private _form: HTMLFormElement | null = null;
@@ -192,9 +198,11 @@ export class IronForm extends LitElement {
         if (field._saveDefault) {
           // Los que están en el formulario ya han vuelto con el restablecimiento nativo.
           if (!associated.has(field)) field.formResetCallback?.();
-        } else if (this._savedByHand || !associated.has(field)) {
+        } else if (this._savedByHand || !associated.has(holder(field))) {
           field.value = saved.value;
           if ('checked' in saved) field.checked = saved.checked;
+        } else if (holder(field) !== field) {
+          field.value = holder(field).value;
         }
         if ('invalid' in saved) field.invalid = saved.invalid;
       }
@@ -202,7 +210,7 @@ export class IronForm extends LitElement {
     });
   }
 
-  /** `{ nombre: valor }`, con lista si el nombre se repite. */
+  /** Los datos, por nombre. Si un nombre se repite, su valor es una lista. */
   serializeForm(): SerializedForm {
     const json: SerializedForm = {};
     if (!this._form) return json;
@@ -270,7 +278,7 @@ export class IronForm extends LitElement {
       if (this._defaults.has(field) && !overwrite) continue;
       // Los del formulario ya guardan lo suyo al empezar, para el restablecimiento nativo.
       if (overwrite || !associated.has(field)) field._saveDefault?.();
-      const saved: Defaults = { value: field.value };
+      const saved: Defaults = { value: holder(field).value };
       if ('checked' in field) saved.checked = field.checked;
       if ('invalid' in field) saved.invalid = field.invalid;
       this._defaults.set(field, saved);

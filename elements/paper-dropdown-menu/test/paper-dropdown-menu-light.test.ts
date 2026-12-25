@@ -60,6 +60,17 @@ test('muestra la selección y sube la etiqueta', async () => {
   equal(part(menu, 'label').className, 'label-is-floating', 'flotante');
 });
 
+test('placeholder: sin valor se ve en su sitio, más claro, con el rótulo arriba', async () => {
+  const menu = await mount('placeholder="Elija una"');
+  equal(text(menu), 'Elija una', 'el texto');
+  equal(part(menu, 'label').className, 'label-is-floating', 'el rótulo, arriba');
+  equal(menu.value, '', 'no es un valor');
+  const faint = getComputedStyle(part(menu, '#input')).color;
+  list(menu).selected = 0;
+  await until(() => text(menu) === 'Uno', 'al elegir, lo elegido');
+  equal(getComputedStyle(part(menu, '#input')).color === faint, false, 'y con su color');
+});
+
 test('always-float-label y no-label-float', async () => {
   const menu = await mount('always-float-label');
   equal(part(menu, 'label').className, 'label-is-floating', 'siempre');

@@ -1,5 +1,6 @@
 // Escribe `custom-elements.json` en la carpeta compilada: qué elementos hay y sus
-// atributos, propiedades, métodos, eventos, ranuras, partes y variables CSS. Lo leen los
+// atributos, propiedades, métodos, eventos, ranuras, partes y variables CSS; y las clases
+// base, los mixins, las funciones y los estilos que se exportan. Lo leen los
 // editores y otras herramientas (formato de webcomponents/custom-elements-manifest).
 //   node scripts/custom-elements.mjs [tsconfig.json]          después de compilar
 //   node scripts/custom-elements.mjs [tsconfig.json] --check  y falla si algo no está documentado
@@ -67,6 +68,7 @@ const code = new Map(
     for (const [, value] of text.matchAll(/\bexportparts="([^"]*)"/g)) for (const one of value.split(',')) parts.add(one.split(':').at(-1).trim());
     const slots = new Set([...text.matchAll(/<slot\b[^>]*?\sname="([\w-]+)"/g)].map(([, name]) => name));
     for (const [, name] of text.matchAll(/<slot\b[^>]*?\sname=\$\{([A-Z_]+)\}/g)) slots.add(constant(name));
+    for (const [, name] of text.matchAll(/_slotTemplate\('([\w-]+)'\)/g)) slots.add(name);
     if (/<slot(?![^>]*\sname=)[\s>]/.test(text)) slots.add('');
     // Los que compone: con un final fijo (`${name}-changed`) o con el nombre en una variable (`new CustomEvent(type)`).
     const ends = (found) => found.flatMap(([, value]) => [...value.matchAll(/\$\{[^}]*\}((?:-[a-z]+)+)/g)].map(([, end]) => end));
@@ -116,6 +118,16 @@ for (const file of files) {
     const scope = [...(node.body?.statements ?? []), ...file.statements].filter((one) => is.isVariableStatement(one));
     if (body) declared.set(node.name.text, { name: node.name.text, mixin: body !== node, node: body, file, scope, doc: comment(node, file) });
   }
+}
+
+/** Lo que dice de un miembro la interfaz que la clase cumple: en una mezcla, el comentario va allí. */
+function promised({ node, file }, name) {
+  const contracts = node.heritageClauses?.flatMap((clause) => [...clause.types]).map(({ typeName }) => typeName?.text) ?? [];
+  for (const contract of file.statements.filter((one) => is.isInterfaceDeclaration(one) && contracts.includes(one.name.text))) {
+    const member = [...contract.members].find((one) => one.name?.getText(file) === name);
+    if (member) return comment(member, file);
+  }
+  return '';
 }
 
 /** La clase y lo que hereda, de más cerca a más lejos: mixins y clases base. */
@@ -325,7 +337,9 @@ customElements.define = function (name, ctor, options) {
   defined.set(name, ctor);
   return define.call(this, name, ctor, options);
 };
-for (const file of files) if (existsSync(compiled(file))) await import(pathToFileURL(compiled(file)).href);
+/** Lo que exporta cada archivo ya compilado. */
+const exported = new Map();
+for (const file of files) if (existsSync(compiled(file))) exported.set(file, await import(pathToFileURL(compiled(file)).href));
 
 /** Lo que ya tiene cualquier elemento de Lit o de la página, que no se repite. */
 const common = new Set();
@@ -335,11 +349,12 @@ const common = new Set();
   for (const { name } of checker.getPropertiesOfType(made.getReturnType())) common.add(name);
 }
 const CALLBACK = /^(?:_|form\w+Callback$|(?:dis)?connectedCallback$)/;
+const INNER = /^(?:form\w+Callback$|(?:dis)?connectedCallback$)/;
 const LITERAL = /^(?:'[^']*'|"[^"]*"|-?[\d._]+|true|false|null|\[\])$/;
 const FLAGS = TypeFormatFlags.NoTruncation | TypeFormatFlags.UseSingleQuotesForStringLiteralType;
 const print = (type) => checker.typeToString(type, undefined, FLAGS);
 /** El tipo sin `undefined`, y si es un alias, lo que hay detrás (`'start' | 'end'`). */
-const plain = (type) => checker.typeToString(checker.getNonNullableType(type), undefined, FLAGS | TypeFormatFlags.InTypeAlias);
+const plain = (type) => (print(type) === 'unknown' ? 'unknown' : checker.typeToString(checker.getNonNullableType(type), undefined, FLAGS | TypeFormatFlags.InTypeAlias));
 const bare = (text) => text?.replace(/^[`'"(]+|[`'")]+$/g, '');
 const clean = (object) => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined && value !== '' && !(Array.isArray(value) && !value.length)));
 
@@ -375,12 +390,24 @@ function around(line, anywhere = false) {
   }
   return [...seen];
 }
-for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
-  const own = declared.get(ctor.name);
-  if (!own) {
-    problems.push(`${tag}: no encuentro la clase ${ctor.name}`);
-    continue;
-  }
+/** Lo que recibe y devuelve una función o un método. */
+function shape(type) {
+  const [signature] = checker.getSignaturesOfType(type, SignatureKind.Call);
+  const parameters = (signature?.getParameters() ?? []).map((one) => {
+    const parameter = one.valueDeclaration?.resolve();
+    const optional = Boolean(parameter?.questionToken || parameter?.initializer);
+    const its = checker.getTypeOfSymbol(one);
+    // A `unknown` no se le quita nada: daría `{}`.
+    const whole = !optional || print(its) === 'unknown';
+    return clean({ name: one.name, type: { text: print(whole ? its : checker.getNonNullableType(its)) }, optional: optional || undefined });
+  });
+  return { parameters, return: signature && { type: { text: print(signature.getReturnType()) } } };
+}
+/** Un comentario, en una línea y sin sus `@…`. */
+const flat = (text = '') => text.replace(/^@\w+.*$/gm, '').replace(/\s+/g, ' ').trim();
+
+/** Una clase: lo que tiene, lo que hereda y lo que dicen de ello sus comentarios. Sin `tag`, es una base que otros extienden. */
+function describe(own, ctor, tag) {
   const parents = lineage(own);
   const line = [...parents, ...helpers(parents)];
   const sources = around(line);
@@ -404,26 +431,21 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
   const properties = ctor.elementProperties ?? new Map();
   for (const symbol of checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(own.node.name)))) {
     const { name } = symbol;
-    if (CALLBACK.test(name) || (common.has(name) && !properties.has(name))) continue;
+    if ((tag ? CALLBACK : INNER).test(name) || (common.has(name) && !properties.has(name))) continue;
     const nodes = symbol.declarations.map((one) => one.resolve()).filter(Boolean);
     const owner = line.find((one) => nodes.some((node) => node.getSourceFile() === one.file && one.node.pos <= node.pos && node.end <= one.node.end)) ?? line.find((one) => nodes.some((node) => node.getSourceFile() === one.file));
     if (!owner) continue;
     const [node] = nodes;
-    if (/^\s*(?:override\s+)?(?:private|protected|static)\b/.test(owner.file.text.slice(node.getStart(owner.file), node.end))) continue;
+    const access = /^\s*(?:override\s+)?(private|protected|static)\b/.exec(owner.file.text.slice(node.getStart(owner.file), node.end))?.[1];
     // Un par `get` y `set` se documenta en uno de los dos.
-    const description = nodes.map((one) => comment(one, owner.file)).find(Boolean)?.replace(/^@\w+.*$/gm, '').replace(/\s+/g, ' ').trim();
+    const description = [...nodes.map((one) => comment(one, owner.file)), promised(owner, name)].filter(Boolean).map(flat)[0];
+    // Lo protegido es para quien extiende una base, y solo si se explica.
+    const reserved = !tag && access === 'protected' && description;
+    if ((access || name.startsWith('_')) && !reserved) continue;
+    const privacy = reserved ? 'protected' : undefined;
     const type = checker.getTypeOfSymbol(symbol);
     if (symbol.flags & SymbolFlags.Method) {
-      const [signature] = checker.getSignaturesOfType(type, SignatureKind.Call);
-      const parameters = (signature?.getParameters() ?? []).map((one) => {
-        const parameter = one.valueDeclaration?.resolve();
-        const optional = Boolean(parameter?.questionToken || parameter?.initializer);
-        const its = checker.getTypeOfSymbol(one);
-        // A `unknown` no se le quita nada: daría `{}`.
-        const whole = !optional || print(its) === 'unknown';
-        return clean({ name: one.name, type: { text: print(whole ? its : checker.getNonNullableType(its)) }, optional: optional || undefined });
-      });
-      members.set(name, clean({ kind: 'method', name, description, parameters, return: signature && { type: { text: print(signature.getReturnType()) } }, inheritedFrom: reference(owner) }));
+      members.set(name, clean({ kind: 'method', name, privacy, description, ...shape(type), inheritedFrom: reference(owner) }));
       continue;
     }
     const options = properties.get(name);
@@ -434,27 +456,27 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const text = list || description || (bare(about?.text) === bare(value) ? '' : about?.text);
     const readonly = checker.isReadonlySymbol(symbol) || undefined;
     const written = readonly && !attribute && [name.toLowerCase(), name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)].find((one) => shown.has(one));
-    members.set(name, clean({ kind: 'field', name, attribute: attribute || written || undefined, reflects: Boolean(written || (attribute && options.reflect)) || undefined, description: text, type: { text: print(type) }, default: value, readonly, inheritedFrom: reference(owner) }));
+    members.set(name, clean({ kind: 'field', name, privacy, attribute: attribute || written || undefined, reflects: Boolean(written || (attribute && options.reflect)) || undefined, description: text, type: { text: print(type) }, default: value, readonly, inheritedFrom: reference(owner) }));
     if (attribute) attributes.push(clean({ name: attribute, description: text, type: { text: plain(type) }, default: value, fieldName: name, inheritedFrom: reference(owner) }));
   }
 
-  const intro = header(own.file).split(/\n\s*\n/)[0].replace(/\s+/g, ' ').replace(new RegExp(`^\`${tag}\`(?: sobre Lit)?[:.]?\\s*`), '');
+  const intro = header(own.file).split(/\n\s*\n/)[0].replace(/\s+/g, ' ').replace(new RegExp(`^\`${tag ?? own.name}\`(?: sobre Lit)?[:.]?\\s*`), '');
   const about = sentences((own.doc || header(own.file)).replace(/^@slot[\s\S]*/m, '').replace(/^```[\s\S]*?^```$/gm, '').split(/\n\s*\n/).filter((one) => one.trim() && !/^\s{4}|^`[^`]*`$/.test(one))[0]?.replace(/^\s*- /, '').replace(/\s+/g, ' ').trim() ?? '')[0];
-  const summary = (intro && !/^Elemento propio/.test(intro) ? sentences(intro)[0] : about) ?? '';
+  const summary = (tag && intro && !/^Elemento propio/.test(intro) ? sentences(intro)[0] : about) ?? '';
   const base = parents.slice(1).find((one) => !one.mixin);
-  elements.set(tag, {
+  return {
     own,
     line,
     sources,
     reach,
     declaration: {
-      kind: 'class',
-      customElement: true,
-      name: ctor.name,
-      tagName: tag,
+      kind: own.mixin ? 'mixin' : 'class',
+      ...(tag && { customElement: true }),
+      name: own.name,
+      ...(tag && { tagName: tag }),
       summary: summary.charAt(0).toUpperCase() + summary.slice(1),
       description: (own.doc || header(own.file)).replace(/^@slot[\s\S]*/m, '').trim(),
-      superclass: reference(base) ?? (ctor.prototype instanceof LitElement ? { name: 'LitElement', package: 'lit' } : { name: 'HTMLElement', package: 'global:' }),
+      superclass: reference(base) ?? (ctor.prototype instanceof LitElement ? { name: 'LitElement', package: 'lit' } : tag ? { name: 'HTMLElement', package: 'global:' } : undefined),
       mixins: parents.slice(1, base ? parents.indexOf(base) : undefined).map(reference).reverse(),
       attributes,
       members: [...members.values()],
@@ -466,7 +488,47 @@ for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
         return clean({ name, default: value, description: bare(description) === value ? undefined : description });
       }),
     },
-  });
+  };
+}
+
+for (const [tag, ctor] of [...defined].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  const own = declared.get(ctor.name);
+  if (own) elements.set(tag, describe(own, ctor, tag));
+  else problems.push(`${tag}: no encuentro la clase ${ctor.name}`);
+}
+
+/** Lo demás que se exporta: clases base, mixins, funciones y constantes. */
+const shared = [];
+for (const [file, module] of exported) {
+  const tagged = new Set([...defined.values()].map(({ name }) => name));
+  for (const node of file.statements) {
+    if (!node.modifiers?.some((one) => one.getText(file) === 'export')) continue;
+    const name = node.name?.text;
+    if (declared.get(name)?.file === file) {
+      const own = declared.get(name);
+      if (tagged.has(name)) continue;
+      // De un mixin, lo que da a una clase cualquiera.
+      const ctor = own.mixin ? module[name](LitElement) : module[name];
+      void ctor.observedAttributes;
+      shared.push(describe(own, ctor));
+    } else if (is.isFunctionDeclaration(node) && name) {
+      shared.push({ own: { file }, line: [], declaration: clean({ kind: 'function', name, description: flat(comment(node, file)), ...shape(checker.getTypeOfSymbol(checker.getSymbolAtLocation(node.name))) }) });
+    } else if (is.isVariableStatement(node)) {
+      for (const one of node.declarationList.declarations) {
+        const type = checker.getTypeOfSymbol(checker.getSymbolAtLocation(one.name));
+        const about = { name: one.name.getText(file), description: flat(comment(node, file)) };
+        const made = shape(type);
+        if (made.return) {
+          shared.push({ own: { file }, line: [], declaration: clean({ kind: 'function', ...about, ...made }) });
+          continue;
+        }
+        // De unos estilos, las variables que leen, también a través de otros.
+        const css = print(type) === 'CSSResult' ? module[about.name].cssText : '';
+        const names = [...new Set([...css.matchAll(/var\(\s*(--[a-z][\w-]*)/g)].map(([, found]) => found))];
+        shared.push({ own: { file }, line: [], declaration: clean({ kind: 'variable', ...about, type: { text: print(type) }, cssProperties: names.map((found) => clean({ name: found, default: fallback(found, [file]) })) }) });
+      }
+    }
+  }
 }
 
 // «Los de `otro-elemento`», y los que ese otro tome a su vez de un tercero.
@@ -478,7 +540,7 @@ function borrow({ line, declaration }) {
     for (const tag of new Set(line.flatMap((one) => read(one).refs[kind]))) {
       const other = elements.get(tag);
       if (!other) {
-        problems.push(`${declaration.tagName}: remite a \`${tag}\`, que no existe`);
+        problems.push(`${declaration.tagName ?? declaration.name}: remite a \`${tag}\`, que no existe`);
         continue;
       }
       borrow(other);
@@ -486,17 +548,17 @@ function borrow({ line, declaration }) {
     }
   }
 }
-for (const one of elements.values()) borrow(one);
+for (const one of [...elements.values(), ...shared]) borrow(one);
 
 /* ---------- el archivo ---------- */
 
 const modules = new Map();
-for (const [tag, { own, declaration }] of elements) {
+for (const { own, declaration } of [...elements.values(), ...shared]) {
   const path = moduleOf(own.file);
   if (!modules.has(path)) modules.set(path, { kind: 'javascript-module', path, declarations: [], exports: [] });
   const target = { name: declaration.name, module: path };
   modules.get(path).declarations.push(clean(declaration));
-  modules.get(path).exports.push({ kind: 'js', name: declaration.name, declaration: target }, { kind: 'custom-element-definition', name: tag, declaration: target });
+  modules.get(path).exports.push({ kind: 'js', name: declaration.name, declaration: target }, ...(declaration.tagName ? [{ kind: 'custom-element-definition', name: declaration.tagName, declaration: target }] : []));
 }
 const manifest = { schemaVersion: '2.1.0', modules: [...modules.values()].sort((a, b) => (a.path < b.path ? -1 : 1)) };
 writeFileSync(join(outDir, 'custom-elements.json'), `${JSON.stringify(manifest)}\n`);

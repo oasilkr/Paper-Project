@@ -2,7 +2,7 @@ Una línea de un píxel que separa contenido, horizontal o vertical. Entre las f
 
 ## Demostración
 
-```html playground inset --paper-divider-color
+```html playground inset --paper-divider-color --paper-divider-width --paper-divider-inset
 <paper-divider></paper-divider>
 ```
 

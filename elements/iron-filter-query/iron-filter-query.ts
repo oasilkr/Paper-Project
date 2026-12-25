@@ -71,7 +71,8 @@ export function defaultFilterGet(value: unknown, key: string): unknown {
   if (typeof Element !== 'undefined' && value instanceof Element) {
     if (key === 'text') return value.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     if (key in value) return (value as unknown as Record<string, unknown>)[key];
-    return value.hasAttribute(key) ? value.getAttribute(key) : undefined;
+    // Un atributo sin valor es un sí, como en HTML.
+    return value.hasAttribute(key) ? value.getAttribute(key) || true : undefined;
   }
   if (typeof value !== 'object' && typeof value !== 'function') return undefined;
   if (value instanceof Map) return value.get(key);
@@ -133,7 +134,10 @@ function toNumber(value: unknown): number | null {
   return null;
 }
 
-/** Pone dos valores en la misma especie: fechas, números o texto. */
+/** Un sí o un no escrito, como los de un atributo; lo demás, como está. */
+const toBoolean = (value: unknown): unknown => (value === 'true' ? true : value === 'false' ? false : value);
+
+/** Pone dos valores en la misma especie: fechas, números, sí o no, o texto. */
 function coerce(a: unknown, b: unknown): [unknown, unknown] {
   if (a instanceof Date || b instanceof Date) {
     const ta = toTime(a);
@@ -145,6 +149,7 @@ function coerce(a: unknown, b: unknown): [unknown, unknown] {
     const nb = toNumber(b);
     if (na !== null && nb !== null) return [na, nb];
   }
+  if (typeof a === 'boolean' || typeof b === 'boolean') return [toBoolean(a), toBoolean(b)];
   return [a, b];
 }
 

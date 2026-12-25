@@ -16,18 +16,18 @@ const cssUrl = (url: string) => `url("${url.replace(/\\/g, '%5C').replace(/"/g, 
 const resolve = (url: string) => (url ? new URL(url, document.baseURI).href : '');
 
 /**
- * Imagen con carga controlada: tamaño `contain` o `cover`, imagen provisional,
- * fundido y estado de carga.
+ * Una imagen que llena su caja o se ve entera en ella, con otra provisional
+ * mientras carga.
  *
- * Atributos: `src`, `alt`, `crossorigin`, `prevent-load`, `sizing`,
- * `position`, `preload`, `placeholder`, `fade`, `width`, `height`.
- * De solo lectura: `loading`, `loaded`, `error`.
+ * Eventos: `loading-changed` (empieza o termina de cargar), `loaded-changed` (se
+ * ha cargado, o ya no lo está) y `error-changed` (falla, o deja de fallar). El
+ * valor nuevo va en `detail.value`.
  *
- * Eventos `loading-changed`, `loaded-changed`, `error-changed`: `detail.value`
- * es el valor nuevo. No burbujean.
+ * Variables: `--iron-image-width` (el ancho de la imagen, sin `sizing`) y
+ * `--iron-image-height` (el alto de la imagen, sin `sizing`).
  *
- * Estilo: `--iron-image-width`, `--iron-image-height`; partes `img`, `sized`
- * (la imagen cuando hay `sizing`) y `placeholder`.
+ * Partes: `img` (la imagen, sin `sizing`), `sized` (la imagen, con `sizing`) y
+ * `placeholder` (la imagen provisional).
  */
 export class IronImage extends LitElement {
   static override styles = [
@@ -92,16 +92,27 @@ export class IronImage extends LitElement {
     height: { type: String },
   };
 
+  /** La dirección de la imagen. */
   declare src: string;
+  /** Lo que se ve en ella, para quien no la ve. Vacío, es un adorno y no se anuncia. */
   declare alt: string | null;
+  /** Como en `<img>`: con qué permisos se pide a otro sitio. */
   declare crossorigin: string | null;
+  /** No la pide todavía: espera a que se quite. */
   declare preventLoad: boolean;
+  /** Cómo se ajusta a la caja: `cover` la llena y recorta lo que sobre; `contain` se ve entera. */
   declare sizing: 'contain' | 'cover' | null;
+  /** Con `sizing`, qué parte queda a la vista: `center`, `top`, `20% 50%`… */
   declare position: string;
+  /** Mientras carga, se ve en su sitio el fondo, o la imagen de `placeholder`. */
   declare preload: boolean;
+  /** Con `preload`, la imagen que se ve mientras tanto. */
   declare placeholder: string | null;
+  /** Con `preload`, la provisional se va desvaneciéndose. */
   declare fade: boolean;
+  /** El ancho de la caja: un número de píxeles o una medida de CSS. */
   declare width: string | number | null;
+  /** El alto de la caja: un número de píxeles o una medida de CSS. */
   declare height: string | number | null;
 
   private _loading = false;
@@ -125,15 +136,17 @@ export class IronImage extends LitElement {
     this.height = null;
   }
 
+  /** Se está cargando. */
   get loading(): boolean {
     return this._loading;
   }
 
+  /** Ya se ha cargado. */
   get loaded(): boolean {
     return this._loaded;
   }
 
-  /** `true` si la última `src` no se pudo cargar. */
+  /** No se ha podido cargar. */
   get error(): boolean {
     return this._error;
   }
@@ -223,15 +236,9 @@ export class IronImage extends LitElement {
     this._loaded = loaded;
     this._error = error;
     this.requestUpdate();
-    [
-      ['loading-changed', loading],
-      ['loaded-changed', loaded],
-      ['error-changed', error],
-    ].forEach(([type, value], index) => {
-      if (before[index] !== value) {
-        this.dispatchEvent(new CustomEvent(type as string, { detail: { value } }));
-      }
-    });
+    if (before[0] !== loading) this.dispatchEvent(new CustomEvent('loading-changed', { detail: { value: loading } }));
+    if (before[1] !== loaded) this.dispatchEvent(new CustomEvent('loaded-changed', { detail: { value: loaded } }));
+    if (before[2] !== error) this.dispatchEvent(new CustomEvent('error-changed', { detail: { value: error } }));
   }
 }
 

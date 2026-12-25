@@ -43,31 +43,32 @@ type Side = 0 | 1;
 const SEPARATOR = /\s*[–—]\s*|\s+(?:-|a|al|to)\s+/i;
 
 /**
- * Un campo «inicio – final» que despliega el panel; con `inline`, el panel fijo
- * en la página. El panel tiene arriba las dos fechas, que se pueden escribir, y
- * el menú «•••» de intervalos preparados; debajo, el calendario con el
- * intervalo en una franja continua. Se elige con dos pulsaciones o
- * arrastrando, y arrastrar un extremo lo mueve. El tirador de abajo deja solo
- * la semana (`compact`; `no-handle` lo quita).
+ * Un intervalo de fechas: un campo «inicio – final» que abre un panel o, con
+ * `inline`, el panel fijo en la página.
  *
- * `value` es `inicio/final` (`AAAA-MM-DD/AAAA-MM-DD`) cuando están los dos;
- * también `start` y `end`. `presets` (propiedad o JSON en el atributo) cambia
- * los intervalos del menú; `no-presets` lo quita.
+ *     <paper-date-picker-range label="Estancia"></paper-date-picker-range>
  *
- * El resto, como `paper-date-picker`: `modal`, `confirm`, `keep-open`, `min`,
- * `max`, `disabled-weekdays`, `disabled-dates`, `marked`, `locale`, `format`,
- * `required`, formulario y validación (`problem` añade `incomplete` y
- * `reversed`).
+ * El panel tiene arriba las dos fechas, que se pueden escribir, y un menú con
+ * intervalos ya preparados; debajo, el calendario con el intervalo en una franja
+ * continua. Se elige con dos pulsaciones o arrastrando, y arrastrar un extremo
+ * lo mueve. El tirador de abajo deja solo la semana.
  *
- * Eventos: `input` y `change` cuando quien lo usa completa o borra el
- * intervalo; `value-changed`, `opened-changed`, `compact-changed` e
- * `invalid-changed` (`detail.value`, no burbujean).
+ * El resto, como en `paper-date-picker`.
  *
- * Variables: `--paper-date-picker-range-width` (320px, el panel) y las de
- * `paper-date-picker`. Partes: `field`, `card`, `summary`.
+ * Eventos: `input` y `change` (quien lo usa completó o borró el intervalo),
+ * `value-changed` (cambió `value`, también por código; `detail.value`, no
+ * burbujea), `opened-changed` (se abrió o se cerró el panel; `detail.value`, no
+ * burbujea) y `compact-changed` (se plegó o se desplegó el mes; `detail.value`,
+ * no burbujea).
  *
- * @slot prefix - Contenido antes del campo.
- * @slot suffix - Contenido después del campo, antes del botón.
+ * Variables: `--paper-date-picker-range-width` (el ancho del panel, 320px),
+ * `--paper-date-picker-icon-color` (el color del botón),
+ * `--paper-date-picker-background` (el fondo del panel) y las de `paper-input` y
+ * `paper-calendar`. Partes: `field` (el `paper-input` entero), `card` (el panel)
+ * y `summary` (las dos fechas de arriba).
+ *
+ * @slot prefix - Antes del campo.
+ * @slot suffix - Después del campo, antes del botón.
  */
 export class PaperDatePickerRange extends PaperDatePickerBase {
   static override styles = [
@@ -152,10 +153,15 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
     _wrong: { state: true },
   };
 
+  /** El panel, fijo en la página, sin campo. */
   declare inline: boolean;
+  /** El calendario enseña solo una semana. */
   declare compact: boolean;
+  /** Sin el tirador que pliega el mes. */
   declare noHandle: boolean;
+  /** Los intervalos del menú: `[{ "label", "start", "end" }]`. Sin ellos, los últimos 7 y 30 días, este mes y el pasado. */
   declare presets: DatePreset[] | undefined;
+  /** Sin el menú de intervalos. */
   declare noPresets: boolean;
   /** Texto que no se entiende en cada campo del panel. */
   declare _wrong: readonly [boolean, boolean];
@@ -169,6 +175,7 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
     this._wrong = [false, false];
   }
 
+  /** El intervalo, como `inicio/final`; vacío mientras falte uno de los dos. */
   override get value(): string {
     return this._start && this._end ? `${this._start}/${this._end}` : '';
   }
@@ -177,6 +184,7 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
     this._external(...splitRange(value));
   }
 
+  /** El inicio, `AAAA-MM-DD`. */
   get start(): string {
     return this._start;
   }
@@ -185,6 +193,7 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
     this._external(cleanIso(value), this._end);
   }
 
+  /** El final, `AAAA-MM-DD`. */
   get end(): string {
     return this._end;
   }
@@ -193,11 +202,12 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
     this._external(this._start, cleanIso(value));
   }
 
-  /** El panel fijo no se abre ni se cierra. */
+  /** Abre el panel. Con `inline` no hace nada. */
   override open(): void {
     if (!this.inline) super.open();
   }
 
+  /** Lo deja sin fechas. */
   override clear(): void {
     this._wrong = [false, false];
     super.clear();

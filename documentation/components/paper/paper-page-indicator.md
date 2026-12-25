@@ -2,7 +2,7 @@ Una fila de puntos, uno por página. Dice en cuál se está y lleva a otra al pu
 
 ## Demostración
 
-```html playground count vertical --paper-page-indicator-color --paper-page-indicator-size
+```html playground count vertical --paper-page-indicator-size --paper-page-indicator-spacing --paper-page-indicator-color --paper-page-indicator-inactive-color
 <paper-page-indicator count="4" aria-label="Fotos"></paper-page-indicator>
 ```
 
@@ -167,6 +167,7 @@ equal(stage.querySelector('paper-page-indicator').offsetWidth, 96, 'cuatro de 24
 - `iron-pages` y `paper-item`: mueve las páginas y, en una fila, no la elige. <!-- prueba: paper-page-indicator: en una fila, sus puntos y flechas no tocan la lista; con for mueve unas iron-pages -->
 - `paper-tabs` y `paper-card-stack`: sobre las mismas páginas, cada uno mueve lo suyo. <!-- prueba: paper-card-stack dentro de unas páginas con pestañas y puntos: cada uno mueve lo suyo -->
 - `paper-dialog`: pulsar un punto no lo cierra. <!-- prueba: paper-card-stack en un diálogo: los puntos no lo cierran; en la última la rueda es del diálogo; Escape lo cierra -->
+- Unas páginas que llegan después, o se cambian por otras con el mismo `id`: las encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-page-indicator, for -->
 
 ## Dependencias
 

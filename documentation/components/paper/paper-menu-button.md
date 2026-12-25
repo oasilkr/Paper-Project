@@ -2,7 +2,7 @@ Junta un botón con lo que despliega: casi siempre una lista, pero cabe cualquie
 
 ## Demostración
 
-```html demo
+```html playground horizontal-align=center|right vertical-align=middle|bottom no-overlap horizontal-offset vertical-offset ignore-select close-on-activate no-animations disabled --paper-menu-button-dropdown-background
 <paper-menu-button>
   <paper-button raised slot="dropdown-trigger">Ordenar</paper-button>
   <paper-listbox slot="dropdown-content" selected="0">
@@ -119,7 +119,7 @@ menu.close();
 
 ### Alineado a la derecha
 
-`horizontal-align` y `vertical-align` dicen qué lados coinciden. Con `dynamic-align`, si no cabe, cambia de lado.
+`horizontal-align` y `vertical-align` dicen qué lados coinciden. Con `dynamic-align`, si no cabe, cambia de lado; y si tampoco, se corre lo justo.
 
 ```html demo
 <div style="display: flex; justify-content: flex-end">

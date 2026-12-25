@@ -4,7 +4,7 @@
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { applyCacheControl, isPersonalRequest, type CacheLoadContext, type CacheProvider } from '../iron-behaviors/cached-request.js';
-import { ElementLink, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
+import { ElementLink, IdWatch, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
 import { splitList } from '../iron-behaviors/lists.js';
 import { Paginator, fetchSource, type PageInfo, type PageResult, type PageSource, type PageState } from '../iron-paginator/iron-paginator.js';
 
@@ -27,44 +27,31 @@ type Action = 'next' | 'previous' | 'first' | 'last' | 'more';
  * `iron-sort`, `iron-group`…), de `src` (una dirección con `{page}`,
  * `{pageSize}`, `{offset}`, `{limit}`, `{cursor}`, que se pide con `fetch`) o
  * de `source` (un adaptador propio, síncrono o asíncrono). La página va a la
- * propiedad `items` de `for` (o `to-property`) y a `paged`.
+ * propiedad `items` de `for` y a `paged`.
  *
- * Modos: por páginas (por defecto), `cursor` (por cursores, con historial
- * para volver), `append` (cargar más: las páginas se van sumando; también
- * hacia atrás con `loadPrevious`).
+ * Va por páginas; con `cursor`, por cursores, con historial para volver; con
+ * `append`, las páginas se van sumando, también hacia atrás con
+ * `loadPrevious()`.
  *
- * Sin script: `next-from`, `previous-from`, `first-from`, `last-from` y
- * `more-from` llevan los `id` de botones (separados por comas), que se
- * desactivan cuando no hay adónde ir; un `iron-scroll-threshold` en
- * `more-from` o `next-from` carga al llegar al final (y en `previous-from`,
- * al principio). `page-from` y `page-size-from` toman la página y el tamaño
- * de un control (y le devuelven la página). `info-to` escribe en un elemento
- * el texto de `info-format`: `{from}–{to} de {total}` (también `{page}`,
- * `{pageCount}`, `{pageSize}`, `{count}`).
+ * Los botones de `next-from`, `previous-from`, `first-from`, `last-from` y
+ * `more-from` (varios, separados por comas) se desactivan cuando no hay adónde
+ * ir. Un `iron-scroll-threshold` en `more-from` o `next-from` carga al llegar al
+ * final (y en `previous-from`, al principio). En `info-format` valen `{from}`,
+ * `{to}`, `{total}`, `{page}`, `{pageCount}`, `{pageSize}` y `{count}`.
  *
- * Con `cache` (el `id` de un `iron-cache`), las páginas de `src` se guardan
- * allí con sus reglas (`ttl`, `stale`, `persist`…): volver a una página no
- * la pide otra vez mientras esté fresca y, si se renueva en segundo plano, la
- * lista se actualiza sola. Las respuestas `no-store`/`no-cache` no se
- * guardan; con credenciales, cabeceras propias o `private`, solo en memoria.
+ * Con `cache`, las páginas de `src` se guardan en un `iron-cache` con sus
+ * reglas: volver a una página no la pide otra vez mientras esté fresca y, si se
+ * renueva en segundo plano, la lista se actualiza sola. Las respuestas
+ * `no-store` y `no-cache` no se guardan; con credenciales, cabeceras propias o
+ * `private`, solo en memoria.
  *
- * Atributos: `page`, `page-size` (10), `cursor`, `append`, `keep-page` (no
- * vuelve a la primera página cuando cambian los datos), `no-cache`,
- * `prefetch` (trae la siguiente por adelantado), `src`, `cache`, `items-path`,
- * `total-path`, `next-cursor-path`, `previous-cursor-path`, `has-next-path`,
- * `for`, `from`, `from-property`, `to-property`. Refleja `loading`, `empty`,
- * `at-start` y `at-end`, para el estilo (`:has(iron-paginate[loading])`).
+ * Lleva los atributos `loading`, `empty`, `at-start` y `at-end`, para el estilo
+ * (`:has(iron-paginate[loading])`).
  *
- * Propiedades: `items`, `source`, `params` (más valores para `src`),
- * `fetchOptions` (cabeceras…). Solo lectura: `paged`, `info` (todos los
- * metadatos, con `pages` para botones de página), `total`, `pageCount`,
- * `hasNext`, `hasPrevious`, `loading`, `error`. Métodos: `next()`,
- * `previous()`, `first()`, `last()`, `goTo(page)`, `loadMore()`,
- * `loadPrevious()`, `reload()`, `reset()`.
- *
- * Eventos (`detail.value`, sin burbujeo): `paged-changed`, `info-changed`,
- * `page-changed`. Con un fallo, `iron-paginate-error` (`detail.error`) y se
- * queda lo que había.
+ * Eventos: `paged-changed` (cambia lo que se ve; `detail.value`),
+ * `info-changed` (cambia algo de la página; `detail.value`), `page-changed`
+ * (cambia `page`; `detail.value`) e `iron-paginate-error` (ha fallado una
+ * página, y se queda lo que había; `detail.error`).
  *
  * El motor (`Paginator` y sus fuentes) está en `iron-paginator`, sin
  * dependencias.
@@ -110,39 +97,67 @@ export class IronPaginate extends LitElement {
     infoFormat: { type: String, attribute: 'info-format' },
   };
 
+  /** Los datos, si no salen de `from`. */
   declare items: Iterable<unknown> | null | undefined;
+  /** Una función propia que trae cada página. */
   declare source: PageSource<unknown> | null | undefined;
+  /** Más valores para escribir en `src`. */
   declare params: Readonly<Record<string, unknown>> | null | undefined;
+  /** Cabeceras y demás opciones de `fetch()`, para `src`. */
   declare fetchOptions: RequestInit | null | undefined;
+  /** La dirección de cada página: `/api/pedidos?pagina={page}`. */
   declare src: string | null | undefined;
+  /** La página, desde 1. */
   declare page: number;
+  /** Cuántos van en cada página. */
   declare pageSize: number;
+  /** El servidor da un cursor en vez de un número de página. */
   declare cursor: boolean;
-  /** Atributo `append` (la propiedad no puede llamarse así: `append()` es de todos los elementos). */
+  /** Atributo `append`: lo nuevo se suma a lo que ya se ve. */
   declare appendMode: boolean;
+  /** Al cambiar los datos sigue en la misma página, en vez de volver a la primera. */
   declare keepPage: boolean;
-  /** No guarda las páginas recibidas: las pide cada vez. */
+  /** Pide cada página otra vez, aunque ya se haya visto. */
   declare noCache: boolean;
+  /** Pide la siguiente por adelantado. */
   declare prefetch: boolean;
+  /** En la respuesta de `src`, dónde está la lista: `datos.filas`. */
   declare itemsPath: string | null | undefined;
+  /** En la respuesta, dónde está el total. */
   declare totalPath: string | null | undefined;
+  /** En la respuesta, dónde está el cursor siguiente. */
   declare nextCursorPath: string | null | undefined;
+  /** En la respuesta, dónde está el cursor anterior. */
   declare previousCursorPath: string | null | undefined;
+  /** En la respuesta, dónde dice si hay más. */
   declare hasNextPath: string | null | undefined;
-  /** `id` de un `iron-cache` para las páginas de `src`. */
+  /** El `id` de un `iron-cache` donde guardar las páginas de `src`. */
   declare cache: string | null | undefined;
+  /** El `id` de la lista que recibe la página. Puede llegar después. */
   declare for: string | null | undefined;
+  /** El `id` de dónde salen los datos. */
   declare from: string | null | undefined;
+  /** Qué propiedad de `from` los lleva, si no es la suya de siempre. */
   declare fromProperty: string | null | undefined;
+  /** Qué propiedad de `for` la recibe, si no es `items`. */
   declare toProperty: string | null | undefined;
+  /** El `id` de los botones que pasan a la siguiente. */
   declare nextFrom: string | null | undefined;
+  /** El `id` de los botones que vuelven a la anterior. */
   declare previousFrom: string | null | undefined;
+  /** El `id` de los botones que van a la primera. */
   declare firstFrom: string | null | undefined;
+  /** El `id` de los botones que van a la última. */
   declare lastFrom: string | null | undefined;
+  /** El `id` de lo que carga más: un botón o un `iron-scroll-threshold`. */
   declare moreFrom: string | null | undefined;
+  /** El `id` de un control con el número de página, en los dos sentidos. */
   declare pageFrom: string | null | undefined;
+  /** El `id` de un control que dice cuántos van en cada página. */
   declare pageSizeFrom: string | null | undefined;
+  /** El `id` de dónde se escribe por qué página va. */
   declare infoTo: string | null | undefined;
+  /** Cómo se escribe: `{from}–{to} de {total}`. */
   declare infoFormat: string | null | undefined;
 
   private _pager: Paginator<unknown> | null = null;
@@ -157,6 +172,11 @@ export class IronPaginate extends LitElement {
   /** Principio de las claves de estas páginas en la caché. */
   private _cachePrefix: unknown[] | null = null;
   private _refreshing = false;
+  /** Lo que nombran `for` y los demás puede llegar después, o cambiarse. */
+  private readonly _named = new IdWatch(this, () => {
+    this._connectLinks();
+    this._output();
+  });
   private readonly _source = new ElementLink(this, () => {
     this._dataChanged = true;
     this._schedule();
@@ -188,60 +208,74 @@ export class IronPaginate extends LitElement {
     return this._state?.items ?? [];
   }
 
+  /** Todo sobre la página: `page`, `from`, `to`, `total`, `pages` y lo demás. */
   get info(): PageInfo | null {
     return this._state?.info ?? null;
   }
 
+  /** Cuántos hay en total. `null` si no se sabe. */
   get total(): number | null {
     return this.info?.total ?? null;
   }
 
+  /** Cuántas páginas hay. `null` si no se sabe. */
   get pageCount(): number | null {
     return this.info?.pageCount ?? null;
   }
 
+  /** Hay otra detrás. */
   get hasNext(): boolean {
     return this.info?.hasNext ?? false;
   }
 
+  /** Hay otra delante. */
   get hasPrevious(): boolean {
     return this.info?.hasPrevious ?? false;
   }
 
+  /** Está trayendo una página. */
   get loading(): boolean {
     return this.info?.loading ?? false;
   }
 
+  /** Por qué falló la última página, o `null`. */
   get error(): unknown {
     return this.info?.error ?? null;
   }
 
   /* ---------- Navegación ---------- */
 
+  /** Pasa a la siguiente. */
   next(): Promise<unknown> {
     return this._go((pager) => pager.next());
   }
 
+  /** Vuelve a la anterior. */
   previous(): Promise<unknown> {
     return this._go((pager) => pager.previous());
   }
 
+  /** Va a la primera. */
   first(): Promise<unknown> {
     return this._go((pager) => pager.first());
   }
 
+  /** Va a la última, si se sabe cuál es. */
   last(): Promise<unknown> {
     return this._go((pager) => pager.last());
   }
 
+  /** Va a esa página. */
   goTo(page: number): Promise<unknown> {
     return this._go((pager) => pager.goTo(page));
   }
 
+  /** Trae la siguiente y la suma a lo que se ve. */
   loadMore(): Promise<unknown> {
     return this._go((pager) => pager.loadMore());
   }
 
+  /** Trae la anterior y la pone delante de lo que se ve. */
   loadPrevious(): Promise<unknown> {
     return this._go((pager) => pager.loadPrevious());
   }
@@ -281,6 +315,7 @@ export class IronPaginate extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._named.stop();
     this._source.disconnect();
     this._pageLink.disconnect();
     this._sizeLink.disconnect();
@@ -317,7 +352,9 @@ export class IronPaginate extends LitElement {
       if (Number.isFinite(size) && size >= 1) this.pageSize = Math.floor(size);
     }
     const root = this.getRootNode() as Document | ShadowRoot;
-    this._target = this.for ? ((root.getElementById?.(this.for) ?? null) as Linked | null) : null;
+    const controls = [this.nextFrom, this.previousFrom, this.firstFrom, this.lastFrom, this.moreFrom].flatMap(splitList);
+    const [target] = this._named.watch([this.for || null, this.infoTo, ...controls]);
+    this._target = this.for ? ((target ?? null) as Linked | null) : null;
     if (this._target && !this._target.matches(':defined')) void customElements.whenDefined(this._target.localName).then(() => this._output());
     this._bindControls(root);
     this._writeInfo();

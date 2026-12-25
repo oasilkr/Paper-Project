@@ -59,10 +59,10 @@ export class IronMeta {
 /**
  * Registra o lee un dato compartido desde el marcado.
  *
- * Atributos: `type` (`default`), `key`, `value`, `self` (el valor es el propio
- * elemento). Con `value`, lo registra; sin él, lee el que haya.
+ * Con `value`, lo registra; sin él, lee el que haya. En JavaScript, lo mismo se
+ * hace con la clase `IronMeta`.
  *
- * Evento `value-changed` (`detail.value`, no burbujea).
+ * Eventos: `value-changed` (cambia el valor; el nuevo, en `detail.value`).
  */
 export class IronMetaElement extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -72,8 +72,11 @@ export class IronMetaElement extends LitElement {
     self: { type: Boolean },
   };
 
+  /** La clase de dato. Dos iguales de clave no se pisan si son de tipos distintos. */
   declare type: string;
+  /** Su nombre dentro del tipo. */
   declare key: string | undefined;
+  /** El valor es el propio elemento. */
   declare self: boolean;
 
   private _value: unknown;
@@ -86,6 +89,7 @@ export class IronMetaElement extends LitElement {
     this.self = false;
   }
 
+  /** El dato. Desde el HTML es siempre un texto; con JavaScript, lo que sea. */
   get value(): unknown {
     return this._value;
   }
@@ -100,6 +104,7 @@ export class IronMetaElement extends LitElement {
     return new IronMeta({ type: this.type }).list;
   }
 
+  /** El valor de otra clave del mismo tipo. */
   byKey(key: string): unknown {
     return new IronMeta({ type: this.type, key }).value;
   }

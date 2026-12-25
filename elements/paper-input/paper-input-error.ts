@@ -8,9 +8,11 @@ import { paperFontCaption } from '../paper-styles/typography.js';
 import { announceAddon, type PaperInputAddon, type PaperInputState } from './paper-input-addon.js';
 
 /**
- * Mensaje de error de `paper-input-container`; visible solo cuando el campo no
- * es válido (`invalid`, reflejado y de solo lectura). Abre su sitio al salir y lo
- * devuelve al irse; en el original se pintaba encima de lo que hubiera debajo.
+ * El mensaje de error de un `paper-input-container`. Solo se ve cuando el campo
+ * no vale: abre su sitio al salir y lo devuelve al irse. `paper-input` ya trae el
+ * suyo con `error-message`.
+ *
+ * @slot - El mensaje.
  */
 export class PaperInputError extends LitElement implements PaperInputAddon {
   static override styles = css`
@@ -57,10 +59,12 @@ export class PaperInputError extends LitElement implements PaperInputAddon {
 
   private _invalid = false;
 
+  /** El campo no vale: el mensaje se ve. */
   get invalid(): boolean {
     return this._invalid;
   }
 
+  /** Lo llama `paper-input-container` cuando cambia el campo. */
   updateAddon(state: PaperInputState): void {
     this._invalid = state.invalid;
     this.toggleAttribute('invalid', state.invalid);

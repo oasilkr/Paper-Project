@@ -71,57 +71,55 @@ const LABELS: Record<string, TimepickerLabels> = {
   },
 };
 
+interface Column {
+  part: 'h' | 'm' | 'p';
+  label: string;
+  values: number[];
+  texts: string[];
+  chosen: number | null;
+  /** Lo que queda fuera de `min` y `max`. */
+  out: boolean[];
+}
+
 /** Avisos de las piezas de dentro que no deben salir del selector. */
 const PRIVATE_EVENTS = ['opened-changed', 'iron-overlay-opened', 'iron-overlay-closed', 'iron-overlay-canceled', 'iron-select', 'iron-deselect', 'iron-activate', 'iron-items-changed', 'selected-changed'];
 
 /**
- * `<paper-timepicker label="Hora" value="14:30"></paper-timepicker>`
+ * Un campo de hora. Se escribe (`14:30`, `2:30 pm`, `1430`, `9`) o se elige de
+ * una lista, que se abre con el botón, con un clic en el campo o con las
+ * flechas.
  *
- * `value` es `HH:MM` de 24 horas, vacío sin hora. Se escribe la hora (`14:30`,
- * `2:30 pm`, `1430`, `9`) o se elige de la lista, que se abre con el botón,
- * con un clic en el campo (`no-open-on-click` lo evita) o con las flechas.
+ *     <paper-timepicker label="Hora" value="14:30"></paper-timepicker>
  *
- * - `interval`: cada cuánto hay una opción (`30` por defecto; también `15m`,
- *   `1h`, `1.5h`, `1h30m`).
- * - `columns`: en vez de una lista de horas, una columna de horas y otra de
- *   minutos (y otra de a. m. y p. m. con `hour-cycle="12"`), con lo elegido
- *   arriba. Elegir la hora pasa a los minutos; elegir el último dato cierra.
- *   Con `infinite`, las columnas largas no se acaban: empiezan en lo elegido
- *   y siguen en círculo, con la rueda y con las flechas. Flechas izquierda y derecha
- *   cambian de columna. `minute-step` (1 por defecto) espacia los minutos.
- * - `keep-open`: elegir no cierra la lista; se cierra con Escape, Tab, un
- *   clic fuera o el botón. Como en `paper-date-picker`.
- * - `options`: las horas de la lista, a mano (`"08:00, 12:30, 18:00"`);
- *   reemplaza a `interval`.
- * - `min` y `max` (`HH:MM`): acotan la lista y la validación.
- * - `locale` y `hour-cycle` (`12` o `24`): cómo se escribe; por defecto, el
- *   del idioma de la página.
- * - De `paper-input`: `label`, `placeholder`, `error-message`,
- *   `auto-validate`, `no-label-float`, `always-float-label`, `required`,
- *   `readonly`, `disabled`, `name`.
+ * Con `columns`, en vez de una lista de horas hay una columna de horas y otra de
+ * minutos, y con 12 horas otra de a. m. y p. m. Elegir la hora pasa a los
+ * minutos; elegir en la última columna cierra. Lo que queda fuera de `min` y
+ * `max` sale deshabilitado.
  *
  * Pulsar lo que abre la lista hace sobre todo el campo la onda de
- * `paper-dropdown-menu`, como en `paper-date-picker` (`noink` la quita).
+ * `paper-dropdown-menu`, como en `paper-date-picker`.
  *
- * En un `<form>` envía `value` con `name` y participa en la validación:
- * `problem` dice qué falla (`badInput`, `valueMissing`, `rangeUnderflow`,
- * `rangeOverflow`).
+ * En un `<form>` envía `value` con `name` y participa en la validación.
  *
- * Teclado en el campo: flecha abajo o arriba (o Alt+abajo) abre la lista con
- * el foco en la hora elegida o en la siguiente a la escrita; en la lista,
- * flechas, Intro elige, Escape cierra y devuelve el foco al campo.
+ * Teclado en el campo: las flechas abajo y arriba abren la lista con el foco en
+ * la hora elegida o en la siguiente a la escrita. En la lista, flechas, Intro
+ * elige, Escape cierra y devuelve el foco al campo. En columnas, las flechas
+ * izquierda y derecha pasan de una a otra.
  *
- * Eventos: `input` y `change` cuando cambia quien lo usa; `value-changed` y
- * `opened-changed` (`detail.value`, no burbujean).
+ * Eventos: `input` y `change` (quien lo usa cambió `value`: al elegir o al salir
+ * del campo), `value-changed` (cambió `value`, también por código;
+ * `detail.value`, no burbujea) y `opened-changed` (se abrió o se cerró la lista;
+ * `detail.value`, no burbujea).
  *
- * Variables: las de `paper-input`; `--paper-timepicker-max-height` (alto de
- * la lista, 256 px), `--paper-timepicker-background` (fondo de la lista),
- * `--paper-timepicker-icon-color` y, con `columns`, las de lo elegido:
- * `--paper-timepicker-selected-background` y `--paper-timepicker-selected-color`.
- * Parte `field` (el `paper-input`).
+ * Variables: las de `paper-input`; `--paper-timepicker-max-height` (la altura
+ * máxima de la lista), `--paper-timepicker-background` (el fondo de la lista),
+ * `--paper-timepicker-icon-color` (el color del reloj),
+ * `--paper-timepicker-selected-background` (en columnas, el fondo de lo elegido)
+ * y `--paper-timepicker-selected-color` (en columnas, la letra de lo elegido).
+ * Partes: `field` (el `paper-input` entero).
  *
- * @slot prefix - Contenido antes del campo.
- * @slot suffix - Contenido después del campo, antes del botón.
+ * @slot prefix - Antes del campo.
+ * @slot suffix - Después del campo, antes del botón.
  */
 export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(LitElement)) implements IronFormField, IronValidatable {
   static readonly keepsOwnChoices: boolean = true;
@@ -171,7 +169,6 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
       }
 
       .toggle {
-        margin-block: -8px;
         margin-inline: 4px -8px;
         color: var(--paper-timepicker-icon-color, var(--secondary-text-color, #737373));
       }
@@ -248,29 +245,51 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
   /** La etiqueta del campo. */
   declare label: string | undefined;
+  /** La ayuda que se ve con el campo vacío. */
   declare placeholder: string;
+  /** Cada cuánto hay una hora en la lista: `30` minutos, `15m`, `1h`, `1.5h` o `1h30m`. */
   declare interval: string;
+  /** Las horas de la lista, a mano (`"08:00, 12:30, 18:00"`), en vez de cada `interval`. */
   declare options: string | undefined;
+  /** Una columna de horas y otra de minutos, en vez de una lista. */
   declare columns: boolean;
+  /** Con `columns`, las columnas empiezan en lo elegido y siguen en círculo. */
   declare infinite: boolean;
+  /** Con `columns`, cada cuántos minutos hay una opción. */
   declare minuteStep: string;
+  /** La primera hora que vale, como `HH:MM`. */
   declare min: string | undefined;
+  /** La última hora que vale, como `HH:MM`. */
   declare max: string | undefined;
+  /** El idioma en que se escribe la hora y el de sus textos. Sin él, el de la página. */
   declare locale: string | undefined;
+  /** Con a. m. y p. m. (`12`) o sin ellos (`24`). Sin él, como se use en el idioma. */
   declare hourCycle: '12' | '24' | undefined;
+  /** No vale vacío. */
   declare required: boolean;
+  /** Se lee y se copia, pero no se cambia. */
   declare readonly: boolean;
+  /** No se puede usar, ni se envía. */
   declare disabled: boolean;
+  /** El nombre con que se envía `value` en un formulario. */
   declare name: string | undefined;
+  /** El mensaje de error. Sin él, uno que dice qué falla, en el idioma de la página. */
   declare errorMessage: string | undefined;
+  /** Se valida al elegir y al salir del campo. */
   declare autoValidate: boolean;
+  /** La etiqueta no sube al escribir: desaparece. */
   declare noLabelFloat: boolean;
+  /** La etiqueta va siempre arriba. */
   declare alwaysFloatLabel: boolean;
+  /** Un clic en el campo no abre la lista: solo el botón y las flechas. */
   declare noOpenOnClick: boolean;
+  /** Elegir no cierra la lista: la cierran Escape, el tabulador, un clic fuera o el botón. */
   declare keepOpen: boolean;
+  /** La lista se abre y se cierra sin animación. */
   declare noAnimations: boolean;
   /** Sin la onda al pulsar el campo. */
   declare noink: boolean;
+  /** Sus textos: `open`, `choose`, `hours`, `minutes`, `period` y los errores `badInput`, `valueMissing`, `rangeUnderflow` y `rangeOverflow`. */
   declare labels: Partial<TimepickerLabels> | undefined;
   declare private _opened: boolean;
   declare private _used: boolean;
@@ -311,6 +330,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
   /* ------------------------------------------------------------- valor */
 
+  /** La hora, como `HH:MM` de 24 horas; vacío si no hay. */
   get value(): string {
     return this._time === null ? '' : toClock(this._time);
   }
@@ -320,6 +340,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     this._committed = this.value;
   }
 
+  /** La lista está abierta. */
   get opened(): boolean {
     return this._opened;
   }
@@ -333,7 +354,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     return false;
   }
 
-  /** Por qué no vale lo que hay, o `null`. */
+  /** Por qué no vale: `badInput`, `valueMissing`, `rangeUnderflow`, `rangeOverflow` o `null`. */
   get problem(): TimepickerProblem | null {
     if (this._bad !== null) return 'badInput';
     if (this._time === null) return this.required ? 'valueMissing' : null;
@@ -355,21 +376,23 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
   /* ------------------------------------------------------------ órdenes */
 
+  /** Abre la lista. */
   open(): void {
     if (this._opened || this._blocked) return;
     this._used = true;
-    const now = new Date();
-    this._anchor = this._time ?? now.getHours() * 60 + now.getMinutes();
+    this._anchor = this._time ?? this._now;
     this._setOpened(true);
     void this._show();
   }
 
+  /** Cierra la lista. */
   close(): void {
     if (!this._opened) return;
     this._dropdown?.close();
     this._setOpened(false);
   }
 
+  /** Abre la lista o la cierra. */
   toggle(): void {
     if (this._opened) this.close();
     else this.open();
@@ -433,6 +456,18 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     return timeOptions(parseInterval(this.interval) ?? 30, fromClock(this.min), fromClock(this.max), listed);
   }
 
+  /** La hora de ahora o, si queda fuera de `min` y `max`, el límite más cercano. */
+  private get _now(): number {
+    const now = new Date();
+    const time = now.getHours() * 60 + now.getMinutes();
+    return Math.max(fromClock(this.min) ?? 0, Math.min(time, fromClock(this.max) ?? time));
+  }
+
+  /** Entre `min` y `max`. */
+  private _fits(time: number): boolean {
+    return time >= (fromClock(this.min) ?? 0) && time <= (fromClock(this.max) ?? time);
+  }
+
   private _write(minutes: number | null): string {
     return minutes === null ? '' : formatTime(minutes, this._locale, this.hourCycle);
   }
@@ -485,8 +520,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     const times = this._times;
     const exact = this._time === null ? -1 : times.indexOf(this._time);
     if (exact >= 0) return exact;
-    const now = new Date();
-    const reference = this._time ?? now.getHours() * 60 + now.getMinutes();
+    const reference = this._time ?? this._now;
     const next = times.findIndex((time) => time >= reference);
     return next >= 0 ? next : 0;
   }
@@ -561,11 +595,16 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     `;
   }
 
+  /** Los minutos de la columna, cada `minute-step`. */
+  private get _minutes(): number[] {
+    const step = Math.min(59, Math.max(1, Math.round(parseInterval(this.minuteStep) ?? 1)));
+    return [...Array(Math.ceil(60 / step)).keys()].map((one) => one * step);
+  }
+
   /** Las columnas: horas, minutos y, en 12 horas, a. m. y p. m. */
-  private get _columnData(): Array<{ part: 'h' | 'm' | 'p'; label: string; values: number[]; texts: string[]; chosen: number | null }> {
+  private get _columnData(): Column[] {
     const texts = this._texts;
     const twelve = this._twelve;
-    const step = Math.min(59, Math.max(1, Math.round(parseInterval(this.minuteStep) ?? 1)));
     // Solo en círculo empiezan en lo elegido; si no, van en su orden.
     const rotate = (values: number[], start: number) => {
       if (!this.infinite) return values;
@@ -575,23 +614,41 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     const time = this._time;
     const anchorHour = Math.floor(this._anchor / 60);
     const hours = rotate([...Array(twelve ? 12 : 24).keys()], twelve ? anchorHour % 12 : anchorHour);
-    const minutes = rotate(
-      [...Array(Math.ceil(60 / step)).keys()].map((one) => one * step),
-      this._anchor % 60,
-    );
+    const lattice = this._minutes;
+    const minutes = rotate(lattice, this._anchor % 60);
+    // Lo que se elige se junta con lo que ya hay; sin hora, con la de ahora.
+    const base = Math.floor((time ?? this._anchor) / 60);
+    const half = base >= 12 ? 12 : 0;
+    const opens = (hour: number) => lattice.some((minute) => this._fits(hour * 60 + minute));
     const two = (value: number) => String(value).padStart(2, '0');
-    const columns: Array<{ part: 'h' | 'm' | 'p'; label: string; values: number[]; texts: string[]; chosen: number | null }> = [
+    const columns: Column[] = [
       {
         part: 'h',
         label: texts.hours,
         values: hours,
         texts: hours.map((hour) => (twelve ? String(hour || 12) : two(hour))),
         chosen: time === null ? null : twelve ? Math.floor(time / 60) % 12 : Math.floor(time / 60),
+        out: hours.map((hour) => !opens(twelve ? hour + half : hour)),
       },
-      { part: 'm', label: texts.minutes, values: minutes, texts: minutes.map(two), chosen: time === null ? null : time % 60 },
+      {
+        part: 'm',
+        label: texts.minutes,
+        values: minutes,
+        texts: minutes.map(two),
+        chosen: time === null ? null : time % 60,
+        out: minutes.map((minute) => !this._fits(base * 60 + minute)),
+      },
     ];
     if (twelve) {
-      columns.push({ part: 'p', label: texts.period, values: [0, 1], texts: this._periods, chosen: time === null ? null : Number(time >= 720) });
+      const morning = [...Array(12).keys()];
+      columns.push({
+        part: 'p',
+        label: texts.period,
+        values: [0, 1],
+        texts: this._periods,
+        chosen: time === null ? null : Number(time >= 720),
+        out: [0, 12].map((from) => !morning.some((hour) => opens(from + hour))),
+      });
     }
     return columns;
   }
@@ -610,7 +667,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
   private _renderColumns() {
     return html`<div class="columns" @keydown=${this._onColumnsKey}>
-      ${this._columnData.map(({ part, label, values, texts, chosen }) => {
+      ${this._columnData.map(({ part, label, values, texts, chosen, out }) => {
         const index = chosen === null ? -1 : values.indexOf(chosen);
         // Una columna más alta que la vista no se acaba: tres copias, y se mira siempre la del medio.
         const loop = this.infinite && values.length > LOOP_MIN;
@@ -629,7 +686,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
           ${copies.map((copy) =>
             values.map(
               (value, i) =>
-                html`<paper-item data-value=${value} data-copy=${copy} ?data-chosen=${value === chosen} aria-hidden=${copy === 1 ? nothing : 'true'}
+                html`<paper-item data-value=${value} data-copy=${copy} ?data-chosen=${value === chosen} ?disabled=${out[i]} aria-hidden=${copy === 1 ? nothing : 'true'}
                   >${texts[i]}</paper-item
                 >`,
             ),
@@ -645,12 +702,15 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     return [...(this.renderRoot?.querySelectorAll<PaperListbox>('paper-listbox.column') ?? [])];
   }
 
-  /** Lleva el foco a la columna `index`: a lo elegido en ella, o a lo primero. */
+  /** Donde entra el foco en una columna: lo elegido, o lo primero que se puede elegir. */
+  private _entry(column: PaperListbox | undefined): HTMLElement | undefined {
+    const first = column?.items.find((item) => (item as HTMLElement).dataset['copy'] === '1' && !item.hasAttribute('disabled'));
+    const chosen = column?.selectedItem;
+    return (chosen && !chosen.hasAttribute('disabled') ? chosen : first) as HTMLElement | undefined;
+  }
+
   private _focusColumn(index: number): void {
-    const column = this._columns[index];
-    if (!column) return;
-    const first = column.items.find((item) => (item as HTMLElement).dataset['copy'] === '1');
-    ((column.selectedItem ?? first) as HTMLElement | undefined)?.focus();
+    this._entry(this._columns[index])?.focus();
   }
 
   /** Lo que mide una copia de los valores de una columna circular. */
@@ -738,13 +798,13 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
       // Cada columna empieza en lo elegido: arriba del todo.
       for (const column of this._columns) this._centerColumn(column);
     }
-    const first = this._columns[0];
     dropdown.positionTarget = field;
     dropdown.noOverlap = true;
+    dropdown._stacks = true;
     dropdown.verticalAlign = 'top';
     dropdown.horizontalAlign = 'left';
     dropdown.noAutoFocus = !this._byKeyboard;
-    dropdown.focusTarget = (this.columns ? ((first?.selectedItem ?? first?.items[0]) as HTMLElement | undefined) : item) ?? list;
+    dropdown.focusTarget = (this.columns ? this._entry(this._columns[0]) : item) ?? list;
     dropdown.open();
     // La opción marcada, en el centro de la lista.
     requestAnimationFrame(() => {
@@ -826,6 +886,8 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     if ((event.composedPath()[0] as Element).localName !== 'input') return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
+      // La lista empieza en lo que se acaba de escribir.
+      this._commitTyped();
       this._byKeyboard = true;
       if (this._opened) this._focusList();
       else {
@@ -858,6 +920,10 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
   private _onActivate(event: CustomEvent<{ item: HTMLElement }>): void {
     const part = (event.currentTarget as HTMLElement).dataset['part'];
+    if (event.detail.item.hasAttribute('disabled')) {
+      event.preventDefault();
+      return;
+    }
     if (part) {
       this._pickPart(part as 'h' | 'm' | 'p', Number(event.detail.item.dataset['value']), event.currentTarget as PaperListbox);
       return;
@@ -872,6 +938,16 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     field?.focus();
   }
 
+  /** `time` o, si queda fuera de los límites, la más cercana en esa hora; con a. m. y p. m., en esa mitad del día. */
+  private _nearest(time: number, part: 'h' | 'm' | 'p'): number {
+    if (this._fits(time)) return time;
+    const [from, length] = part === 'p' ? [time < 720 ? 0 : 12, 12] : [Math.floor(time / 60), 1];
+    const valid = Array.from({ length }, (_, i) => this._minutes.map((minute) => (from + i) * 60 + minute))
+      .flat()
+      .filter((one) => this._fits(one));
+    return valid.reduce((best, one) => (Math.abs(one - time) < Math.abs(best - time) ? one : best), valid[0] ?? time);
+  }
+
   /** Cambia una parte de la hora; pasa a la columna siguiente o, en la última, cierra. */
   private _pickPart(part: 'h' | 'm' | 'p', value: number, column: PaperListbox): void {
     const base = this._time ?? Math.floor(this._anchor / 60) * 60;
@@ -880,7 +956,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
     if (part === 'm') minutes = value;
     else if (part === 'p') hours = (hours % 12) + value * 12;
     else hours = this._twelve ? value + (hours >= 12 ? 12 : 0) : value;
-    this._setTime(hours * 60 + minutes);
+    this._setTime(this._nearest(hours * 60 + minutes, part));
     const field = this._field;
     if (field) field.value = this._shown;
     this._userDone();

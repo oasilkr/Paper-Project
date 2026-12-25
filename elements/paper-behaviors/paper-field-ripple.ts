@@ -12,6 +12,7 @@ import { css, html } from 'lit';
 import '../paper-ripple/paper-ripple.js';
 import type { PaperRipple, RipplePoint } from '../paper-ripple/paper-ripple.js';
 
+/** Dónde cae la onda dentro de `.trigger`, con etiqueta, sin ella y con borde. */
 export const paperFieldRippleStyles = css`
   .trigger {
     position: relative;
@@ -40,7 +41,7 @@ export const paperFieldRippleStyles = css`
   }
 `;
 
-/** La onda, sin escuchar nada por su cuenta. */
+/** La onda, para poner delante del campo. No escucha nada por su cuenta. */
 export const paperFieldRipple = (noink: boolean) => html`<paper-ripple .target=${null} .noink=${noink} aria-hidden="true"></paper-ripple>`;
 
 /** Hace la onda desde donde se pulsa y la suelta al levantar el puntero. */

@@ -7,6 +7,9 @@
  * Con `has-scrolling-region`, si el contenido no cabe y no lleva nada a lo que
  * llegar con Tab, Tab llega a él, para las flechas.
  *
+ * Lo que se abre en el contenido (un diálogo, un menú) sale por delante de la
+ * barra; mientras tanto lleva el atributo `layers-open`.
+ *
  * Parte `content` (la caja del contenido).
  *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
@@ -15,7 +18,7 @@
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { syncScrollerStop } from '../iron-overlay-behavior/iron-focusables-helper.js';
-import { AppLayoutMixin } from './app-layout-behavior.js';
+import { AppLayoutMixin, watchContentLayers } from './app-layout-behavior.js';
 
 type HeaderLike = HTMLElement & { scrollTarget?: unknown; fixed?: boolean; condenses?: boolean };
 
@@ -81,6 +84,14 @@ export class AppHeaderLayout extends AppLayoutMixin(LitElement) {
       position: relative;
       z-index: 0;
     }
+    /* Con algo abierto en el contenido: eso sale por delante de la barra; lo demás sigue detrás (añadido propio). */
+    :host([layers-open]),
+    :host([layers-open]) #contentContainer {
+      z-index: auto;
+    }
+    :host([layers-open]) #wrapper ::slotted([slot='header']) {
+      z-index: 9;
+    }
     @media print {
       :host([has-scrolling-region]) #wrapper #contentContainer {
         overflow-y: visible;
@@ -97,6 +108,7 @@ export class AppHeaderLayout extends AppLayoutMixin(LitElement) {
   constructor() {
     super();
     this.hasScrollingRegion = false;
+    watchContentLayers(this);
   }
 
   /** El elemento del hueco `header`. */

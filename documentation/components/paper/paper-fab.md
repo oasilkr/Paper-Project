@@ -2,7 +2,7 @@ El botón de la acción principal de una pantalla: redondo, del color de acento 
 
 ## Demostración
 
-```html playground icon mini disabled noink --paper-fab-background
+```html playground icon label mini disabled noink --paper-fab-background --paper-fab-keyboard-focus-background --paper-fab-disabled-background --paper-fab-disabled-text
 <paper-fab icon="add" label="Añadir"></paper-fab>
 ```
 

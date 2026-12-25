@@ -47,12 +47,24 @@ export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) im
       max-width: 100%;
       overflow: hidden;
       border: 1px solid var(--paper-segmented-button-border-color, rgba(0, 0, 0, 0.38));
-      border-radius: 2px;
+      border-radius: 6px;
       vertical-align: middle;
     }
 
     :host([hidden]) {
       display: none !important;
+    }
+
+    /* Las de los extremos siguen la esquina del grupo, menos su borde: así su
+       contorno de foco sale entero. */
+    ::slotted(paper-segment:first-of-type) {
+      border-start-start-radius: 5px;
+      border-end-start-radius: 5px;
+    }
+
+    ::slotted(paper-segment:last-of-type) {
+      border-start-end-radius: 5px;
+      border-end-end-radius: 5px;
     }
 
     :host(:disabled) {

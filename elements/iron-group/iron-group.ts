@@ -3,7 +3,7 @@
  * Polymer.
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { ElementLink, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
+import { ElementLink, IdWatch, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
 import { compileAggregate, defineAggregator, type AggregateSpec, type Aggregator } from '../iron-aggregate/iron-aggregate.js';
 import { compileGroup, flattenGroups, type Group, type GroupSpec } from '../iron-group-by/iron-group-by.js';
 
@@ -25,9 +25,9 @@ type Linked = HTMLElement & Record<string, unknown>;
  *
  * Los datos llegan por `items` o por `from` (el `id` de un `iron-ajax`, un
  * `iron-filter`, un `iron-sort` u otro `iron-group`). Los grupos van a la
- * propiedad `items` de `for` (o `to-property`) y a `groups`. Cada grupo tiene
- * `key`, `keys`, `label`, `path`, `level`, `items`, `count`, sus cálculos y,
- * con más niveles, `groups`.
+ * propiedad `items` de `for` y a `groups`. Cada grupo tiene `key`, `keys`,
+ * `label`, `path`, `level`, `items`, `count`, sus cálculos y, con más
+ * niveles, `groups`.
  *
  * `by`: las partes de la clave separadas por comas (clave compuesta) y los
  * niveles por `>`: `región, canal > alta:month`. Cada parte es
@@ -42,20 +42,12 @@ type Linked = HTMLElement & Record<string, unknown>;
  * `stddev`, `varianceSample`, `stddevSample`, `distinct`, `countDistinct`,
  * `list`, `join`, `any`, `every`. Los vacíos no cuentan.
  *
- * Más atributos: `sort` (orden de los grupos, con la sintaxis de `iron-sort`:
- * `-count`, `key`), `precision` (decimales), `nulls` (`last`, `first` o
- * `skip`), `empty-label`, `locale`, `flat` (los niveles en una sola lista;
- * `flat="items"` añade los elementos bajo cada grupo, con `isGroup` e
- * `isItem` para la plantilla), `for`, `from`, `from-property`, `to-property`
- * y, sin script, `by-from="id"` (la clave que elija un control).
+ * Con `flat="items"`, cada fila lleva `isGroup` o `isItem`, para la plantilla.
  *
- * Propiedades: `items`; `by` también acepta claves y funciones, y
- * `aggregate` un objeto con funciones; `transform` cambia cada grupo. Solo
- * lectura: `groups` (o las filas con `flat`) y `totals` (los mismos cálculos
- * sobre todos los datos, con `count`). Método `regroup()`. Eventos
- * (`detail.value`, sin burbujeo): `groups-changed`, `totals-changed`; con una
- * clave u operación que no existe, `iron-group-error` (`detail.error`, burbujea)
- * y el resultado no cambia.
+ * Eventos: `groups-changed` (cambian los grupos; `detail.value`),
+ * `totals-changed` (cambian los totales; `detail.value`) e `iron-group-error`
+ * (no se entiende `by` o `aggregate`, y el resultado no cambia;
+ * `detail.error`).
  *
  * Los motores están aparte, sin dependencias: `iron-group-by` (agrupar) e
  * `iron-aggregate` (estadísticas).
@@ -90,20 +82,35 @@ export class IronGroup extends LitElement {
     defineAggregator(name, aggregator);
   }
 
+  /** Los datos, si no salen de `from`. */
   declare items: Iterable<unknown> | null | undefined;
+  /** Por qué se agrupa: `ciudad`, `alta:month`, `región > canal`. */
   declare by: GroupSpec | null | undefined;
+  /** Qué se calcula de cada grupo: `total: sum(importe), media: avg(edad)`. */
   declare aggregate: AggregateSpec | null | undefined;
+  /** El orden de los grupos, como en `iron-sort`: `-count`, `key`. */
   declare sort: string | null | undefined;
+  /** Con cuántos decimales salen los cálculos. */
   declare precision: number | null | undefined;
+  /** Dónde va el grupo de lo que no tiene valor. Con `skip`, no sale. */
   declare nulls: 'first' | 'last' | 'skip' | null | undefined;
+  /** Cómo se llama ese grupo. */
   declare emptyLabel: string | null | undefined;
+  /** El idioma de los meses y los días. Si no se dice, el del navegador. */
   declare locale: string | null | undefined;
+  /** Con varios niveles, los da en una sola lista. Con `items`, también los datos de cada grupo. */
   declare flat: string | null | undefined;
+  /** Una función propia que cambia cada grupo. */
   declare transform: ((group: Group) => unknown) | null | undefined;
+  /** El `id` de la lista que recibe los grupos. Puede llegar después. */
   declare for: string | null | undefined;
+  /** El `id` de dónde salen los datos. */
   declare from: string | null | undefined;
+  /** Qué propiedad de `from` los lleva, si no es la suya de siempre. */
   declare fromProperty: string | null | undefined;
+  /** Qué propiedad de `for` los recibe, si no es `items`. */
   declare toProperty: string | null | undefined;
+  /** El `id` de un control que elige `by`. */
   declare byFrom: string | null | undefined;
 
   private _groups: unknown[] = [];
@@ -111,22 +118,27 @@ export class IronGroup extends LitElement {
   private _error: unknown = null;
   private _pending = false;
   private _target: Linked | null = null;
+  /** Lo que nombran `for` y los demás puede llegar después, o cambiarse. */
+  private readonly _named = new IdWatch(this, () => {
+    this._connectLinks();
+    this._schedule();
+  });
   private readonly _source = new ElementLink(this, () => this._schedule());
   private readonly _byLink = new ElementLink(this, (value) => {
     this.by = value === null || value === undefined ? '' : (value as GroupSpec);
   });
 
-  /** Los grupos (o, con `flat`, las filas). */
+  /** Los grupos o, con `flat`, las filas. */
   get groups(): unknown[] {
     return this._groups;
   }
 
-  /** Los cálculos de `aggregate` sobre todos los datos, y `count`. */
+  /** Los mismos cálculos sobre todos los datos, con `count`. */
   get totals(): Record<string, unknown> {
     return this._totals;
   }
 
-  /** El error del último agrupamiento, o `null`. */
+  /** Por qué falló la última vez, o `null`. */
   get error(): unknown {
     return this._error;
   }
@@ -143,6 +155,7 @@ export class IronGroup extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._named.stop();
     this._source.disconnect();
     this._byLink.disconnect();
     this._target = null;
@@ -160,8 +173,7 @@ export class IronGroup extends LitElement {
       const value = this._byLink.value;
       if (value !== undefined && value !== null && value !== '') this.by = value as GroupSpec;
     }
-    const root = this.getRootNode() as Document | ShadowRoot;
-    this._target = this.for ? ((root.getElementById?.(this.for) ?? null) as Linked | null) : null;
+    this._target = (this._named.watch([this.for])[0] ?? null) as Linked | null;
     if (this._target && !this._target.matches(':defined')) void customElements.whenDefined(this._target.localName).then(() => this._schedule());
   }
 

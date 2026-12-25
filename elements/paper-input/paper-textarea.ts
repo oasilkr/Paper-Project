@@ -12,19 +12,20 @@ import type { IronAutogrowTextarea } from '../iron-autogrow-textarea/iron-autogr
 import { helperSlot, helperSlotStyles } from '../iron-behaviors/helper-slot.js';
 
 /**
- * Campo de texto Material de varias líneas, que crece al escribir y está
- * asociado a formularios.
+ * Un campo de texto de varias líneas, que crece al escribir.
  *
- * Comparte con `paper-input`: `label`, `value`, `error-message`,
- * `char-counter`, `auto-validate`, `no-label-float`, `always-float-label`,
- * `outlined`, `disabled`, `invalid`, `required`, `readonly`, `placeholder`, `name`,
- * `autocomplete`, `autocapitalize`, `inputmode`, `minlength`, `maxlength`,
- * `validator`, los eventos y el uso en formularios. Propios: `rows`,
- * `max-rows`.
+ *     <paper-textarea label="Notas" max-rows="6"></paper-textarea>
+ *
+ * Lo demás, como en `paper-input`, salvo que no tiene sitio antes ni después de
+ * lo escrito.
  *
  * Eventos: los de `paper-input`. Variables: las de `paper-input-container`.
- * Partes: `container`, `label`, `input`, `textarea`, `error`, `char-counter`,
- * `input-wrapper`, `unfocused-line`, `focused-line`, `outline`, `add-on`.
+ * Partes: `container` (el campo entero), `label` (la etiqueta), `input` (el
+ * `iron-autogrow-textarea`), `textarea` (el `<textarea>`), `error` (el mensaje),
+ * `char-counter` (el contador), `input-wrapper` (el sitio de lo escrito),
+ * `unfocused-line` (la línea en reposo), `focused-line` (la línea con el foco),
+ * `outline` (el borde, con `outlined`) y `add-on` (lo que va debajo: el error y el
+ * contador).
  */
 export class PaperTextarea extends PaperInputBase {
   static override styles = [
@@ -58,9 +59,9 @@ export class PaperTextarea extends PaperInputBase {
     maxRows: { type: Number, attribute: 'max-rows' },
   };
 
-  /** Alto mínimo, en líneas. */
+  /** Cuántas líneas mide, como poco. */
   declare rows: number;
-  /** Alto máximo, en líneas; a partir de ahí se desplaza. 0, sin límite. */
+  /** Hasta cuántas líneas crece; después se desplaza. Con `0`, sin límite. */
   declare maxRows: number;
 
   constructor() {
@@ -74,10 +75,12 @@ export class PaperTextarea extends PaperInputBase {
     return this.renderRoot?.querySelector('iron-autogrow-textarea') ?? null;
   }
 
+  /** El `<textarea>` real. */
   override get nativeInput(): HTMLTextAreaElement | null {
     return this.inputElement?.textarea ?? null;
   }
 
+  /** Dónde empieza lo seleccionado, o el cursor. */
   get selectionStart(): number {
     return this.inputElement?.selectionStart ?? 0;
   }
@@ -86,6 +89,7 @@ export class PaperTextarea extends PaperInputBase {
     if (this.inputElement) this.inputElement.selectionStart = value;
   }
 
+  /** Dónde acaba lo seleccionado, o el cursor. */
   get selectionEnd(): number {
     return this.inputElement?.selectionEnd ?? 0;
   }

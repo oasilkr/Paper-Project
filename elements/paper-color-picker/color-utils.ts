@@ -48,6 +48,19 @@ function fromHex(text: string): Rgba | null {
 
 let context: CanvasRenderingContext2D | null | undefined;
 
+/**
+ * Un color de otro espacio (`oklch()`, `color-mix()`…), pasado a sRGB por el
+ * navegador. No se lee de los píxeles: hay navegadores que los alteran.
+ */
+function converted(canvas: CanvasRenderingContext2D, text: string): Rgba | null {
+  canvas.fillStyle = `color(from ${text} srgb r g b / alpha)`;
+  const parts = /^color\(srgb ([^)]+)\)$/.exec(String(canvas.fillStyle));
+  if (!parts) return null;
+  const [r, g, b, a = 1] = parts[1]!.split(/[\s/]+/).map((one) => (one === 'none' ? 0 : Number(one)));
+  const channel = (value: number) => Math.round(clamp(value, 0, 1) * 255);
+  return { r: channel(r!), g: channel(g!), b: channel(b!), a };
+}
+
 /** Cualquier color CSS (`#f00`, `rgb()`, `red`…); `null` si no se entiende. */
 export function parseColor(value: unknown): Rgba | null {
   if (typeof value !== 'string') return null;
@@ -58,12 +71,17 @@ export function parseColor(value: unknown): Rgba | null {
   if (!CSS.supports('color', text)) return null;
   context ??= document.createElement('canvas').getContext('2d');
   if (!context) return null;
-  context.fillStyle = '#000';
-  context.fillStyle = text;
-  // El lienzo devuelve `#rrggbb` o `rgba(r, g, b, a)`.
-  const read = String(context.fillStyle);
+  const canvas = context;
+  // Lo que el lienzo no entiende (`var(--x)`) deja el color que hubiera.
+  const [read, other] = ['#000', '#fff'].map((before) => {
+    canvas.fillStyle = before;
+    canvas.fillStyle = text;
+    return String(canvas.fillStyle);
+  }) as [string, string];
+  if (read !== other) return null;
+  // Devuelve `#rrggbb` o `rgba(r, g, b, a)`; los de otros espacios, como se escribieron.
   const parts = /^rgba?\(([^)]+)\)$/.exec(read);
-  if (!parts) return fromHex(read);
+  if (!parts) return fromHex(read) ?? converted(canvas, text);
   const [r, g, b, a = 1] = parts[1]!.split(',').map(Number);
   return { r: r!, g: g!, b: b!, a };
 }

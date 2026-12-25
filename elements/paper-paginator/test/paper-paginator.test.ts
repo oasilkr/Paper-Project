@@ -3,7 +3,7 @@ import '../paper-paginator.js';
 import type { PaperPaginator } from '../paper-paginator.js';
 import '../../iron-paginate/iron-paginate.js';
 import type { IronPaginate } from '../../iron-paginate/iron-paginate.js';
-import { equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
+import { count, equal, fixture, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const buttons = (paginator: PaperPaginator) => [...paginator.shadowRoot!.querySelectorAll<HTMLElement & { disabled: boolean }>('paper-icon-button')];
 const off = (paginator: PaperPaginator) => buttons(paginator).map((button) => (button.disabled ? 'x' : '.')).join('');
@@ -65,6 +65,17 @@ test('page-sizes: el selector cambia page-size de iron-paginate y respeta el de 
   await settle(paginator);
   equal(info(paginator), '1–5 de 23', 'texto con 5');
   equal(source.info?.pageCount, 5, 'cinco páginas');
+});
+
+test('elegir el tamaño en su menú no avisa fuera con un change', async () => {
+  const { source, paginator } = await mountLinked('page-sizes="5, 25"');
+  const changes = count(fixture, 'change');
+  const menu = sizeMenu(paginator)!;
+  menu.open();
+  await until(() => menu.contentElement!.getBoundingClientRect().height > 0, 'abierto');
+  paginator.shadowRoot!.querySelector<HTMLElement>('paper-item')!.click();
+  await until(() => source.pageSize === 5, 'page-size');
+  equal(changes(), 0, 'es cosa suya');
 });
 
 test('sin page-sizes no hay selector; info-format y etiquetas', async () => {

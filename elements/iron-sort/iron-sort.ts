@@ -3,7 +3,7 @@
  */
 import { LitElement, css, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { isAside } from '../iron-behaviors/composition.js';
-import { ElementLink, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
+import { ElementLink, IdWatch, dataProperty, guessProperty, notify } from '../iron-behaviors/element-link.js';
 import { compileSort, defineSortType, sortItems, type SortSpec, type SortTypeComparator } from '../iron-sort-compare/iron-sort-compare.js';
 
 export { compileSort, defineSortType, parseSort, sortItems, sortTypeNames } from '../iron-sort-compare/iron-sort-compare.js';
@@ -121,6 +121,11 @@ export class IronSort extends LitElement {
   private readonly _original = new WeakMap<Element, number>();
   private _seen = 0;
   private readonly _rows = new MutationObserver(() => this._schedule());
+  /** Lo que nombran `for` y los demás puede llegar después, o cambiarse. */
+  private readonly _named = new IdWatch(this, () => {
+    this._connectLinks();
+    this._schedule();
+  });
   private readonly _source = new ElementLink(this, () => this._schedule());
   private readonly _byLink = new ElementLink(this, (value) => {
     this.by = value === null || value === undefined ? '' : (value as SortSpec);
@@ -158,6 +163,7 @@ export class IronSort extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._named.stop();
     this._source.disconnect();
     this._byLink.disconnect();
     this._reverseLink.disconnect();
@@ -178,8 +184,7 @@ export class IronSort extends LitElement {
       if (value !== undefined && value !== null && value !== '') this.by = value as SortSpec;
     }
     if (this._reverseLink.connect(this.reverseFrom, null, guessProperty)) this.reverse = truthy(this._reverseLink.value);
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const target = this.for ? ((root.getElementById?.(this.for) ?? null) as Linked | null) : null;
+    const target = (this._named.watch([this.for])[0] ?? null) as Linked | null;
     if (target !== this._target) {
       this._rows.disconnect();
       this._target = target;

@@ -2,7 +2,7 @@ Un trabajo largo repartido en pasos numerados. Se ve un paso cada vez, y las cab
 
 ## Demostración
 
-```html playground vertical linear label-position=bottom header-position=bottom no-animation
+```html playground vertical linear label-position=bottom header-position=bottom no-animation --paper-stepper-active-color --paper-stepper-line-color --paper-stepper-focus-color --paper-stepper-duration
 <paper-stepper>
   <paper-step label="Fecha">
     <p>El martes a las diez.</p>

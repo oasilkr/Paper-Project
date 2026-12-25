@@ -32,25 +32,22 @@ const REQUEST_OPTIONS = [
  * Con `auto`, pide cada vez que cambia `url`, `params` u otra opción (y
  * `debounce-duration` junta los cambios seguidos); si no, `generateRequest()`.
  *
- * Atributos: `url`, `params` (JSON, se añaden a la dirección), `method`
- * (`GET`), `headers` (JSON), `content-type`, `body` (con
- * `application/json` o `application/x-www-form-urlencoded` se codifica),
- * `handle-as` (`json`, `text`, `xml`, `blob`, `document`, `arraybuffer`),
- * `json-prefix`, `with-credentials`, `timeout` (ms), `sync`, `bubbles` (los
- * eventos suben hasta `window`), `reject-with-request`, `verbose`.
+ * `loading` se escribe también como atributo (añadido propio): el CSS puede
+ * mostrar un indicador sin script.
  *
- * Solo lectura: `lastRequest`, `lastResponse`, `lastError`, `lastProgress`,
- * `loading` (también como atributo, añadido propio: el CSS puede mostrar un
- * indicador sin script), `activeRequests`.
+ * Eventos: `iron-ajax-presend` (va a pedir; se puede cancelar), `request` (ha
+ * pedido), `iron-ajax-request` (lo mismo que `request`), `response` (ha llegado
+ * la respuesta; `detail` es la petición), `iron-ajax-response` (lo mismo que
+ * `response`), `error` (ha fallado; `detail.request` y `detail.error`),
+ * `iron-ajax-error` (lo mismo que `error`), `last-request-changed` (cambia
+ * `lastRequest`; `detail.value`), `last-response-changed` (cambia
+ * `lastResponse`; `detail.value`), `last-error-changed` (cambia `lastError`;
+ * `detail.value`), `last-progress-changed` (cambia `lastProgress`;
+ * `detail.value`), `loading-changed` (cambia `loading`; `detail.value`),
+ * `active-requests-changed` (cambia `activeRequests`; `detail.value`) y
+ * `debounce-duration-changed` (cambia `debounceDuration`; `detail.value`).
  *
- * Eventos: `iron-ajax-presend` (cancelable), `request`/`iron-ajax-request` (al
- * pedir), `response`/`iron-ajax-response` (`detail`: la petición) y `error` /
- * `iron-ajax-error` (`detail.request` y `error`). Eventos (`detail.value`, no
- * burbujean): `last-request-changed`, `last-response-changed`,
- * `last-error-changed`, `last-progress-changed`, `loading-changed`,
- * `active-requests-changed`, `debounce-duration-changed`.
- *
- * Añadido propio, `cache`: el `id` de un `iron-cache`. Las peticiones `GET`
+ * Con una caché, añadido propio, las peticiones `GET`
  * (`handle-as` `json` o `text`) se sirven desde ella mientras estén frescas;
  * si caducaron dentro de su `stale`, llega lo guardado al momento y después
  * lo nuevo (dos `response`); varias piezas que piden lo mismo a la vez hacen
@@ -87,31 +84,53 @@ export class IronAjax extends LitElement {
     cache: { type: String },
   };
 
+  /** La dirección. */
   declare url: string | undefined | null;
+  /** Lo que se añade a la dirección, tras `?`. En el atributo, en JSON. */
   declare params: Record<string, unknown>;
+  /** `GET`, `POST`, `PUT`, `PATCH` o `DELETE`. */
   declare method: string;
+  /** Cabeceras. En el atributo, en JSON. */
   declare headers: Record<string, unknown>;
+  /** El formato de `body`. Con `application/json` o `application/x-www-form-urlencoded`, un objeto se codifica solo. */
   declare contentType: string | null;
+  /** Lo que se envía con `POST`, `PUT` o `PATCH`. */
   declare body: unknown;
+  /** Espera la respuesta sin dejar hacer nada más. No lo use: congela la página. */
   declare sync: boolean;
+  /** Cómo se lee la respuesta: `json`, `text`, `xml`, `blob`, `document` o `arraybuffer`. */
   declare handleAs: string;
+  /** Manda las cookies también a otro dominio. */
   declare withCredentials: boolean;
+  /** Cuántos milisegundos espera antes de darla por perdida. Con 0, los que hagan falta. */
   declare timeout: number;
+  /** Pide sola al cambiar `url`, `params` u otra opción. */
   declare auto: boolean;
+  /** Escribe los errores en la consola. */
   declare verbose: boolean;
+  /** Con `auto`, junta los cambios que lleguen en estos milisegundos. */
   declare debounceDuration: number;
+  /** Lo que el servidor pone delante del JSON, y hay que quitar. */
   declare jsonPrefix: string;
+  /** Sus eventos suben por la página. */
   declare bubbles: boolean;
+  /** Si falla, la promesa de `generateRequest()` da también la petición. */
   declare rejectWithRequest: boolean;
-  /** Propio: `id` de un `iron-cache`. */
+  /** El `id` de un `iron-cache` del que servirse. */
   declare cache: string | null | undefined;
 
-  lastRequest: IronRequest | undefined;
-  lastResponse: unknown;
-  lastError: IronAjaxError | null | undefined;
-  lastProgress: RequestProgress | null | undefined;
-  loading = false;
-  activeRequests: IronRequest[] = [];
+  /** La última petición. */
+  readonly lastRequest: IronRequest | undefined;
+  /** La última respuesta. */
+  readonly lastResponse: unknown;
+  /** Por qué falló la última. `null` si fue bien. */
+  readonly lastError: IronAjaxError | null | undefined;
+  /** Cuánto ha llegado de la última. */
+  readonly lastProgress: RequestProgress | null | undefined;
+  /** Hay una petición en marcha. */
+  readonly loading: boolean = false;
+  /** Las que aún no han terminado. */
+  readonly activeRequests: IronRequest[] = [];
 
   private _debounce = 0;
   /** Clave en la caché de la última petición que pasó por ella. */
@@ -168,6 +187,7 @@ export class IronAjax extends LitElement {
     return headers;
   }
 
+  /** Todo lo que se va a pedir, junto. */
   toRequestOptions(): IronRequestOptions {
     return {
       url: this.requestUrl || '',
@@ -360,9 +380,9 @@ export class IronAjax extends LitElement {
     value: this[K],
   ): void {
     if (this[key] === value) return;
-    this[key] = value;
+    (this as { -readonly [P in K]: this[P] })[key] = value;
     if (key === 'loading') this.toggleAttribute('loading', Boolean(value));
-    this.dispatchEvent(new CustomEvent(changedEvent(key), { detail: { value } }));
+    this.dispatchEvent(new CustomEvent(changedEvent(key), { detail: { value: value as unknown } }));
   }
 
   private _fire(type: string, detail: unknown, cancelable = false): CustomEvent {

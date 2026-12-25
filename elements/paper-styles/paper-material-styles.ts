@@ -7,6 +7,7 @@
 import { css } from 'lit';
 import { forcedEdge } from './forced-colors.js';
 
+/** Las sombras de `elevation`, del 1 al 5. Con alto contraste, donde no hay sombras, un borde. */
 export const paperMaterialElevation = css`
     :host([elevation='1']) {
       box-shadow: var(

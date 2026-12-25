@@ -2,7 +2,7 @@ Un aviso con una acción, como «Deshacer», y un botón para cerrarlo. Si salen
 
 ## Demostración
 
-```html demo
+```html playground text action closeable duration horizontal-align=center|right vertical-align=top|middle --paper-snackbar-background --paper-snackbar-color --paper-snackbar-action-color
 <paper-button raised id="archivar">Archivar</paper-button>
 <span id="estado" role="status"></span>
 

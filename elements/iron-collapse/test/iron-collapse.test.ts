@@ -118,6 +118,18 @@ test('trigger lo alterna sin escribir JavaScript y describe el estado', async ()
   equal(element.opened, false, 'ya no manda');
 });
 
+test('trigger: uno que llega después también dice si está abierto', async () => {
+  const element = await mount('trigger="tarde" no-animation', '<div id="sitio"></div>');
+  await settle(element);
+  const place = fixture.querySelector('#sitio')!;
+  place.innerHTML = '<paper-button id="tarde">Más</paper-button>';
+  const button = place.querySelector('paper-button')!;
+  await until(() => button.getAttribute('aria-expanded') === 'false', 'lo dice');
+  equal(button.getAttribute('aria-controls'), element.id, 'y qué controla');
+  button.click();
+  equal(`${element.opened} ${button.getAttribute('aria-expanded')}`, 'true true', 'y lo abre');
+});
+
 test('al quitarlo y volverlo a poner conserva el estado', async () => {
   const element = await mount('opened no-animation');
   element.remove();

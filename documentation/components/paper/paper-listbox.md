@@ -2,7 +2,7 @@ Una lista de filas para elegir. Se maneja con el puntero o con el teclado, y pue
 
 ## Demostración
 
-```html playground multi disabled --paper-listbox-background-color
+```html playground multi disabled --paper-listbox-background-color --paper-listbox-color --paper-item-min-height --paper-item-selected-weight
 <paper-listbox aria-label="Cuentas" selected="0">
   <paper-item>Personal</paper-item>
   <paper-item>Trabajo</paper-item>

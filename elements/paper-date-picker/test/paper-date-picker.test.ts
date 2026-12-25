@@ -725,4 +725,46 @@ test('intervalo en un formulario', async () => {
   equal(`${form.checkValidity()} ${new FormData(form).get('v')}`, 'true 2026-04-05/2026-04-10', 'enviado');
 });
 
+test('si no cabe debajo y sí encima, se abre encima del campo, no al lado', async () => {
+  const element = await picker();
+  const box = element.parentElement!;
+  box.style.cssText = 'position: fixed; left: 100px; width: 250px; bottom: 4px';
+  // Más bajo que el de verdad: en la ventana de las pruebas no cabría.
+  (await open(element)).style.cssText = 'height: 250px; overflow: hidden';
+  element.close();
+  await closed(element);
+  await open(element);
+  const area = popup(element).getBoundingClientRect();
+  const own = field(element).getBoundingClientRect();
+  equal(own.top >= area.height, true, `cabe encima: ${own.top} y ${area.height}`);
+  equal(`${Math.abs(area.bottom - own.top) < 2} ${Math.abs(area.left - own.left) < 2}`, 'true true', `pegado por arriba (${area.bottom} y ${own.top}) y a su misma altura (${area.left} y ${own.left})`);
+  element.close();
+  await closed(element);
+});
+
+test('calendario: si un botón de paso se queda sin sitio, el foco pasa al contrario, y sin él, al día', async () => {
+  const element = await calendar('value="2026-05-14" min="2026-05-02" max="2026-06-20"');
+  const next = inside(element, '.next');
+  next.focus();
+  next.click();
+  await settle(element);
+  await until(() => element.shadowRoot!.activeElement?.matches('.previous'), 'el contrario');
+  element.min = '2026-06-01';
+  await settle(element);
+  await until(() => focusedDate(element) === element.activeDate, 'el día');
+});
+
+test('campo: Alt+Abajo tras escribir lleva a la fecha escrita, no a la de antes', async () => {
+  const element = await picker('value="2026-05-14"');
+  const input = field(element).nativeInput!;
+  input.focus();
+  field(element).value = '3/8/2026';
+  key(input, 'keydown', 'ArrowDown', { altKey: true });
+  await until(() => shown(element), 'abierto');
+  await until(() => focusedDate(panel(element)) === '2026-08-03', 'el foco, en ella');
+  equal(element.value, '2026-08-03', 'y es el valor');
+  element.close();
+  await closed(element);
+});
+
 run();

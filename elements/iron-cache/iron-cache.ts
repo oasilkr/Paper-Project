@@ -3,7 +3,7 @@
  * Polymer.
  */
 import { LitElement, css, type PropertyDeclarations } from 'lit';
-import { notify } from '../iron-behaviors/element-link.js';
+import { IdWatch, notify } from '../iron-behaviors/element-link.js';
 import { splitList } from '../iron-behaviors/lists.js';
 import {
   CacheCore,
@@ -65,35 +65,14 @@ const asNamespace = (value: string): string => value.replace(/[^\w.-]/g, '_').sl
  * lo mismo a la vez, hace una sola petición; `iron-paginate` guarda aquí las
  * páginas que trae con `src`.
  *
- * Atributos: `ttl` (cuánto dura fresco: `30s`, `5m`, `1h`, `2d`; sin él,
- * siempre), `stale` (después de caducar, se sirve al momento y se renueva en
- * segundo plano), `stale-if-error` (después de caducar, se sirve si falla la
- * carga), `max-entries` (1000), `max-size` (`5MB`; peso aproximado en
- * memoria), `max-entry-size`, `policy` (`lru`, `lfu`, `fifo`, `sieve` o
- * `none`: sin expulsión, lo nuevo se rechaza al llenarse), `persist`
- * (`local`, `session` o `indexeddb`: guarda también fuera de la memoria),
- * `namespace` (el espacio en el almacenamiento; por defecto, el `id`),
- * `version` (lo guardado con otra versión se descarta), `clone` (copia los
- * valores: nadie cambia lo guardado sin querer), `jitter` (0–1), `timeout`,
- * `error-ttl` (cuánto se recuerda un fallo), `prune-interval` (limpieza
- * periódica).
+ * Los tiempos se escriben `30s`, `5m`, `1h` o `2d`; los tamaños, `200KB` o
+ * `5MB`. Mientras carga algo lleva el atributo `loading`, para el estilo
+ * (`:has(iron-cache[loading])`).
  *
- * Sin script: `clear-from`, `invalidate-from` y `prune-from` llevan los `id`
- * de botones que vacían, marcan todo como caducado o limpian. `stats-to`
- * escribe en un elemento el texto de `stats-format` (`{entries}`, `{hits}`,
- * `{misses}`, `{hitRate}` en %, `{staleHits}`, `{loads}`, `{coalesced}`,
- * `{refreshes}`, `{evictions}`, `{size}`, `{pending}`…). Refleja `loading`
- * mientras carga algo, para el estilo (`:has(iron-cache[loading])`).
- *
- * Métodos (los del motor): `load(clave, cargar)`, `get`, `set`, `has`,
- * `peek`, `read`, `delete`, `invalidate` (clave o `{ tag }`, `{ prefix }`,
- * `{ where }`; `{}` es todo), `clear`, `prune`, `wrap`, `wrapSync`,
- * `loadSync`, `info`, `flush`. Solo lectura: `cache` (el `CacheCore`),
- * `stats`, `size`.
- *
- * Eventos: `stats-changed` (`detail.value`), `iron-cache-refresh` (`detail`:
- * `key`, `value`; una renovación en segundo plano terminó) e
- * `iron-cache-error` (`detail`: `key`, `error`, `during`).
+ * Eventos: `stats-changed` (cambian las estadísticas; `detail.value`),
+ * `iron-cache-refresh` (ha renovado algo en segundo plano; `detail.key` y
+ * `detail.value`) y `iron-cache-error` (ha fallado una carga o hay un valor mal
+ * escrito; `detail.key`, `detail.error` y `detail.during`).
  *
  * Seguridad: con `persist`, lo guardado queda en el navegador hasta que
  * caduque; para datos de una sesión, vacía la caché al salir (`clear-from`
@@ -134,34 +113,59 @@ export class IronCache extends LitElement {
     statsFormat: { type: String, attribute: 'stats-format' },
   };
 
+  /** Cuánto dura fresco lo guardado: `5m`. Sin él, siempre. */
   declare ttl: string | number | null | undefined;
+  /** Durante cuánto, después de caducar, se da al momento mientras se renueva en segundo plano. */
   declare stale: string | number | null | undefined;
+  /** Durante cuánto, después de caducar, se da si falla la carga. */
   declare staleIfError: string | number | null | undefined;
+  /** Adelanta al azar la caducidad, para que no caduque todo a la vez: de 0, nada, a 1. */
   declare jitter: number | null | undefined;
+  /** Cuántas cosas guarda como mucho. Si no se dice, 1000. */
   declare maxEntries: number | null | undefined;
+  /** Cuánto puede pesar todo, más o menos: `5MB`. */
   declare maxSize: string | number | null | undefined;
+  /** Lo que pese más que esto no se guarda: `200KB`. */
   declare maxEntrySize: string | number | null | undefined;
+  /** Qué se quita al llenarse: `lru`, lo que hace más que no se usa; `lfu`, lo que menos se usa; `fifo`, lo más antiguo; `sieve`, parecido a `lru`; o `none`, nada: no entra lo nuevo. */
   declare policy: string | null | undefined;
+  /** Guarda también fuera de la memoria: `local`, `session` o `indexeddb`. */
   declare persist: string | null | undefined;
+  /** Con qué nombre se guarda fuera de la memoria. Si no se dice, su `id`. */
   declare namespace: string | null | undefined;
+  /** Lo guardado con otra versión se descarta. */
   declare version: string | null | undefined;
+  /** Guarda y da copias: nadie cambia lo guardado sin querer. */
   declare clone: boolean;
+  /** Cuánto se espera a una carga antes de darla por fallida: `10s`. */
   declare timeout: string | number | null | undefined;
+  /** Durante cuánto no se vuelve a intentar algo que falló. */
   declare errorTtl: string | number | null | undefined;
+  /** Cada cuánto quita lo caducado. */
   declare pruneInterval: string | number | null | undefined;
+  /** El `id` de los botones que la vacían. */
   declare clearFrom: string | null | undefined;
+  /** El `id` de los botones que lo dan todo por caducado. */
   declare invalidateFrom: string | null | undefined;
+  /** El `id` de los botones que quitan lo caducado. */
   declare pruneFrom: string | null | undefined;
+  /** El `id` de dónde se escriben las estadísticas. */
   declare statsTo: string | null | undefined;
+  /** Cómo se escriben: `{entries} guardadas, {hitRate} %`. */
   declare statsFormat: string | null | undefined;
 
-  /** El motor. Los atributos se le aplican antes de cada operación. */
+  /** El motor, de `iron-cache-core`. */
   readonly cache = new CacheCore<unknown>();
 
   private _dirty = true;
   private _storeKey: string | null = null;
   private _statsPending = false;
   private _controls: Array<{ element: HTMLElement; handler: EventListener }> = [];
+  /** Los botones y el sitio de las estadísticas pueden llegar después, o cambiarse. */
+  private readonly _named = new IdWatch(this, () => {
+    this._bindControls();
+    this._writeStats();
+  });
 
   constructor() {
     super();
@@ -185,96 +189,115 @@ export class IronCache extends LitElement {
 
   /* ---------- Lectura ---------- */
 
+  /** Cuántas veces se encontró, cuántas no, y lo demás. */
   get stats(): CacheStats {
     this._configure();
     return this.cache.stats;
   }
 
+  /** Cuántas cosas guarda en memoria. */
   get size(): number {
     return this.cache.size;
   }
 
   /* ---------- Operaciones (las del motor) ---------- */
 
+  /** Lo guardado, si está fresco. Si no, `undefined`. */
   get(key: CacheKey): unknown {
     this._configure();
     return this.cache.get(key);
   }
 
+  /** Guarda un valor. Devuelve `false` si no se aceptó. */
   set(key: CacheKey, value: unknown, options?: CacheSetOptions): boolean {
     this._configure();
     return this.cache.set(key, value, options);
   }
 
+  /** Dice si está, y fresco. */
   has(key: CacheKey): boolean {
     this._configure();
     return this.cache.has(key);
   }
 
+  /** Como `get()`, sin contarlo como un uso. */
   peek(key: CacheKey): unknown {
     this._configure();
     return this.cache.peek(key);
   }
 
+  /** Cuándo se guardó, cuándo caduca, cuánto pesa. `undefined` si no está. */
   info(key: CacheKey): CacheEntryInfo<unknown> | undefined {
     this._configure();
     return this.cache.info(key);
   }
 
+  /** Como `get()`, pero mira también en lo que se guardó fuera de la memoria. */
   read(key: CacheKey): Promise<unknown> {
     this._configure();
     return this.cache.read(key);
   }
 
+  /** Lo guardado o, si no está, lo que traiga `loader`, que queda guardado. Si varias piezas lo piden a la vez, se carga una sola vez. */
   load<T = unknown>(key: CacheKey, loader: CacheLoader<T>, options?: CacheLoadOptions): Promise<T> {
     this._configure();
     return this.cache.load(key, loader as CacheLoader<unknown>, options) as Promise<T>;
   }
 
+  /** Como `load()`, con un `loader` que responde al momento. */
   loadSync<T = unknown>(key: CacheKey, loader: (context: CacheLoaderContext<T>) => T, options?: CacheSetOptions & { force?: boolean | undefined }): T {
     this._configure();
     return this.cache.loadSync(key, loader as (context: CacheLoaderContext<unknown>) => unknown, options) as T;
   }
 
+  /** Da la misma función, que ya no repite el trabajo con los mismos argumentos. */
   wrap<A extends unknown[], T>(fn: (...args: A) => T | PromiseLike<T>, options?: CacheWrapOptions<A>): (...args: A) => Promise<T> {
     this._configure();
     return this.cache.wrap(fn, options) as (...args: A) => Promise<T>;
   }
 
+  /** Como `wrap()`, para una función que responde al momento. */
   wrapSync<A extends unknown[], T>(fn: (...args: A) => T, options?: CacheWrapOptions<A>): (...args: A) => T {
     this._configure();
     return this.cache.wrapSync(fn, options) as (...args: A) => T;
   }
 
+  /** Quita una clave, o las que cumplan `{ tag }`, `{ prefix }` o `{ where }`. Devuelve cuántas. */
   delete(target: CacheKey | CacheSelector<unknown>): number {
     this._configure();
     return this.cache.delete(target);
   }
 
+  /** Las da por caducadas, sin quitarlas. `{}` es todo. */
   invalidate(target: CacheKey | CacheSelector<unknown>): number {
     this._configure();
     return this.cache.invalidate(target);
   }
 
+  /** La vacía, también lo guardado fuera de la memoria. */
   clear(): void {
     this._configure();
     this.cache.clear();
   }
 
+  /** Quita lo caducado. Devuelve cuánto. */
   prune(): number {
     this._configure();
     return this.cache.prune();
   }
 
+  /** Espera a que termine de guardarse fuera de la memoria. */
   flush(): Promise<void> {
     return this.cache.flush();
   }
 
+  /** Pone las estadísticas a cero. */
   resetStats(): void {
     this.cache.resetStats();
     this._scheduleStats();
   }
 
+  /** El texto con que se guarda una clave. */
   keyOf(key: CacheKey): string {
     return this.cache.keyOf(key);
   }
@@ -297,6 +320,7 @@ export class IronCache extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._named.stop();
     this._unbindControls();
     this._statsPending = false;
     // Sin temporizadores ni oídos abiertos mientras está fuera de la página.
@@ -393,10 +417,10 @@ export class IronCache extends LitElement {
   private _bindControls(): void {
     this._unbindControls();
     if (!this.isConnected) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const add = (list: string | null | undefined, action: Action) => {
-      for (const id of splitList(list)) {
-        const element = root.getElementById?.(id) as HTMLElement | null;
+    const lists = [this.clearFrom, this.invalidateFrom, this.pruneFrom].map(splitList);
+    const found = [...this._named.watch([...lists.flat(), this.statsTo])];
+    const add = (list: readonly string[], action: Action) => {
+      for (const element of found.splice(0, list.length)) {
         if (!element) continue;
         const handler: EventListener = () => {
           if ((element as HTMLElement & { disabled?: boolean }).disabled) return;
@@ -409,9 +433,9 @@ export class IronCache extends LitElement {
         this._controls.push({ element, handler });
       }
     };
-    add(this.clearFrom, 'clear');
-    add(this.invalidateFrom, 'invalidate');
-    add(this.pruneFrom, 'prune');
+    add(lists[0]!, 'clear');
+    add(lists[1]!, 'invalidate');
+    add(lists[2]!, 'prune');
   }
 
   private _unbindControls(): void {

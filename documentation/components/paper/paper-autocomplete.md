@@ -2,7 +2,7 @@ Un campo de texto que sugiere opciones mientras se escribe. Las opciones se pone
 
 ## Demostración
 
-```html playground label require-selection auto-active-first outlined disabled
+```html playground label placeholder outlined no-label-float always-float-label require-selection auto-active-first invalid readonly disabled --paper-input-container-focus-color --paper-input-container-color --paper-autocomplete-background --paper-autocomplete-active-background --paper-autocomplete-max-height
 <paper-autocomplete label="Provincia">
   <paper-item>Alajuela</paper-item>
   <paper-item>Cartago</paper-item>
@@ -263,20 +263,19 @@ La lista queda por delante del diálogo. Escape cierra primero la lista, despué
 ```js check
 const dialogo = stage.querySelector('paper-dialog');
 const campo = stage.querySelector('paper-autocomplete');
-const escape = async () => {
+const estado = () => `${campo.opened} «${campo.text}» ${dialogo.opened}`;
+const escape = async (queda, que) => {
   key(input(campo), 'keydown', 'Escape');
-  await wait(50);
+  await until(() => estado() === queda, que);
+  await settle(campo);
 };
 stage.querySelector('#asignar').click();
-await until(() => dialogo.opened, 'abierto');
+await until(() => dialogo.contains(document.activeElement), 'abierto');
 type(campo, 'vega');
 await until(() => campo.opened, 'con la lista');
-await escape();
-equal(`${campo.opened} ${campo.text} ${dialogo.opened}`, 'false vega true', 'primero, la lista');
-await escape();
-equal(`«${campo.text}» ${dialogo.opened}`, '«» true', 'después, lo escrito');
-await escape();
-equal(dialogo.opened, false, 'y después, el diálogo');
+await escape('false «vega» true', 'primero, la lista');
+await escape('false «» true', 'después, lo escrito');
+await escape('false «» false', 'y después, el diálogo');
 ```
 
 ## Anatomía
@@ -434,6 +433,7 @@ Sigue el patrón de ARIA de un cuadro combinado con lista. Lo escrito está en u
 - `<fieldset disabled>`: ni envía ni toma el foco. <!-- prueba: paper-autocomplete: deshabilitado, él o su fieldset, ni envía ni toma el foco; y vuelve -->
 - El botón de volver del navegador: recupera lo que tenía. <!-- prueba: paper-autocomplete: recupera lo que tenía al volver atrás -->
 - `iron-ajax`: los datos se vuelven opciones. <!-- prueba: iron-ajax hijo: carga una vez, cada dato es un paper-item y se filtra aquí -->
+- Un origen de datos que llega después, o se cambia por otro con el mismo `id`: lo encuentra. <!-- prueba: el destino puede llegar después, y cambiarse por otro: paper-autocomplete, from -->
 
 ## Dependencias
 

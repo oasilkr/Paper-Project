@@ -1,0 +1,8 @@
+[
+  { "fecha": "2026-01-14", "ciudad": "Lima", "canal": "Web", "importe": 120 },
+  { "fecha": "2026-01-29", "ciudad": "Quito", "canal": "Tienda", "importe": 80 },
+  { "fecha": "2026-02-03", "ciudad": "Lima", "canal": "Tienda", "importe": 45 },
+  { "fecha": "2026-02-17", "ciudad": "Bogotá", "canal": "Web", "importe": 210 },
+  { "fecha": "2026-03-05", "ciudad": "Lima", "canal": "Web", "importe": 95 },
+  { "fecha": "2026-03-22", "ciudad": "Quito", "canal": "Web", "importe": 150 }
+]

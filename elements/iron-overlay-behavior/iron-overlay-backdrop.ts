@@ -8,8 +8,13 @@
 import { LitElement, css, html } from 'lit';
 
 /**
- * Propiedades CSS: `--iron-overlay-backdrop-background-color` y
- * `--iron-overlay-backdrop-opacity`.
+ * La capa oscura que se pone detrás de una superposición con `with-backdrop`. La
+ * crea el gestor, y es una para todas.
+ *
+ * Variables: `--iron-overlay-backdrop-background-color` (el color de la capa) y
+ * `--iron-overlay-backdrop-opacity` (cuánto tapa, de 0 a 1).
+ *
+ * @slot - Lo que se quiera poner sobre la capa.
  */
 export class IronOverlayBackdrop extends LitElement {
   static override styles = css`
@@ -35,6 +40,7 @@ export class IronOverlayBackdrop extends LitElement {
     opened: { type: Boolean, reflect: true, useDefault: true },
   };
 
+  /** Si se ve. */
   declare opened: boolean;
   /** Dónde se pone mientras está abierto. */
   home: ParentNode = document.body;

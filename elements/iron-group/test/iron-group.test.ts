@@ -104,4 +104,14 @@ test('by-from: la clave la elige un control, sin script', async () => {
   equal(list.items, group.groups, 'la lista recibe los grupos');
 });
 
+test('for: la lista puede llegar después', async () => {
+  fixture.innerHTML = '<iron-group by="c" for="lista"></iron-group>';
+  const group = fixture.querySelector('iron-group')!;
+  group.items = [{ c: 'a' }, { c: 'b' }, { c: 'a' }];
+  await settle(group);
+  const list = Object.assign(document.createElement('iron-list'), { id: 'lista' });
+  fixture.append(list);
+  await until(() => list.items?.length === 2, 'recibe los grupos');
+});
+
 run();

@@ -26,12 +26,15 @@ export class IronControlState implements ReactiveController {
     host.addEventListener('blur', () => this._setFocused(false), true);
   }
 
+  /** Lo llama Lit al entrar en la página. No hace nada. */
   hostConnected(): void {}
 
+  /** `true` si el elemento o su contenido tienen el foco. */
   get focused(): boolean {
     return this._focused;
   }
 
+  /** Lo saca del orden de tabulación y deja de recibir el puntero, o lo devuelve. */
   applyDisabled(disabled: boolean): void {
     if (disabled === this._disabled) return;
     this._disabled = disabled;

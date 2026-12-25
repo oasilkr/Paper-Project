@@ -719,13 +719,19 @@ const defaultScheduler: CacheScheduler = {
  * para `stale`), `delete()` borra, `prune()` limpia lo que ya no sirve.
  */
 export class CacheCore<V = unknown> {
-  /** ms que dura fresco lo nuevo (Infinity). */
+  /** Cuánto está fresco lo nuevo, en ms. */
   ttl: number;
+  /** Cuánto más se sirve lo caducado mientras se renueva por detrás, en ms. */
   stale: number;
+  /** Cuánto más se sirve lo caducado si la carga falla, en ms. */
   staleIfError: number;
+  /** Cuánto varía al azar la caducidad, de 0 a 1. */
   jitter: number;
+  /** Cuánto se espera una carga, en ms. */
   timeout: number;
+  /** Cuánto se recuerda un fallo sin volver a intentarlo, en ms. */
   errorTtl: number;
+  /** Copia los valores al guardarlos y al leerlos. */
   clone: boolean;
 
   private readonly _now: () => number;
@@ -803,6 +809,7 @@ export class CacheCore<V = unknown> {
 
   /* ---------- Configuración ---------- */
 
+  /** Cuántas entradas caben en memoria. */
   get maxEntries(): number {
     return this._maxEntries;
   }
@@ -812,6 +819,7 @@ export class CacheCore<V = unknown> {
     this._shrink();
   }
 
+  /** Cuánto pueden pesar todas juntas. */
   get maxSize(): number {
     return this._maxSize;
   }
@@ -823,6 +831,7 @@ export class CacheCore<V = unknown> {
     this._shrink();
   }
 
+  /** Cuánto puede pesar una sola: si pesa más, no se guarda. */
   get maxEntrySize(): number {
     return this._maxEntrySize;
   }
@@ -893,12 +902,14 @@ export class CacheCore<V = unknown> {
     return this._entries.size;
   }
 
+  /** Las cuentas: aciertos, fallos, cargas y lo que ocupa. */
   get stats(): CacheStats {
     const counters = this._counters;
     const served = counters.hits + counters.misses;
     return { entries: this._entries.size, size: this._size, pending: this._running, ...counters, hitRate: served ? counters.hits / served : 0 };
   }
 
+  /** Pone las cuentas a cero. */
   resetStats(): void {
     const counters = this._counters as Record<string, number>;
     for (const name of Object.keys(counters)) counters[name] = 0;
@@ -1204,6 +1215,7 @@ export class CacheCore<V = unknown> {
     return () => this.off(type, listener);
   }
 
+  /** Deja de oír un evento. */
   off<T extends keyof CacheEventMap<V>>(type: T, listener: (detail: CacheEventMap<V>[T]) => void): void {
     if (!Object.prototype.hasOwnProperty.call(this._listeners, type)) return;
     const set = this._listeners[type];

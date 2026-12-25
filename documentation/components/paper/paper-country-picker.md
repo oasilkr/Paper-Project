@@ -2,7 +2,7 @@ Un campo para elegir un país. Enseña su bandera, su código y su prefijo telef
 
 ## Demostración
 
-```html playground label outlined noink disabled --paper-country-picker-width
+```html playground label placeholder outlined no-label-float always-float-label invalid readonly disabled noink --paper-country-picker-width --paper-input-container-focus-color --paper-input-container-color --paper-autocomplete-background --paper-autocomplete-active-background
 <paper-country-picker label="País" value="CR"></paper-country-picker>
 ```
 

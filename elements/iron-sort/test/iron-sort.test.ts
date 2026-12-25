@@ -144,4 +144,26 @@ test('sin for, o con un for que no existe, no falla', async () => {
   equal(`${errors.length} ${sorts.map((one) => one.sorted.length).join()}`, '0 0,0', 'sin errores; nada ordenado');
 });
 
+test('from: la fuente puede llegar después, o cambiarse por otra', async () => {
+  fixture.innerHTML = '<iron-sort by="n" from="fuente"></iron-sort>';
+  const sort = fixture.querySelector('iron-sort')!;
+  await settle(sort);
+  const make = (items: unknown[]) => Object.assign(document.createElement('iron-list'), { id: 'fuente', items });
+  const one = make([{ n: 2 }, { n: 1 }]);
+  fixture.append(one);
+  await until(() => JSON.stringify(sort.sorted) === '[{"n":1},{"n":2}]', 'la que llegó después');
+  one.replaceWith(make([{ n: 4 }, { n: 3 }]));
+  await until(() => JSON.stringify(sort.sorted) === '[{"n":3},{"n":4}]', 'la que la cambió');
+});
+
+test('for: la lista puede llegar después', async () => {
+  fixture.innerHTML = '<iron-sort by="n" for="lista"></iron-sort>';
+  const sort = fixture.querySelector('iron-sort')!;
+  sort.items = [{ n: 2 }, { n: 1 }];
+  await settle(sort);
+  const list = Object.assign(document.createElement('iron-list'), { id: 'lista' });
+  fixture.append(list);
+  await until(() => JSON.stringify(list.items) === '[{"n":1},{"n":2}]', 'recibe los datos');
+});
+
 run();

@@ -2,7 +2,7 @@ Un nodo de `paper-tree`: una fila con su rótulo y, si los tiene, sus hijos, que
 
 ## Demostración
 
-```html demo
+```html playground label icon expanded-icon expanded selected disabled --paper-tree-node-selected-color --paper-tree-node-selected-background --paper-tree-node-icon-color --paper-tree-node-indent --paper-tree-node-height
 <paper-tree aria-label="Álbumes">
   <paper-tree-node label="Verano" icon="folder" expanded-icon="folder-open" expanded>
     <paper-tree-node label="Playa" icon="description"></paper-tree-node>

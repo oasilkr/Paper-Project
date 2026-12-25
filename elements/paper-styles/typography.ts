@@ -5,11 +5,13 @@
  */
 import { css } from 'lit';
 
+/** La letra de todo, Roboto. Va dentro de las demás. */
 export const paperFontCommonBase = css`
   font-family: 'Roboto', 'Noto', sans-serif;
   -webkit-font-smoothing: antialiased;
 `;
 
+/** La de los textos pequeños: 12 px en una línea de 20. Si no cabe, se corta con puntos suspensivos. */
 export const paperFontCaption = css`
   ${paperFontCommonBase}
   white-space: nowrap;
@@ -21,6 +23,7 @@ export const paperFontCaption = css`
   line-height: 20px;
 `;
 
+/** La de los campos y las filas: 16 px en una línea de 24. */
 export const paperFontSubhead = css`
   ${paperFontCommonBase}
   font-size: 16px;
@@ -28,7 +31,10 @@ export const paperFontSubhead = css`
   line-height: 24px;
 `;
 
-/** `--paper-input-container-shared-input-style` del original. */
+/**
+ * Quita a un `<input>` el aspecto del navegador y le pone la letra de los
+ * campos. En Polymer era `--paper-input-container-shared-input-style`.
+ */
 export const paperInputSharedInputStyle = css`
   position: relative;
   outline: none;
@@ -46,6 +52,7 @@ export const paperInputSharedInputStyle = css`
   ${paperFontSubhead}
 `;
 
+/** La del texto corriente: 14 px en una línea de 20. */
 export const paperFontBody1 = css`
   ${paperFontCommonBase}
   font-size: 14px;
@@ -53,6 +60,7 @@ export const paperFontBody1 = css`
   line-height: 20px;
 `;
 
+/** La de los títulos: 20 px, algo más gruesa, en una línea de 28. Si no cabe, se corta con puntos suspensivos. */
 export const paperFontTitle = css`
   ${paperFontCommonBase}
   white-space: nowrap;

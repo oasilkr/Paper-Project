@@ -8,6 +8,9 @@
  * sin valor se ocultan solos (en el original lo tenía que hacer el CSS de
  * la página); los que nombran otro cajón siguen a la vista.
  *
+ * También propio: lo que se abre en el contenido (un diálogo, un menú) sale por
+ * delante del cajón; mientras tanto lleva el atributo `layers-open`.
+ *
  * Evento `narrow-changed` (`detail.value`, no burbujea): ha dejado de haber
  * sitio, o lo vuelve a haber.
  *
@@ -21,7 +24,7 @@ import { LitElement, css, html, type PropertyDeclarations } from 'lit';
 import { notify } from '../iron-behaviors/element-link.js';
 import '../iron-media-query/iron-media-query.js';
 import type { IronMediaQuery } from '../iron-media-query/iron-media-query.js';
-import { AppLayoutMixin } from './app-layout-behavior.js';
+import { AppLayoutMixin, watchContentLayers } from './app-layout-behavior.js';
 import { handledToggles, type AppDrawer } from './app-drawer.js';
 
 /* Oculta los botones del cajón mientras el cajón está a la vista. */
@@ -66,6 +69,14 @@ export class AppDrawerLayout extends AppLayoutMixin(LitElement) {
       height: 100%;
       transition: var(--app-drawer-layout-content-transition, none);
     }
+    /* Con algo abierto en el contenido: eso sale por delante del cajón; lo demás sigue detrás (añadido propio). */
+    :host([layers-open]),
+    :host([layers-open]) #contentContainer {
+      z-index: auto;
+    }
+    :host([layers-open]) ::slotted([slot='drawer']) {
+      z-index: 9;
+    }
     #contentContainer[drawer-position='left'] {
       margin-left: var(--app-drawer-width, 256px);
     }
@@ -98,6 +109,7 @@ export class AppDrawerLayout extends AppLayoutMixin(LitElement) {
     this.openedWhenNarrow = false;
     this._drawerPosition = null;
     this.addEventListener('click', this._clickHandler);
+    watchContentLayers(this);
   }
 
   /** Solo lectura: hay poco sitio. Atributo `narrow`; evento `narrow-changed`. */

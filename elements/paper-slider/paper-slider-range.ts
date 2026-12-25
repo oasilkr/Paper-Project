@@ -41,28 +41,28 @@ interface Gesture {
 /**
  * `<paper-slider-range value-start="20" value-end="60" aria-label="Precio">`
  *
- * Atributos: `min` (0), `max` (100), `step` (1; 0 no escalona), `value-start`
- * (`min`), `value-end` (`max`), `snaps` y `max-markers`, `editable` (un campo a
- * cada lado), `ignore-bar-touch`, `disabled`, `name`, `start-label` y
- * `end-label` (nombres de los controles y de los campos: «Desde», «Hasta»).
  * Como en `paper-slider`, el halo sale mientras se pulsa o se arrastra y con el
- * foco de teclado. Opcionales: `focus-halo` lo deja con cualquier foco, `noink`
- * lo quita al pulsar y arrastrar, no con el teclado, y `pin` muestra un globo
- * con el valor mientras se pulsa.
+ * foco de teclado.
  *
  * Los controles no se cruzan. Pulsar la barra mueve el más cercano. Cada
  * control es un `slider` que se tabula y se maneja con las flechas, Re Pág, Av
  * Pág, Inicio y Fin.
  *
- * Eventos: `change` (el usuario cambió el tramo), `value-change`,
- * `immediate-value-change` (mientras se arrastra); `value-start-changed`,
- * `value-end-changed` y `dragging-changed` (`detail.value`, no burbujean).
+ * Eventos: `change` (el usuario cambió el tramo), `value-change` (cambió algún
+ * extremo, también por código), `immediate-value-change` (cambió algún extremo
+ * mientras se arrastra), `value-start-changed` (cambió `valueStart`; no
+ * burbujea), `value-end-changed` (cambió `valueEnd`; no burbujea) y
+ * `dragging-changed` (empieza o acaba un arrastre; no burbujea).
  *
  * En un `<form>`, con `name`, envía dos entradas: el inicio y el fin.
  *
  * La barra es un `paper-progress` con `value-start`, como la de `paper-slider`.
- * Usa las variables de `paper-slider`. Partes: `bar`, `active`, `knob`,
- * `start-knob`, `end-knob`, `input` e `input-field`.
+ * Los colores se cambian con las variables de `paper-slider`, puestas aquí.
+ *
+ * Partes: `bar` (la zona de la barra), `active` (el tramo elegido de la barra),
+ * `knob` (cada bola), `start-knob` (la bola del inicio), `end-knob` (la bola del
+ * fin), `input` (cada campo, un `paper-input`) e `input-field` (el `input`
+ * nativo de cada campo).
  */
 export class PaperSliderRange extends PaperSliderMixin(LitElement) implements IronFormField {
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -103,10 +103,15 @@ export class PaperSliderRange extends PaperSliderMixin(LitElement) implements Ir
     endLabel: { type: String, attribute: 'end-label' },
   };
 
+  /** El menor valor. */
   declare min: number;
+  /** El mayor valor. */
   declare max: number;
+  /** Lo que sube o baja cada escalón, contando desde `min`; con 0, sin escalones. */
   declare step: number;
+  /** El nombre del control y del campo del inicio. */
   declare startLabel: string;
+  /** El nombre del control y del campo del fin. */
   declare endLabel: string;
 
   /** Lo pedido; sin definir, el extremo del intervalo. */
@@ -125,6 +130,7 @@ export class PaperSliderRange extends PaperSliderMixin(LitElement) implements Ir
     this.endLabel = 'Hasta';
   }
 
+  /** El inicio del tramo. Sin ponerlo, `min`. */
   get valueStart(): number {
     return this._pair()[0];
   }
@@ -133,6 +139,7 @@ export class PaperSliderRange extends PaperSliderMixin(LitElement) implements Ir
     this._ask(0, value);
   }
 
+  /** El fin del tramo. Sin ponerlo, `max`. */
   get valueEnd(): number {
     return this._pair()[1];
   }
@@ -141,11 +148,12 @@ export class PaperSliderRange extends PaperSliderMixin(LitElement) implements Ir
     this._ask(1, value);
   }
 
-  /** Inicio y fin mientras se arrastra; fuera de un arrastre, los elegidos. */
+  /** El inicio mientras se arrastra; fuera de un arrastre, igual que `valueStart`. */
   get immediateValueStart(): number {
     return this._shown()[0];
   }
 
+  /** El fin mientras se arrastra; fuera de un arrastre, igual que `valueEnd`. */
   get immediateValueEnd(): number {
     return this._shown()[1];
   }
@@ -166,15 +174,20 @@ export class PaperSliderRange extends PaperSliderMixin(LitElement) implements Ir
   }
 
   formResetCallback(): void {
-    this._asked = [...(this._default ?? [undefined, undefined])];
-    this._sync();
+    this._restore([...(this._default ?? [undefined, undefined])]);
   }
 
   override formStateRestoreCallback(state: unknown): void {
     if (!(state instanceof FormData) || !this.name) return;
     const [start, end] = state.getAll(this.name).map(Number);
-    this._asked = [start, end];
+    this._restore([start, end]);
+  }
+
+  /** Pone el tramo de antes: también hay que volver a dibujarlo. */
+  private _restore(asked: [number | undefined, number | undefined]): void {
+    this._asked = asked;
     this._sync();
+    this.requestUpdate();
   }
 
   protected override willUpdate(): void {

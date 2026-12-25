@@ -1,6 +1,7 @@
 /** Pruebas de `iron-form` en navegador. Se abren con `test/index.html`. */
 import { LitElement, html } from 'lit';
 import '../iron-form.js';
+import '../../iron-input/iron-input.js';
 import '../../paper-input/paper-input.js';
 import '../../paper-checkbox/paper-checkbox.js';
 import '../../paper-toggle-button/paper-toggle-button.js';
@@ -247,6 +248,28 @@ test('POST multipart/form-data: FormData con archivos y campos nuestros; el nave
   equal(`${type} ${String(data.get('n'))} ${(data.get('f') as File).name}`, 'undefined Ana nota.txt', 'campo y archivo, sin tipo a mano');
   equal([...data.keys()].filter((name) => name !== 'f').join(), Object.keys(inside).join(), 'los mismos campos que serializeForm');
   equal('f' in inside, false, 'serializeForm sigue sin archivos');
+});
+
+test('reset: un iron-input vuelve con su input, también a lo guardado con saveResetValues', async () => {
+  fixture.innerHTML = '<iron-form><form><iron-input><input name="cajas" value="2"></iron-input></form></iron-form>';
+  const element = fixture.querySelector('iron-form')!;
+  const field = fixture.querySelector('iron-input')!;
+  const input = fixture.querySelector('input')!;
+  await until(() => field.bindValue === '2', 'listo');
+  await wait(20);
+  const resets = count(element, 'iron-form-reset');
+  field.bindValue = '15';
+  element.reset();
+  await until(() => resets() === 1, 'avisa');
+  await wait(20);
+  equal(`${input.value} ${field.bindValue}`, '2 2', 'lo del principio');
+  field.bindValue = '30';
+  element.saveResetValues();
+  field.bindValue = '40';
+  element.reset();
+  await until(() => resets() === 2, 'avisa otra vez');
+  await wait(20);
+  equal(`${input.value} ${field.bindValue}`, '30 30', 'lo guardado');
 });
 
 await run();

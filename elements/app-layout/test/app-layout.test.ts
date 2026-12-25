@@ -6,6 +6,7 @@ import '../../paper-item/paper-item.js';
 import '../../paper-slider/paper-slider.js';
 import '../../paper-icon-button/paper-icon-button.js';
 import '../../paper-input/paper-input.js';
+import '../../paper-menu-button/paper-menu-button.js';
 import type { AppBox } from '../app-box.js';
 import type { AppDrawer } from '../app-drawer.js';
 import type { AppDrawerLayout } from '../app-drawer-layout.js';
@@ -275,6 +276,28 @@ test('app-header-layout: el contenido empieza bajo la cabecera; región propia',
   await until(() => header.scrollTarget === document.documentElement, 'la página');
   equal(getComputedStyle(header).position, 'fixed', 'cabecera fija en la página');
   await until(() => header.style.left === `${layout.getBoundingClientRect().left}px`, 'mismo ancho que el contenedor');
+});
+
+test('layers-open: solo mientras hay algo abierto en el contenido; ni la barra ni un cajón fijo cuentan', async () => {
+  const menu = (id: string) => `<paper-menu-button id="${id}" no-animations><paper-icon-button slot="dropdown-trigger" icon="menu" aria-label="Más"></paper-icon-button><paper-listbox slot="dropdown-content"><paper-item>Uno</paper-item></paper-listbox></paper-menu-button>`;
+  await mount(`<app-header-layout id="l"><app-header slot="header"><app-toolbar>${menu('arriba')}</app-toolbar></app-header>
+      <app-drawer-layout id="d" responsive-width="1px"><app-drawer slot="drawer" id="cajon">cajón</app-drawer>${menu('dentro')}</app-drawer-layout>
+    </app-header-layout>`);
+  const layers = () => [byId('l'), byId('d')].map((one) => one.hasAttribute('layers-open')).join(' ');
+  await until(() => byId<AppDrawer>('cajon').opened, 'el cajón fijo, abierto');
+  equal(layers(), 'false false', 'con el cajón fijo');
+  const toggle = async (id: string, expected: string) => {
+    const button = byId<HTMLElement & { opened: boolean }>(id);
+    button.opened = true;
+    await until(() => button.querySelector('paper-listbox')!.getBoundingClientRect().height > 0, `${id}: abierto`);
+    equal(layers(), expected, `${id}: abierto`);
+    button.opened = false;
+    await until(() => layers() === 'false false', `${id}: cerrado`);
+  };
+  await toggle('arriba', 'false false');
+  await toggle('dentro', 'true true');
+  byId<HTMLElement & { opened: boolean }>('dentro').opened = true;
+  await until(() => layers() === 'true true', 'abierto otra vez');
 });
 
 test('app-box: avance y fondo con parallax', async () => {

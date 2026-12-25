@@ -33,6 +33,12 @@ test('igualdad, rutas anidadas y arreglos', async () => {
   equal(pick({ edad: '34' }), 'Ana', 'número escrito como texto');
 });
 
+test('un sí o un no escrito vale como el de verdad', async () => {
+  const items = [{ activo: true }, { activo: 'true' }, { activo: 'false' }, { activo: 1 }, {}];
+  equal(filterItems(items, { activo: true }).length, 2, 'los que sí');
+  equal(filterItems(items, 'activo=false').length, 1, 'el que no');
+});
+
 test('comparaciones de números, fechas y textos', async () => {
   equal(pick({ edad: { $gte: 25, $lt: 50 } }), 'Ana,Daniel', 'rango');
   equal(pick({ alta: { $gt: new Date('2022-01-01') } }), 'Bruno,Daniel', 'fecha con Date');

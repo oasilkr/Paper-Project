@@ -10,8 +10,8 @@ import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
 import { PaperRippleBehavior } from './paper-ripple-behavior.js';
 
 /**
- * Además de la onda al pulsar, mantiene una onda circular centrada mientras el
- * elemento tiene el foco recibido por teclado.
+ * La base de lo que se señala con un círculo: además de la onda al pulsar, una
+ * en el centro mientras tiene el foco del teclado.
  */
 export abstract class PaperInkyFocusBehavior extends PaperRippleBehavior {
   /** Si tiene el foco y le llegó con el teclado. */

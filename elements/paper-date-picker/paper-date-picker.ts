@@ -10,40 +10,30 @@ import { PaperDatePickerBase, type DatePair } from './paper-date-picker-base.js'
 import { paperDatePickerStyles } from './paper-date-picker-styles.js';
 
 /**
- * Un `paper-input` con un botón que despliega `paper-calendar`. Se puede
- * escribir la fecha, en el orden del idioma, con el mes en letra o solo con
- * cifras (`15061990`), o elegirla; al elegir se cierra (`keep-open` lo evita).
+ * Un campo de fecha con su calendario. La fecha se escribe, en el orden del
+ * idioma, con el mes en letra o solo con cifras (`15061990`), o se elige.
  *
- * `value` es `AAAA-MM-DD`, vacío sin fecha. `format` (`numeric`, `medium`,
- * `long`, `full`) y `locale` dicen cómo se escribe.
+ *     <paper-date-picker label="Fecha" value="2026-05-14"></paper-date-picker>
  *
- * El calendario se abre y se cierra como un menú (`animation` pone otro efecto y
- * `no-animations` lo quita), y pulsar su icono hace sobre todo el campo la onda
- * de `paper-dropdown-menu` (`noink` la quita). `modal` abre el calendario en un
- * diálogo; `confirm` pide «Aceptar»; `no-typing` deja solo el calendario y
- * `no-calendar`, solo escribir. Además:
- * `min`, `max`, `disabled-weekdays`, `disabled-dates`, `marked`, `start-at`,
- * `start-view`, `first-day-of-week`, `show-adjacent`, `no-today`, `no-clear`,
- * `icon`, `toggle-position="before"`, `horizontal-align`, `vertical-align`,
- * `no-animations`, y de `paper-input` `label`, `placeholder`, `error-message`,
- * `auto-validate`, `no-label-float`, `always-float-label`, `required`,
- * `readonly`, `disabled`. Propiedades `dateFilter`, `dayParts`, `labels` y
- * `validator`.
+ * El calendario se abre y se cierra como un menú, y pulsar su icono hace sobre
+ * todo el campo la onda de `paper-dropdown-menu`.
  *
- * En un `<form>` envía `value` con `name` y participa en la validación:
- * `problem` dice qué falla (`badInput`, `valueMissing`, `rangeUnderflow`,
- * `rangeOverflow`, `unavailable`).
+ * En un `<form>` envía `value` con `name` y participa en la validación.
  *
  * Teclado: Alt+Abajo abre, Escape cierra.
  *
- * Eventos: `input` y `change` cuando cambia quien lo usa; `value-changed`,
- * `opened-changed` e `invalid-changed` (`detail.value`, no burbujean).
+ * Eventos: `input` y `change` (quien lo usa cambió la fecha: al elegir o al
+ * salir del campo), `value-changed` (cambió `value`, también por código;
+ * `detail.value`, no burbujea) y `opened-changed` (se abrió o se cerró el
+ * calendario; `detail.value`, no burbujea).
  *
- * Partes: `field`. Variables: las de `paper-input` y `paper-calendar`,
- * `--paper-date-picker-icon-color` y `--paper-date-picker-background`.
+ * Variables: las de `paper-input` y `paper-calendar`,
+ * `--paper-date-picker-icon-color` (el color del botón) y
+ * `--paper-date-picker-background` (el fondo de lo que se abre). Partes: `field`
+ * (el `paper-input` entero).
  *
- * @slot prefix - Contenido antes del campo.
- * @slot suffix - Contenido después del campo, antes del botón.
+ * @slot prefix - Antes del campo.
+ * @slot suffix - Después del campo, antes del botón.
  */
 export class PaperDatePicker extends PaperDatePickerBase {
   static override styles = paperDatePickerStyles;
@@ -52,6 +42,7 @@ export class PaperDatePicker extends PaperDatePickerBase {
     value: { type: String, noAccessor: true },
   };
 
+  /** La fecha, como `AAAA-MM-DD`; vacío si no hay. */
   override get value(): string {
     return this._start;
   }

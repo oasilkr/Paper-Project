@@ -11,8 +11,9 @@ export function brokenLinks(pages, exists) {
     const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html)?.[1];
     if (map) wanted.push(...Object.values(JSON.parse(map).imports).filter((one) => !one.endsWith('/')));
     for (const one of new Set(wanted)) {
-      if (/^[a-z][\w+.-]*:/i.test(one)) continue;
-      const [file, hash = ''] = one.split('#');
+      if (/^[a-z][\w+.-]*:/i.test(one) || one.includes('{')) continue;
+      const [address, hash = ''] = one.split('#');
+      const [file] = address.split('?');
       const target = file ? posix.join(posix.dirname(path), file) : path;
       if (!pages.has(target)) {
         if (!exists(target)) say(`\`${file}\` no existe`);

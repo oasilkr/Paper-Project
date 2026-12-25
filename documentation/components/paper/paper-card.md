@@ -2,8 +2,8 @@ Una hoja de papel con sombra que agrupa lo que va junto: un título, una imagen,
 
 ## Demostración
 
-```html playground heading elevation=0|1|2|3|4|5 animated-shadow --paper-card-background-color
-<paper-card heading="Café de la mañana" elevation="1">
+```html playground heading elevation=0|1|2|3|4|5 animated-shadow --paper-card-background-color --paper-card-header-color
+<paper-card heading="Café de la mañana">
   <div class="card-content">Abierto de lunes a sábado.</div>
   <div class="card-actions"><paper-button>Reservar</paper-button></div>
 </paper-card>

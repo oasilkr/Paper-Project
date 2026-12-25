@@ -436,4 +436,81 @@ test('no descarga nada de los selectores de fecha: el idioma lo elige una funci�
   equal(loaded.filter((name) => name.includes('/paper-date-picker/')).length, 0, 'archivos de los selectores de fecha');
 });
 
+test('si no cabe debajo, se abre encima del campo, no al lado; también en columnas', async () => {
+  for (const attributes of ['', 'columns']) {
+    const picker = await mount(`<div style="position: fixed; left: 200px; top: 330px; width: 200px"><paper-timepicker ${attributes} value="09:30"></paper-timepicker></div>`);
+    picker.open();
+    await dropdownOpen(picker);
+    const popup = picker.shadowRoot!.querySelector('.popup')!.getBoundingClientRect();
+    const box = field(picker).getBoundingClientRect();
+    equal(Math.abs(popup.bottom - box.top) < 2, true, `${attributes || 'lista'}: pegado por arriba (${popup.bottom} y ${box.top})`);
+    equal(Math.abs(popup.left - box.left) < 2, true, `${attributes || 'lista'}: a su misma altura (${popup.left} y ${box.left})`);
+    picker.close();
+    await until(() => !picker.opened, 'cerrada');
+  }
+});
+
+test('flecha abajo tras escribir: el foco va a la hora escrita, no a la de antes', async () => {
+  const picker = await mount('<paper-timepicker value="08:00"></paper-timepicker>');
+  input(picker).focus();
+  field(picker).value = '14:10';
+  input(picker).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));
+  await dropdownOpen(picker);
+  await until(() => list(picker).contains(picker.shadowRoot!.activeElement), 'foco en la lista');
+  equal(`${picker.value} ${picker.shadowRoot!.activeElement!.textContent}`, '14:10 14:30', 'la siguiente');
+  picker.close();
+});
+
+test('min y max acotan también options', async () => {
+  const picker = await mount('<paper-timepicker options="07:00, 09:00, 12:00" min="08:00" max="10:00"></paper-timepicker>');
+  equal(picker.times.join(), '09:00', 'la que vale');
+});
+
+/** Los valores que se pueden elegir en cada columna: el primero y el último. */
+const enabled = (picker: PaperTimepicker) =>
+  columns(picker)
+    .map((column) => column.items.filter((item) => !(item as HTMLElement & { disabled: boolean }).disabled).map((item) => item.textContent!.trim().replace(/\s/g, ' ')))
+    .map((texts) => `${texts[0]}-${texts.at(-1)}`)
+    .join(' ');
+
+test('columns: min y max deshabilitan lo que queda fuera', async () => {
+  const picker = await mount('<paper-timepicker columns keep-open min="08:30" max="18:00" minute-step="15" value="10:45"></paper-timepicker>');
+  picker.open();
+  await dropdownOpen(picker);
+  equal(enabled(picker), '08-18 00-45', 'las horas, y todos los minutos de las 10');
+  const hour = (text: string) => columns(picker)[0]!.items.find((item) => item.textContent === text) as HTMLElement;
+  hour('18').click();
+  await settle(picker);
+  equal(`${picker.value} ${enabled(picker)}`, '18:00 08-18 00-00', 'a las 18, solo en punto: se queda en lo que vale');
+  hour('08').click();
+  await settle(picker);
+  equal(`${picker.value} ${enabled(picker)}`, '08:30 08-18 30-45', 'a las 8, desde y media');
+  hour('07').click();
+  await settle(picker);
+  equal(picker.value, '08:30', 'fuera, no se elige');
+  picker.close();
+});
+
+test('columns: en 12 horas, min y max cuentan la mitad del día', async () => {
+  const picker = await mount('<paper-timepicker columns keep-open hour-cycle="12" min="09:00" max="13:30" value="10:00"></paper-timepicker>');
+  picker.open();
+  await dropdownOpen(picker);
+  equal(enabled(picker), '9-11 00-59 a. m.-p. m.', 'por la mañana');
+  (columns(picker)[2]!.items[1] as HTMLElement).click();
+  await settle(picker);
+  equal(`${picker.value} ${enabled(picker)}`, '13:30 12-1 00-30 a. m.-p. m.', 'por la tarde: lo más cerca que vale');
+  picker.close();
+});
+
+test('columns: sin hora y ahora fuera de los límites, se empieza dentro', async () => {
+  const now = new Date().getHours();
+  const [min, max] = now < 12 ? ['14:00', '16:00'] : ['06:00', '08:00'];
+  const picker = await mount(`<paper-timepicker columns keep-open min="${min}" max="${max}"></paper-timepicker>`);
+  input(picker).focus();
+  input(picker).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));
+  await dropdownOpen(picker);
+  await until(() => picker.shadowRoot!.activeElement?.textContent === min!.slice(0, 2), 'foco en la primera que vale');
+  picker.close();
+});
+
 run();

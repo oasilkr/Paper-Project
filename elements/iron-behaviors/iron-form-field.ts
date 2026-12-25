@@ -50,6 +50,7 @@ type Constructor<T> = abstract new (...args: any[]) => T;
 
 /** Lo que la mezcla espera de su base. */
 declare class FieldBase extends LitElement {
+  /** No se puede usar ni se envía. Lo pone el elemento. */
   disabled: boolean;
   _passesValidator?(value: unknown): boolean;
   _markInvalid?(value: boolean): void;
@@ -145,11 +146,13 @@ export function IronFormFieldMixin<T extends Constructor<LitElement>>(Base: T): 
       if (!this._isDisabled) super.focus(options);
     }
 
+    /** Dice si vale. Si no, lo marca y emite `invalid`. */
     checkValidity(): boolean {
       this._syncForm();
       return this._internals.checkValidity();
     }
 
+    /** Como `checkValidity()` y, si no vale, le lleva el foco. */
     reportValidity(): boolean {
       this._syncForm();
       return this._internals.reportValidity();

@@ -118,20 +118,14 @@ interface Gesture {
  * no interviene.
  *
  * Arrastrado más de la mitad de su ancho, sale, se cierra su hueco, se quita de
- * la página y se emite
- * `iron-swipe` (`detail.direction`: `left` o `right`; `detail.target`). Una fila
+ * la página y se emite su evento. Una fila
  * `dismissible` no se quita: queda oculta con `dismissed`, para que la lista no
  * cambie de índices ni de selección, y vuelve poniéndolo a `false`.
  *
- * De serie sale en horizontal; con `swipe-style-curve`, describiendo una curva y
- * girando (en el original, `swipe-style="curve"`).
  * Se vuelve translúcido a medida que se arrastra: a la mitad de su ancho va a
  * medias y al recorrerlo entero desaparece (en el original empezaba pasada una
- * quinta parte y a la mitad seguía casi opaco).
- * `width-ratio` (3): cuántos anchos recorre al salir. `opacity-rate` (0):
- * fracción del ancho antes de empezar a desvanecerse. `transition`: la que se
- * usa al soltar. `disabled`, o `disable-swipe`, lo dejan todo quieto; la clase
- * `disable-swipe`, solo ese elemento.
+ * quinta parte y a la mitad seguía casi opaco). La clase `disable-swipe` deja
+ * quieto al elemento que la lleva.
  *
  * Una fila no depende de dónde esté: se mueve por dentro y se recorta ella, por
  * estrecho que sea el contenedor. Lo demás se mueve entero y sin que el
@@ -150,6 +144,11 @@ interface Gesture {
  * `dismissible` ni `swipe`, también lo hace el contenedor); y no se arrastra
  * desde un deslizador, un interruptor, un campo de texto, las acciones de una
  * fila o una fila `swipe`.
+ *
+ * Eventos: `iron-swipe` (se ha descartado algo; `detail.target` dice qué y
+ * `detail.direction`, por qué lado).
+ *
+ * @slot - Lo que se quiera, a cualquier profundidad: se desliza lo que lleve `dismissible`.
  */
 export class IronSwipeableContainer extends LitElement {
   static readonly keepsOwnDrag: boolean = true;
@@ -183,11 +182,17 @@ export class IronSwipeableContainer extends LitElement {
     transition: { type: String },
   };
 
+  /** Lo descartado sale describiendo una curva y girando, no en línea recta. */
   declare swipeStyleCurve: boolean;
+  /** Nada se desliza. */
   declare disabled: boolean;
+  /** Lo mismo que `disabled`, con el nombre que tenía en Polymer. */
   declare disableSwipe: boolean;
+  /** Cuántas veces su ancho recorre al salir. */
   declare widthRatio: number;
+  /** Qué parte de su ancho se arrastra antes de empezar a desvanecerse, de 0 a 1. */
   declare opacityRate: number;
+  /** La transición al soltarlo, como en CSS. */
   declare transition: string;
 
   private _gesture: Gesture | null = null;

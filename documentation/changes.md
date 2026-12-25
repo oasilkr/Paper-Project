@@ -23,7 +23,8 @@ Sin publicar.
 - `iron-dropdown`: abierto, sigue a aquello de lo que cuelga si cambia de alto.
 - `paper-radio-button`: cuando no vale, el borde se pone rojo, como en `paper-checkbox`. Color propio: `--paper-radio-button-error-color`.
 - `paper-radio-group`: con `required` en sus botones basta con elegir uno; antes el formulario no se enviaba nunca.
-- `paper-segmented-button`, `paper-app-bar`: el primero, y la barra flotante, llevan las esquinas de 2 px de los demás.
+- `paper-segmented-button`, `paper-segment`: las esquinas del grupo son de 6 px, y las opciones de los extremos las siguen, también con el foco.
+- `paper-app-bar`: la barra flotante lleva las esquinas de 2 px de los demás.
 - `paper-toast`, `paper-snackbar`: si se cierran con el foco dentro, por ejemplo al pulsar su botón, el foco vuelve a donde estaba; antes se perdía.
 - `paper-snackbar`: en un teléfono cabe entera, con su margen a los dos lados; antes se salía por la derecha.
 - `paper-side-sheet`: si no es modal y se cierra con el foco dentro, este vuelve a quien la abrió; antes se perdía.
@@ -35,10 +36,41 @@ Sin publicar.
 - `paper-stepper`: al pulsar un botón del paso, el foco pasa a la cabecera del que llega; antes se perdía.
 - `paper-search`: el botón de borrar sale también con un valor puesto de entrada, por código o elegido en la lista. A pantalla completa, al de volver se llega con el teclado.
 - `paper-carousel`: un enlace, un botón o una imagen puestos como elemento siguen siendo lo que son para un lector de pantalla; antes pasaban a ser un grupo y una imagen perdía su texto.
+- `paper-slider-range`: al restablecer el formulario, o al volver a la página, las bolas van a su valor; antes se quedaban donde estaban.
+- `paper-slider`, `paper-slider-range`: con `step="0"`, cada tecla mueve una centésima del intervalo; antes no hacían nada.
+- `paper-color-picker`: un `paper-swatch-picker` puesto dentro es su paleta, sin escribir nada más: elegir en ella cambia el color, y ella marca el del selector.
+- `paper-color-picker`: `change` sale solo si el color es otro, el campo hexadecimal enseña siempre el color de verdad, y pulsar su `<label>` lleva el foco a él.
+- `paper-color-picker`, `paper-swatch-picker`: leen también `oklch()`, `lab()`, `color()` y `color-mix()`. Una variable, que no se puede saber qué color es, se ignora; antes salía negra.
+- `paper-swatch-picker`: si abajo no cabe, se abre hacia arriba, y a media ventana se corre lo justo; antes salía recortado.
+- `paper-swatch-picker`: Escape al cambiar el nombre de una paleta, o al ir a borrarla, deja eso y nada más; antes cerraba el panel entero, y el diálogo donde estuviera.
+- `paper-swatch-picker`: `color-list` se puede separar también con comas. Sin color elegido se llega a las muestras con el teclado, y con pocas columnas el panel ya no se ensancha.
+- `paper-dropdown-menu`, `paper-dropdown-menu-light`: `change` cuando el usuario elige otra opción, como el `<select>` y como `paper-dropdown-menu-multi`.
+- `paper-dropdown-menu`, `paper-dropdown-menu-light`, `paper-dropdown-menu-multi`: si cambia el texto de una opción elegida, el del campo también. Al pasar de una opción a otra, `value-changed` y `selected-item-changed` avisan una vez; antes salía otra con el valor vacío.
+- `paper-dropdown-menu-light`: `placeholder` se ve; antes no hacía nada.
+- `paper-table`: si se va la fila que tiene el foco, este pasa al mismo sitio de la que ocupa su lugar; antes se perdía. Ordenar lo conserva también dentro de un shadow root.
+- `paper-table`: sin `locale`, las cifras, las fechas y el orden van en el idioma de la página, como en los demás; antes iban en el del navegador.
+- `paper-date-picker`, `paper-date-picker-range`, `paper-timepicker`, `paper-dropdown-menu-multi`: si no cabe debajo del campo, el panel se abre encima; antes se iba al lado.
+- `paper-calendar`: al llegar con una flecha al último mes que dejan `min` y `max`, el foco pasa a la flecha contraria; antes se perdía.
+- `paper-date-picker`: Alt+Abajo tras escribir una fecha abre el calendario en ella; antes, en la que había.
+- `paper-input`, `paper-textarea`: el contador sigue a `maxlength` si cambia; antes se quedaba con el primero.
+- `paper-input`, `paper-autocomplete`, `paper-country-picker`, `paper-date-picker`, `paper-timepicker`: con un `paper-icon-button`, un `paper-swatch-picker` o un `paper-menu-button` en `prefix` o en `suffix` miden lo mismo que sin él, 62 px; antes, 16 o 32 más. Si son dos, no pasan de renglón.
+- `iron-input`, y todos los campos con `allowed-pattern`: lo que no se admite se anuncia en el idioma de la página; antes, siempre en inglés.
+- `paper-timepicker`: con `columns`, lo que queda fuera de `min` y `max` sale deshabilitado, y al cambiar la hora los minutos se quedan en lo que vale. `options` también se acota. La flecha abajo tras escribir una hora abre la lista en ella; antes, en la que había.
+- `iron-fit-behavior`, `iron-dropdown`, `paper-menu-button` y `paper-dropdown-menu`: con `dynamic-align`, lo que no cabe por ningún lado pero sí en la ventana se corre lo justo para verse entero.
+- `app-header-layout`, `app-drawer-layout`: un diálogo, una hoja o un menú abiertos en el contenido salen por delante de la barra y del cajón. Antes la barra los tapaba, y un diálogo con fondo quedaba debajo de su propio fondo.
+- `iron-overlay-behavior`, y todo lo que se abre encima: un Escape pulsado justo al cerrar algo llega a lo que hay debajo; antes se perdía.
 - `paper-chip`: al quitar la que tiene el foco, este pasa a la de al lado; antes se perdía.
 - `app-drawer`: con `aria-label` o `aria-labelledby` es una región con nombre; antes el nombre no se anunciaba.
 - `paper-stepper`, `paper-swatch-picker`, `paper-dialog-scrollable`, `paper-expansion-panel`: sin tema, sus líneas son del mismo gris que las de los demás, `rgba(0, 0, 0, 0.12)`.
 - `paper-swatch-picker`, `paper-color-picker`: sin tema, su texto secundario es `#737373`, como en los demás.
+- `app-route`, `paper-autocomplete`, `paper-badge`, `paper-menu`, `paper-navigation-bar`, `paper-navigation-rail`, `paper-navigation-drawer`, `paper-page-indicator`, `paper-paginator`, `paper-side-sheet`, `paper-table`, `paper-tabs`, `paper-tooltip`: lo que se nombra por su `id`, con `for` o `from`, puede llegar después o cambiarse por otro; antes había que tenerlo desde el principio.
+- `iron-a11y-keys`, `iron-cache`, `iron-filter`, `iron-group`, `iron-label`, `iron-list`, `iron-localstorage`, `iron-paginate`, `iron-scroll-target-behavior`, `iron-scroll-threshold`, `iron-sort`, `app-localstorage-document`, `app-indexeddb-mirror` y los de `app-media`: lo mismo.
+- `iron-collapse`: el botón de `trigger` puede llegar después, y también entonces dice si está abierto.
+- `iron-iconset`, `iron-iconset-svg`: al cambiar el conjunto, los iconos que ya lo usan se dibujan otra vez.
+- `iron-input`: al restablecer el formulario, `bind-value` vuelve al valor inicial; antes se quedaba con lo escrito.
+- `paper-input-container`: con un `iron-input` dentro, el campo se ve como el de `paper-input`; antes conservaba el marco del navegador y tapaba la etiqueta.
+- `iron-form`: `reset()` deja como al principio también los `iron-input`.
+- `iron-filter`: con `where-from`, una casilla compara un sí o un no con el atributo de cada fila; antes las quitaba todas.
 
 ## 1.3.0
 

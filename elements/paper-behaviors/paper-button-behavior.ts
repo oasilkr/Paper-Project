@@ -9,10 +9,10 @@ import type { PropertyValues } from 'lit';
 import { PaperRippleBehavior } from './paper-ripple-behavior.js';
 
 /**
- * Base para botones propios: `role="button"`, `animated`, la clase
- * `keyboard-focus` y `elevation` de solo lectura (0 deshabilitado, 4 pulsado o
- * activo, 3 con foco de teclado, 1 en reposo). `paper-button` ya lo hace por su
- * cuenta.
+ * La base de un botón propio: la onda y una elevación que sube al pulsarlo.
+ *
+ * Pone `role="button"`, el atributo `animated` y la clase `keyboard-focus`
+ * mientras tiene el foco del teclado. `paper-button` ya lo hace por su cuenta.
  */
 export abstract class PaperButtonBehavior extends PaperRippleBehavior {
   /** Profundidad de la sombra: 0 deshabilitado, 1 en reposo, 3 con el foco del teclado y 4 pulsado o activo. */

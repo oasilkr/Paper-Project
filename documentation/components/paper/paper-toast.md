@@ -2,7 +2,7 @@ Un aviso breve que sale abajo y se va solo. No quita el foco ni para lo que se e
 
 ## Demostración
 
-```html demo
+```html playground text duration horizontal-align=center|right vertical-align=top|middle --paper-toast-background-color --paper-toast-color
 <paper-button raised id="enviar">Enviar</paper-button>
 
 <paper-toast id="enviado" text="Mensaje enviado"></paper-toast>

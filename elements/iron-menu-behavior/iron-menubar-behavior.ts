@@ -10,6 +10,8 @@ import { IronMenuElement } from './iron-menu-behavior.js';
 /**
  * Menú horizontal: las flechas laterales recorren los elementos (al revés en
  * RTL) y las de arriba y abajo pulsan el que tiene el foco.
+ *
+ * @slot - Los elementos del menú.
  */
 export abstract class IronMenubarElement extends IronMenuElement {
   protected override get _defaultRole(): string {

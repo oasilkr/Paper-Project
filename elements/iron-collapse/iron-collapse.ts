@@ -14,19 +14,16 @@ const CLOSED = 'iron-collapse-closed';
 let nextId = 0;
 
 /**
- * Cerrado de serie. Se abre con `opened`, con `toggle()` o, sin escribir nada
- * de JavaScript, con `trigger="id"`: al pulsar ese elemento se alterna, y se le
- * ponen `aria-controls` y `aria-expanded` (`trigger` es un añadido propio).
+ * Un bloque que se pliega y se despliega. Lo que se mueve es su alto máximo, o
+ * su ancho: el relleno, el margen y el borde van en un elemento de dentro.
  *
- * Anima `max-height`, o `max-width` con `horizontal`: el relleno, el margen y
- * el borde van en un elemento de dentro. `no-animation` quita el efecto.
- * `transitioning` es `true` mientras dura. Clases que se pone:
- * `iron-collapse-opened` y `iron-collapse-closed`.
+ * Eventos: `opened-changed` (se abre o se cierra; `detail.value`),
+ * `transitioning-changed` (empieza o termina el movimiento; `detail.value`) e
+ * `iron-resize` (ha terminado de cambiar de tamaño).
  *
- * Eventos: `opened-changed`, `transitioning-changed` (`detail.value`, no
- * burbujean) e `iron-resize` al terminar.
+ * Variables: `--iron-collapse-transition-duration` (cuánto dura el movimiento).
  *
- * Variable `--iron-collapse-transition-duration` (300ms).
+ * @slot - Lo que se pliega.
  */
 export class IronCollapse extends IronResizableMixin(LitElement) implements IronResizable {
   static override styles = css`
@@ -59,8 +56,9 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
     trigger: { type: String },
   };
 
+  /** Se abre y se cierra de golpe. */
   declare noAnimation: boolean;
-  /** `id` de lo que lo abre y cierra al pulsarlo. */
+  /** El `id` de lo que lo abre y lo cierra al pulsarlo. Le pone `aria-controls` y `aria-expanded`. */
   declare trigger: string | undefined;
 
   private _horizontal = false;
@@ -71,6 +69,8 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
   private _desired: string | null = null;
   private _triggered: Element | null = null;
   private _triggerRoot: Document | ShadowRoot | null = null;
+  /** Lo que lo abre puede llegar después, o cambiarse por otro. */
+  private readonly _triggers = new MutationObserver(() => this._findTrigger() !== this._triggered && this._applyTrigger());
 
   constructor() {
     super();
@@ -79,6 +79,7 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
     this.addEventListener('transitioncancel', this._onTransitionEnd);
   }
 
+  /** Está desplegado. */
   get opened(): boolean {
     return this._opened;
   }
@@ -94,6 +95,7 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
     if (next && this._ready) this.focus();
   }
 
+  /** Se pliega a lo ancho. */
   get horizontal(): boolean {
     return this._horizontal;
   }
@@ -110,28 +112,32 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
     this._apply(false);
   }
 
+  /** Se está moviendo. */
   get transitioning(): boolean {
     return this._transitioning;
   }
 
-  /** `height`, o `width` en horizontal. */
+  /** Por dónde se pliega. */
   get dimension(): 'height' | 'width' {
     return this.horizontal ? 'width' : 'height';
   }
 
+  /** Lo abre si está cerrado, y al revés. */
   toggle(): void {
     this.opened = !this.opened;
   }
 
+  /** Lo abre. */
   show(): void {
     this.opened = true;
   }
 
+  /** Lo cierra. */
   hide(): void {
     this.opened = false;
   }
 
-  /** Pone `max-height` (o `max-width`); `auto` es el tamaño natural. */
+  /** Lo lleva a otro tamaño: `80px`, por ejemplo. `auto` es el natural. */
   updateSize(size: string, animated?: boolean): void {
     let target = size === 'auto' ? '' : size;
     let animate = Boolean(animated) && !this.noAnimation && this.isConnected && this._desired !== target;
@@ -179,7 +185,9 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
   }
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
-    if (changed.has('trigger')) this._applyTrigger();
+    if (!changed.has('trigger')) return;
+    this._watchTriggers();
+    this._applyTrigger();
   }
 
   override render() {
@@ -243,6 +251,16 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
       this._triggerRoot?.removeEventListener('click', this._onTriggerClick);
     }
     this._triggerRoot = on ? root : null;
+    this._watchTriggers();
+  }
+
+  private _watchTriggers(): void {
+    this._triggers.disconnect();
+    if (this.trigger && this._triggerRoot) this._triggers.observe(this._triggerRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+  }
+
+  private _findTrigger(): Element | null {
+    return (this.trigger && this._triggerRoot?.getElementById(this.trigger)) || null;
   }
 
   private readonly _onTriggerClick = (event: Event): void => {
@@ -253,7 +271,7 @@ export class IronCollapse extends IronResizableMixin(LitElement) implements Iron
   };
 
   private _applyTrigger(): void {
-    const next = (this.trigger && this._triggerRoot?.getElementById(this.trigger)) || null;
+    const next = this._findTrigger();
     if (this._triggered && this._triggered !== next) {
       this._triggered.removeAttribute('aria-expanded');
       this._triggered.removeAttribute('aria-controls');

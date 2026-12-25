@@ -91,6 +91,29 @@ test('dynamic-align elige el lado que cabe', async () => {
   equal(rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1, true, 'dentro de la ventana');
 });
 
+test('dynamic-align, si no cabe por ningún lado pero sí en la ventana, lo corre lo justo', async () => {
+  const height = innerHeight - 40;
+  const element = await mount(`width:100px;height:${height}px`, 'horizontal-align="left" vertical-align="top" dynamic-align');
+  element.positionTarget = await container(`position:fixed;left:0;top:${innerHeight * 0.3}px;width:20px;height:20px`);
+  element.fit();
+  near(element.getBoundingClientRect().height, height, 'entero');
+  near(element.getBoundingClientRect().bottom, innerHeight, 'hasta el borde de abajo');
+  // Más cerca de abajo que de arriba, cuelga hacia arriba: hasta el borde de arriba.
+  element.positionTarget = await container(`position:fixed;left:0;top:${innerHeight * 0.7}px;width:20px;height:20px`);
+  element.refit();
+  near(element.getBoundingClientRect().height, height, 'entero también');
+  near(element.getBoundingClientRect().top, 0, 'hasta el borde de arriba');
+});
+
+test('dynamic-align no lo corre encima de aquello de lo que se separa', async () => {
+  const height = innerHeight - 40;
+  const element = await mount(`width:100px;height:${height}px`, 'horizontal-align="left" vertical-align="top" vertical-offset="20" dynamic-align');
+  const target = await container(`position:fixed;left:0;top:${innerHeight / 3}px;width:20px;height:20px`);
+  element.positionTarget = target;
+  element.fit();
+  near(element.getBoundingClientRect().top, target.getBoundingClientRect().bottom, 'debajo, sin taparlo');
+});
+
 test('resetFit devuelve los estilos propios; refit sigue los cambios', async () => {
   const element = await mount(BOX, 'horizontal-align="left" vertical-align="top"');
   const target = await container();
