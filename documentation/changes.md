@@ -12,6 +12,8 @@ Sin publicar.
 - `paper-autocomplete`, `paper-country-picker`, `paper-search`: la lista vuelve a su sitio si cambia de tamaño estando abierta, y sale entera al llegar con el tabulador a un campo que no se veía.
 - `paper-badge`: se coloca bien dentro de algo ampliado o que se abre creciendo; antes se iba de la esquina.
 - `paper-progress`: `--paper-progress-transition-delay` vale también para el anillo.
+- `paper-avatar`: un `aria-label` puesto por la página se respeta; antes lo cambiaba por `name`.
+- `paper-chip`: al quitar la que tiene el foco, este pasa a la de al lado; antes se perdía.
 - `app-drawer`: con `aria-label` o `aria-labelledby` es una región con nombre; antes el nombre no se anunciaba.
 - `paper-stepper`, `paper-swatch-picker`, `paper-dialog-scrollable`, `paper-expansion-panel`: sin tema, sus líneas son del mismo gris que las de los demás, `rgba(0, 0, 0, 0.12)`.
 - `paper-swatch-picker`, `paper-color-picker`: sin tema, su texto secundario es `#737373`, como en los demás.

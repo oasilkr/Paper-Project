@@ -97,6 +97,21 @@ test('removable: el botón la quita con chip-remove; se puede impedir; Supr tamb
   equal(`${chip.isConnected} ${removed()}`, 'false 1', 'Supr la quita');
 });
 
+test('al quitar la que tiene el foco, pasa a la siguiente; en la última, a la anterior', async () => {
+  fixture.innerHTML = ['Uno', 'Dos', 'Tres'].map((text) => `<paper-chip removable>${text}</paper-chip>`).join(' ');
+  const [one, two, three] = fixture.querySelectorAll('paper-chip');
+  await settle(three!);
+  const remove = (chip: PaperChip) => chip.shadowRoot!.querySelector<HTMLElement>('[part="remove"]')!;
+  remove(two!).focus();
+  key(remove(two!), 'keydown', 'Delete');
+  equal(document.activeElement === three, true, 'la siguiente');
+  key(remove(three!), 'keydown', 'Backspace');
+  equal(document.activeElement === one, true, 'la anterior');
+  remove(one!).blur();
+  one!.removeChip();
+  equal(document.activeElement === document.body, true, 'por código, sin foco, no lo mueve');
+});
+
 test('icon, avatar y elegida (selected o dentro de un iron-selector)', async () => {
   const chip = await mount(`<paper-chip icon="paper-chip:check"><span slot="avatar">A</span>Ana</paper-chip>`);
   equal(`${shown(chip, '.icon')} ${shown(chip, '.check')} ${chip.label}`, 'true false Ana', 'icono; el avatar no es texto');

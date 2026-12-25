@@ -80,6 +80,17 @@ test('sin nombre es un adorno; con él, una imagen que lo dice', async () => {
   equal((await mount('<paper-avatar role="none" name="Ana"></paper-avatar>')).getAttribute('role'), 'none', 'el rol de la página se respeta');
 });
 
+test('un aria-label de la página se respeta, aunque haya name o cambie', async () => {
+  const avatar = await mount('<paper-avatar name="Ana Mora" aria-label="Quien lo firma"></paper-avatar>');
+  equal(avatar.getAttribute('aria-label'), 'Quien lo firma', 'el de la página');
+  avatar.name = 'Luis';
+  await settle(avatar);
+  equal(avatar.getAttribute('aria-label'), 'Quien lo firma', 'al cambiar el nombre');
+  avatar.name = null;
+  await settle(avatar);
+  equal(`${avatar.getAttribute('role')} ${avatar.getAttribute('aria-label')}`, 'img Quien lo firma', 'y al quitarlo');
+});
+
 test('una insignia no es contenido; el contenido propio sustituye a todo', async () => {
   const avatar = await mount('<paper-avatar name="Ana Mora"><paper-badge label="3"></paper-badge></paper-avatar>');
   await wait(60);

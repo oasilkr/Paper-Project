@@ -39,9 +39,9 @@ export function colorOf(name: string | null | undefined): string {
  * <paper-avatar icon="account-circle"></paper-avatar>
  * ```
  *
- * - `src`: la foto. Si no carga, se muestran las iniciales. `referrerpolicy`, como
- *   en `<img>`: qué se le dice de la página a quien la sirve (las fotos de
- *   cuentas de Google necesitan `no-referrer`).
+ * - `src`: la foto. Si no carga, se muestran las iniciales.
+ * - `referrerpolicy`: qué se le dice de la página a quien sirve la foto, como en
+ *   `<img>`. Las fotos de cuentas de Google necesitan `no-referrer`.
  * - `name`: el nombre. De ahí salen las iniciales, el color (siempre el mismo
  *   para el mismo nombre) y el nombre accesible (`role="img"`). Sin él, ni
  *   `aria-label`, es un adorno: un lector de pantalla no lo anuncia.
@@ -53,8 +53,12 @@ export function colorOf(name: string | null | undefined): string {
  * - Una insignia (`paper-badge`) o un `paper-tooltip` dentro se colocan sobre
  *   el avatar y no cuentan como contenido.
  *
- * Variables: `--paper-avatar-background`, `--paper-avatar-color`. Partes:
- * `avatar`, `image`, `initials`.
+ * Variables: `--paper-avatar-background` (el fondo, por encima de `color`) y
+ * `--paper-avatar-color` (el color de las iniciales y del icono).
+ *
+ * Partes: `avatar` (el círculo), `image` (la foto) e `initials` (las iniciales).
+ *
+ * @slot - Un icono o un dibujo propio, en lugar de la foto y las iniciales; o una insignia, que va encima.
  */
 export class PaperAvatar extends LitElement {
   static override styles = [
@@ -131,17 +135,26 @@ export class PaperAvatar extends LitElement {
     _custom: { state: true },
   };
 
+  /** La foto. Si no carga, se ven las iniciales. */
   declare src: string | null | undefined;
+  /** Qué se le dice de la página a quien sirve la foto, como en `<img>`. */
   declare referrerPolicy: string | null | undefined;
+  /** El nombre: de él salen las iniciales, el color y lo que se anuncia. */
   declare name: string | null | undefined;
+  /** El icono que se ve si no hay foto ni nombre. */
   declare icon: string | null | undefined;
+  /** El lado, en píxeles. El texto y el icono se ajustan solos. */
   declare size: number;
+  /** El fondo, en lugar del que sale de `name`. */
   declare color: string | null | undefined;
+  /** Con las esquinas redondeadas, en lugar de un círculo. */
   declare square: boolean;
   declare _failed: boolean;
   declare _custom: boolean;
   /** El `role` lo pone él: la página no trajo otro. */
   private _ownRole = false;
+  /** El `aria-label` que puso él; uno de la página no se toca. */
+  private _ownLabel: string | null = null;
 
   constructor() {
     super();
@@ -188,8 +201,12 @@ export class PaperAvatar extends LitElement {
       this.style.setProperty('--_color', this.color || (this.name ? colorOf(this.name) : NAMELESS));
     }
     if (changed.has('name')) {
-      if (this.name) this.setAttribute('aria-label', this.name);
-      else this.removeAttribute('aria-label');
+      const label = this.getAttribute('aria-label');
+      if (label === null || label === this._ownLabel) {
+        if (this.name) this.setAttribute('aria-label', this.name);
+        else this.removeAttribute('aria-label');
+        this._ownLabel = this.name || null;
+      }
     }
   }
 

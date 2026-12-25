@@ -42,11 +42,11 @@ La API sale de los comentarios del código. Esto es lo que ya tiene descripción
 | Atributos | 1352 | 69 % |
 | Métodos | 669 | 63 % |
 | Eventos | 508 | 92 % |
-| Slots | 133 | 63 % |
-| Partes | 234 | 34 % |
-| Variables CSS | 417 | 53 % |
+| Slots | 133 | 65 % |
+| Partes | 234 | 38 % |
+| Variables CSS | 417 | 58 % |
 
-Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 16 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
+Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 20 están completos. Los que más piden son `paper-date-picker`, `paper-input`, `paper-dropdown-menu`, `neon-animation` y `app-media`.
 
 ## Hallazgos en los componentes
 
@@ -66,6 +66,8 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `iron-group`, `paper-dropdown-menu-multi`, `paper-page-indicator` | Sus comentarios decían que unos eventos no burbujean, y sí lo hacen |
 | `paper-badge` | Dentro de algo ampliado se iba de la esquina: medía en píxeles de pantalla y se colocaba en los suyos |
 | `paper-progress` | Con `circular` no hacía caso de `--paper-progress-transition-delay` |
+| `paper-avatar` | Con `name`, cambiaba el `aria-label` que hubiera puesto la página |
+| `paper-chip` | Al quitar una con el teclado, el foco volvía al principio de la página |
 
 ### Pendientes
 

@@ -52,15 +52,23 @@ export function parseChipColors(text: string | null | undefined): Map<string, st
  * - `mini`: pequeña (20px), para estados en tablas y listas. Sin él, 32px.
  * - `icon`: un icono al inicio; `slot="avatar"`, una imagen o un icono propio.
  * - `removable`: un botón al final para quitarla; también Supr o Retroceso con
- *   el botón enfocado. Emite `chip-remove` (burbujea; cancelable) y, si nadie
- *   lo impide, la pastilla sale de la página. `remove-label` es el nombre del
+ *   el botón enfocado. Avisa antes y, si nadie lo impide, la pastilla sale de
+ *   la página; el foco pasa a la de al lado. `remove-label` es el nombre del
  *   botón para los lectores de pantalla (`Quitar`).
  * - `selected`, o la clase `iron-selected` que pone un `iron-selector` que la
  *   contenga: se ve elegida, con una marca.
  * - `disabled`.
  *
- * Variables: `--paper-chip-background`, `--paper-chip-color` (texto),
- * `--paper-chip-selected-background`. Partes: `icon`, `label`, `remove`.
+ * Evento: `chip-remove` (se va a quitar).
+ *
+ * Variables: `--paper-chip-background` (el fondo), `--paper-chip-color` (el color
+ * del texto) y `--paper-chip-selected-background` (el fondo de una elegida).
+ *
+ * Partes: `icon` (el icono del inicio), `label` (el texto) y `remove` (el botón
+ * de quitarla).
+ *
+ * @slot - El texto.
+ * @slot avatar - Una imagen, un `paper-avatar` o un icono propio, al inicio.
  */
 export class PaperChip extends LitElement {
   static override styles = css`
@@ -217,13 +225,21 @@ export class PaperChip extends LitElement {
     disabled: { type: Boolean, reflect: true },
   };
 
+  /** Cualquier color CSS. El texto va en ese color, más oscuro, y el fondo es un tinte suave. */
   declare color: string | null | undefined;
+  /** El color según su propio texto: `Pendiente: #3f51b5, Vencido: #e53935`. */
   declare colors: string | null | undefined;
+  /** Un icono al inicio. */
   declare icon: string | null | undefined;
+  /** Pequeña, de 20 px. */
   declare mini: boolean;
+  /** Con un botón al final para quitarla. */
   declare removable: boolean;
+  /** El nombre del botón de quitarla, para los lectores de pantalla; detrás va el texto. */
   declare removeLabel: string;
+  /** Se ve elegida, con una marca. */
   declare selected: boolean;
+  /** Más tenue; no se puede pulsar ni quitar. */
   declare disabled: boolean;
 
   private readonly _internals = this.attachInternals();
@@ -265,8 +281,22 @@ export class PaperChip extends LitElement {
     const proceed = this.dispatchEvent(
       new CustomEvent('chip-remove', { detail: { chip: this, label: this.label }, bubbles: true, composed: true, cancelable: true }),
     );
-    if (proceed) this.remove();
+    if (proceed) {
+      const next = this.matches(':focus-within') ? this._neighbour() : null;
+      this.remove();
+      next?.focus();
+    }
     return proceed;
+  }
+
+  /** El botón de la pastilla siguiente o, si no hay, de la anterior: ahí sigue el foco. */
+  private _neighbour(): HTMLElement | null {
+    for (const step of ['nextElementSibling', 'previousElementSibling'] as const) {
+      for (let one = this[step]; one; one = one[step]) {
+        if (one instanceof PaperChip && one.removable && !one.disabled) return one.shadowRoot!.querySelector<HTMLElement>('[part="remove"]');
+      }
+    }
+    return null;
   }
 
   override connectedCallback(): void {

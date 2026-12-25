@@ -31,7 +31,7 @@ interface Wave {
  * reacciona a su puntero y a las teclas Enter y Espacio.
  *
  * Atributos: `initial-opacity`, `opacity-decay-velocity`, `recenters`,
- * `center`, `hold-down`, `noink`; de solo lectura, `animating`.
+ * `center`, `hold-down`, `noink` y `animating`.
  *
  * `wave-speed` multiplica la velocidad con que crece la onda: `1` es la del
  * original, `0.8` la hace un 20 % más lenta y `2` el doble de rápida. Sin él
@@ -42,8 +42,9 @@ interface Wave {
  * original, la onda toma el `color` CSS heredado. Propio de Paper.
  * La clase `circle` recorta la onda en círculo. El color es el `color` CSS.
  *
- * Evento `ripple-end`: terminó de desvanecerse la última onda. Burbujea. En el
- * original se llamaba `transitionend`.
+ * Evento: `ripple-end` (terminó de desvanecerse la última onda).
+ *
+ * En el original se llamaba `transitionend`.
  */
 export class PaperRipple extends LitElement {
   static override styles = css`
@@ -97,14 +98,19 @@ export class PaperRipple extends LitElement {
     holdDown: { type: Boolean, attribute: 'hold-down' },
   };
 
+  /** La opacidad con la que nace. */
   declare initialOpacity: number;
+  /** Lo rápido que se desvanece al soltar: cuánta opacidad pierde por segundo. */
   declare opacityDecayVelocity: number;
   /** Multiplica la velocidad de crecimiento de la onda; sin él, la original. */
   declare waveSpeed: number | undefined;
   /** Color de la onda; sin él, el `color` CSS heredado. */
   declare color: string | undefined;
+  /** La onda se va hacia el centro mientras crece. */
   declare recenters: boolean;
+  /** La onda nace en el centro, se pulse donde se pulse. */
   declare center: boolean;
+  /** No responde al puntero ni al teclado; sus métodos sí funcionan. */
   declare noink: boolean;
 
   private _holdDown = false;

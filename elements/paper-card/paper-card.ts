@@ -13,15 +13,20 @@ import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js
  * Contenedor Material con sombra y cabecera opcional.
  *
  * Atributos: `heading`, `image`, `alt`, `preload-image`, `fade-image`,
- * `placeholder-image`, `elevation` (0-5), `animated-shadow`; de solo lectura,
- * `animated`.
+ * `placeholder-image`, `elevation`, `animated-shadow` y `animated`.
  *
- * Accesibilidad: con `heading` la tarjeta recibe `role="group"` y ese texto
+ * Con título, la tarjeta recibe `role="group"` y ese texto
  * como `aria-label`, salvo que quien la usa ponga los suyos.
  *
- * Estilo: `--paper-card-background-color`, `--paper-card-header-color`,
- * `--paper-material-elevation-{1,2,3,4,5}`; partes `header`, `title` e `image`. El
- * contenido (`.card-content`, `.card-actions`) se estiliza directamente.
+ * Variables: `--paper-card-background-color` (el fondo),
+ * `--paper-card-header-color` (el color del título),
+ * `--paper-material-elevation-1` (la sombra con `elevation` 1),
+ * `--paper-material-elevation-2` (la sombra con `elevation` 2),
+ * `--paper-material-elevation-3` (la sombra con `elevation` 3),
+ * `--paper-material-elevation-4` (la sombra con `elevation` 4) y
+ * `--paper-material-elevation-5` (la sombra con `elevation` 5).
+ *
+ * Partes: `header` (la cabecera), `title` (el título) e `image` (la imagen).
  *
  * @slot - Contenido; `.card-content` y `.card-actions` reciben estilo si son
  * hijos directos.
@@ -99,13 +104,21 @@ export class PaperCard extends LitElement {
     animatedShadow: { type: Boolean, attribute: 'animated-shadow' },
   };
 
+  /** El título. También es el nombre de la tarjeta para un lector de pantalla. */
   declare heading: string;
+  /** La imagen de la cabecera; el título va encima. */
   declare image: string;
+  /** Lo que dice la imagen a quien no la ve. */
   declare alt: string | null;
+  /** La imagen no se ve hasta que ha cargado entera. */
   declare preloadImage: boolean;
+  /** Con `preload-image`, aparece poco a poco. */
   declare fadeImage: boolean;
+  /** Lo que se ve mientras carga la imagen. */
   declare placeholderImage: string | null;
+  /** La sombra, de 0 a 5. */
   declare elevation: number;
+  /** La sombra cambia poco a poco. */
   declare animatedShadow: boolean;
 
   /** `aria-label` y `role` puestos por la tarjeta; los ajenos no se tocan. */
