@@ -8,19 +8,10 @@
  * Mientras está abierto (sin `persistent`) la tecla Tab no sale de él y la
  * página no se desplaza.
  *
- * Eventos: `opened-changed` (`detail.value`, no burbujea) en cuanto cambia, y
- * `app-drawer-transitioned` (burbujea) al terminar de abrir o cerrar.
- * Evento interno: `app-reset-layout` (para que se recoloque quien lo contiene).
- *
  * Añadidos propios: un elemento de la página con `drawer-toggle="id"` abre y
  * cierra el cajón de ese `id` al pulsarlo, sin script; y con
  * `close-on-activate` el cajón (sin `persistent`) se cierra cuando se elige
  * algo dentro (evento `iron-activate` de una lista o un selector).
- *
- * Variables: `--app-drawer-width` (256px), `--app-drawer-content-padding`
- * (120px 0), `--app-drawer-scrim-background`. Partes: `content-container` (la
- * caja del contenido; en el original, la mezcla
- * `--app-drawer-content-container`) y `scrim` (la capa).
  *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
@@ -59,6 +50,20 @@ interface Track {
   dx: number;
 }
 
+/**
+ * Un cajón lateral que entra sobre una capa oscura.
+ *
+ * Eventos: `opened-changed` (se abre o se cierra; `detail.value`, no burbujea),
+ * `app-drawer-transitioned` (ha terminado de abrirse o de cerrarse; burbujea).
+ * Evento interno: `app-reset-layout` (para que se recoloque quien lo contiene).
+ *
+ * Variables: `--app-drawer-width` (el ancho), `--app-drawer-content-padding` (el
+ * espacio de dentro), `--app-drawer-scrim-background` (el color de la capa).
+ *
+ * Partes: `content-container` (la caja del contenido), `scrim` (la capa oscura).
+ *
+ * @slot - Lo que lleva el cajón.
+ */
 export class AppDrawer extends LitElement {
   /** Arrastrar dentro es suyo: quien lo contenga no se desliza con ese arrastre. */
   static readonly keepsOwnDrag: boolean = true;
@@ -163,11 +168,11 @@ export class AppDrawer extends LitElement {
     }
   `;
 
-  /** Atributo `persistent`: se queda abierto sin capa (en `app-drawer-layout`, cuando hay sitio). */
+  /** Se queda abierto a un lado, sin capa. `app-drawer-layout` lo pone cuando hay sitio. */
   declare persistent: boolean;
-  /** Milisegundos de la animación (200). */
+  /** Cuántos milisegundos tarda en abrirse o cerrarse. */
   declare transitionDuration: number;
-  /** `left` (por omisión), `right`, `start` o `end` (según la dirección del texto). */
+  /** En qué lado: `left`, `right`, o `start` y `end`, según hacia dónde se lea. */
   declare align: string;
   /** Deja un borde de 20px para abrirlo arrastrando. */
   declare swipeOpen: boolean;
@@ -184,6 +189,7 @@ export class AppDrawer extends LitElement {
   _translateOffset = 0;
   _trackDetails: Array<{ dx: number; timeStamp: number }> | null = null;
   _savedWidth: number | null = null;
+  _focusBefore: HTMLElement | null = null;
   _resetTimer = 0;
   _track: Track | null = null;
 
@@ -201,7 +207,7 @@ export class AppDrawer extends LitElement {
     this.addEventListener('pointerdown', this._onPointerDown);
   }
 
-  /** Atributo `opened`; evento `opened-changed`. */
+  /** Está abierto. */
   get opened(): boolean {
     return this._opened;
   }
@@ -214,7 +220,7 @@ export class AppDrawer extends LitElement {
     notify(this, 'opened-changed', opened);
   }
 
-  /** Solo lectura: el lado donde queda, `left` o `right`. Atributo `position`. */
+  /** El lado donde queda: `left` o `right`. */
   get position(): string {
     return this._position;
   }
@@ -267,14 +273,17 @@ export class AppDrawer extends LitElement {
     if (changed.has('opened') || changed.has('persistent')) this._openedPersistentChanged();
   }
 
+  /** Lo abre. */
   open(): void {
     this.opened = true;
   }
 
+  /** Lo cierra. */
   close(): void {
     this.opened = false;
   }
 
+  /** Lo abre si está cerrado, y al revés. */
   toggle(): void {
     this.opened = !this.opened;
   }
@@ -517,6 +526,8 @@ export class AppDrawer extends LitElement {
     } else {
       document.removeEventListener('keydown', this._escKeydownHandler);
       document.body.style.overflow = '';
+      if (this._drawerState === DrawerState.CLOSED) this._returnFocus();
+      this._focusBefore = null;
     }
     if (oldState !== DrawerState.INIT) {
       this.dispatchEvent(new CustomEvent('app-drawer-transitioned', { bubbles: true, composed: true }));
@@ -525,9 +536,15 @@ export class AppDrawer extends LitElement {
 
   _setKeyboardFocusTrap(): void {
     if (this.noFocusTrap) return;
+    this._focusBefore = focused();
     const tabindex = this.getAttribute('tabindex');
     if (tabindex && parseInt(tabindex, 10) > -1) this.focus();
     else getTabbableNodes(this).find((node) => node !== this)?.focus();
+  }
+
+  /** Al cerrarse, el foco vuelve a donde estaba, si nadie más lo tiene (el original lo perdía). */
+  _returnFocus(): void {
+    if (focused() === document.body || this.matches(':focus-within')) this._focusBefore?.focus();
   }
 
   readonly _tabKeydownHandler = (event: KeyboardEvent): void => {
@@ -538,6 +555,13 @@ export class AppDrawer extends LitElement {
     this._scrim?.classList.toggle('visible', this.opened && !this.persistent);
     this._debounceReset(this.transitionDuration);
   }
+}
+
+/** Quien tiene el foco, también dentro de un shadow DOM. */
+function focused(): HTMLElement {
+  let active = document.activeElement ?? document.body;
+  while (active.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active as HTMLElement;
 }
 
 function stopClick(event: Event): void {

@@ -367,6 +367,24 @@ test('app-header-layout con has-scrolling-region: si dentro no hay nada que enfo
   await until(() => says() === ',,', `se desplaza la página: ${says()}`);
 });
 
+test('app-drawer: al cerrarse, el foco vuelve a donde estaba; si ya se fue a otro sitio, no', async () => {
+  await mount(`<button id="abre" drawer-toggle="cajon">Menú</button><button id="otro">Otro</button>
+    <app-drawer id="cajon"><button id="dentro">Dentro</button></app-drawer>`);
+  const drawer = byId<AppDrawer>('cajon');
+  byId('abre').focus();
+  byId('abre').click();
+  await until(() => document.activeElement?.id === 'dentro', 'el foco entra');
+  key(document.activeElement!, 'keydown', 'Escape');
+  await until(() => document.activeElement?.id === 'abre', 'y vuelve');
+  byId('abre').click();
+  await until(() => document.activeElement?.id === 'dentro', 'entra otra vez');
+  const done = count(drawer, 'app-drawer-transitioned');
+  drawer.close();
+  byId('otro').focus();
+  await until(() => done() === 1, 'cerrado');
+  equal(document.activeElement?.id, 'otro', 'no se lo quita a quien lo tiene');
+});
+
 test('app-drawer: con nombre es una región; sin él o con otro papel no se toca', async () => {
   fixture.innerHTML = '<app-drawer aria-label="Menú"></app-drawer><app-drawer></app-drawer><app-drawer role="navigation" aria-label="x"></app-drawer>';
   const roles = () => [...fixture.querySelectorAll('app-drawer')].map((one) => one.getAttribute('role')).join();

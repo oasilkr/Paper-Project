@@ -207,6 +207,7 @@ export class MessageFormat {
     this.locale = locales(language);
   }
 
+  /** El texto, con esos valores puestos. */
   format(values: Record<string, unknown> = {}): string {
     return this.write(this.nodes, values, '#');
   }

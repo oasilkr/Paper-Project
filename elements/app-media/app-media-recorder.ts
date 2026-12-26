@@ -28,11 +28,13 @@ export const mediaRecorderSupported = typeof MediaRecorder !== 'undefined';
  *
  * Añadido propio: `from="id"` toma `stream` de un `app-media-stream`.
  *
- * Solo lectura: `recorder`, `mimeType`, `elapsed` (ms), `data`. Eventos
- * (`detail.value`, no burbujean): `recorder-changed`, `mime-type-changed`,
- * `elapsed-changed`, `data-changed`, `recording-changed`. Eventos
- * `app-media-recorder-chunk`, con cada trozo, y `app-media-recorder-stopped`, al
- * parar. No se ve.
+ * No se ve.
+ *
+ * Eventos: `recording-changed` (empieza o para; no burbujea), `elapsed-changed`
+ * (pasa el tiempo; no burbujea), `data-changed` (ya hay grabación; no burbujea),
+ * `app-media-recorder-chunk` (llega un trozo, el `Blob` de `detail`; no burbujea),
+ * `app-media-recorder-stopped` (ha parado; no burbujea), `recorder-changed` (otro
+ * `MediaRecorder`; no burbujea), `mime-type-changed` (otro formato; no burbujea).
  */
 export class AppMediaRecorder extends LitElement {
   static override styles = css`
@@ -55,16 +57,27 @@ export class AppMediaRecorder extends LitElement {
     from: { type: String },
   };
 
+  /** Lo que se graba. */
   declare stream: MediaStream | null;
+  /** Cada cuántos milisegundos llega un trozo. */
   declare timeslice: number;
+  /** Para solo a los tantos milisegundos. Con 0 no para. */
   declare duration: number;
+  /** Graba en `video/mpeg`, si el navegador sabe. */
   declare mpeg: boolean;
+  /** Los códecs, como `vp9,opus`. */
   declare codecs: string | null;
+  /** Está grabando. Al cambiarlo, empieza o para. */
   declare recording: boolean;
+  /** No junta los trozos: `data` se queda como estaba. */
   declare disableBlobCache: boolean;
+  /** Calidad del sonido. */
   declare audioBitsPerSecond: number | null;
+  /** Calidad de la imagen. */
   declare videoBitsPerSecond: number | null;
+  /** Calidad de los dos juntos. */
   declare bitsPerSecond: number | null;
+  /** El `id` del `app-media-stream` del que toma `stream`. */
   declare from: string | null | undefined;
 
   private _recorder: MediaRecorder | undefined;
@@ -87,18 +100,22 @@ export class AppMediaRecorder extends LitElement {
     this.bitsPerSecond = null;
   }
 
+  /** El `MediaRecorder` de dentro. */
   get recorder(): MediaRecorder | undefined {
     return this._recorder;
   }
 
+  /** El formato, como `video/webm`. */
   get mimeType(): string | undefined {
     return this._mimeType;
   }
 
+  /** Los milisegundos que lleva. */
   get elapsed(): number {
     return this._elapsed;
   }
 
+  /** La última grabación. */
   get data(): Blob | undefined {
     return this._data;
   }
@@ -128,6 +145,7 @@ export class AppMediaRecorder extends LitElement {
     return nothing;
   }
 
+  /** Empieza a grabar. Si ya grababa, empieza de nuevo. */
   start(): void {
     const recorder = this._recorder;
     if (!mediaRecorderSupported || !recorder) return;
@@ -156,12 +174,20 @@ export class AppMediaRecorder extends LitElement {
       this._data = new Blob(chunks, { type: this._mimeType ?? '' });
       notify(this, 'data-changed', this._data);
     };
-    recorder.addEventListener('dataavailable', onData);
-    recorder.addEventListener('stop', onStop);
+    // Desde que empieza esta: si había otra, su último trozo y su final llegan antes (en el original cortaban la nueva).
+    recorder.addEventListener(
+      'start',
+      () => {
+        recorder.addEventListener('dataavailable', onData);
+        recorder.addEventListener('stop', onStop);
+      },
+      { once: true },
+    );
     recorder.start(this.timeslice);
     this.recording = true;
   }
 
+  /** Para, y deja la grabación en `data`. */
   stop(): void {
     if (!mediaRecorderSupported) return;
     this._setElapsed(0);
@@ -171,10 +197,12 @@ export class AppMediaRecorder extends LitElement {
     }
   }
 
+  /** Descansa sin acabar la grabación. */
   pause(): void {
     if (this._recorder?.state === 'recording') this._recorder.pause();
   }
 
+  /** Sigue tras `pause()`. */
   resume(): void {
     if (this._recorder?.state === 'paused') this._recorder.resume();
   }
@@ -216,7 +244,7 @@ export class AppMediaRecorder extends LitElement {
       this._recorder = new MediaRecorder(stream);
     }
     notify(this, 'recorder-changed', this._recorder);
-    if (this.recording) this.start();
+    if (this.recording && this._recorder.state === 'inactive') this.start();
   }
 
   private _recordingChanged(): void {

@@ -24,8 +24,11 @@ import { ElementLink, notify } from '../iron-behaviors/element-link.js';
  * cualquiera, y `from="id id"` toma el aparato elegido en cada
  * `app-media-devices` (por su tipo).
  *
- * Eventos `stream-changed` y `active-changed` (`detail.value`), y
- * `media-stream-error` si se niega el permiso o no hay aparato. No se ve.
+ * No se ve.
+ *
+ * Eventos: `stream-changed` (hay otro flujo, o ninguno; no burbujea),
+ * `active-changed` (se enciende o se apaga; no burbujea), `media-stream-error`
+ * (se negó el permiso o no hay aparato, con el error en `detail`).
  */
 export class AppMediaStream extends LitElement {
   static override styles = css`
@@ -45,13 +48,21 @@ export class AppMediaStream extends LitElement {
     from: { type: String },
   };
 
+  /** El micrófono que se pide. */
   declare audioDevice: MediaDeviceInfo | null;
+  /** La cámara que se pide. */
   declare videoDevice: MediaDeviceInfo | null;
+  /** Lo que se exige al sonido, como lo quiere `getUserMedia`. */
   declare audioConstraints: MediaTrackConstraints | null;
+  /** Lo que se exige a la imagen, como lo quiere `getUserMedia`. */
   declare videoConstraints: MediaTrackConstraints | null;
+  /** Pide un micrófono, el que sea. */
   declare audio: boolean;
+  /** Pide una cámara, la que sea. */
   declare video: boolean;
+  /** Encendido. El navegador pide permiso la primera vez. */
   declare active: boolean;
+  /** Los `id` de los `app-media-devices` de los que toma la cámara y el micrófono. */
   declare from: string | null | undefined;
 
   private _stream: MediaStream | null = null;

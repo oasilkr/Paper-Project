@@ -231,10 +231,9 @@ export class PaperToast extends IronOverlayBehavior {
     super._finishRenderClosed();
   }
 
+  /** Si hay una transición en marcha. No la hay con duración cero, ni al dar la vuelta antes de que la otra empezara. */
   private _animates(): boolean {
-    return getComputedStyle(this)
-      .transitionDuration.split(',')
-      .some((value) => parseFloat(value) > 0);
+    return this.getAnimations().some((one) => (one as CSSTransition).transitionProperty === 'opacity');
   }
 
   private _hold(reason: 'pointer' | 'focus'): void {

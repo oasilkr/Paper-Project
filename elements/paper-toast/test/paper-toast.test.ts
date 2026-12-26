@@ -253,4 +253,21 @@ test('al cerrarse con el foco dentro, vuelve a donde estaba antes de entrar en �
   equal(document.activeElement, document.body, 'sin foco se queda');
 });
 
+test('cerrado antes de empezar a verse, se va del todo; abierto antes de empezar a irse, acaba de abrirse', async () => {
+  const toast = await mount();
+  // El retardo alarga el instante en que la transición aún no ha empezado.
+  const slow = Object.assign(document.createElement('style'), { textContent: 'paper-toast { transition-delay: 0.2s !important }' });
+  fixture.append(slow);
+  const opening = () => toast.classList.contains('paper-toast-open');
+  toast.open();
+  await until(opening, 'se abre');
+  await closed(toast);
+  equal(getComputedStyle(toast).display, 'none', 'oculto');
+  await opened(toast);
+  toast.close();
+  await until(() => !opening(), 'se cierra');
+  await opened(toast);
+  equal(getComputedStyle(toast).opacity, '1', 'a la vista');
+});
+
 run();

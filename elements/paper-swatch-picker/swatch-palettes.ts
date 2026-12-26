@@ -147,6 +147,7 @@ export class PaletteStore extends EventTarget {
     return this._palettes;
   }
 
+  /** La paleta con ese `id`. */
   find(id: string): SwatchPalette | undefined {
     return this._palettes.find((palette) => palette.id === id);
   }
@@ -179,6 +180,7 @@ export class PaletteStore extends EventTarget {
     return palette;
   }
 
+  /** Le cambia el nombre; `false` si no existe o el nombre está vacío. */
   rename(id: string, name: string): boolean {
     const next = text(name);
     return Boolean(next) && this._change(id, (palette) => ({ ...palette, name: next! }));
@@ -202,6 +204,7 @@ export class PaletteStore extends EventTarget {
     });
   }
 
+  /** Le quita un color; `false` si no lo tenía. */
   removeColor(id: string, color: string): boolean {
     return this._change(id, (palette) => {
       const groups = palette.groups.map((group) => ({ ...group, colors: group.colors.filter((one) => one.color !== color) }));

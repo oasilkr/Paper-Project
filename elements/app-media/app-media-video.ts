@@ -9,8 +9,10 @@ import { LitElement, css, html, type PropertyDeclarations, type PropertyValues }
 import { ElementLink, notify } from '../iron-behaviors/element-link.js';
 import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
 
+/** Lo que se puede ver: una cámara, una grabación o una dirección. */
 export type MediaSource = MediaStream | Blob | string | null;
 
+/** Un recuadro, en píxeles. */
 export interface MediaRect {
   top: number;
   left: number;
@@ -32,10 +34,11 @@ export interface MediaRect {
  * Añadido propio: `from="id"` toma `source` del `stream` de un
  * `app-media-stream` o del `data` de un `app-media-recorder`.
  *
- * Solo lectura: `sourceRect` (la parte del vídeo que se ve, en píxeles del vídeo)
- * y `viewportRect`. Eventos (`detail.value`, no burbujean): `source-changed`,
- * `source-rect-changed`, `viewport-rect-changed`. Variable
- * `--app-media-video-background` (el fondo, negro). Parte `video`.
+ * Eventos: `source-changed` (otra fuente; no burbujea), `source-rect-changed`
+ * (se ve otra parte del vídeo; no burbujea), `viewport-rect-changed` (el elemento
+ * cambió de medida; no burbujea).
+ * Variables: `--app-media-video-background` (el fondo, negro).
+ * Partes: `video` (el vídeo).
  */
 export class AppMediaVideo extends IronResizableMixin(LitElement) implements IronResizable {
   static override styles = css`
@@ -70,11 +73,17 @@ export class AppMediaVideo extends IronResizableMixin(LitElement) implements Iro
     from: { type: String },
   };
 
+  /** Se ve entero, con franjas a los lados si hacen falta. */
   declare contain: boolean;
+  /** Volteado, como en un espejo. */
   declare mirror: boolean;
+  /** Sin sonido. */
   declare muted: boolean;
+  /** Empieza solo. Con sonido, el navegador puede impedirlo. */
   declare autoplay: boolean;
+  /** Al acabar, vuelve a empezar. */
   declare loop: boolean;
+  /** El `id` de un `app-media-stream` o de un `app-media-recorder`. */
   declare from: string | null | undefined;
 
   private _source: MediaSource = null;
@@ -99,6 +108,7 @@ export class AppMediaVideo extends IronResizableMixin(LitElement) implements Iro
     this.addEventListener('iron-resize', () => this._updateMetrics());
   }
 
+  /** Lo que se ve: un `MediaStream`, un `Blob` o una dirección. */
   get source(): MediaSource {
     return this._source;
   }
@@ -115,10 +125,12 @@ export class AppMediaVideo extends IronResizableMixin(LitElement) implements Iro
     return this._video;
   }
 
+  /** La parte del vídeo que se ve, en píxeles del vídeo. */
   get sourceRect(): MediaRect {
     return this._sourceRect;
   }
 
+  /** El sitio que ocupa el elemento en la ventana. */
   get viewportRect(): DOMRect | undefined {
     return this._viewportRect;
   }
@@ -149,10 +161,12 @@ export class AppMediaVideo extends IronResizableMixin(LitElement) implements Iro
     return html`${this._video}`;
   }
 
+  /** Reproduce. La promesa falla si el navegador no lo deja. */
   play(): Promise<void> {
     return this._video.play();
   }
 
+  /** Lo detiene donde está. */
   pause(): void {
     this._video.pause();
   }

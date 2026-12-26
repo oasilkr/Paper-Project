@@ -9,9 +9,9 @@ Lo que hay, lo que falta y lo que conviene arreglar, visto al preparar la docume
 | `paper` | 57 | 77 | 28 | 1160 |
 | `iron` | 46 | 30 | 34 | 422 |
 | `neon` | 1 | 20 | 1 | 25 |
-| `app` | 5 | 18 | 5 | 50 |
+| `app` | 5 | 18 | 5 | 54 |
 | `font` | 2 | 0 | 2 | 6 |
-| Total | 111 | 145 | 70 | 1663 |
+| Total | 111 | 145 | 70 | 1667 |
 
 - `gold` no tiene ningún elemento.
 - 71 paquetes son visuales, 15 no se ven, 1 es de animaciones y 24 son código que comparten los demás.
@@ -39,14 +39,14 @@ La API sale de los comentarios del código. Esto es lo que ya tiene descripción
 
 | Qué | Hay | Con descripción |
 | --- | --- | --- |
-| Atributos | 1401 | 97 % |
-| Métodos | 669 | 92 % |
-| Eventos | 510 | 93 % |
-| Slots | 134 | 94 % |
-| Partes | 234 | 99 % |
-| Variables CSS | 393 | 98 % |
+| Atributos | 1401 | 100 % |
+| Métodos | 669 | 100 % |
+| Eventos | 510 | 100 % |
+| Slots | 134 | 100 % |
+| Partes | 237 | 100 % |
+| Variables CSS | 393 | 100 % |
 
-Una página no se publica hasta que su API está descrita entera. Es el trabajo más largo de las fases que quedan: de los 87 paquetes con etiquetas, 82 están completos. Los de `paper` y los de `iron` lo están todos; faltan `app-layout`, `app-media`, `app-route`, `app-storage` y `neon-animation`.
+Una página no se publica hasta que su API está descrita entera. Los 87 paquetes con etiquetas están completos, y los 111 tienen su página.
 
 ## Hallazgos en los componentes
 
@@ -121,6 +121,11 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | `iron-input`, `iron-form` | Al restablecer el formulario, `bind-value` se quedaba con lo escrito |
 | `paper-input-container` | Con un `iron-input` dentro se veía el marco del campo del navegador, y tapaba la etiqueta |
 | `iron-filter` | Una casilla en `where-from` quitaba todas las filas escritas en el HTML |
+| `paper-toast`, `paper-snackbar` | Cerrado antes de que empezara su transición, no acababa de cerrarse nunca |
+| `app-drawer` | Al cerrarse, el foco no volvía al botón que lo abrió. En Polymer, tampoco |
+| `app-indexeddb-mirror` | Con `from`, no tomaba nada de `iron-sort` y de los demás guardaba la lista sin tratar |
+| `app-media-audio` | Un `<audio>` conectado quedaba mudo, y una segunda pieza que lo escuchara fallaba. En Polymer también |
+| `app-media-recorder` | `start()` mientras grababa dejaba vacía la grabación nueva |
 
 ### Pendientes
 

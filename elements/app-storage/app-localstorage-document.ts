@@ -23,14 +23,8 @@ import { AppStorageMixin, getPath } from './app-storage-behavior.js';
  * Los cambios de otras pestañas y de otros documentos con la misma clave en
  * esta página llegan solos.
  *
- * Añadido propio, sin script: `for="id"` enlaza `data` con un control: guarda
- * lo que se escribe o elige y lo devuelve al volver. La propiedad se adivina
- * (`checked`, `selected`, `items` en `iron-list`, `value`) o se indica con
- * `property`.
- *
- * `saveValue(clave)` guarda en otra clave y la adopta; `reset()` quita la
- * clave; `destroy()` borra lo guardado. Eventos `data-changed` y
- * `key-changed` (`detail.value`). Evento interno: `app-local-storage-changed` (en
+ * Eventos: `data-changed` (cambia lo guardado; `detail.value`), `key-changed`
+ * (cambia la clave; `detail.value`). Evento interno: `app-local-storage-changed` (en
  * la ventana, para los otros documentos con la misma clave). No se ve.
  */
 export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
@@ -50,7 +44,9 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     property: { type: String },
   };
 
+  /** El `id` de un control: guarda lo que se escribe o se elige, y lo devuelve al volver. */
   declare for: string | null | undefined;
+  /** Qué propiedad del control se guarda. Sin él se adivina: `checked`, `selected`, `items` o `value`. */
   declare property: string | null | undefined;
 
   private _key: string | null = null;
@@ -69,6 +65,7 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     this.addEventListener('data-changed', () => this._toControl());
   }
 
+  /** Con qué nombre se guarda. Sin clave no se guarda nada. */
   get key(): string | null {
     return this._key;
   }
@@ -81,6 +78,7 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     this._storageSourceChanged();
   }
 
+  /** Guarda solo hasta cerrar la pestaña. */
   get sessionOnly(): boolean {
     return this._sessionOnly;
   }
@@ -96,6 +94,7 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     return this._sessionOnly ? sessionStorage : localStorage;
   }
 
+  /** `true` mientras no tiene clave. */
   override get isNew(): boolean {
     return !this._key;
   }
@@ -124,6 +123,7 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     return nothing;
   }
 
+  /** Guarda ahora. Con una clave, la adopta. */
   override saveValue(key?: string | null): Promise<void> {
     try {
       this._setStorageValue(key ?? this._key, this.data);
@@ -134,10 +134,12 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     return Promise.resolve();
   }
 
+  /** Quita la clave, sin borrar lo guardado. */
   override reset(): void {
     this.key = null;
   }
 
+  /** Borra lo guardado y quita la clave. */
   override destroy(): Promise<void> {
     try {
       if (this._key) this.storage.removeItem(this._key);
@@ -148,6 +150,7 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     return Promise.resolve();
   }
 
+  /** Lee lo guardado: `data`, o una parte, como `data.nombre`. */
   override getStoredValue(path: string): Promise<unknown> {
     let value: unknown;
     if (this._key !== null) {
@@ -161,6 +164,7 @@ export class AppLocalstorageDocument extends AppStorageMixin(LitElement) {
     return Promise.resolve(value);
   }
 
+  /** Guarda `data` y avisa a los que tengan la misma clave. */
   override setStoredValue(_path: string, value: unknown): Promise<unknown> {
     if (this._key !== null) {
       try {

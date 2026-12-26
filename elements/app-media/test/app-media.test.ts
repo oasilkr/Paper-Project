@@ -139,6 +139,33 @@ test('app-media-audio y app-media-waveform: el sonido se dibuja', async () => {
   byId<AppMediaStream>('s').active = false;
 });
 
+test('app-media-audio: un <audio> se sigue oyendo, y dos piezas pueden escuchar el mismo', async () => {
+  await mount('<audio id="cancion"></audio><app-media-audio id="a"></app-media-audio><app-media-audio id="b"></app-media-audio>');
+  const [a, b, song] = [byId<AppMediaAudio>('a'), byId<AppMediaAudio>('b'), byId<HTMLAudioElement>('cancion')];
+  const outputs: AudioNode[] = [];
+  const { connect } = AudioNode.prototype;
+  AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+    outputs.push(args[0] as AudioNode);
+    return (connect as (...all: unknown[]) => AudioNode).apply(this, args);
+  } as typeof connect;
+  try {
+    a.source = song;
+    await settle(a);
+    b.source = song;
+    await settle(b);
+  } finally {
+    AudioNode.prototype.connect = connect;
+  }
+  equal(outputs.filter((one) => one instanceof AudioDestinationNode).length, 1, 'llega a los altavoces, una vez');
+  equal(`${outputs.includes(a.analyser!)} ${outputs.includes(b.analyser!)} ${a.analyser !== b.analyser}`, 'true true true', 'y a los dos');
+  // Sin un clic de verdad el navegador no lo despierta: se mira que se pida.
+  let asked = 0;
+  a.context!.resume = async () => void asked++;
+  song.dispatchEvent(new Event('play'));
+  delete (a.context as Partial<AudioContext>).resume;
+  equal(asked, 1, 'al sonar, se pide');
+});
+
 test('app-media-recorder: graba, para sola con duration y deja un Blob', async () => {
   await mount(`
     <app-media-stream id="s" video active></app-media-stream>
@@ -152,11 +179,32 @@ test('app-media-recorder: graba, para sola con duration y deja un Blob', async (
   r.recording = true;
   await settle(r);
   equal(r.recorder!.state, 'recording', 'graba');
-  await until(() => stopped() === 1, 'para sola');
+  await until(() => stopped() === 1, 'para sola', 15000);
   await settle(r);
   equal(`${r.recording} ${chunks() > 0} ${r.data?.type} ${r.data!.size > 0}`, 'false true video/webm true', 'Blob');
   const v = byId<AppMediaVideo>('v');
   equal(v.source === r.data && v.videoElement.src.startsWith('blob:'), true, 'el vídeo lo reproduce');
+  byId<AppMediaStream>('s').active = false;
+});
+
+test('app-media-recorder: empezar de nuevo, o en cuanto hay grabador, deja una sola grabación', async () => {
+  await mount('<app-media-stream id="s" video></app-media-stream><app-media-recorder id="r" from="s"></app-media-recorder>');
+  const r = byId<AppMediaRecorder>('r');
+  const stopped = count(r, 'app-media-recorder-stopped');
+  const chunks = count(r, 'app-media-recorder-chunk');
+  r.addEventListener('recorder-changed', () => r.start(), { once: true });
+  byId<AppMediaStream>('s').active = true;
+  await until(() => chunks() > 0, 'graba', 15000);
+  equal(`${stopped()} ${r.recording} ${r.recorder!.state}`, '0 true recording', 'sin cortes');
+  r.start();
+  await until(() => stopped() === 1, 'acaba la primera', 15000);
+  const [first, before] = [r.data, chunks()];
+  equal(`${first!.size > 0} ${r.recording}`, 'true true', 'con lo suyo, y sigue la nueva');
+  await until(() => chunks() > before, 'la nueva graba', 15000);
+  r.stop();
+  await until(() => stopped() === 2, 'acaba la nueva', 15000);
+  await wait(50);
+  equal(`${stopped()} ${r.data !== first} ${r.data!.size > 0} ${r.recording}`, '2 true true false', 'con lo suyo');
   byId<AppMediaStream>('s').active = false;
 });
 

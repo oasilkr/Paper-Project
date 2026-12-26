@@ -34,10 +34,7 @@ export function getAnimationConfig(source: AnimationSource, type?: string): Anim
   return [...all, ...merged.values()];
 }
 
-/**
- * Atributos: `entry-animation`, `exit-animation`. Propiedades: `animationConfig`
- * y `sharedElements` (para las animaciones entre dos páginas).
- */
+/** Base de lo que dice con qué animaciones entra y sale. */
 export abstract class NeonAnimatableElement extends LitElement implements AnimationSource, SharedElementOwner {
   static override properties: PropertyDeclarations = {
     animationConfig: { attribute: false },
@@ -46,7 +43,9 @@ export abstract class NeonAnimatableElement extends LitElement implements Animat
     exitAnimation: { type: String, attribute: 'exit-animation', noAccessor: true },
   };
 
+  /** Sus animaciones, por momento: `{ entry: […], exit: […] }`. Cada una, con `name`, `node` y `timing`. */
   declare animationConfig: AnimationSource['animationConfig'];
+  /** Lo que tiene en común con otra página, con un nombre: `{ foto: elemento }`. Lo usa `hero-animation`. */
   declare sharedElements: Record<string, HTMLElement> | undefined;
   private _entry: string | undefined;
   private _exit: string | undefined;
@@ -56,6 +55,7 @@ export abstract class NeonAnimatableElement extends LitElement implements Animat
     this.sharedElements = {};
   }
 
+  /** La animación con que entra, por su etiqueta: `fade-in-animation`. */
   get entryAnimation(): string | undefined {
     return this._entry;
   }
@@ -65,6 +65,7 @@ export abstract class NeonAnimatableElement extends LitElement implements Animat
     this._setNamed('entry', name);
   }
 
+  /** La animación con que sale, por su etiqueta. */
   get exitAnimation(): string | undefined {
     return this._exit;
   }
@@ -74,6 +75,7 @@ export abstract class NeonAnimatableElement extends LitElement implements Animat
     this._setNamed('exit', name);
   }
 
+  /** Las animaciones de un momento, como `entry`, con las de otros a los que remitan. */
   getAnimationConfig(type?: string): AnimationConfig[] {
     return getAnimationConfig(this, type);
   }

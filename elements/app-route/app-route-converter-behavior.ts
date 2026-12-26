@@ -23,11 +23,11 @@ export interface AppRouteObject {
 
 /** Lo que ofrece quien usa el comportamiento. */
 export interface AppRouteConverter {
-  /** La ruta; asignarla cambia `path` y `queryParams`. Evento `route-changed`. */
+  /** La ruta. Ponerla cambia `path` y `queryParams`. */
   route: AppRouteObject | null;
-  /** Dirección completa (`prefix` + `path`). Evento `path-changed`. */
+  /** La dirección entera. */
   path: string;
-  /** Parámetros de la consulta. Evento `query-params-changed`. */
+  /** Los parámetros de la consulta. */
   queryParams: QueryParams;
   /** Se llama tras cambiar `path`; lo redefine quien la guarda en otro sitio. */
   _pathChanged(): void;

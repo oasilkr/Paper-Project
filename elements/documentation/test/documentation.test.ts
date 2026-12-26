@@ -413,6 +413,8 @@ function inventory(path: string) {
     const all = (await (await fetch(`${ROOT}components/inventory.json`)).json()) as { name: string; page?: string }[];
     await until(() => rows().length === all.length, `${all.length} filas`);
     equal(rows().filter((one) => one.hasAttribute('href')).map((one) => one.textContent).sort().join(), all.filter(({ page }) => page).map(({ name }) => name).sort().join(), 'con enlace');
+    // Si todos tienen página, se quita un enlace para verlo.
+    if (rows().every((one) => one.hasAttribute('href'))) rows()[0]!.removeAttribute('href');
     const color = (linked: boolean) => getComputedStyle(rows().find((one) => one.hasAttribute('href') === linked)!).color;
     equal(color(true) === color(false), false, 'los que no enlazan parecen enlaces');
     (view.document.getElementById('buscar') as HTMLInputElement).value = 'paper-tabs';

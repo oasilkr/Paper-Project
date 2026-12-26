@@ -12,7 +12,7 @@ import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavi
 
 /** Lo que ofrece quien usa el comportamiento. */
 export interface AppLayout extends IronResizable {
-  /** Recoloca en el próximo fotograma. */
+  /** Vuelve a medir y a colocar, en el próximo fotograma. */
   resetLayout(): void;
   /** Se redefine: la recolocación. */
   _updateLayoutStates(): void;
@@ -68,6 +68,7 @@ export function AppLayoutMixin<T extends Constructor<LitElement>>(Base: T): T & 
       event.stopPropagation();
     };
 
+    /** Vuelve a medir y a colocar, en el próximo fotograma. */
     resetLayout(): void {
       cancelAnimationFrame(this._layoutFrame);
       this._layoutFrame = requestAnimationFrame(() => this.isConnected && this._updateLayoutStates());

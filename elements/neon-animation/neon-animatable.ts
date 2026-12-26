@@ -8,6 +8,11 @@
 import { css, html } from 'lit';
 import { NeonAnimatableElement } from './neon-animatable-behavior.js';
 
+/**
+ * Una página, o cualquier caja, con sus propias animaciones.
+ *
+ * @slot - Lo que se anima.
+ */
 export class NeonAnimatable extends NeonAnimatableElement {
   static override styles = css`
     :host {

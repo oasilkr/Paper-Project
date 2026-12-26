@@ -137,8 +137,8 @@ await until(() => chip.textContent === '1042: recibido', 'ahora sí');
     fallida.generateRequest();
   };
   fallida.url = 'este-archivo-no-existe.json';
-  fallida.addEventListener('iron-ajax-error', () => {
-    aviso.text = `No se ha podido pedir (${fallida.lastError.status})`;
+  fallida.addEventListener('iron-ajax-error', ({ detail }) => {
+    aviso.text = `No se ha podido pedir (${detail.request.status})`;
     aviso.open();
   });
   document.getElementById('intentar').addEventListener('click', pide);

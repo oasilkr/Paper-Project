@@ -28,25 +28,15 @@ const emptyTail = (): AppRouteObject => ({ prefix: null, path: null, __queryPara
  * Cambiar `data` cambia la ruta (y suelta el resto); cambiar `tail` o
  * `queryParams`, también. Todo sube por la cadena hasta la dirección.
  *
- * Enlaces sin script (añadidos propios):
- *
- * - `from="id"` toma la ruta de un `app-location` o un `app-route-converter`,
- *   o el resto (`tail`) de otro `app-route`, y le devuelve los cambios;
- * - `for="id id…"` copia `data[clave]` en el `selected` de esos elementos
- *   (`iron-pages`, `paper-tabs`, `paper-listbox`…) y al revés: elegir allí
- *   cambia la dirección. La clave es `for-key`, o el primer `:nombre` del
- *   patrón. Si el segmento está vacío y el elemento elige por su cuenta
- *   (`fallback-selection`), la dirección pasa a esa. Con la ruta inactiva, se
- *   quita la selección; elegir algo entonces la activa.
- *
  *     <app-location id="ubicacion" use-hash-as-path></app-location>
  *     <app-route id="raiz" from="ubicacion" pattern="/:pagina" for="pestanas paginas" auto-activate></app-route>
  *     <app-route from="raiz" pattern="/:nombre" for="personas"></app-route>
  *
- * `auto-activate` trata la ruta vacía como `/`.
- *
- * Eventos con `detail.value`: `route-changed`, `data-changed`, `tail-changed`,
- * `query-params-changed` y `active-changed`. No se ve.
+ * Eventos: `route-changed` (cambia la ruta; `detail.value`), `data-changed`
+ * (cambian los valores del patrón; `detail.value`), `tail-changed` (cambia el
+ * resto; `detail.value`), `query-params-changed` (cambian los parámetros de la
+ * consulta; `detail.value`), `active-changed` (empieza o deja de encajar;
+ * `detail.value`). No se ve.
  */
 export class AppRoute extends LitElement {
   static override styles = css`
@@ -67,8 +57,11 @@ export class AppRoute extends LitElement {
     forKey: { type: String, attribute: 'for-key' },
   };
 
+  /** El `id` de quien da la ruta: un `app-location`, un `app-route-converter` u otro `app-route`, del que toma el resto. */
   declare from: string | null | undefined;
+  /** Los `id`, separados por espacios, de lo que se elige con la ruta: unas páginas, unas pestañas, una lista. Elegir ahí cambia la ruta. */
   declare for: string | null | undefined;
+  /** Qué valor del patrón se elige en `for`. Sin él, el primero. */
   declare forKey: string | null | undefined;
 
   private _route: AppRouteObject | null = null;
@@ -87,6 +80,7 @@ export class AppRoute extends LitElement {
   private _source: RouteSource | null = null;
   private _targets: Selectable[] = [];
 
+  /** La ruta que llega. Con `from` no hace falta ponerla. */
   get route(): AppRouteObject | null {
     return this._route;
   }
@@ -98,6 +92,7 @@ export class AppRoute extends LitElement {
     this._routeChanged();
   }
 
+  /** Con qué se compara: `/pedidos/:numero`. Lo que empieza por `:` es un valor. */
   get pattern(): string {
     return this._pattern;
   }
@@ -109,6 +104,7 @@ export class AppRoute extends LitElement {
     this._tryToMatch();
   }
 
+  /** Trata la ruta vacía como `/`. */
   get autoActivate(): boolean {
     return this._autoActivate;
   }

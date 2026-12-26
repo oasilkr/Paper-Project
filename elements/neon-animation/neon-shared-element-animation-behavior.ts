@@ -12,7 +12,9 @@ export interface SharedPair {
   to: HTMLElement;
 }
 
+/** Base de las animaciones que llevan un elemento de una página a la otra. */
 export abstract class NeonSharedElementAnimationElement extends NeonAnimationElement {
+  /** Los dos elementos que encontró: el de la página que sale y el de la que entra. */
   sharedElements: SharedPair | undefined;
 
   /** Busca `config.id` en `fromPage.sharedElements` y `toPage.sharedElements`. */

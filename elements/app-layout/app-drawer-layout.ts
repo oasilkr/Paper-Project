@@ -11,11 +11,6 @@
  * También propio: lo que se abre en el contenido (un diálogo, un menú) sale por
  * delante del cajón; mientras tanto lleva el atributo `layers-open`.
  *
- * Evento `narrow-changed` (`detail.value`, no burbujea): ha dejado de haber
- * sitio, o lo vuelve a haber.
- *
- * Variables: `--app-drawer-width` (256px), `--app-drawer-layout-content-transition`.
- *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
@@ -39,6 +34,18 @@ function adoptHideToggles(root: Node): void {
   if (!root.adoptedStyleSheets.includes(hideToggles)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, hideToggles];
 }
 
+/**
+ * Un cajón junto al contenido: fijo si hay sitio, y escondido si no.
+ *
+ * Eventos: `narrow-changed` (ha dejado de haber sitio, o lo vuelve a haber;
+ * `detail.value`, no burbujea).
+ *
+ * Variables: `--app-drawer-width` (el ancho del cajón),
+ * `--app-drawer-layout-content-transition` (con qué transición se aparta el contenido).
+ *
+ * @slot - El contenido.
+ * @slot drawer - El `app-drawer`.
+ */
 export class AppDrawerLayout extends AppLayoutMixin(LitElement) {
   static override properties: PropertyDeclarations = {
     forceNarrow: { type: Boolean, attribute: 'force-narrow' },
@@ -93,7 +100,7 @@ export class AppDrawerLayout extends AppLayoutMixin(LitElement) {
 
   /** Siempre estrecho: el cajón nunca queda fijo. */
   declare forceNarrow: boolean;
-  /** Ancho a partir del cual el cajón queda fijo (640px). */
+  /** Hasta qué ancho de ventana se esconde el cajón. */
   declare responsiveWidth: string;
   /** Al pasar a estrecho, el cajón queda abierto. */
   declare openedWhenNarrow: boolean;
@@ -112,7 +119,7 @@ export class AppDrawerLayout extends AppLayoutMixin(LitElement) {
     watchContentLayers(this);
   }
 
-  /** Solo lectura: hay poco sitio. Atributo `narrow`; evento `narrow-changed`. */
+  /** Hay poco sitio, y el cajón está escondido. */
   get narrow(): boolean {
     return Boolean(this._narrow);
   }

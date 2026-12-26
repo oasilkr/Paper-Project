@@ -10,7 +10,7 @@ import { notify } from '../iron-behaviors/element-link.js';
 
 /** Lo que ofrece quien usa el comportamiento. */
 export interface AppStorage {
-  /** Lo guardado. Asignarlo lo guarda; evento `data-changed`. */
+  /** Lo guardado. Ponerle un valor nuevo lo guarda. */
   data: unknown;
   /** Hace las operaciones de una en una, cada una tras la anterior. */
   sequentialTransactions: boolean;

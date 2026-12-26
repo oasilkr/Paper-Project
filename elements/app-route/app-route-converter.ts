@@ -19,8 +19,9 @@ export type { AppRouteObject } from './app-route-converter-behavior.js';
  *     <app-route-converter id="fuente" path="/fotos/12"></app-route-converter>
  *     <app-route from="fuente" pattern="/fotos/:id"></app-route>
  *
- * Eventos `route-changed`, `path-changed` y `query-params-changed`
- * (`detail.value`). No se ve.
+ * Eventos: `route-changed` (cambia la ruta; `detail.value`), `path-changed`
+ * (cambia la dirección; `detail.value`), `query-params-changed` (cambian los
+ * parámetros de la consulta; `detail.value`). No se ve.
  */
 export class AppRouteConverterElement extends AppRouteConverterMixin(LitElement) {
   static override styles = css`

@@ -17,9 +17,12 @@ import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavi
  *
  * Añadido propio: `from="id"` toma `analyser` de un `app-media-audio`.
  *
- * Variables: `--app-media-waveform-background-color` (#EF2D5E),
- * `--app-media-waveform-foreground-color` y
- * `--app-media-waveform-stroke-width` (2px). Alto mínimo 32px. Parte `path`.
+ * Alto mínimo 32px.
+ *
+ * Variables: `--app-media-waveform-background-color` (el fondo, #EF2D5E),
+ * `--app-media-waveform-foreground-color` (la onda, blanca),
+ * `--app-media-waveform-stroke-width` (su grosor, 2px).
+ * Partes: `path` (la onda).
  */
 export class AppMediaWaveform extends IronResizableMixin(LitElement) implements IronResizable {
   static override styles = css`
@@ -51,8 +54,11 @@ export class AppMediaWaveform extends IronResizableMixin(LitElement) implements 
     from: { type: String },
   };
 
+  /** Se mueve con el sonido. Sin él, se queda como está. */
   declare active: boolean;
+  /** De dónde toma el sonido. */
   declare analyser: AnalyserNode | null;
+  /** El `id` del `app-media-audio` del que toma `analyser`. */
   declare from: string | null | undefined;
 
   private _data = new Uint8Array(0);

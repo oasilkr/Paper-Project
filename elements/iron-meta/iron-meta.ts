@@ -21,7 +21,9 @@ const registry = new Map<string, Map<string, unknown>>();
  * demás; escribir `null` o `undefined` borra la entrada.
  */
 export class IronMeta {
+  /** La clase de dato. */
   type: string;
+  /** Su nombre dentro del tipo. */
   key: string | null | undefined;
 
   constructor(options: IronMetaOptions = {}) {
@@ -30,6 +32,7 @@ export class IronMeta {
     if ('value' in options) this.value = options.value;
   }
 
+  /** El dato, o `undefined` si no hay ninguno con esa clave. */
   get value(): unknown {
     return this.key ? registry.get(this.type)?.get(this.key) : undefined;
   }
@@ -50,6 +53,7 @@ export class IronMeta {
     return [...(registry.get(this.type)?.values() ?? [])];
   }
 
+  /** El valor de otra clave del mismo tipo. */
   byKey(key: string): unknown {
     this.key = key;
     return this.value;

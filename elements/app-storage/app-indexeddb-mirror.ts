@@ -7,7 +7,7 @@
  */
 import { LitElement, css, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { AppNetworkStatusMixin } from './app-network-status-behavior.js';
-import { ElementLink, guessProperty } from '../iron-behaviors/element-link.js';
+import { ElementLink, dataProperty } from '../iron-behaviors/element-link.js';
 import { notify } from '../iron-behaviors/element-link.js';
 import { AppStorageMixin } from './app-storage-behavior.js';
 
@@ -86,19 +86,12 @@ export function validateSession(session: string | null | undefined): Promise<unk
  *     <app-indexeddb-mirror key="gatos" from="gatos" for="lista"></app-indexeddb-mirror>
  *     <iron-list id="lista">…</iron-list>
  *
- * `session`: al cambiar, se borra todo lo guardado, para que no pase de un
- * usuario a otro. `key` (`app-mirror-default-key`) separa cada copia.
- *
- * Añadidos propios, sin script: `from="id"` toma `data` de otro elemento
- * (`lastResponse` de `iron-ajax`; si no, se adivina como en
- * `app-localstorage-document`, o se indica con `from-property`), y
- * `for="id"` copia `persistedData` en `items` de otro (o en `for-property`).
- *
  * El original hacía el trabajo en un Worker; aquí va en la página: IndexedDB
  * ya es asíncrono. Usa la misma base de datos (`app-mirror`).
  *
- * Eventos `data-changed`, `persisted-data-changed` y `online-changed`
- * (`detail.value`). No se ve.
+ * Eventos: `data-changed` (llegan datos nuevos; `detail.value`),
+ * `persisted-data-changed` (cambia lo que se puede enseñar; `detail.value`),
+ * `online-changed` (se va o vuelve la conexión; `detail.value`). No se ve.
  */
 export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(LitElement)) {
   static override styles = css`
@@ -119,9 +112,13 @@ export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(Li
     forProperty: { type: String, attribute: 'for-property' },
   };
 
+  /** El `id` de quien trae los datos, como un `iron-ajax`. */
   declare from: string | null | undefined;
+  /** De qué propiedad suya se toman. Sin él se adivina: lo que responde un `iron-ajax`, lo que ordena un `iron-sort`… */
   declare fromProperty: string | null | undefined;
+  /** El `id` de quien los enseña, como un `iron-list`. */
   declare for: string | null | undefined;
+  /** En qué propiedad suya se ponen. Sin él, en `items`. */
   declare forProperty: string | null | undefined;
 
   private _key = 'app-mirror-default-key';
@@ -136,6 +133,7 @@ export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(Li
     this.addEventListener('data-changed', () => this._updatePersistedData());
   }
 
+  /** El nombre de la copia. Cada una necesita el suyo. */
   get key(): string {
     return this._key;
   }
@@ -147,6 +145,7 @@ export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(Li
     this._updatePersistedData();
   }
 
+  /** De quién son los datos. Al cambiar se borran todas las copias, para que no pasen de una persona a otra. */
   get session(): string | null | undefined {
     return this._session;
   }
@@ -167,6 +166,7 @@ export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(Li
     return supportsMirroring;
   }
 
+  /** Siempre `false`: el espejo tiene clave desde el principio. */
   override get isNew(): boolean {
     return false;
   }
@@ -195,19 +195,23 @@ export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(Li
     return nothing;
   }
 
+  /** Borra la copia. */
   override destroy(): Promise<void> {
     return setMirrored(this._key, null).then(() => undefined);
   }
 
+  /** Guarda la copia, si hay conexión. */
   override setStoredValue(_path: string, value: unknown): Promise<unknown> {
     if (this.online) return setMirrored(this._key, this.data);
     return Promise.resolve(value);
   }
 
+  /** Lee la copia. */
   override getStoredValue(): Promise<unknown> {
     return getMirrored(this._key);
   }
 
+  /** Aquí no hace nada: la copia se lee al irse la conexión. */
   override initializeStoredValue(): Promise<void> {
     return Promise.resolve();
   }
@@ -217,7 +221,7 @@ export class AppIndexeddbMirror extends AppStorageMixin(AppNetworkStatusMixin(Li
   }
 
   private _connectLinks(): void {
-    if (this._source.connect(this.from, this.fromProperty, (element) => ('lastResponse' in element ? 'lastResponse' : guessProperty(element)))) {
+    if (this._source.connect(this.from, this.fromProperty, dataProperty)) {
       const value = this._source.value;
       if (value !== undefined) this.data = value;
     }

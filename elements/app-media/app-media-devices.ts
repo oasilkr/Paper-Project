@@ -20,9 +20,11 @@ import { notify } from '../iron-behaviors/element-link.js';
  * Los nombres (`label`) solo aparecen tras dar permiso a la página. La lista
  * se rehace sola al conectar o quitar un aparato (no estaba en el original).
  *
- * Solo lectura: `devices`, `selectedDevice` y `selectedDeviceIndex`. Eventos
- * (`detail.value`, no burbujean): `devices-changed`, `selected-device-changed`,
- * `selected-device-index-changed`. No se ve.
+ * No se ve.
+ *
+ * Eventos: `devices-changed` (otra lista; no burbujea), `selected-device-changed`
+ * (otro aparato elegido; no burbujea), `selected-device-index-changed` (otro
+ * puesto en la lista; no burbujea).
  */
 export class AppMediaDevices extends LitElement {
   static override styles = css`
@@ -35,6 +37,7 @@ export class AppMediaDevices extends LitElement {
     kind: { type: String },
   };
 
+  /** Qué aparatos: `videoinput`, `audioinput` o `audiooutput`. Es una expresión regular; vacía, todos. */
   declare kind: string;
 
   private _devices: MediaDeviceInfo[] = [];
@@ -47,14 +50,17 @@ export class AppMediaDevices extends LitElement {
     this.kind = '';
   }
 
+  /** Los aparatos del tipo pedido. */
   get devices(): MediaDeviceInfo[] {
     return this._devices;
   }
 
+  /** El elegido. */
   get selectedDevice(): MediaDeviceInfo | undefined {
     return this._selectedDevice;
   }
 
+  /** Su puesto en `devices`. */
   get selectedDeviceIndex(): number {
     return this._selectedDeviceIndex;
   }
@@ -77,16 +83,19 @@ export class AppMediaDevices extends LitElement {
     return nothing;
   }
 
+  /** Elige el siguiente; del último pasa al primero. */
   selectNextDevice(): void {
     const next = this._selectedDeviceIndex + 1;
     this._setIndex(next < this._devices.length ? next : 0);
   }
 
+  /** Elige el anterior; del primero pasa al último. */
   selectPreviousDevice(): void {
     const previous = this._selectedDeviceIndex - 1;
     this._setIndex(previous > -1 ? previous : Math.max(this._devices.length - 1, 0));
   }
 
+  /** Elige uno de `devices`. Si no está en la lista, da un error. */
   selectDevice(device: MediaDeviceInfo): void {
     const index = this._devices.indexOf(device);
     if (index === -1) throw new Error('app-media-devices: no es un aparato conocido.');

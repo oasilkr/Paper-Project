@@ -1,0 +1,4 @@
+{
+  "es": { "bienvenida": "Bienvenida, {nombre}" },
+  "fr": { "bienvenida": "Bienvenue, {nombre}" }
+}

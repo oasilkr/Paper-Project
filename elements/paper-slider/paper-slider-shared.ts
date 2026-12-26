@@ -60,12 +60,14 @@ export class SliderFocus {
     _host.addEventListener('pointerdown', this._onPointerDown, true);
   }
 
+  /** Una de las bolas recibe el foco. */
   gained(index: number, control: Element): void {
     this._index = index;
     this._keyboard = !this._pointer && control.matches(':focus-visible');
     this._host.requestUpdate();
   }
 
+  /** Lo pierde. */
   lost(): void {
     this._index = null;
     this._host.requestUpdate();
@@ -78,6 +80,7 @@ export class SliderFocus {
     this._host.requestUpdate();
   }
 
+  /** Si la bola `index` lleva halo. */
   halo(index: number, options: { focusHalo: boolean; noink: boolean; disabled: boolean }): boolean {
     if (this._index !== index || options.disabled) return false;
     return this._keyboard || (options.focusHalo && !options.noink);

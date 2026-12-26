@@ -3,9 +3,6 @@
  * con los mismos efectos que `app-header` (`effects`). El fondo va en
  * `slot="background"` o se pinta con `::part(background-front-layer)`.
  *
- * Partes: `background` (la caja del fondo) y `background-front-layer` (la capa
- * que se pinta).
- *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
@@ -14,6 +11,15 @@ import { LitElement, css, html } from 'lit';
 import { IronResizableMixin, type IronResizable } from '../iron-resizable-behavior/iron-resizable-behavior.js';
 import { AppScrollEffectsMixin } from './app-scroll-effects-behavior.js';
 
+/**
+ * Un bloque con un fondo que se mueve o se funde al desplazar la página.
+ *
+ * Partes: `background` (la caja del fondo), `background-front-layer` (la capa
+ * que se pinta).
+ *
+ * @slot - El contenido, por delante.
+ * @slot background - Lo que va de fondo, si no basta con pintarlo.
+ */
 export class AppBox extends AppScrollEffectsMixin(IronResizableMixin(LitElement)) implements IronResizable {
   static override styles = css`
     :host {

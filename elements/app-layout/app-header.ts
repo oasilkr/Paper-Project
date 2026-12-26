@@ -18,6 +18,17 @@ import { isHelper } from '../iron-behaviors/composition.js';
 import { AppLayoutMixin } from './app-layout-behavior.js';
 import { AppScrollEffectsMixin } from './app-scroll-effects-behavior.js';
 
+/**
+ * Una cabecera que se queda, se esconde o se encoge al bajar.
+ *
+ * Partes: `background` (la caja del fondo; solo con un efecto de fondo),
+ * `background-front-layer` (el fondo con la cabecera entera),
+ * `background-rear-layer` (el fondo con la cabecera encogida).
+ *
+ * Variables: `--app-header-shadow` (la sombra de abajo, un `box-shadow`).
+ *
+ * @slot - Una o varias `app-toolbar`. La primera, o la que lleve `sticky`, es la que se queda.
+ */
 export class AppHeader extends AppScrollEffectsMixin(AppLayoutMixin(LitElement)) {
   static override properties: PropertyDeclarations = {
     condenses: { type: Boolean },
@@ -267,15 +278,13 @@ export class AppHeader extends AppScrollEffectsMixin(AppLayoutMixin(LitElement))
 
   _ensureBgContainers(): void {
     if (this._bgContainer) return;
-    const make = (id: string, part: string) => {
-      const div = document.createElement('div');
-      div.id = id;
-      div.setAttribute('part', part);
-      return div;
-    };
-    this._bgContainer = make('background', 'background');
-    this._bgRear = make('backgroundRearLayer', 'background-rear-layer');
-    this._bgFront = make('backgroundFrontLayer', 'background-front-layer');
+    const layer = (id: string) => Object.assign(document.createElement('div'), { id });
+    this._bgContainer = layer('background');
+    this._bgContainer.setAttribute('part', 'background');
+    this._bgRear = layer('backgroundRearLayer');
+    this._bgRear.setAttribute('part', 'background-rear-layer');
+    this._bgFront = layer('backgroundFrontLayer');
+    this._bgFront.setAttribute('part', 'background-front-layer');
     this._bgContainer.append(this._bgRear, this._bgFront);
     this.renderRoot.insertBefore(this._bgContainer, this.renderRoot.querySelector('#contentContainer'));
   }
@@ -299,7 +308,7 @@ export class AppHeader extends AppScrollEffectsMixin(AppLayoutMixin(LitElement))
     return null;
   }
 
-  /** `{ progress, top }`: cuánto se ha encogido (0 a 1) y cuánto ha subido (px). */
+  /** `{ progress, top }`: cuánto se ha encogido (de 0 a 1; pasa de 1 si además se va) y cuánto ha subido (px). */
   getScrollState(): { progress: number; top: number } {
     return { progress: this._progress, top: this._top };
   }

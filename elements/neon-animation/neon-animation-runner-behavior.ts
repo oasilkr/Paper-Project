@@ -45,6 +45,7 @@ export class NeonAnimationRunner {
     return this._active.size > 0;
   }
 
+  /** Pone en marcha las animaciones de un momento, y corta las que hubiera de ese mismo. */
   play(type: string, configs: AnimationConfig[], detail?: unknown): void {
     const previous = this._active.get(type);
     if (previous) {
@@ -69,6 +70,7 @@ export class NeonAnimationRunner {
     }
   }
 
+  /** Las corta todas y deja los nodos en su sitio. No avisa. */
   cancel(): void {
     const active = [...this._active.values()].flat();
     this._active.clear();

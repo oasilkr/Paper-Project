@@ -24,13 +24,9 @@ export type { AppRouteObject } from './app-route-converter-behavior.js';
  * cambia la dirección sin recargar. Los clics en enlaces del mismo sitio no
  * recargan la página.
  *
- * `use-hash-as-path` toma la ruta de lo que va tras `#` (`#/perfil/ana`): no
- * hace falta configurar el servidor. `url-space-regex` limita qué enlaces se
- * atienden y `dwell-time` (ms, 2000) junta en el historial los cambios
- * seguidos, como en `iron-location`.
- *
- * Eventos `route-changed`, `path-changed` y `query-params-changed`
- * (`detail.value`). No se ve.
+ * Eventos: `route-changed` (cambia la ruta; `detail.value`), `path-changed`
+ * (cambia la dirección; `detail.value`), `query-params-changed` (cambian los
+ * parámetros de la consulta; `detail.value`). No se ve.
  */
 export class AppLocation extends AppRouteConverterMixin(LitElement) {
   static override styles = css`
@@ -48,8 +44,11 @@ export class AppLocation extends AppRouteConverterMixin(LitElement) {
     route: { attribute: false, noAccessor: true },
   };
 
+  /** Toma la ruta de lo que va tras `#`: no hay que preparar el servidor. */
   declare useHashAsPath: boolean;
+  /** Qué enlaces no recargan la página. Vacío, todos los del sitio. */
   declare urlSpaceRegex: string | RegExp;
+  /** Los milisegundos que tiene que durar una dirección para que Atrás vuelva a ella. */
   declare dwellTime: number;
 
   private readonly _location = document.createElement('iron-location') as IronLocation;

@@ -19,11 +19,12 @@ import { ElementLink, notify } from '../iron-behaviors/element-link.js';
  *
  * Añadido propio: `from="id"` toma `source` del `stream` de un
  * `app-media-stream`. El `AudioContext` se crea con la primera fuente (el
- * original lo creaba siempre) y se reanuda al cambiarla.
+ * original lo creaba siempre), es el mismo para toda la página y se reanuda al
+ * cambiarla. Un `<audio>` se sigue oyendo. No se ve.
  *
- * Solo lectura: `context`, `analyser`, `sourceNode`. Eventos (`detail.value`, no
- * burbujean): `context-changed`, `analyser-changed`, `source-node-changed`. No se
- * ve.
+ * Eventos: `context-changed` (ya hay contexto; no burbujea), `analyser-changed`
+ * (ya hay analizador; no burbujea), `source-node-changed` (otra fuente; no
+ * burbujea).
  */
 export class AppMediaAudio extends LitElement {
   static override styles = css`
@@ -37,13 +38,17 @@ export class AppMediaAudio extends LitElement {
     from: { type: String },
   };
 
+  /** Lo que se escucha: un `MediaStream`, un `<audio>` o un `<video>`. */
   declare source: MediaStream | HTMLMediaElement | null;
+  /** El `id` del `app-media-stream` del que toma `source`. */
   declare from: string | null | undefined;
 
   private _context: AudioContext | undefined;
   private _analyser: AnalyserNode | undefined;
   private _sourceNode: AudioNode | undefined;
   private readonly _link = new ElementLink(this, (value) => (this.source = (value as MediaStream) ?? null));
+  /** Uno para toda la página: un `<audio>` no puede sonar en dos. */
+  private static _shared: AudioContext | undefined;
   /** Un `<audio>`/`<video>` solo admite un nodo en toda su vida. */
   private static readonly _elementNodes = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
 
@@ -52,14 +57,17 @@ export class AppMediaAudio extends LitElement {
     this.source = null;
   }
 
+  /** El `AudioContext`, uno para toda la página, o `undefined` si aún no hubo fuente. */
   get context(): AudioContext | undefined {
     return this._context;
   }
 
+  /** El `AnalyserNode` por el que pasa el sonido. */
   get analyser(): AnalyserNode | undefined {
     return this._analyser;
   }
 
+  /** El nodo de la fuente de ahora. */
   get sourceNode(): AudioNode | undefined {
     return this._sourceNode;
   }
@@ -89,11 +97,24 @@ export class AppMediaAudio extends LitElement {
 
   private _ensureContext(): void {
     if (this._context) return;
-    this._context = new AudioContext();
+    this._context = AppMediaAudio._shared ??= new AudioContext();
     notify(this, 'context-changed', this._context);
     this._analyser = this._context.createAnalyser();
     this._analyser.fftSize = 2048;
     notify(this, 'analyser-changed', this._analyser);
+  }
+
+  /** Al darle un nodo, el `<audio>` deja de sonar solo: hay que llevarlo a los altavoces (el original lo dejaba mudo). */
+  private static _nodeOf(source: HTMLMediaElement, context: AudioContext): MediaElementAudioSourceNode {
+    let node = AppMediaAudio._elementNodes.get(source);
+    if (!node) {
+      node = context.createMediaElementSource(source);
+      node.connect(context.destination);
+      AppMediaAudio._elementNodes.set(source, node);
+      // El navegador no deja sonar hasta que la persona hace algo, como darle a reproducir.
+      source.addEventListener('play', () => void context.resume().catch(() => {}));
+    }
+    return node;
   }
 
   private _sourceChanged(): void {
@@ -107,9 +128,7 @@ export class AppMediaAudio extends LitElement {
         if (!source.getAudioTracks().length) console.warn('app-media-audio: el flujo no tiene sonido.');
         else node = context.createMediaStreamSource(source);
       } else {
-        const nodes = AppMediaAudio._elementNodes;
-        node = nodes.get(source) ?? context.createMediaElementSource(source);
-        nodes.set(source, node as MediaElementAudioSourceNode);
+        node = AppMediaAudio._nodeOf(source, context);
       }
       void context.resume().catch(() => {});
     }

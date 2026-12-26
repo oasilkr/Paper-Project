@@ -20,26 +20,29 @@ export interface BoundEffect {
 
 /** Lo que ofrece quien usa el comportamiento. */
 export interface AppScrollEffects extends IronScrollTarget {
-  /** Nombres de efectos separados por espacios. */
+  /** Los efectos, separados por espacios, como `waterfall blend-background`. */
   effects: string;
-  /** Ajustes por efecto: `{"parallax-background": {"scalar": 0.5, "startsAt": 0, "endsAt": 1}}`. */
+  /** Los ajustes de cada efecto, en JSON: `{"parallax-background": {"scalar": 0.5}}`. */
   effectsConfig: Record<string, Record<string, unknown>>;
   /** No reacciona al desplazamiento. */
   disabled: boolean;
-  /** Desplazamiento (px) a partir del cual `thresholdTriggered` es `true`; 0, nunca. */
+  /** Cuántos píxeles hay que bajar para que `threshold-triggered` se ponga. Con 0, nunca. */
   threshold: number;
-  /** Solo lectura; atributo `threshold-triggered`; evento `threshold-triggered-changed`. */
+  /** Se ha bajado más de `threshold`. */
   readonly thresholdTriggered: boolean;
   /** Prepara un efecto para usarlo a mano: `createEffect('waterfall').run(1, 0)`. */
   createEffect(name: string, config?: Record<string, unknown>): BoundEffect;
   /** Se redefine: llega con cada desplazamiento. */
   _updateScrollState(scrollTop: number, forceUpdate?: boolean): void;
+  /** Si se ve ahora mismo. */
   isOnScreen(): boolean;
+  /** Si hay contenido por debajo. */
   isContentBelow(): boolean;
   /** Las piezas que tocan los efectos: `background`, `backgroundFrontLayer`, `mainTitle`… */
   _getDOMRef(id: string): HTMLElement | null | undefined;
   /** `transform` de `node` (el propio elemento si no se indica). */
   transform(value: string, node?: HTMLElement): void;
+  /** Desplaza `node` (el propio elemento si no se indica). */
   translate3d(x: string | number, y: string | number, z: string | number, node?: HTMLElement): void;
   readonly _clampedScrollTop: number;
   /** Los efectos preparados que corren con cada desplazamiento. */
@@ -55,12 +58,12 @@ type Constructor<T> = abstract new (...args: any[]) => T;
 /**
  * Añade el comportamiento a un elemento de Lit.
  *
- * Evento `threshold-triggered-changed` (`detail.value`, no burbujea): el
- * desplazamiento ha pasado de `threshold`, o ha vuelto.
+ * Eventos: `threshold-triggered-changed` (se ha pasado de `threshold`, o se ha
+ * vuelto; `detail.value`, no burbujea).
  */
 export function AppScrollEffectsMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<AppScrollEffects> {
   const Parent = IronScrollTargetMixin(Base) as unknown as typeof LitElement & Constructor<IronScrollTarget>;
-  class ScrollEffects extends Parent {
+  class ScrollEffects extends Parent implements AppScrollEffects {
     static override properties: PropertyDeclarations = {
       ...(Parent as unknown as { properties?: PropertyDeclarations }).properties,
       effects: { type: String },

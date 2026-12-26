@@ -19,11 +19,9 @@ const asides = unsafeCSS(ASIDE_SELECTOR);
 type Page = HTMLElement & SharedElementOwner & { getAnimationConfig?: unknown };
 
 /**
- * Muestra la página elegida con `selected`. Lo más corto es `animation`:
- * `fade`, `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o
- * `none`, sin importar nada más. `entry-animation` y `exit-animation` tienen
- * preferencia sobre él; sin ninguno, vale la `animationConfig` de cada página.
- * Con `animate-initial-selection` anima también la primera.
+ * Muestra la página elegida con `selected`. Lo más corto es `animation`; con
+ * `entry-animation` y `exit-animation` se elige cada una, y sin ninguno vale la
+ * `animationConfig` de cada página.
  *
  * Añadidos propios: sin un alto puesto por la página, mide como su página más
  * alta (en el original se queda en 0); y con `animation`, lo que se desliza
@@ -32,7 +30,9 @@ type Page = HTMLElement & SharedElementOwner & { getAnimationConfig?: unknown };
  * Usa `iron-resizable-behavior`: al terminar un relevo avisa con `iron-resize`
  * a quien lo use dentro de la página elegida, no al de las ocultas.
  *
- * Evento `neon-animation-finish` (no burbujea): ha terminado el relevo.
+ * Eventos: `neon-animation-finish` (ha terminado el cambio de página; no burbujea).
+ *
+ * @slot - Las páginas.
  */
 export class NeonAnimatedPages extends IronResizableMixin(IronSelectableElement) implements IronResizable {
   static readonly choosesForItself: boolean = true;
@@ -82,9 +82,13 @@ export class NeonAnimatedPages extends IronResizableMixin(IronSelectableElement)
     animateInitialSelection: { type: Boolean, attribute: 'animate-initial-selection' },
   };
 
+  /** El efecto con que cambian: `fade`, `scale`, `slide-down`, `slide-up`, `slide-left`, `slide-right` o `none`. */
   declare animation: string | undefined;
+  /** La animación de la que entra, por su etiqueta. Manda sobre `animation`. */
   declare entryAnimation: string | undefined;
+  /** La animación de la que sale, por su etiqueta. Manda sobre `animation`. */
   declare exitAnimation: string | undefined;
+  /** Anima también la primera página que se ve. */
   declare animateInitialSelection: boolean;
 
   private readonly _runner = new NeonAnimationRunner(this);

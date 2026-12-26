@@ -233,6 +233,7 @@ export abstract class PaperDatePickerBase extends IronFormFieldMixin(IronValidat
 
   /* ----------------------------------------------- lo que pone cada uno */
 
+  /** La fecha elegida, `AAAA-MM-DD`; en un intervalo, las dos. */
   abstract get value(): string;
   abstract set value(value: string | null | undefined);
 

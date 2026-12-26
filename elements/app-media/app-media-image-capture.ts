@@ -100,16 +100,16 @@ class FrameCapture implements ImageCaptureLike {
  * `<img>`). Sin la API Image Capture (Firefox, Safari), o si la cámara no
  * hace fotos, copia el fotograma del vídeo; el original no hacía nada.
  *
- * Solo lectura: `videoTrack`, `imageCapture`, `lastPhoto`, `lastFrame`,
- * `photoCapabilities`, `trackCapabilities`, `photoSettings`,
- * `trackConstraints`.
+ * No se ve.
  *
- * Eventos (`detail.value`, no burbujean): `video-track-changed`,
- * `image-capture-changed`, `last-photo-changed`, `last-frame-changed`,
- * `photo-capabilities-changed`, `track-capabilities-changed`,
- * `photo-settings-changed`, `track-constraints-changed`. Evento
- * `image-capture-capabilities-error` si no se pueden leer las capacidades. No se
- * ve.
+ * Eventos: `last-photo-changed` (hay otra foto; no burbujea), `last-frame-changed`
+ * (hay otro fotograma; no burbujea), `video-track-changed` (otra pista; no
+ * burbujea), `image-capture-changed` (otra cámara lista; no burbujea),
+ * `photo-capabilities-changed` (ya se sabe qué admite en una foto; no burbujea),
+ * `track-capabilities-changed` (ya se sabe qué admite en la pista; no burbujea),
+ * `photo-settings-changed` (otros ajustes de la foto; no burbujea),
+ * `track-constraints-changed` (otros ajustes de la pista; no burbujea),
+ * `image-capture-capabilities-error` (no se pudo leer qué admite; no burbujea).
  */
 export class AppMediaImageCapture extends LitElement {
   static override styles = css`
@@ -142,26 +142,47 @@ export class AppMediaImageCapture extends LitElement {
     for: { type: String },
   };
 
+  /** El flujo del que se hacen las fotos. */
   declare stream: MediaStream | null;
+  /** Cuál de sus pistas de vídeo. */
   declare trackIndex: number;
+  /** El flash: `auto`, `off` o `flash`. */
   declare fillLightMode: string | null;
+  /** Alto de la foto, en píxeles. */
   declare imageHeight: number | null;
+  /** Ancho de la foto, en píxeles. */
   declare imageWidth: number | null;
+  /** Quita los ojos rojos. */
   declare redEyeReduction: boolean | null;
+  /** El balance de blancos: `none`, `manual`, `single-shot` o `continuous`. */
   declare whiteBalanceMode: string | null;
+  /** La temperatura del color, en kelvin. */
   declare colorTemperature: number | null;
+  /** La exposición: `none`, `manual`, `single-shot` o `continuous`. */
   declare exposureMode: string | null;
+  /** Más o menos luz que la medida. */
   declare exposureCompensation: number | null;
+  /** La sensibilidad. */
   declare iso: number | null;
+  /** El enfoque: `none`, `manual`, `single-shot` o `continuous`. */
   declare focusMode: string | null;
+  /** Dónde enfoca y mide la luz: puntos `{ x, y }` de 0 a 1. */
   declare pointsOfInterest: unknown[] | null;
+  /** El brillo. */
   declare brightness: number | null;
+  /** El contraste. */
   declare contrast: number | null;
+  /** La saturación. */
   declare saturation: number | null;
+  /** La nitidez. */
   declare sharpness: number | null;
+  /** El aumento. */
   declare zoom: number | null;
+  /** La linterna, encendida. */
   declare torch: boolean | null;
+  /** El `id` del `app-media-stream` del que toma `stream`. */
   declare from: string | null | undefined;
+  /** El `id` de la imagen donde se pone cada foto. */
   declare for: string | null | undefined;
 
   private _videoTrack: MediaStreamTrack | undefined;
@@ -187,27 +208,35 @@ export class AppMediaImageCapture extends LitElement {
     }
   }
 
+  /** La pista de la que se hacen las fotos. */
   get videoTrack(): MediaStreamTrack | undefined {
     return this._videoTrack;
   }
+  /** Lo que hace las fotos: un `ImageCapture`, o el sustituto si el navegador no lo tiene. */
   get imageCapture(): ImageCaptureLike | undefined {
     return this._imageCapture;
   }
+  /** La última foto. */
   get lastPhoto(): Blob | undefined {
     return this._lastPhoto;
   }
+  /** El último fotograma. */
   get lastFrame(): ImageBitmap | undefined {
     return this._lastFrame;
   }
+  /** Lo que la cámara admite en una foto. */
   get photoCapabilities(): Record<string, unknown> | undefined {
     return this._photoCapabilities;
   }
+  /** Lo que la cámara admite en la pista. */
   get trackCapabilities(): Record<string, unknown> | undefined {
     return this._trackCapabilities;
   }
+  /** Los ajustes con los que se hace la foto. */
   get photoSettings(): Record<string, unknown> | undefined {
     return this._photoSettings;
   }
+  /** Los ajustes de la pista que la cámara admite. */
   get trackConstraints(): Record<string, unknown> | undefined {
     return this._trackConstraints;
   }

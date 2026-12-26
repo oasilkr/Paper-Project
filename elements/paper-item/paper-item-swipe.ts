@@ -90,11 +90,13 @@ export class PaperItemSwipe {
     return true;
   }
 
+  /** Devuelve la fila a su sitio y tapa las acciones. */
   close(): void {
     this._forget();
     this._move(0);
   }
 
+  /** Descarta la fila. `false` si alguien canceló `paper-item-dismiss` o ya se iba. */
   async dismiss(direction: PaperItemDirection = null): Promise<boolean> {
     const host = this._host;
     if (!host.isConnected || host.dismissed || this._leaving) return false;
@@ -135,6 +137,7 @@ export class PaperItemSwipe {
     if (!this.open(this._side)) this.close();
   }
 
+  /** Al salir la fila de la página: suelta el gesto y la cierra. */
   disconnect(): void {
     this._endGesture();
     this._pressing = false;

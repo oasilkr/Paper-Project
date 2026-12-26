@@ -4,6 +4,7 @@ import '../app-localstorage-document.js';
 import '../app-indexeddb-mirror.js';
 import '../../iron-ajax/iron-ajax.js';
 import '../../iron-list/iron-list.js';
+import '../../iron-sort/iron-sort.js';
 import '../../paper-input/paper-input.js';
 import '../../paper-checkbox/paper-checkbox.js';
 import type { AppLocalstorageDocument } from '../app-localstorage-document.js';
@@ -159,6 +160,18 @@ test('app-indexeddb-mirror: from iron-ajax y for iron-list, sin script', async (
   equal(((await getMirrored(KEY)) as unknown[]).length, 8, 'guardado');
   await wait(30);
   equal(lista.querySelector('div')?.textContent, 'Cien años de soledad', 'dibujado');
+  await setMirrored(KEY, null);
+});
+
+test('app-indexeddb-mirror: from iron-sort toma la lista ya ordenada', async () => {
+  await mount(`
+    <iron-sort id="orden" by="n"></iron-sort>
+    <app-indexeddb-mirror id="m" key="${KEY}" from="orden"></app-indexeddb-mirror>`);
+  const m = byId<AppIndexeddbMirror>('m');
+  (byId('orden') as HTMLElement & { items: unknown[] }).items = [{ n: 2 }, { n: 1 }];
+  await until(() => Array.isArray(m.persistedData) && m.persistedData.length === 2, 'llega');
+  equal(JSON.stringify(m.persistedData), '[{"n":1},{"n":2}]', 'ordenada');
+  await m.transactionsComplete;
   await setMirrored(KEY, null);
 });
 

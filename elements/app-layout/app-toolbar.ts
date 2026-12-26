@@ -1,10 +1,5 @@
 /**
  * `app-toolbar` sobre Lit: barra horizontal de 64px para títulos y botones.
- * Atributos de los hijos: `main-title` y `condensed-title` ocupan el sitio
- * libre; `top-item` y `bottom-item` se pegan arriba o abajo; `spacer` deja
- * el hueco de un botón a la izquierda.
- *
- * Variable: `--app-toolbar-font-size` (20px).
  *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
@@ -12,6 +7,15 @@
  */
 import { LitElement, css, html } from 'lit';
 
+/**
+ * Una fila de 64 píxeles para un título y sus botones. En lo que lleva dentro,
+ * `main-title` y `condensed-title` ocupan el sitio libre; `top-item` y
+ * `bottom-item` se pegan arriba o abajo; `spacer` deja el hueco de un botón.
+ *
+ * Variables: `--app-toolbar-font-size` (el tamaño de la letra).
+ *
+ * @slot - El título y los botones.
+ */
 export class AppToolbar extends LitElement {
   static override styles = css`
     :host {

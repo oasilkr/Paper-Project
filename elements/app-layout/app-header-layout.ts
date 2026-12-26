@@ -10,8 +10,6 @@
  * Lo que se abre en el contenido (un diálogo, un menú) sale por delante de la
  * barra; mientras tanto lleva el atributo `layers-open`.
  *
- * Parte `content` (la caja del contenido).
- *
  * Comportamiento y valores tomados de `@polymer/app-layout` 3.x.
  * Valores originales: Copyright (c) 2016 The Polymer Project Authors (BSD,
  * http://polymer.github.io/LICENSE.txt).
@@ -22,6 +20,14 @@ import { AppLayoutMixin, watchContentLayers } from './app-layout-behavior.js';
 
 type HeaderLike = HTMLElement & { scrollTarget?: unknown; fixed?: boolean; condenses?: boolean };
 
+/**
+ * Una cabecera con el contenido debajo, a la distancia justa.
+ *
+ * Partes: `content` (la caja del contenido).
+ *
+ * @slot - El contenido.
+ * @slot header - El `app-header`.
+ */
 export class AppHeaderLayout extends AppLayoutMixin(LitElement) {
   static override properties: PropertyDeclarations = {
     hasScrollingRegion: { type: Boolean, attribute: 'has-scrolling-region', reflect: true },
@@ -99,7 +105,7 @@ export class AppHeaderLayout extends AppLayoutMixin(LitElement) {
     }
   `;
 
-  /** El contenido se desplaza dentro, no la página. */
+  /** Se desplaza el contenido, dentro de su caja, y no la página. */
   declare hasScrollingRegion: boolean;
 
   _frame = 0;

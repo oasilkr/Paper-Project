@@ -15,17 +15,17 @@ export type LocalizeResources = Record<string, Record<string, string>>;
 
 /** Lo que ofrece quien usa el comportamiento. */
 export interface AppLocalize {
-  /** Atributo `language`. */
+  /** El idioma en que se escribe, como `es` o `en`. */
   language: string | undefined;
   /** Los textos; asigne un objeto nuevo para que se vuelva a dibujar. */
   resources: LocalizeResources | undefined;
   /** Formatos con nombre para `number`, `date` y `time`. */
   formats: MessageFormats | undefined;
-  /** Atributo `use-key-if-missing`: sin texto, devuelve la clave. */
+  /** Si falta un texto, da su clave. Sin él, da un texto vacío. */
   useKeyIfMissing: boolean;
-  /** Atributo `bubble-event`: el aviso de carga burbujea. */
+  /** Los avisos de carga salen del componente y suben por la página. */
   bubbleEvent: boolean;
-  /** `localize('saludo', 'nombre', 'Ana')`: variables por pares. */
+  /** El texto de una clave, con sus variables por pares: `localize('saludo', 'nombre', 'Ana')`. */
   localize(key: string, ...pairs: unknown[]): string;
   /**
    * Carga textos de un JSON. Con `language`, el archivo es de ese idioma; sin
@@ -79,8 +79,9 @@ function message(text: string, language: string, formats: MessageFormats): Messa
  * Añade a un elemento `language`, `resources` y `localize()`. Al cambiar
  * cualquiera de ellos se vuelve a dibujar.
  *
- * Eventos: `app-localize-resources-loaded` (`detail.url`) y
- * `app-localize-resources-error` (`detail.url`, `detail.error`).
+ * Eventos: `app-localize-resources-loaded` (los textos de un archivo ya están;
+ * `detail.url`), `app-localize-resources-error` (un archivo no se pudo cargar;
+ * `detail.url` y `detail.error`).
  */
 export function AppLocalizeMixin<T extends Constructor<LitElement>>(Base: T): T & Constructor<AppLocalize> {
   const Parent = Base as unknown as typeof LitElement;

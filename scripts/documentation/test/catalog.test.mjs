@@ -86,3 +86,8 @@ test('un mixin, con lo que añade', () => {
   assert.equal(one.kind, 'mixin');
   assert.ok(one.members.some(({ name }) => name === 'validate'));
 });
+
+test('un método que redefine otro, sin comentario propio, lleva el de aquel', () => {
+  assert.equal(field('fade-in-animation', 'configure').description, 'Prepara la animación y devuelve su efecto.');
+  assert.equal(field('opaque-animation', 'complete').description, 'Quita lo que dejara puesto al terminar.');
+});

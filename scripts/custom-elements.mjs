@@ -438,7 +438,9 @@ function describe(own, ctor, tag) {
     const [node] = nodes;
     const access = /^\s*(?:override\s+)?(private|protected|static)\b/.exec(owner.file.text.slice(node.getStart(owner.file), node.end))?.[1];
     // Un par `get` y `set` se documenta en uno de los dos.
-    const description = [...nodes.map((one) => comment(one, owner.file)), promised(owner, name)].filter(Boolean).map(flat)[0];
+    // Sin comentario en quien lo redefine, vale el de quien lo hereda.
+    const inherited = line.slice(line.indexOf(owner) + 1).flatMap((one) => [...one.node.members].filter((member) => member.name?.getText(one.file) === name).map((member) => comment(member, one.file)).concat(promised(one, name)));
+    const description = [...nodes.map((one) => comment(one, owner.file)), promised(owner, name), ...inherited].filter(Boolean).map(flat)[0];
     // Lo protegido es para quien extiende una base, y solo si se explica.
     const reserved = !tag && access === 'protected' && description;
     if ((access || name.startsWith('_')) && !reserved) continue;

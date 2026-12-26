@@ -70,6 +70,11 @@ Sin publicar.
 - `iron-input`: al restablecer el formulario, `bind-value` vuelve al valor inicial; antes se quedaba con lo escrito.
 - `paper-input-container`: con un `iron-input` dentro, el campo se ve como el de `paper-input`; antes conservaba el marco del navegador y tapaba la etiqueta.
 - `iron-form`: `reset()` deja como al principio también los `iron-input`.
+- `paper-toast`, `paper-snackbar`: cerrado nada más abrirse, se va del todo; antes podía quedarse invisible, con sus botones al alcance del teclado.
+- `app-drawer`: al cerrarse, el foco vuelve al botón que lo abrió; antes se perdía.
+- `app-indexeddb-mirror`: con `from`, toma de `iron-sort`, `iron-filter` y `iron-paginate` la lista ya ordenada, filtrada o partida; antes no tomaba nada, o la de partida.
+- `app-media-audio`: un `<audio>` o un `<video>` se sigue oyendo al conectarlo, y varias piezas pueden escuchar el mismo; antes quedaba mudo, y la segunda fallaba.
+- `app-media-recorder`: llamar a `start()` mientras graba acaba esa grabación y empieza otra, cada una con lo suyo; antes la nueva se cortaba y quedaba vacía.
 - `iron-filter`: con `where-from`, una casilla compara un sí o un no con el atributo de cada fila; antes las quitaba todas.
 
 ## 1.3.0

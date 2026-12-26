@@ -9,7 +9,7 @@ import { notify } from '../iron-behaviors/element-link.js';
 
 /** Lo que ofrece quien usa el comportamiento. */
 export interface AppNetworkStatus {
-  /** `navigator.onLine`, al día. Solo lectura; evento `online-changed`. */
+  /** Hay conexión, según el navegador. */
   readonly online: boolean;
   /** Vuelve a leer `navigator.onLine`. */
   refreshNetworkStatus(): void;

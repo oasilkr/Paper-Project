@@ -35,7 +35,7 @@ const orphans = new Set<{ findParentResizable(): void }>();
 
 /**
  * Añade el comportamiento a cualquier elemento. Quien necesite medirse escucha
- * `iron-resize` en sí mismo (no burbujea); llega:
+ * el aviso en sí mismo. Llega:
  *
  * - al conectarse;
  * - cuando cambia su propio tamaño o pasa a verse (un diálogo, un desplegable,
@@ -46,6 +46,7 @@ const orphans = new Set<{ findParentResizable(): void }>();
  * El elemento debe tener caja (`display: block`, `inline-block`…): el navegador
  * no mide los elementos en línea.
  *
+ * Eventos: `iron-resize` (toca volver a medirse; no burbujea).
  * Evento interno: `iron-request-resize-notifications` (con él se da a conocer a
  * quien lo contiene).
  */
