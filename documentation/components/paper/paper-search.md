@@ -205,7 +205,7 @@ equal(getComputedStyle(barra).backgroundColor, 'rgb(232, 245, 233)', 'el fondo')
 
 | Estado | Qué lo activa | Qué cambia a la vista | Propiedades y eventos | Qué se anuncia |
 | --- | --- | --- | --- | --- |
-| En reposo | Nada | La barra, con su ayuda | `value`, vacío | El nombre del campo |
+| Reposo | Nada | La barra, con su ayuda | `value`, vacío | El nombre del campo |
 | Con texto | Escribir, elegir o `value` | El botón de borrar | `value`; `input`, `change` | Lo escrito |
 | Con sugerencias | Entrar, escribir o las flechas | La lista, unida a la barra | `opened`; `opened-changed` | `aria-expanded="true"` |
 | A pantalla completa | Entrar, en una ventana estrecha | Tapa la página, con un botón de volver | `search-back` al volver | El botón, con `back-label` |

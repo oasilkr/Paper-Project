@@ -206,7 +206,7 @@ await until(() => !dialogo.offsetHeight, 'cerrado');
 
 ### Llegar con el tabulador a una zona que se desplaza
 
-`syncScrollerStop` hace que Tab llegue a ella, para moverla con las flechas, solo si hace falta: cuando no cabe entera y dentro no hay ningún control.
+`syncScrollerStop` hace que el tabulador llegue a ella, para moverla con las flechas, solo si hace falta: cuando no cabe entera y dentro no hay ningún control.
 
 ```html demo
 <div id="zona" class="zona">
@@ -237,7 +237,7 @@ equal(zona.getAttribute('role'), 'region', 'con su papel');
 
 | Si | Pasa esto |
 | --- | --- |
-| Se abre otra encima | Escape, Tab y los clics fuera son de la de encima |
+| Se abre otra encima | Escape, el tabulador y los clics fuera son de la de encima |
 | La de debajo lleva `always-on-top` | Sigue encima |
 | Se abre una dentro de otra | La capa oscura va entre las dos |
 | Se pulsa dentro y se suelta fuera | No cuenta como un clic fuera |
@@ -248,7 +248,7 @@ equal(zona.getAttribute('role'), 'region', 'con su papel');
 
 - **Papel y nombre.** No pone ninguno: `role`, `aria-label` y `aria-modal` son cosa suya.
 - **Foco.** Al abrir va a lo que lleve `autofocus`; si no hay nada, al propio elemento. Con `restore-focus-on-close` vuelve a donde estaba.
-- **Teclado.** Escape lo cierra. Con `with-backdrop`, Tab da la vuelta dentro.
+- **Teclado.** Escape lo cierra. Con `with-backdrop`, el tabulador da la vuelta dentro.
 - **Cerrado.** Lleva `aria-hidden="true"` y no se ve.
 
 ## Encaja con

@@ -178,17 +178,17 @@ equal(getComputedStyle(papel.textarea).fontSize, '16px', 'la letra');
 | --- | --- | --- | --- | --- |
 | Vacío | No hay texto | Se lee `placeholder` | `value` es `''` | Su nombre |
 | Escribiendo | La persona | Crece o encoge | `value-changed` y `bind-value-changed` | Lo que se escribe |
-| Con el foco | Pulsarlo o Tab | Solo el cursor | `focused` | Su nombre y el texto |
+| Con el foco | Pulsarlo o el tabulador | Solo el cursor | `focused` | Su nombre y el texto |
 | No válido | `validate()` o la página | Nada: lo decide usted | `invalid` | «No válido» |
 | Solo lectura | `readonly` | Nada | — | «Solo lectura» |
-| Desactivado | `disabled` | Nada: no recibe el foco ni el puntero | `disabled-changed` | «No disponible» |
+| Deshabilitado | `disabled` | Nada: no recibe el foco ni el puntero | `disabled-changed` | «No disponible» |
 
 ## Accesibilidad
 
 - **Nombre.** Es `label`. `description` añade una explicación.
 - **Foco.** Aparte del cursor, no se nota que lo tiene. Si lo usa suelto, señálelo con el atributo `focused`, como en el ejemplo de arriba. `paper-textarea` ya lo hace, con su línea.
 - **El error.** Lo pone en el `<textarea>`, con `aria-invalid`. El porqué lo escribe usted al lado.
-- **Teclado.** El de un `<textarea>`: Intro cambia de línea y Tab sale.
+- **Teclado.** El de un `<textarea>`: Intro cambia de línea y el tabulador sale.
 
 ## Encaja con
 

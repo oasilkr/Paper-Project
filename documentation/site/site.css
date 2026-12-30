@@ -7,7 +7,7 @@ html {
 
 body {
   margin: 0;
-  background: #fafafa;
+  background: #f8f9fa;
   color: #212121;
   font: 400 16px/24px Roboto, Noto, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -30,23 +30,46 @@ body {
   transform: none;
 }
 
-app-header {
-  background: #3f51b5;
-  color: #fff;
+/* Las dos barras azules, con la sombra de `elevation="1"`. */
+app-header > paper-app-bar,
+.brand {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--shadow-elevation-2dp, 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12), 0 3px 1px -2px rgba(0, 0, 0, 0.2));
 }
 
 .where {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
   font-size: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* Como en la documentación de Polymer: espera a la derecha y, con la lupa, cubre la cabecera. */
 .find {
-  flex: none;
-  width: min(400px, 40vw);
+  position: absolute;
+  inset: 0;
+  background: #fff;
   color: #212121;
-  --paper-search-height: 40px;
+  --paper-search-height: 64px;
   --paper-search-background-color: #fff;
   font-size: 16px;
+  visibility: hidden;
+  transform: translateX(100%);
+}
+
+.searching .find {
+  visibility: visible;
+  transform: none;
+  transition: transform 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searching .find {
+    transition: none;
+  }
 }
 
 /* La lista mide lo que el campo; lo que no cabe se corta con puntos. */
@@ -60,12 +83,14 @@ app-header {
 }
 
 .brand {
-  background: #3f51b5;
-  color: #fff;
+  flex: none;
   font-size: 20px;
 }
 
 .brand a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   color: inherit;
   font-weight: 500;
   text-decoration: none;
@@ -350,19 +375,19 @@ code.long {
   align-items: center;
   min-width: 0;
   margin: 0;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 2px;
-  background: #fff;
+  background: none;
 }
 
 .install code {
   min-width: 0;
-  padding: 8px 8px 8px 16px;
+  padding: 0;
+  background: none;
   font: 14px/24px 'Roboto Mono', monospace;
 }
 
 .install .copy {
-  position: static;
+  position: relative;
+  inset: auto;
   flex: none;
   background: none;
 }
@@ -608,15 +633,6 @@ section > paper-expansion-panel {
 @media (max-width: 720px) {
   .page {
     padding: 32px 16px 64px;
-  }
-
-  .where {
-    display: none;
-  }
-
-  .find {
-    flex: 1;
-    width: auto;
   }
 
   .bench {

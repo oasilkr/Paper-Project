@@ -101,7 +101,7 @@ Una imagen trae sus colores: el del texto no la cambia. Para que cambie, haga un
 <slot class="helpers"></slot>
 ```
 
-En la ranura solo se ve un `paper-badge` o un `paper-tooltip`.
+En el hueco solo se ve un `paper-badge` o un `paper-tooltip`.
 
 ## Estilos internos
 
@@ -149,7 +149,7 @@ equal(getComputedStyle(hueco).stroke, 'rgb(198, 40, 40)', 'el trazo');
 
 ## Dependencias
 
-- `iron-behaviors`: la ranura en que se ven un rótulo o una insignia.
+- `iron-behaviors`: el hueco en que se ven un rótulo o una insignia.
 - `iron-meta`: encontrar el conjunto por su nombre.
 
 ## Diferencias con Polymer

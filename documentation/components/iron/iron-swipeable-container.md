@@ -212,7 +212,7 @@ No tiene aspecto propio. El movimiento se ajusta con atributos:
 | Arrastrando | Mover a un lado | Sigue al dedo y se vuelve translúcido | — | Nada |
 | Vuelve | Soltar antes de la mitad | Regresa a su sitio | — | Nada |
 | Descartado | Soltar pasada la mitad, Suprimir en una fila, `dismiss` o `swipeAway()` | Sale, y su hueco se cierra | `iron-swipe` | Lo que diga usted |
-| Desactivado | `disabled` | No sale la mano | `disabled` | Nada |
+| Deshabilitado | `disabled` | No sale la mano | `disabled` | Nada |
 
 ## Accesibilidad
 

@@ -316,7 +316,7 @@ De derecha a izquierda, las flechas de los lados se cambian.
 - `iron-behaviors`: leer el texto de una fila.
 - `paper-item`: las acciones.
 - `paper-divider`: los separadores.
-- `paper-styles`: el borde con colores forzados.
+- `paper-styles`: el borde con los colores forzados del sistema.
 
 ## Limitaciones
 

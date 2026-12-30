@@ -252,7 +252,7 @@ await until(() => !panel.offsetHeight, 'cerrado');
 | Abriéndose | `open()` u `opened` | Entra, con su animación | `opened-changed` | — |
 | Abierto | Al terminar | Encima de la página | `iron-overlay-opened`, `focused` | Lo que recibe el foco |
 | Cancelado | Escape o pulsar fuera | Se va | `iron-overlay-canceled` y `canceled` | — |
-| Desactivado | `disabled` | No se abre | `aria-disabled="true"` | — |
+| Deshabilitado | `disabled` | No se abre | `aria-disabled="true"` | — |
 
 ## Accesibilidad
 

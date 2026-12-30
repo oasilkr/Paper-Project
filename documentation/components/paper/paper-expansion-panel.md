@@ -263,7 +263,7 @@ La sombra se cambia con `elevation`, de 0 a 5.
 - **Papel.** La cabecera es un botón que dice si está abierto. El contenido es una región con su nombre.
 - **Nombre.** El título y el resumen.
 - **Foco.** Lo de dentro de un panel cerrado no se alcanza con el tabulador. Si se cierra con el foco dentro, este vuelve a la cabecera.
-- **Movimiento.** Con «reducir movimiento» en el sistema, o con `no-animation`, se abre sin él.
+- **Movimiento.** Si la persona pide menos movimiento, o con `no-animation`, se abre sin él.
 
 | Tecla | Qué hace |
 | --- | --- |

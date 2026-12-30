@@ -75,7 +75,7 @@ IronA11yAnnouncer.instance.announce('Tres resultados');
 | Pide | Los componentes |
 | --- | --- |
 | Menos movimiento | No desplazan ni agrandan nada poco a poco |
-| Alto contraste | Dibujan bordes y contornos donde había sombras y fondos |
+| Alto contraste, o colores forzados | Dibujan bordes y contornos donde había sombras y fondos |
 | Más zoom | Crecen con la página |
 
 ## Qué se ha comprobado y qué no

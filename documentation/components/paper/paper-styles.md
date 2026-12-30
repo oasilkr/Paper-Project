@@ -157,7 +157,7 @@ equal(hojas.includes('CanvasText') && hojas.includes('Highlight'), true, 'las do
 
 ## Accesibilidad
 
-- **Alto contraste.** `paperMaterialElevation` ya trae su borde. Lo demás que se distinga solo por la sombra o por el fondo necesita `forcedEdge`.
+- **Contraste.** `paperMaterialElevation` ya trae su borde. Lo demás que se distinga solo por la sombra o por el fondo necesita `forcedEdge`.
 - **Tamaño de la letra.** Va en píxeles, como en Polymer: crece con el zoom del navegador, no con el tamaño de letra que se elija en él.
 
 ## Diferencias con Polymer

@@ -83,7 +83,7 @@ siguiente.click();
 await until(() => document.activeElement === volver, 'el foco');
 ```
 
-### Con la rueda del mouse
+### Con la rueda del ratón
 
 Con `wheel`, cada gesto pasa una. En la última, la rueda vuelve a mover la página; con `wheel-trap`, no.
 
@@ -166,7 +166,7 @@ equal(getComputedStyle(stage.querySelector('paper-card-stack')).paddingBottom, '
 ## Accesibilidad
 
 - **Papel.** No tiene: es una caja. A las tarjetas de debajo no se llega ni se leen.
-- **Teclado.** El mazo no tiene teclas propias: ponga un `paper-page-indicator` o unos botones. Con solo la rueda, no se puede pasar sin mouse.
+- **Teclado.** El mazo no tiene teclas propias: ponga un `paper-page-indicator` o unos botones. Con solo la rueda, no se puede pasar sin ratón.
 - **Foco.** Si estaba en la tarjeta que se va, pasa al primer control de la que llega. Si no tiene ninguno, se pierde.
 - **Movimiento.** Si la persona pide menos movimiento, cambia de golpe.
 

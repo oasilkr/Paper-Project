@@ -212,7 +212,7 @@ Si solo se cambia `--paper-tree-node-selected-color`, el fondo es un tinte suyo.
 - **Papel.** `treeitem`, con `aria-level`, `aria-selected` y, si tiene hijos, `aria-expanded`.
 - **Nombre.** Su rótulo. Los iconos no se anuncian: si uno dice algo, dígalo también con palabras.
 - **Teclado.** Lo lleva `paper-tree`.
-- **Movimiento.** Con «reducir movimiento» en el sistema, la flecha no gira poco a poco.
+- **Movimiento.** Si la persona pide menos movimiento, la flecha no gira poco a poco.
 
 ## Encaja con
 
@@ -229,5 +229,5 @@ Si solo se cambia `--paper-tree-node-selected-color`, el fondo es un tinte suyo.
 ## Limitaciones
 
 - Fuera de un `paper-tree` no se elige ni atiende al teclado.
-- El rótulo no pasa de renglón.
+- El texto no pasa de renglón.
 - Los iconos del conjunto normal los importa la página, con `@peipers/iron-icons`.

@@ -205,7 +205,7 @@ equal(getComputedStyle(raya).borderBottomColor, 'rgb(255, 213, 79)', 'la raya');
 
 ## Accesibilidad
 
-- **Papeles.** Son `tablist` y `tab`. Con `for`, cada página pasa a ser `tabpanel` y lleva el nombre de su pestaña. Lo que ya haya puesto la página no se cambia.
+- **Papel.** Son `tablist` y `tab`. Con `for`, cada página pasa a ser `tabpanel` y lleva el nombre de su pestaña. Lo que ya haya puesto la página no se cambia.
 - **Iconos.** Una pestaña que solo tiene un icono necesita `aria-label`.
 - **Movimiento.** Si la persona pide menos movimiento, la raya cambia de golpe.
 

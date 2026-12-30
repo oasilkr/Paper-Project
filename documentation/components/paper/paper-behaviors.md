@@ -245,7 +245,7 @@ equal(onda.getAttribute('aria-hidden'), 'true', 'y no se anuncia');
 - **Papel.** Es `button`, salvo que el elemento lleve otro `role`. Con `toggles` se anuncia con `aria-pressed`; con otro papel, cambie `aria-active-attribute`: para `role="checkbox"`, `aria-checked`.
 - **Nombre.** Lo da el texto que lleve dentro. Si solo lleva un dibujo, póngale `aria-label`.
 - **Teclado.** Intro y espacio pulsan.
-- **Foco.** `PaperInkyFocusBehavior` lo enseña con el círculo, y `PaperButtonBehavior` con la sombra. Con alto contraste no se ven: añada `forcedFocus`, de `paper-styles`.
+- **Foco.** `PaperInkyFocusBehavior` lo enseña con el círculo, y `PaperButtonBehavior` con la sombra. Con los colores forzados del sistema no se ven: añada `forcedFocus`, de `paper-styles`.
 
 ## Dependencias
 

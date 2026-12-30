@@ -10,6 +10,9 @@ function distance(title, text, word) {
   return text.includes(word) ? 4 : Infinity;
 }
 
+/** Una página que se llama así va antes que lo que hay dentro de otras. */
+const page = ({ title, url }, words) => !url.includes('#') && words.every((word) => fold(title).includes(word));
+
 /** `index`: `{ title, text, url }`. Todas las palabras tienen que estar, en el título o en el texto. */
 export function search(index, query, limit = 8) {
   const words = fold(query).split(/\s+/).filter(Boolean);
@@ -17,7 +20,7 @@ export function search(index, query, limit = 8) {
   return index
     .map((entry, order) => ({ entry, order, far: words.reduce((sum, word) => sum + distance(fold(entry.title), fold(entry.text), word), 0) }))
     .filter(({ far }) => Number.isFinite(far))
-    .sort((a, b) => a.far - b.far || a.order - b.order)
+    .sort((a, b) => page(b.entry, words) - page(a.entry, words) || a.far - b.far || a.order - b.order)
     .slice(0, limit)
     .map(({ entry }) => entry);
 }

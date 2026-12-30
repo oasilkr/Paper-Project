@@ -224,7 +224,7 @@ equal(selector.shadowRoot.querySelector('#area').offsetHeight, 200, 'el alto');
 
 | Estado | Qué lo activa | Qué cambia a la vista | Propiedades y eventos | Qué se anuncia |
 | --- | --- | --- | --- | --- |
-| En reposo | Nada | El punto y las franjas, en el color | `value`, `hex` | El nombre de cada control y su valor |
+| Reposo | Nada | El punto y las franjas, en el color | `value`, `hex` | El nombre de cada control y su valor |
 | Eligiendo | Arrastrar en el área, la rueda o una franja | El punto sigue al puntero, y la muestra cambia | `value-changed` | — |
 | Elegido | Soltar, una tecla o el hexadecimal | El color nuevo en todos los controles | `change` | El valor nuevo |
 | Con el foco del teclado | El tabulador | Un borde en el área o en la rueda, y un halo en las franjas | — | El control |

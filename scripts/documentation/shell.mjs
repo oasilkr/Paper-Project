@@ -29,7 +29,7 @@ function head({ path, title, description, html, extra = '' }, library) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${escape(title)}</title>
-${description ? `<meta name="description" content="${escape(plain(description))}" />\n` : ''}<link rel="icon" href="data:," />
+${description ? `<meta name="description" content="${escape(plain(description))}" />\n` : ''}<link rel="icon" href="${to(`${OUT}/site/icon.png`)}" />
 <script type="importmap">${JSON.stringify({ imports })}</script>
 <script type="module" src="${to(library.module('@peipers/font-roboto-local/roboto.js'))}"></script>
 <script type="module">
@@ -48,15 +48,18 @@ export function shell({ title, description, path, body, index }, { library, nav 
   const groups = nav.filter((group) => group.title);
   const all = nav.flatMap(({ items }) => items);
   const at = all.findIndex((one) => one.path === path);
+  const inside = nav.find(({ items }) => items.includes(all[at]));
+  const where = [inside?.title, all[at]?.title ?? title].filter(Boolean).join('/');
   const beside = (one, said, icon, slot) => (one ? `<paper-item role="link" href="${to(one.path)}" class="${slot === 'item-icon' ? 'previous' : 'next'}"><iron-icon icon="${icon}" slot="${slot}" aria-hidden="true"></iron-icon><paper-item-body two-line><div secondary>${said}</div><div>${escape(one.title)}</div></paper-item-body></paper-item>` : '<span></span>');
   const entries = index.flatMap((one) => [`<paper-item role="link" href="#${one.id}">${escape(one.title)}</paper-item>`, ...one.children.map((child) => `<paper-item role="link" href="#${child.id}" class="child">${escape(child.title)}</paper-item>`)]);
+  const toc = entries.length ? '\n<paper-icon-button slot="actions" class="toc" id="indice" icon="toc" aria-label="En esta página"></paper-icon-button>' : '';
 
   const content = `<body>
 <a class="skip" href="#contenido">Ir al contenido</a>
 <app-drawer-layout responsive-width="960px">
 <app-drawer slot="drawer">
 <nav aria-label="Páginas">
-<app-toolbar class="brand"><a href="${to(`${OUT}/index.html`)}">Paper</a></app-toolbar>
+<paper-app-bar class="brand" vibrant role="none"><a href="${to(`${OUT}/index.html`)}"><img src="${to(`${OUT}/site/logo.webp`)}" alt="" width="43" height="40" />Paper Library</a></paper-app-bar>
 <div class="pages">
 <p class="version">Versión <a href="${to(`${OUT}/changes.html`)}">${escape(library.version)}</a></p>
 <div class="group">
@@ -68,11 +71,12 @@ ${groups.map((group, i) => `<div class="group" role="group" aria-labelledby="gru
 </app-drawer>
 <app-header-layout>
 <app-header slot="header" role="banner" fixed>
-<app-toolbar>
-<paper-icon-button class="menu" icon="menu" aria-label="Menú" drawer-toggle></paper-icon-button>
-<div class="where">Documentación</div>
-<paper-search class="find" placeholder="Buscar" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" data-index="${to(`${OUT}/search.json`)}" data-root="${to(OUT) || '.'}">\n<div slot="empty">Nada con ese nombre</div>\n</paper-search>${entries.length ? '\n<paper-icon-button class="toc" id="indice" icon="toc" aria-label="En esta página"></paper-icon-button>' : ''}
-</app-toolbar>
+<paper-app-bar vibrant aria-label="Documentación">
+<paper-icon-button slot="leading" class="menu" icon="menu" aria-label="Menú" drawer-toggle></paper-icon-button>
+<div class="where">${escape(where)}</div>
+<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación"></paper-icon-button>${toc}
+<paper-search class="find" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" data-index="${to(`${OUT}/search.json`)}" data-root="${to(OUT) || '.'}">\n<paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador"></paper-icon-button>\n<div slot="empty">Nada con ese nombre</div>\n</paper-search>
+</paper-app-bar>
 </app-header>
 <div class="page">
 <main id="contenido" tabindex="-1">

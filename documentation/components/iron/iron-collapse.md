@@ -191,7 +191,7 @@ await until(() => !pliegue.transitioning, 'y termina');
 - **Papel.** Es un grupo (`role="group"`), salvo que usted le ponga otro.
 - **El botón.** Con `trigger` lleva `aria-controls` y `aria-expanded`. Sin él, póngalos usted en lo que lo abra.
 - **Teclado.** Cerrado, nada de lo de dentro recibe el foco.
-- **Movimiento.** Si la persona ha pedido menos movimiento, se abre y se cierra de golpe.
+- **Movimiento.** Si la persona pide menos movimiento, se abre y se cierra de golpe.
 
 ## Encaja con
 
@@ -212,7 +212,7 @@ Hace lo de `@polymer/iron-collapse` 3. Cambia esto:
 | --- | --- |
 | Se abría desde un script | Además, `trigger` dice qué botón lo abre |
 | El `aria-expanded` del botón lo ponía cada página | Lo pone él |
-| Se animaba siempre | No se anima si la persona ha pedido menos movimiento |
+| Se animaba siempre | No se anima si la persona pide menos movimiento |
 
 ## Limitaciones
 

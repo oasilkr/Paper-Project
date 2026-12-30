@@ -401,7 +401,7 @@ equal(getComputedStyle(grande.nativeInput).fontSize, '24px', 'el tamaño');
 - **Error.** El mensaje se anuncia al salir y queda ligado al campo, igual que el contador. Rojo sin mensaje no dice nada a quien no ve el color.
 - **Teclado.** El del navegador. Intro envía el formulario; en `paper-textarea`, cambia de línea.
 - **Foco.** `focus()` deja el cursor donde estaba, sin seleccionar lo escrito. Pulsar la etiqueta, el prefijo o el sufijo también lleva al campo.
-- **Movimiento.** Con «reducir movimiento», la etiqueta, la línea y el mensaje cambian sin animación.
+- **Movimiento.** Si la persona pide menos movimiento, la etiqueta, la línea y el mensaje cambian sin animación.
 - **Relleno automático.** `autocomplete` empieza en `off`. Si pide un dato personal, diga cuál: `name`, `email`, `current-password`.
 
 ## Encaja con

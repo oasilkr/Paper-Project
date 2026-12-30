@@ -255,7 +255,7 @@ for (const uno of stage.querySelectorAll('.calor')) {
 
 | Estado | Qué lo activa | Qué cambia a la vista | Propiedades y eventos | Qué se anuncia |
 | --- | --- | --- | --- | --- |
-| En reposo | Nada | La barra y la bola en su sitio | `value` | El nombre y el valor |
+| Reposo | Nada | La barra y la bola en su sitio | `value` | El nombre y el valor |
 | En el mínimo | Un valor igual a `min` | La bola es un aro gris | — | El valor |
 | Pulsado | El ratón o el dedo, sobre la bola o la barra | La bola crece, con un halo; con `pin`, sale el globo | `expand` | — |
 | Arrastrando | Mover el puntero | La bola lo sigue | `dragging`, `immediateValue`; `immediate-value-change` | — |

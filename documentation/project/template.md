@@ -99,7 +99,7 @@ La estructura se escribe y la prueba la compara con la de verdad. Los estilos no
 
 ### Encaja con
 
-Cada punto cita la prueba que lo demuestra, con su nombre exacto. Si no existe, la página no sale.
+Cada punto cita la prueba que lo demuestra, con su nombre exacto. Si no existe, la página no sale. Basta con contarlo en una de las dos páginas: la otra lo enlaza sola.
 
 ````text
 - `paper-dialog`: lo cierra. <!-- prueba: nombre de la prueba -->

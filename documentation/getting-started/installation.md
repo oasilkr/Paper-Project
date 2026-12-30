@@ -2,17 +2,6 @@
 
 Cada elemento es un paquete. Se instala solo el que haga falta, o la biblioteca entera de una vez.
 
-## El acceso
-
-Los paquetes están en GitHub Packages y son privados. La primera vez hace falta un token de GitHub con el permiso `read:packages`. Va en el archivo `~/.npmrc` de su usuario:
-
-```text
-@peipers:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=SU_TOKEN
-```
-
-> El token es una contraseña. No lo ponga en el `.npmrc` del proyecto: acabaría en el repositorio.
-
 ## Un elemento
 
 ```bash
@@ -34,7 +23,7 @@ import '@peipers/paper-item/paper-icon-item.js';
 
 ## La biblioteca entera
 
-Se instala desde su repositorio, que también es privado, con una clave SSH registrada en GitHub:
+Se instala desde su repositorio:
 
 ```bash
 npm install --allow-git=all git+ssh://git@github.com/peipers/Paper.git
@@ -113,8 +102,6 @@ equal(stage.querySelector('paper-button').matches(':defined'), true, 'registrado
 
 | Si pasa esto | Mire |
 | --- | --- |
-| Al instalar, error 401 o 403 | El token: que no haya caducado y que tenga `read:packages` |
-| Al instalar, error 404 | La primera línea del `.npmrc`: sin ella npm busca en el registro público |
 | El texto se ve, pero sin aspecto de botón | Falta el `import` de esa etiqueta |
 | `Failed to resolve module specifier` | Sin empaquetador, falta ese nombre en el mapa |
 | `has already been used with this registry` | La etiqueta se carga dos veces, de dos sitios |

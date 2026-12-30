@@ -417,10 +417,10 @@ Los 120 px de relleno del cajón, arriba y abajo, tapan el hueco de los móviles
 ## Accesibilidad
 
 - **Papel.** El cajón es una región si tiene nombre: póngale `aria-label`. La cabecera no lleva papel; añada `role="banner"` si es la de la página.
-- **Teclado.** Escape cierra el cajón, y Tab no sale de él mientras está abierto. A un cajón cerrado no se llega.
+- **Teclado.** Escape cierra el cajón, y el tabulador no sale de él mientras está abierto. A un cajón cerrado no se llega.
 - **Foco.** Al abrirlo va a lo primero de dentro; al cerrarlo vuelve a donde estaba.
-- **Desplazar.** Con `has-scrolling-region`, si dentro no hay nada que enfocar, Tab llega al contenido y las flechas lo mueven.
-- **Movimiento.** Con menos movimiento, el cajón entra de golpe y el fondo no se mueve aparte.
+- **Desplazar.** Con `has-scrolling-region`, si dentro no hay nada que enfocar, el tabulador llega al contenido y las flechas lo mueven.
+- **Movimiento.** Si la persona pide menos movimiento, el cajón entra de golpe y el fondo no se mueve aparte.
 
 ## Encaja con
 
@@ -431,7 +431,7 @@ Los 120 px de relleno del cajón, arriba y abajo, tapan el hueco de los móviles
 
 - `iron-behaviors`: reconocer lo que no es una barra, y saber si se pide menos movimiento.
 - `iron-media-query`: saber si hay sitio para el cajón.
-- `iron-overlay-behavior`: que Tab no salga del cajón.
+- `iron-overlay-behavior`: que el tabulador no salga del cajón.
 - `iron-resizable-behavior`: volver a medir cuando cambia el tamaño.
 - `iron-scroll-target-behavior`: seguir lo que se desplaza.
 

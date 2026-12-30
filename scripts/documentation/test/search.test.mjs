@@ -28,3 +28,13 @@ test('sin nada escrito, nada; y no más de los que se piden', () => {
   assert.deepEqual(titles('paper', 2), ['paper-autocomplete', 'paper-button']);
   assert.deepEqual(titles('zzz'), []);
 });
+
+test('una página va antes que lo que hay dentro de otras', () => {
+  const index = [
+    { title: 'button', text: 'Parte de paper-toggle-button.', url: 'paper-toggle-button.html#partes' },
+    { title: 'paper-tabs', text: 'Con un button.', url: 'paper-tabs.html' },
+    { title: 'paper-button', text: 'Un botón.', url: 'paper-button.html' },
+  ];
+  // La que solo lo nombra en su texto no pasa delante.
+  assert.deepEqual(search(index, 'button').map(({ title }) => title), ['paper-button', 'button', 'paper-tabs']);
+});

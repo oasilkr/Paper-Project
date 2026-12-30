@@ -7,7 +7,7 @@ import { pick } from './css.mjs';
 import { escape } from './highlight.mjs';
 import { SCOPE } from './library.mjs';
 import { codeText as code, inline, sentence, slug } from './markdown.mjs';
-import { arrange, parts, pin } from './template.mjs';
+import { arrange, fitsWith, parts, pin } from './template.mjs';
 
 export const OUT = 'dist/documentation';
 /** Dónde queda la página de un paquete, desde la raíz del repositorio. */
@@ -268,7 +268,7 @@ const NPMRC = `${SCOPE}:registry=https://npm.pkg.github.com\n//npm.pkg.github.co
  * `site`: `library`, `changes` (de cada paquete, lo que cambió en cada versión),
  * `pages` (la página de cada uno, desde la raíz) y `proof` (el archivo de una prueba).
  */
-export async function componentPage(parsed, name, { library, changes, pages, proof, file = `${name}.md` }) {
+export async function componentPage(parsed, name, { library, changes, pages, proof, fits = [], file = `${name}.md` }) {
   const about = library.packages.get(name);
   const here = pagePath(about);
   const { to, link, linked, text } = addresses(here, new Map([...pages, [name, here]]));
@@ -466,7 +466,7 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
     ['Necesita', [about.needs.size && plural(about.needs.size, 'paquete'), about.lit && code('lit')].filter(Boolean).join(' y ') || 'Nada'],
   ];
   const body = [
-    `<header class="title">\n<div class="named">\n<h1>${name}</h1>\n<div class="code install"><code class="long">npm install ${SCOPE}/${name}</code><paper-icon-button class="copy" icon="content-copy" aria-label="Copiar cómo se instala"></paper-icon-button></div>\n</div>\n<p class="lead">${text(lead)}</p>\n<dl class="facts">\n${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('\n')}\n</dl>\n</header>`,
+    `<header class="title">\n<div class="named">\n<h1>${name}</h1>\n<div class="code install"><code class="long">npm install ${SCOPE}/${name}</code><paper-icon-button class="copy" icon="content-copy" aria-label="Copiar cómo se instala" noink></paper-icon-button></div>\n</div>\n<p class="lead">${text(lead)}</p>\n<dl class="facts">\n${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('\n')}\n</dl>\n</header>`,
     write(intro.blocks.slice(1), name),
   ];
   for (const { title, id, blocks, auto, line } of rest) {
@@ -481,6 +481,11 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
       html = html.replace('<ol>', '<ol class="legend">').replace(/(<code>[^<]*<\/code>(?:<\/a>)?), [a-z]+\)/g, '$1)');
     }
     if (title === (given ? 'Ejemplos' : 'Demostración') && about.demo) html += `\n<p><a href="${to(`${library.folder(name)}/demo/index.html`)}">Abrir su demostración completa</a></p>`;
+    if (title === 'Encaja con') {
+      const said = fitsWith(parsed);
+      const back = fits.filter((one) => one !== name && !said.has(one));
+      if (back.length) html += `\n<p>Probado también desde la página del otro: ${back.map((one) => `<a href="${to(pages.get(one))}#${id}">${code(one)}</a>`).join(', ')}.</p>`;
+    }
     if (title === 'Dependencias') {
       const all = new Set();
       const nodes = tree(name, all);

@@ -91,7 +91,7 @@ Reúne los campos que tengan `name`:
 | Los del navegador | `<input>`, `<select>` y `<textarea>` |
 | Los de Paper | `paper-input`, `paper-checkbox`, `paper-dropdown-menu`, `paper-slider` y los demás que tienen un valor |
 | Los de dentro de otro componente | Aunque estén en su shadow DOM, y un `<form>` solo no los viera |
-| Los que no | Los desactivados, los botones y las casillas sin marcar |
+| Los que no | Los deshabilitados, los botones y las casillas sin marcar |
 
 `serializeForm()` da un objeto con un texto por nombre. Si un nombre se repite, da una lista. Los archivos no salen ahí, pero se envían si el `<form>` lleva `method="post"` y `enctype="multipart/form-data"`.
 
@@ -200,7 +200,7 @@ await until(() => alias.value === 'Luci', 'como se guardó');
 
 - **El `<form>` llega después.** Lo recoge al llegar.
 - **Un nombre repetido.** Se envía una vez por valor.
-- **Un campo desactivado.** Ni se envía ni se valida.
+- **Un campo deshabilitado.** Ni se envía ni se valida.
 - **`novalidate`.** Se envía tal como esté.
 - **Dos envíos seguidos.** No los evita: desactive el botón hasta la respuesta.
 

@@ -42,7 +42,7 @@ test('los módulos del sitio se importan con su nombre de salida', async () => {
 test('el menú: lo suelto y las familias que tienen páginas', async () => {
   const menu = /<div class="pages">[\s\S]*?<\/nav>/.exec(text((await run()).files, 'components/x/x-uno.html'))[0];
   assert.deepEqual([...menu.matchAll(/<paper-item[^>]*>([^<]*)</g)].map(([, one]) => one), ['Inicio', 'Componentes', 'Cambios', 'x-uno']);
-  assert.match(menu, /<p id="grupo-1">x<\/p>/);
+  assert.match(menu, /<p id="grupo-1">x elements<\/p>/);
   const project = await run({ ...FILES, 'project/audit.md': '# Auditoría\n\nLo que hay.\n' });
   assert.match(text(project.files, 'index.html'), />Proyecto<\/p>\s*<paper-item role="link" href="project\/audit\.html">Auditoría</);
 });
@@ -61,7 +61,7 @@ test('las guías: cada carpeta es un grupo del menú, delante de los componentes
   assert.deepEqual(problems, []);
   const page = text(files, 'guides/browsers.html');
   const menu = /<div class="pages">[\s\S]*?<\/nav>/.exec(page)[0];
-  assert.deepEqual([...menu.matchAll(/<p id="grupo-[^>]*>([^<]*)</g)].map(([, one]) => one), ['Primeros pasos', 'Fundamentos', 'Guías', 'x', 'Proyecto']);
+  assert.deepEqual([...menu.matchAll(/<p id="grupo-[^>]*>([^<]*)</g)].map(([, one]) => one), ['Primeros pasos', 'Fundamentos', 'Guías', 'x elements', 'Proyecto']);
   assert.deepEqual([...menu.matchAll(/<paper-item[^>]*>([^<]*)</g)].map(([, one]) => one), ['Inicio', 'Componentes', 'Cambios', 'Introducción', 'Uso', 'Colores', 'Arquitectura', 'Navegadores', 'Otra', 'x-uno', 'Auditoría']);
   assert.match(text(files, 'getting-started/usage.html'), /<a href="\.\.\/guides\/browsers\.html#versiones">/);
   assert.match(text(files, 'getting-started/introduction.html'), /<a href="\.\.\/components\/x\/x-uno\.html"><code>x-uno<\/code><\/a>/);
@@ -75,6 +75,30 @@ test('el menú: un nombre que continúa a otro va detrás de él', async () => {
   assert.deepEqual(problems, []);
   const menu = /<div class="pages">[\s\S]*?<\/nav>/.exec(text(files, 'index.html'))[0];
   assert.deepEqual([...menu.matchAll(/>(x-[^<]*)</g)].map(([, one]) => one), ['x-uno', 'x-uno-mas']);
+});
+
+test('el menú llama a cada familia por su nombre entero', async () => {
+  const { files } = await run();
+  assert.match(text(files, 'index.html'), /<p id="grupo-1">x elements<\/p>/);
+  const packages = new Map([...whole.packages].map(([name, about]) => [name, { ...about, family: 'neon' }]));
+  const { 'components/x/x-uno.md': page, ...rest } = FILES;
+  const neon = await run({ ...rest, 'components/neon/x-uno.md': page }, { ...whole, packages });
+  assert.match(text(neon.files, 'index.html'), /<p id="grupo-1">neon animations<\/p>/);
+});
+
+test('«Encaja con» va en los dos sentidos: quien nombra a otro sale también en su página', async () => {
+  const packages = new Map([...whole.packages, ['x-uno-mas', { ...whole.packages.get('x-uno'), name: 'x-uno-mas' }]]);
+  const more = PAGE.replace("import '@peipers/x-uno'", "import '@peipers/x-uno-mas'").replace('- En una fila.', '- `x-uno` y `x-dos` en una fila.');
+  const { files, problems } = await run({ ...FILES, 'components/x/x-uno-mas.md': more }, { ...whole, packages });
+  assert.deepEqual(problems, []);
+  const fits = (name) => /<section aria-labelledby="encaja-con">[\s\S]*?<\/section>/.exec(text(files, `components/x/${name}.html`))[0];
+  assert.match(fits('x-uno'), /<\/ul>\n<p>Probado también desde la página del otro: <a href="x-uno-mas\.html#encaja-con"><code>x-uno-mas<\/code><\/a>\.<\/p>/);
+  assert.doesNotMatch(fits('x-uno-mas'), /Probado también/);
+  const colon = await run({ ...FILES, 'components/x/x-uno-mas.md': more.replace('- `x-uno` y `x-dos` en una fila.', '- Dentro de `x-uno`: con `x-tres`.') }, { ...whole, packages });
+  assert.match(text(colon.files, 'components/x/x-uno.html'), /Probado también/);
+  // Si los dos se nombran, no se repite.
+  const both = await run({ ...FILES, 'components/x/x-uno.md': PAGE.replace('- En una fila.', '- `x-uno-mas`: a su lado.'), 'components/x/x-uno-mas.md': more }, { ...whole, packages });
+  assert.doesNotMatch(text(both.files, 'components/x/x-uno.html'), /Probado también/);
 });
 
 test('el inventario: todos los paquetes, con lo que les falta', async () => {

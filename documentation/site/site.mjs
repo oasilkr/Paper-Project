@@ -18,6 +18,27 @@ const find = document.querySelector('.find');
 let index;
 const load = () => (index ??= fetch(find.dataset.index).then((response) => response.json()));
 
+// La lupa lo abre sobre la cabecera; al salir de él, se recoge.
+const bar = find.closest('paper-app-bar');
+const look = bar.querySelector('.look');
+const open = () => {
+  bar.classList.add('searching');
+  find.focus();
+};
+const close = () => bar.classList.remove('searching');
+/** Lo cierra quien lo usa: el foco vuelve a la lupa. */
+const leave = () => {
+  look.focus();
+  close();
+};
+look.addEventListener('click', open);
+find.querySelector('[slot=prefix]').addEventListener('click', leave);
+find.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !event.defaultPrevented) leave();
+});
+// Al cambiar de ventana no se sale del campo: el documento lo sigue teniendo como activo.
+find.addEventListener('focusout', () => setTimeout(() => find.contains(document.activeElement) || close()));
+
 find.addEventListener('focusin', () => void load(), { once: true });
 /** Lo encontrado, en la lista del campo. */
 const show = (found) => {
@@ -28,15 +49,23 @@ const show = (found) => {
   find.append(...rows);
 };
 find.addEventListener('input', async () => show(search(await load(), find.text)));
-find.addEventListener('autocomplete-select', async ({ detail }) => {
+const go = async (url) => {
   const page = location.pathname;
-  location.href = `${find.dataset.root}/${detail.value}`;
-  if (new URL(`${find.dataset.root}/${detail.value}`, location).pathname !== page) return;
+  location.href = `${find.dataset.root}/${url}`;
+  if (new URL(`${find.dataset.root}/${url}`, location).pathname !== page) return;
   // Un apartado de esta misma página: el campo ya ha hecho su papel.
   await find.updateComplete;
   find.value = '';
   show([]);
   find.blur();
+  close();
+};
+find.addEventListener('autocomplete-select', ({ detail }) => go(detail.value));
+// Intro sin haber marcado ninguno: al primero.
+find.addEventListener('keydown', async (event) => {
+  if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.target !== find) return;
+  const [first] = search(await load(), find.text);
+  if (first) go(first.url);
 });
 
 /* ---------- copiar ---------- */

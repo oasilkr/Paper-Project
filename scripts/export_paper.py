@@ -700,7 +700,7 @@ def index_html(names):
       </section>
       <aside>
         <paper-card>
-          <div class="logo"><img src="assets/paper-logo.svg" alt="" /></div>
+          <div class="logo"><img src="assets/paper-logo.webp" alt="" /></div>
           <div class="card-content">
             <h3>Paper</h3>
             <p>{counted(total)} sobre Lit</p>
@@ -737,7 +737,7 @@ def main(destination):
     shutil.copy(ELEMENTS / "test-support/harness.ts", out / "test-support/harness.ts")
     shutil.copytree(ELEMENTS / "demo-assets", out / "demo-assets", ignore=shutil.ignore_patterns(".*"))
     (out / "assets/collections").mkdir(parents=True)
-    shutil.copy(ROOT / "scripts/paper-logo.svg", out / "assets/paper-logo.svg")
+    shutil.copy(ROOT / "documentation/site/logo.webp", out / "assets/paper-logo.webp")
 
     groups = collections(names)
     for family, folders in catalog(names):

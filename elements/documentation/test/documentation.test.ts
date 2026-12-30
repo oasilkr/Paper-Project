@@ -342,6 +342,7 @@ function narrow({ path }: Page) {
 function frame(path: string) {
   const write = (view: View, text: string) => {
     const find = view.document.querySelector<HTMLElement & { opened: boolean; text: string }>('.find')!;
+    if (!view.document.querySelector('.searching')) view.document.querySelector<HTMLElement>('.look')!.click();
     type(find, text);
     return find;
   };
@@ -356,6 +357,7 @@ function frame(path: string) {
     code.textContent = 'npm install @peipers/un-nombre-de-paquete-muy-largo';
     equal(code.scrollWidth <= code.clientWidth, true, 'el texto cabe en su sitio');
     equal(code.getBoundingClientRect().right <= button.getBoundingClientRect().left, true, 'al lado del botón');
+    equal(getComputedStyle(button).position, 'relative', 'el aviso del foco mide lo que el botón, no la caja');
     button.click();
     await until(() => copied, 'copia');
     equal(copied, code.textContent, 'lo copiado');
@@ -384,6 +386,57 @@ function frame(path: string) {
     equal(rows.filter((one) => one.classList.contains('open')).every((one) => ['Atributos y propiedades', 'Métodos', 'Eventos', 'Slots', 'Partes', 'Variables CSS'].includes(one.textContent!.trim())), true, 'los apartados de la API');
     equal(getComputedStyle(rows.find((one) => one.classList.contains('child') && !one.classList.contains('open'))!).display, 'none', 'los demás, no');
     view.scrollTo(0, 0);
+  });
+
+  test('el buscador: la lupa lo abre sobre toda la cabecera, y se recoge con Escape, con su flecha o al salir', async () => {
+    const { view } = await open(path);
+    const look = view.document.querySelector<HTMLElement>('.look')!;
+    const find = view.document.querySelector<HTMLElement>('.find')!;
+    const shown = () => getComputedStyle(find).visibility === 'visible';
+    const focused = () => view.document.activeElement;
+    equal(shown(), false, 'al principio');
+    const show = async () => {
+      look.click();
+      await until(() => focused() === find, 'el foco, en el campo');
+      await until(() => find.getAnimations().length === 0, 'ha llegado');
+      const [bar, box] = [view.document.querySelector('app-header')!.getBoundingClientRect(), find.getBoundingClientRect()];
+      equal([box.left, box.top, box.width, box.height].join(), [bar.left, bar.top, bar.width, bar.height].join(), 'cubre la cabecera');
+    };
+    await show();
+    key(input(find), 'keydown', 'Escape');
+    await until(() => !shown(), 'Escape');
+    equal(focused(), look, 'el foco vuelve a la lupa');
+    await show();
+    find.querySelector<HTMLElement>('[slot=prefix]')!.click();
+    await until(() => !shown(), 'su flecha');
+    equal(focused(), look, 'el foco vuelve a la lupa');
+    await show();
+    view.document.getElementById('contenido')!.focus({ preventScroll: true });
+    await until(() => !shown(), 'al salir');
+    equal(focused()?.id, 'contenido', 'el foco se queda donde se ha llevado');
+  });
+
+  test('buscar: el ratón llega a los resultados, aunque salgan de la cabecera', async () => {
+    const { view } = await open(path);
+    const find = write(view, 'button');
+    await until(() => find.opened && find.querySelector('paper-item'), 'se ven');
+    await until(() => find.getAnimations().length === 0, 'ha llegado');
+    const row = find.querySelector('paper-item')!;
+    await until(() => {
+      const { left, top, width, height } = row.getBoundingClientRect();
+      return height > 0 && row.contains(view.document.elementFromPoint(left + width / 2, top + height / 2));
+    }, 'lo que hay bajo el ratón es el primer resultado');
+    here = undefined;
+  });
+
+  test('buscar: con Intro se va al primero', async () => {
+    const { view } = await open(path);
+    const find = write(view, 'raised');
+    await until(() => find.querySelector('paper-item'), 'hay resultados');
+    const value = find.querySelector('paper-item')!.getAttribute('value')!;
+    key(input(find), 'keydown', 'Enter');
+    await until(() => view.location.href.endsWith(value), `llega a ${value}`);
+    here = undefined;
   });
 
   test('buscar un apartado de la misma página: va a él, y el campo queda libre', async () => {

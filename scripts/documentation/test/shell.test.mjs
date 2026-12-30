@@ -10,7 +10,7 @@ const library = {
 };
 const nav = [
   { items: [{ title: 'Inicio', path: 'dist/documentation/index.html' }] },
-  { title: 'paper', items: [{ title: 'paper-button', path: 'dist/documentation/components/paper/paper-button.html' }, { title: 'paper-fab', path: 'dist/documentation/components/paper/paper-fab.html' }] },
+  { title: 'paper elements', items: [{ title: 'paper-button', path: 'dist/documentation/components/paper/paper-button.html' }, { title: 'paper-fab', path: 'dist/documentation/components/paper/paper-fab.html' }] },
 ];
 const page = {
   title: 'paper-button',
@@ -44,7 +44,7 @@ test('el mapa de importación lleva lo que usa la página, y lit', () => {
 });
 
 test('el menú enseña todos los grupos, con su nombre, y marca la página', () => {
-  assert.match(html, /<div class="group" role="group" aria-labelledby="grupo-1">\n<p id="grupo-1">paper<\/p>/);
+  assert.match(html, /<div class="group" role="group" aria-labelledby="grupo-1">\n<p id="grupo-1">paper elements<\/p>/);
   assert.doesNotMatch(html, /paper-expansion-panel/);
   assert.match(html, /<paper-item role="link" href="paper-button\.html" aria-current="page">paper-button<\/paper-item>/);
   assert.match(html, /<paper-item role="link" href="paper-fab\.html">paper-fab<\/paper-item>/);
@@ -64,7 +64,7 @@ test('el índice de la página', () => {
 });
 
 test('en una pantalla estrecha el índice es un menú de la cabecera, solo con las secciones', () => {
-  assert.match(html, /<paper-icon-button class="toc" id="indice" icon="toc" aria-label="En esta página"><\/paper-icon-button>/);
+  assert.match(html, /<paper-icon-button slot="actions" class="toc" id="indice" icon="toc" aria-label="En esta página"><\/paper-icon-button>/);
   const menu = /<paper-menu for="indice"[\s\S]*?<\/paper-menu>/.exec(html)[0];
   assert.match(menu, /<paper-item href="#ejemplos">Ejemplos<\/paper-item>/);
   assert.doesNotMatch(menu, /con-otro/);
@@ -73,13 +73,31 @@ test('en una pantalla estrecha el índice es un menú de la cabecera, solo con l
   assert.doesNotMatch(shell({ ...page, index: [] }, { library, nav }), /indice/);
 });
 
+test('la cabecera dice dónde se está: el grupo y la página', () => {
+  assert.match(html, /<div class="where">paper elements\/paper-button<\/div>/);
+  const at = (path, title) => /<div class="where">(.*?)<\/div>/.exec(shell({ ...page, path, title }, { library, nav: [...nav, { title: 'Guías', items: [{ title: 'Uso', path: 'dist/documentation/guides/usage.html' }] }] }))[1];
+  assert.equal(at('dist/documentation/guides/usage.html', 'Uso'), 'Guías/Uso');
+  // Las sueltas no son de ningún grupo.
+  assert.equal(at('dist/documentation/index.html', 'Paper'), 'Inicio');
+});
+
+test('el logo, en la cabecera del menú y en la pestaña; el nombre se lee una sola vez', () => {
+  assert.match(html, /<paper-app-bar class="brand" vibrant role="none"><a href="\.\.\/\.\.\/index\.html"><img src="\.\.\/\.\.\/site\/logo\.webp" alt="" width="43" height="40" \/>Paper Library<\/a>/);
+  assert.match(html, /<link rel="icon" href="\.\.\/\.\.\/site\/icon\.png" \/>/);
+});
+
+test('el buscador se abre con una lupa', () => {
+  assert.match(html, /<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación"><\/paper-icon-button>/);
+});
+
 test('el buscador dice qué busca, y qué pasa si no hay nada', () => {
-  assert.match(html, /<paper-search class="find" placeholder="Buscar" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" data-index="\.\.\/\.\.\/search\.json" data-root="\.\.\/\.\.">\s*<div slot="empty">[^<]+<\/div>\s*<\/paper-search>/);
+  assert.match(html, /<paper-search class="find" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" data-index="\.\.\/\.\.\/search\.json" data-root="\.\.\/\.\.">\s*<paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador"><\/paper-icon-button>\s*<div slot="empty">[^<]+<\/div>\s*<\/paper-search>/);
 });
 
 test('todo está en una zona con nombre, para quien salta de una a otra', () => {
-  assert.match(html, /<app-drawer slot="drawer">\n<nav aria-label="Páginas">\n<app-toolbar class="brand">[\s\S]*?<\/app-toolbar>\n<div class="pages">\n<p class="version">Versión <a href="[^"]*changes\.html">[^<]+<\/a><\/p>/);
-  assert.match(html, /<app-header slot="header" role="banner" fixed>/);
+  assert.match(html, /<app-drawer slot="drawer">\n<nav aria-label="Páginas">\n<paper-app-bar class="brand" vibrant role="none">[\s\S]*?<\/paper-app-bar>\n<div class="pages">\n<p class="version">Versión <a href="[^"]*changes\.html">[^<]+<\/a><\/p>/);
+  assert.match(html, /<app-header slot="header" role="banner" fixed>\n<paper-app-bar vibrant aria-label="Documentación">/);
+  assert.doesNotMatch(html, /app-toolbar/);
 });
 
 test('se puede saltar al contenido', () => {

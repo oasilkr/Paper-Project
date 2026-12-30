@@ -14,7 +14,7 @@ import { brokenLinks } from './links.mjs';
 import { parse } from './markdown.mjs';
 import { componentPage, OUT, pagePath, textPage } from './page.mjs';
 import { anatomyPage, shell } from './shell.mjs';
-import { templateTable } from './template.mjs';
+import { fitsWith, templateTable } from './template.mjs';
 import { themeTable } from './theme.mjs';
 
 /** Las carpetas de texto: su grupo en el menú y el orden de sus páginas; las demás, detrás. */
@@ -23,7 +23,7 @@ const GUIDES = [
   { folder: 'foundations', title: 'Fundamentos', order: ['typography', 'colors', 'elevation', 'motion', 'design-tokens', 'visual-guide'] },
   { folder: 'guides', title: 'Guías', order: ['architecture', 'shadow-dom', 'accessibility', 'styling', 'frameworks', 'browsers', 'contributing'] },
 ];
-const PROJECT = { folder: 'project', title: 'Proyecto', order: ['specification', 'audit', 'architecture', 'template'] };
+const PROJECT = { folder: 'project', title: 'Proyecto', order: ['specification', 'audit', 'architecture', 'template', 'access'] };
 
 /** Todo lo que hay en una carpeta, con su ruta desde ella. */
 const walk = (folder, from = folder) => (existsSync(folder) ? readdirSync(folder).flatMap((name) => (statSync(join(folder, name)).isDirectory() ? walk(join(folder, name), from) : [relative(from, join(folder, name)).replaceAll('\\', '/')])) : []);
@@ -61,11 +61,19 @@ export async function compose({ library, source, exists }) {
   }
 
   const changes = existsSync(join(source, 'changes.md')) ? await attempt(() => readChanges(parse(read('changes.md'), 'changes.md'), { owner: (name) => (library.packages.has(name) ? name : library.elements.get(name)?.package), file: 'changes.md' })) : undefined;
-  // En Paper faltan las pruebas de conjunto: que existan se comprueba aquí, antes de copiar.
-  const components = [];
+  const sources = new Map();
   for (const [name] of pages) {
     const file = `components/${library.packages.get(name).family}/${name}.md`;
-    const page = await attempt(() => componentPage(parse(read(file), file), name, { library, changes: changes ?? new Map(), pages, ...(library.here !== false && { proof: library.proof }), file }));
+    const parsed = await attempt(() => parse(read(file), file));
+    if (parsed) sources.set(name, { file, parsed });
+  }
+  /** Quién dice que encaja con cada uno. */
+  const fits = new Map();
+  for (const [name, { parsed }] of sources) for (const other of fitsWith(parsed)) fits.set(other, [...(fits.get(other) ?? []), name]);
+  // En Paper faltan las pruebas de conjunto: que existan se comprueba aquí, antes de copiar.
+  const components = [];
+  for (const [name, { file, parsed }] of sources) {
+    const page = await attempt(() => componentPage(parsed, name, { library, fits: fits.get(name), changes: changes ?? new Map(), pages, ...(library.here !== false && { proof: library.proof }), file }));
     if (page) components.push(page);
   }
   const text = (file) => attempt(() => textPage(parse(read(file), file), { path: `${OUT}/${file.replace(/\.md$/, '.html')}`, library, pages, file, directives: { plantilla: templateTable, tema: (group) => themeTable(library, JSON.parse(read('theme.json')))(group) } }));
@@ -95,7 +103,7 @@ export async function compose({ library, source, exists }) {
   const nav = [
     { items: [...(home ? [entry(home, 'Inicio')] : []), entry(inventory), ...(log ? [entry(log)] : [])] },
     ...guides.map(grouped),
-    ...families.map((family) => ({ title: family, items: components.filter(({ name }) => library.packages.get(name).family === family).map((page) => entry(page)) })),
+    ...families.map((family) => ({ title: family === 'neon' ? 'neon animations' : `${family} elements`, items: components.filter(({ name }) => library.packages.get(name).family === family).map((page) => entry(page)) })),
     grouped(project),
   ].filter(({ items }) => items.length);
   const all = [home, inventory, log, ...guides.flatMap((one) => one.pages), ...components, ...project.pages].filter(Boolean);

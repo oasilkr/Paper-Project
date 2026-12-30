@@ -46,7 +46,7 @@ await until(() => stage.querySelector('iron-pages').selectedItem.textContent ===
 
 ## Ejemplos
 
-### Con la rueda del mouse
+### Con la rueda del ratón
 
 Con `wheel`, cada gesto de la rueda sobre las páginas pasa una. En los extremos se sigue moviendo la página entera; con `wheel-trap`, no.
 

@@ -161,3 +161,12 @@ export const templateTable = () =>
     SECTIONS.map(({ title, in: kinds, optional = [], auto, when, says }) => [escape(title), ...ALL.map((kind) => (!kinds.includes(kind) ? '—' : optional.includes(kind) ? 'si hace falta' : when ? 'si le toca' : 'sí')), auto ? 'el generador' : 'a mano', escape(says)]),
     'Secciones de una página',
   );
+
+/** Con quién dice encajar una página: los nombres de delante de los dos puntos o, si no hay, los del principio. */
+export function fitsWith({ blocks }) {
+  const from = blocks.findIndex(({ type, level, text }) => type === 'heading' && level === 2 && text === 'Encaja con');
+  if (from < 0) return new Set();
+  const next = blocks.findIndex(({ type, level }, i) => i > from && type === 'heading' && level === 2);
+  const said = blocks.slice(from, next < 0 ? undefined : next).filter(({ type }) => type === 'list').flatMap(({ items }) => items);
+  return new Set(said.flatMap(({ text }) => [...(text.match(/^[^:]*(?=:)|^(?:`[\w-]+`(?:, | y | e )?)+/)?.[0] ?? '').matchAll(/`([\w-]+)`/g)].map(([, name]) => name)));
+}

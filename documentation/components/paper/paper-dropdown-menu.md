@@ -102,7 +102,7 @@ await until(() => stage.querySelector('#clave').textContent === 'Chile: cl', 'te
 
 ### Con borde
 
-`outlined` pone el campo con borde y el rótulo sobre él.
+`outlined` pone el campo con borde y la etiqueta sobre él.
 
 ```html demo
 <paper-dropdown-menu outlined label="Talla">
@@ -260,7 +260,7 @@ menu.open();
 while (!lista.offsetHeight) await new Promise(requestAnimationFrame);
 ```
 
-1. **Campo** (`paper-dropdown-menu`, arriba): el rótulo, lo elegido y la flecha. Se pulsa entero.
+1. **Campo** (`paper-dropdown-menu`, arriba): la etiqueta, lo elegido y la flecha. Se pulsa entero.
 2. **Lista** (`paper-listbox`, abajo): sale sobre el campo; en la imagen está más abajo, para que se vean los dos.
 3. **Opción** (`paper-item`, derecha): la elegida va en negrita.
 
@@ -279,13 +279,13 @@ while (!lista.offsetHeight) await new Promise(requestAnimationFrame);
 <slot class="helpers"></slot>
 ```
 
-El `-light`, en vez del `paper-input`, dibuja su rótulo, su texto y su línea.
+El `-light`, en vez del `paper-input`, dibuja su etiqueta, su texto y su línea.
 
 ## Estilos internos
 
 <!-- css :host -->
 
-La onda cubre el rótulo y la línea, y no el mensaje de error:
+La onda cubre la etiqueta y la línea, y no el mensaje de error:
 
 <!-- css paper-ripple -->
 
@@ -327,18 +327,18 @@ equal(fondo, 'rgb(241, 248, 233)', 'la lista');
 
 | Estado | Qué lo activa | Qué cambia a la vista | Propiedades y eventos | Qué se anuncia |
 | --- | --- | --- | --- | --- |
-| Sin elegir | Nada | El rótulo, en su sitio | `value` vacío | El rótulo, contraído |
+| Sin elegir | Nada | La etiqueta, en su sitio | `value` vacío | La etiqueta, contraída |
 | Abierto | Pulsar, las flechas, Intro o `open()` | Sale la lista | `opened`, `opened-changed` | Expandido, y la lista con el nombre del campo |
-| Elegido | Pulsar una opción | El rótulo sube y se lee la opción | `value`, `selectedItem`, `change` | El rótulo y lo elegido |
+| Elegido | Pulsar una opción | La etiqueta sube y se lee la opción | `value`, `selectedItem`, `change` | La etiqueta y lo elegido |
 | No válido | Validar sin haber elegido | Rótulo y línea en rojo, y el mensaje debajo | `invalid`, `invalid-changed` | No válido, y el mensaje |
 | Deshabilitado | `disabled`, también en un `<fieldset>` | Gris, y la línea de puntos | `disabled` | No disponible |
 
 ## Accesibilidad
 
 - **Papel.** El campo es un `combobox` con `aria-haspopup` y `aria-expanded`. La lista, un `listbox`.
-- **Nombre.** El rótulo, el `<label>` de la página o `aria-label`. La lista toma el mismo, salvo que traiga el suyo.
+- **Nombre.** La etiqueta, el `<label>` de la página o `aria-label`. La lista toma el mismo, salvo que traiga el suyo.
 - **Foco.** Al abrir va a la lista y al cerrar vuelve al campo.
-- **Movimiento.** Con «reducir movimiento» en el sistema, se abre y se cierra sin él.
+- **Movimiento.** Si la persona pide menos movimiento, se abre y se cierra sin él.
 
 | Tecla | Qué hace |
 | --- | --- |
@@ -376,7 +376,7 @@ Se ve y se maneja como `@polymer/paper-dropdown-menu` 3. Cambia esto:
 
 | En Polymer | Aquí |
 | --- | --- |
-| Para saber qué se había elegido, `iron-select` o `value-changed` | También `change`, y solo si elige el usuario |
+| Para saber qué se había elegido, `iron-select` o `value-changed` | También `change`, y solo si elige la persona |
 | Al pasar de una opción a otra, avisaba antes con el valor vacío | Un aviso, con el valor nuevo |
 | Si cambiaba el texto de la opción elegida, el campo seguía con el de antes | Cambia también |
 | El `-light` tenía `placeholder` y no lo pintaba | Se ve |

@@ -185,7 +185,7 @@ equal(ancha.shadowRoot.querySelector('img').offsetWidth, 240, 'llena el ancho');
 
 ## Dependencias
 
-- `iron-behaviors`: la ranura en que se ven un rótulo o una insignia.
+- `iron-behaviors`: el hueco en que se ven un rótulo o una insignia.
 
 ## Diferencias con Polymer
 

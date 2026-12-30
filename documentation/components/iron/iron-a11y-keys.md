@@ -19,7 +19,7 @@ Ponga el foco en el campo y pulse una de las combinaciones.
 
 ## Cuándo usarlo
 
-Para dar un atajo a algo que ya se puede hacer con el ratón o con Tab.
+Para dar un atajo a algo que ya se puede hacer con el ratón o con el tabulador.
 
 | Si | Es mejor |
 | --- | --- |

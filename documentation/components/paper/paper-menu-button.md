@@ -282,7 +282,7 @@ Los 8 px de alrededor del botón se quitan con `padding: 0` sobre `paper-menu-bu
 - **Papel.** El conjunto es un `group`. El botón lleva `aria-haspopup` y `aria-expanded`.
 - **Nombre.** La lista toma el del botón, salvo que traiga `aria-label` o `aria-labelledby`.
 - **Foco.** Al abrir va al contenido y al cerrar vuelve al botón.
-- **Movimiento.** Con «reducir movimiento» en el sistema, se abre y se cierra sin él.
+- **Movimiento.** Si la persona pide menos movimiento, se abre y se cierra sin él.
 
 | Tecla | Qué hace |
 | --- | --- |
@@ -305,7 +305,7 @@ Los 8 px de alrededor del botón se quitan con `padding: 0` sobre `paper-menu-bu
 - `iron-fit-behavior`: los nombres de las alineaciones.
 - `iron-behaviors`: `disabled`, el foco y saber de quién es una elección.
 - `neon-animation`: las animaciones de apertura y cierre.
-- `paper-styles`: el borde con colores forzados.
+- `paper-styles`: el borde con los colores forzados del sistema.
 
 ## Diferencias con Polymer
 

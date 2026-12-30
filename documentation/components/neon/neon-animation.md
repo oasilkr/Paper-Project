@@ -229,7 +229,7 @@ Si se cambia otra vez a medias, lo que estaba en marcha se corta y empieza lo nu
 
 ### Menos movimiento
 
-Si el sistema pide menos movimiento, solo quedan los fundidos: lo que se desliza o crece va de golpe. No hay que hacer nada.
+Si la persona pide menos movimiento, solo quedan los fundidos: lo que se desliza o crece va de golpe. No hay que hacer nada.
 
 ## Personalización
 

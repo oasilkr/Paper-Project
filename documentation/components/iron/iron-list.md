@@ -247,14 +247,14 @@ El aspecto es el de las filas, que son suyas: use las variables de lo que ponga 
 | --- | --- | --- | --- | --- |
 | Vacía | No hay `items` | Nada: no dibuja filas | — | Una lista vacía |
 | Con filas | `items` | Las que se ven | `firstVisibleIndex` y `lastVisibleIndex` | «Lista», y cada fila con su puesto y el total |
-| Fila con foco | Tab y las flechas | Lo que diga la fila | — | Lo que lleva la fila |
+| Fila con foco | El tabulador y las flechas | Lo que diga la fila | — | Lo que lleva la fila |
 | Fila elegida | Pulsarla, Intro o `selectItem()` | La clase `iron-selected` | `selectedItem` y `selected-item-changed`, o `selected-items-changed` | «Seleccionada» |
 
 ## Accesibilidad
 
 - **Papel.** Es una lista y, si se puede elegir, un `listbox`. Cada fila dice su puesto y el total, aunque no estén todas en la página. Un enlace o un botón siguen siendo lo que son.
 - **Nombre.** Póngale `aria-label`.
-- **Teclado.** Tab entra en una fila; las flechas pasan de una a otra, y en rejilla también a los lados. Intro elige.
+- **Teclado.** El tabulador entra en una fila; las flechas pasan de una a otra, y en rejilla también a los lados. Intro elige.
 - **Buscar en la página.** El navegador solo encuentra lo que está dibujado. Con muchas filas, ofrezca `paper-search`.
 
 ## Encaja con

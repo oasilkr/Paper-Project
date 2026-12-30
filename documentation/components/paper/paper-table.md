@@ -487,8 +487,8 @@ equal(getComputedStyle(cuentas.rows[0].cells[1]).color, 'rgb(198, 40, 40)', 'su 
 
 - **Papel.** Es una `table`. Si sus filas se eligen o se pulsan, un `grid`; si se abren, un `treegrid`.
 - **Nombre.** Póngale `aria-label`, o `aria-labelledby` con el título que tenga encima.
-- **Foco.** Tab entra en una sola fila, la última en la que se estuvo. Si esa fila se va, el foco pasa a la que ocupa su lugar.
-- **Desplazamiento.** Si no cabe y no hay nada que enfocar dentro, Tab llega a ella y las flechas la mueven.
+- **Foco.** El tabulador entra en una sola fila, la última en la que se estuvo. Si esa fila se va, el foco pasa a la que ocupa su lugar.
+- **Desplazamiento.** Si no cabe y no hay nada que enfocar dentro, el tabulador llega a ella y las flechas la mueven.
 - **Muchos datos.** Con `virtual`, cada fila dice qué puesto ocupa entre todos.
 
 | Tecla | Qué hace |
