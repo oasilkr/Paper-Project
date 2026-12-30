@@ -346,6 +346,21 @@ function frame(path: string) {
     return find;
   };
 
+  test('cómo se instala: junto al nombre, se copia entero y en un teléfono no tapa el botón', async () => {
+    const { view } = await open(path, 375);
+    let copied = '';
+    Object.defineProperty(view.navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => void (copied = text) } });
+    const box = view.document.querySelector('.install')!;
+    const button = box.querySelector<HTMLElement>('.copy')!;
+    const code = box.querySelector('code')!;
+    code.textContent = 'npm install @peipers/un-nombre-de-paquete-muy-largo';
+    equal(code.scrollWidth <= code.clientWidth, true, 'el texto cabe en su sitio');
+    equal(code.getBoundingClientRect().right <= button.getBoundingClientRect().left, true, 'al lado del botón');
+    button.click();
+    await until(() => copied, 'copia');
+    equal(copied, code.textContent, 'lo copiado');
+  });
+
   test('copiar: el código tal cual, y se avisa', async () => {
     const { view } = await open(path);
     let copied = '';

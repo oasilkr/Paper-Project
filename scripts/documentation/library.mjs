@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { openSources } from './events.mjs';
 
 export const SCOPE = '@peipers';
+/** Las familias de nombres del tema: los de Polymer. Las demás variables son de un componente. */
+const SHARED = /^--(?:(?:primary|secondary|accent|error|divider|disabled|dark|text)-|google-|shadow-elevation-|paper-(?:indigo|grey)-\d)/;
 export const FAMILIES = ['paper', 'iron', 'neon', 'app', 'font'];
 
 const folders = (path) => readdirSync(path, { withFileTypes: true }).filter((one) => one.isDirectory()).map((one) => one.name);
@@ -231,5 +233,31 @@ export async function openLibrary(root) {
     return (customElements.get(tag).elementStyles ?? []).map((one) => one.cssText).join('\n');
   }
 
-  return { root, here, compiled, version, packages, elements, specifier, specifierOf, folder, module, api, exports, sheet, proof, partOwner, source, close: () => sources.close() };
+  /**
+   * Las variables del tema: las que leen los componentes sin ser de ninguno. Por su
+   * nombre, el valor que tienen si la página no las pone y los paquetes que las leen.
+   */
+  function theme() {
+    const seen = new Map();
+    for (const { name, folder: from, modules } of packages.values()) {
+      for (const module of modules) {
+        const text = readFileSync(join(from, `${module}.ts`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const { 0: whole, 1: one, index } of text.matchAll(/var\(\s*(--[a-z][\w-]*)\s*,/g)) {
+          if (!SHARED.test(one)) continue;
+          let depth = 1;
+          let end = index + whole.length;
+          while (depth) depth += { '(': 1, ')': -1 }[text[end++]] ?? 0;
+          const value = text.slice(index + whole.length, end - 1).replace(/\s+/g, ' ').trim();
+          if (!seen.has(one)) seen.set(one, { values: [], used: new Set() });
+          seen.get(one).values.push(value);
+          seen.get(one).used.add(name);
+        }
+      }
+    }
+    /** El que más se repite. */
+    const usual = (values) => [...Map.groupBy(values, (one) => one).values()].sort((a, b) => b.length - a.length)[0][0];
+    return new Map([...seen].sort(([a], [b]) => byName(a, b)).map(([one, { values, used }]) => [one, { value: usual(values), used: [...used].sort(byName) }]));
+  }
+
+  return { root, here, compiled, version, packages, elements, specifier, specifierOf, folder, module, api, exports, sheet, theme, proof, partOwner, source, close: () => sources.close() };
 }

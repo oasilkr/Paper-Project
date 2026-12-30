@@ -9,7 +9,7 @@ Las letras y las sombras de Paper, para que un componente propio se vea como los
 | Un `<input>` propio sin el aspecto del navegador | `paperInputSharedInputStyle` |
 | Que se vea con alto contraste | `forcedFocus` y `forcedEdge` |
 
-Son estilos de Lit: se ponen en el `styles` de un componente. Para una página corriente no hacen falta. Ahí están `paper-card` y `paper-material`, que ya los llevan.
+Son estilos de Lit: se ponen en el `styles` de un componente. Para una página corriente no hacen falta. Ahí está `paper-card`, que ya los lleva.
 
 ## Uso básico
 

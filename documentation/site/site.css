@@ -71,30 +71,72 @@ app-header {
   text-decoration: none;
 }
 
-.brand span {
-  margin-left: 8px;
-  font-size: 14px;
-}
-
 app-drawer nav {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
+/* El menú: el de la documentación de Polymer. */
 .pages {
   flex: 1;
-  padding: 8px 0;
   overflow-y: auto;
+  background: #f2f3f4;
+  color: #606060;
+  font-size: 15px;
 }
 
-:is(.pages, .index) paper-item {
+.version {
+  margin: 0;
+  padding: 24px 16px 8px 32px;
+  color: #000;
+}
+
+.version a {
+  margin-left: 16px;
+  color: inherit;
+}
+
+.group {
+  padding: 11px 0 15px;
+}
+
+.group + .group {
+  border-top: 1px solid #dbdbdb;
+}
+
+.group > p {
+  margin: 0;
+  padding: 5px 16px 5px 32px;
+  color: #000;
+  font-weight: 700;
+}
+
+.pages paper-item {
+  --paper-item-min-height: 34px;
+  padding: 0 16px 0 32px;
+  font-size: inherit;
+}
+
+/* El rojo de Polymer, un poco más oscuro para que se lea sobre el gris. */
+.pages paper-item[aria-current] {
+  box-shadow: inset 4px 0 #d22048;
+  color: #d22048;
+}
+
+@media (forced-colors: active) {
+  .pages paper-item[aria-current] {
+    font-weight: 700;
+  }
+}
+
+.index paper-item {
   --paper-item-min-height: 40px;
   font-size: 14px;
 }
 
 /* La fila marcada, en gris, como en las listas. */
-:is(.pages, .index) paper-item[aria-current] {
+.index paper-item[aria-current] {
   background: rgba(0, 0, 0, 0.12);
   font-weight: 500;
 }
@@ -160,6 +202,14 @@ main :is(h1, h2, h3, h4):not(:where(paper-dialog > *)) {
 
 h1 {
   font: 400 34px/40px Roboto, Noto, sans-serif;
+}
+
+/* El nombre y, al lado, cómo se instala. */
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
 }
 
 .lead {
@@ -295,6 +345,28 @@ code.long {
   color: #616161;
 }
 
+.install {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 2px;
+  background: #fff;
+}
+
+.install code {
+  min-width: 0;
+  padding: 8px 8px 8px 16px;
+  font: 14px/24px 'Roboto Mono', monospace;
+}
+
+.install .copy {
+  position: static;
+  flex: none;
+  background: none;
+}
+
 .c-com {
   color: #616161;
 }
@@ -417,6 +489,21 @@ section > paper-card {
 
 .table paper-cell {
   white-space: normal;
+}
+
+/* La muestra de un color del tema, delante de su valor. */
+.colored {
+  white-space: nowrap;
+}
+
+.sample {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 2px;
+  vertical-align: -4px;
 }
 
 .flags {

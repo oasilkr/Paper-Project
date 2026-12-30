@@ -132,15 +132,15 @@ Cada uno tiene su prueba, que fallaba antes del arreglo. Lo que cambia para quie
 | Dónde | Qué pasa | Por qué sigue así |
 | --- | --- | --- |
 | `paper-button` | Un color de fondo puesto desde fuera se queda también al deshabilitarlo | Manda el estilo de la página; explicado en su página |
-| 33 variables del tema | Existen solo como valor de reserva | Se definen con el tema oscuro |
+| 33 variables del tema | Existen solo como valor de reserva; están descritas en «Las variables del tema» | Se definen con el tema oscuro |
 | Toda la biblioteca | Quitar un atributo deja su propiedad vacía, no con su valor de serie: un `paper-paginator` al que se le quita `page-size-label` se queda sin rótulo | En Polymer pasa igual; hay que decidir si se cambia en todos a la vez |
 | `paper-autocomplete` | El atributo `focused`, que los campos se ponen solos, no sale en su API | Se arregla al escribir la página de cada campo |
 
 ## Lo que falta en el proyecto
 
 - Una licencia. Mientras no la haya, la documentación y los paquetes siguen siendo privados.
-- Decir qué navegadores se admiten, y probarlo. Las pruebas corren en uno de la familia de Chrome.
-- Una guía para usarlo con Angular, React o Vue.
+- Probar en Firefox y en Safari. Las versiones que se admiten ya están dichas en la guía de navegadores, pero las pruebas solo corren en uno de la familia de Chrome.
+- Probar la guía de React y la de Vue: salen de su documentación. La de Angular está probada.
 - La portada y el `README.md` de Paper dan cuentas distintas de los mismos elementos: cada uno los cuenta a su manera.
 
 ## Decisiones

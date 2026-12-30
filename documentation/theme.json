@@ -1,0 +1,43 @@
+{
+  "Colores principales": {
+    "--primary-color": "El color de la aplicación: lo elegido, lo marcado, la línea de un campo con el foco, el fondo de las barras",
+    "--accent-color": "El que llama la atención: el botón flotante, las insignias y los días marcados de un calendario",
+    "--error-color": "Lo que no vale: el mensaje y la línea de un campo, el borde de una casilla"
+  },
+  "Texto y fondos": {
+    "--primary-text-color": "El texto principal",
+    "--secondary-text-color": "El texto que acompaña: etiquetas, notas, la segunda línea de una fila",
+    "--disabled-text-color": "Lo que no se puede usar",
+    "--primary-background-color": "El fondo de lo que va por encima: tarjetas, listas, menús, diálogos",
+    "--secondary-background-color": "El fondo del buscador",
+    "--dark-theme-text-color": "El texto sobre una barra de color",
+    "--text-primary-color": "El icono o el texto del botón flotante",
+    "--divider-color": "Las líneas que separan",
+    "--dark-divider-opacity": "Cuánto se nota el velo de una fila con el foco o de una cabecera"
+  },
+  "Sombras": {
+    "--shadow-elevation-2dp": "La de `elevation=\"1\"`: una tarjeta, un botón en reposo",
+    "--shadow-elevation-4dp": "La de `elevation=\"2\"`: una lista abierta",
+    "--shadow-elevation-6dp": "La de `elevation=\"3\"`",
+    "--shadow-elevation-8dp": "La de `elevation=\"4\"`",
+    "--shadow-elevation-16dp": "La de `elevation=\"5\"`: un diálogo"
+  },
+  "Paletas de Polymer": {
+    "--paper-indigo-100": "La parte secundaria de una barra de progreso",
+    "--paper-indigo-200": "La parte secundaria de un deslizador",
+    "--paper-indigo-500": "El color de los deslizadores, las barras de progreso, las pestañas y el selector de muestras",
+    "--paper-grey-50": "La bola de un interruptor apagado",
+    "--paper-grey-100": "El carril de desplazamiento del selector de muestras",
+    "--paper-grey-200": "El día del calendario por el que se pasa",
+    "--paper-grey-300": "El día del calendario con el foco del teclado",
+    "--paper-grey-400": "El carril de un deslizador",
+    "--paper-grey-500": "El carril de un deslizador que se está usando",
+    "--paper-grey-600": "El borde de la bola de un deslizador a cero que tiene el foco",
+    "--google-blue-500": "El primer color de la rueda de espera",
+    "--google-red-500": "El segundo",
+    "--google-yellow-500": "El tercero",
+    "--google-green-500": "El cuarto",
+    "--google-grey-300": "El carril de una barra de progreso",
+    "--google-grey-500": "Una barra de progreso deshabilitada"
+  }
+}

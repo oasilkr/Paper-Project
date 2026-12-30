@@ -42,9 +42,31 @@ test('los módulos del sitio se importan con su nombre de salida', async () => {
 test('el menú: lo suelto y las familias que tienen páginas', async () => {
   const menu = /<div class="pages">[\s\S]*?<\/nav>/.exec(text((await run()).files, 'components/x/x-uno.html'))[0];
   assert.deepEqual([...menu.matchAll(/<paper-item[^>]*>([^<]*)</g)].map(([, one]) => one), ['Inicio', 'Componentes', 'Cambios', 'x-uno']);
-  assert.match(menu, /<paper-expansion-panel heading="x" opened>/);
+  assert.match(menu, /<p id="grupo-1">x<\/p>/);
   const project = await run({ ...FILES, 'project/audit.md': '# Auditoría\n\nLo que hay.\n' });
-  assert.match(text(project.files, 'index.html'), /heading="Proyecto">\s*<paper-item role="link" href="project\/audit\.html">Auditoría</);
+  assert.match(text(project.files, 'index.html'), />Proyecto<\/p>\s*<paper-item role="link" href="project\/audit\.html">Auditoría</);
+});
+
+test('las guías: cada carpeta es un grupo del menú, delante de los componentes y en su orden', async () => {
+  const { files, problems } = await run({
+    ...FILES,
+    'guides/browsers.md': '# Navegadores\n\nDónde funciona.\n\n## Versiones\n\nLas de hoy.\n',
+    'guides/otra.md': '# Otra\n\nSin orden propio.\n',
+    'guides/architecture.md': '# Arquitectura\n\nCómo está hecho.\n',
+    'getting-started/usage.md': '# Uso\n\nVea [los navegadores](../guides/browsers.md#versiones).\n',
+    'getting-started/introduction.md': '# Introducción\n\nQué es `x-uno`.\n',
+    'foundations/colors.md': '# Colores\n\nLos comunes.\n',
+    'project/audit.md': '# Auditoría\n\nLo que hay.\n',
+  });
+  assert.deepEqual(problems, []);
+  const page = text(files, 'guides/browsers.html');
+  const menu = /<div class="pages">[\s\S]*?<\/nav>/.exec(page)[0];
+  assert.deepEqual([...menu.matchAll(/<p id="grupo-[^>]*>([^<]*)</g)].map(([, one]) => one), ['Primeros pasos', 'Fundamentos', 'Guías', 'x', 'Proyecto']);
+  assert.deepEqual([...menu.matchAll(/<paper-item[^>]*>([^<]*)</g)].map(([, one]) => one), ['Inicio', 'Componentes', 'Cambios', 'Introducción', 'Uso', 'Colores', 'Arquitectura', 'Navegadores', 'Otra', 'x-uno', 'Auditoría']);
+  assert.match(text(files, 'getting-started/usage.html'), /<a href="\.\.\/guides\/browsers\.html#versiones">/);
+  assert.match(text(files, 'getting-started/introduction.html'), /<a href="\.\.\/components\/x\/x-uno\.html"><code>x-uno<\/code><\/a>/);
+  assert.ok(JSON.parse(text(files, 'search.json')).some(({ url }) => url === 'guides/browsers.html#versiones'));
+  assert.ok(JSON.parse(text(files, 'checks.json')).some(({ path }) => path === 'foundations/colors.html'));
 });
 
 test('el menú: un nombre que continúa a otro va detrás de él', async () => {

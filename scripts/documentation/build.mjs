@@ -1,8 +1,9 @@
 // Escribe la documentación en `dist/documentation`, después de compilar:
 //   node scripts/documentation/build.mjs
 // Lee `documentation/`: las páginas de cada paquete (`components/<familia>/<paquete>.md`,
-// con sus datos al lado), las de texto (`index.md`, `changes.md`, `project/`) y lo que
-// corre en el navegador (`site/`). Si algo falla lo dice todo y no escribe nada.
+// con sus datos al lado), las de texto (`index.md`, `changes.md`, `getting-started/`,
+// `foundations/`, `guides/`, `project/`) y lo que corre en el navegador (`site/`).
+// Si algo falla lo dice todo y no escribe nada.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +15,15 @@ import { parse } from './markdown.mjs';
 import { componentPage, OUT, pagePath, textPage } from './page.mjs';
 import { anatomyPage, shell } from './shell.mjs';
 import { templateTable } from './template.mjs';
+import { themeTable } from './theme.mjs';
 
-/** El orden de los documentos del proyecto en el menú; los demás, detrás. */
-const PROJECT = ['specification', 'audit', 'architecture', 'template'];
+/** Las carpetas de texto: su grupo en el menú y el orden de sus páginas; las demás, detrás. */
+const GUIDES = [
+  { folder: 'getting-started', title: 'Primeros pasos', order: ['introduction', 'installation', 'usage', 'theming'] },
+  { folder: 'foundations', title: 'Fundamentos', order: ['typography', 'colors', 'elevation', 'motion', 'design-tokens', 'visual-guide'] },
+  { folder: 'guides', title: 'Guías', order: ['architecture', 'shadow-dom', 'accessibility', 'styling', 'frameworks', 'browsers', 'contributing'] },
+];
+const PROJECT = { folder: 'project', title: 'Proyecto', order: ['specification', 'audit', 'architecture', 'template'] };
 
 /** Todo lo que hay en una carpeta, con su ruta desde ella. */
 const walk = (folder, from = folder) => (existsSync(folder) ? readdirSync(folder).flatMap((name) => (statSync(join(folder, name)).isDirectory() ? walk(join(folder, name), from) : [relative(from, join(folder, name)).replaceAll('\\', '/')])) : []);
@@ -61,14 +68,20 @@ export async function compose({ library, source, exists }) {
     const page = await attempt(() => componentPage(parse(read(file), file), name, { library, changes: changes ?? new Map(), pages, ...(library.here !== false && { proof: library.proof }), file }));
     if (page) components.push(page);
   }
-  const text = (file) => attempt(() => textPage(parse(read(file), file), { path: `${OUT}/${file.replace(/\.md$/, '.html')}`, library, pages, file, directives: { plantilla: templateTable } }));
+  const text = (file) => attempt(() => textPage(parse(read(file), file), { path: `${OUT}/${file.replace(/\.md$/, '.html')}`, library, pages, file, directives: { plantilla: templateTable, tema: (group) => themeTable(library, JSON.parse(read('theme.json')))(group) } }));
   const home = await text('index.md');
   const log = existsSync(join(source, 'changes.md')) ? await text('changes.md') : undefined;
-  const project = [];
-  for (const file of walk(join(source, 'project')).filter((one) => one.endsWith('.md')).sort((a, b) => rank(PROJECT, basename(a, '.md')) - rank(PROJECT, basename(b, '.md')) || (a < b ? -1 : 1))) {
-    const page = await text(`project/${file}`);
-    if (page) project.push(page);
-  }
+  /** Las páginas de una carpeta, como un grupo del menú. */
+  const chapter = async ({ folder, title, order }) => {
+    const names = walk(join(source, folder)).filter((one) => one.endsWith('.md')).map(plain);
+    names.sort((a, b) => rank(order, a) - rank(order, b) || (a < b ? -1 : 1));
+    const written = [];
+    for (const name of names) written.push(await text(`${folder}/${name}.md`));
+    return { title, pages: written.filter(Boolean) };
+  };
+  const guides = [];
+  for (const one of GUIDES) guides.push(await chapter(one));
+  const project = await chapter(PROJECT);
 
   const rows = inventoryRows(library, pages);
   const inventory = inventoryPage(rows, library);
@@ -77,13 +90,15 @@ export async function compose({ library, source, exists }) {
   /* ---------- el marco ---------- */
 
   const entry = (page, title = page.title) => ({ title, path: page.path });
+  const grouped = ({ title, pages: inside }) => ({ title, items: inside.map((page) => entry(page)) });
   const families = [...new Set(components.map(({ name }) => library.packages.get(name).family))].sort((a, b) => rank(FAMILIES, a) - rank(FAMILIES, b));
   const nav = [
     { items: [...(home ? [entry(home, 'Inicio')] : []), entry(inventory), ...(log ? [entry(log)] : [])] },
+    ...guides.map(grouped),
     ...families.map((family) => ({ title: family, items: components.filter(({ name }) => library.packages.get(name).family === family).map((page) => entry(page)) })),
-    ...(project.length ? [{ title: 'Proyecto', items: project.map((page) => entry(page)) }] : []),
-  ];
-  const all = [home, inventory, log, ...components, ...project].filter(Boolean);
+    grouped(project),
+  ].filter(({ items }) => items.length);
+  const all = [home, inventory, log, ...guides.flatMap((one) => one.pages), ...components, ...project.pages].filter(Boolean);
   const html = new Map();
   for (const page of all) {
     const framed = await attempt(() => shell(page, { library, nav }));

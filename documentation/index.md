@@ -40,11 +40,16 @@ npm install @peipers/paper-button
 import '@peipers/paper-button';
 ```
 
-Los paquetes son privados: la primera vez hace falta un token de GitHub. Está explicado en la página de cada componente, en «Instalación».
+Los paquetes son privados: la primera vez hace falta un token de GitHub. Está en [Instalación](getting-started/installation.md). Después, [Uso](getting-started/usage.md) cuenta en una página cómo se manejan todos.
+
+Si viene de Polymer, la página de cada componente dice qué ha cambiado, en «Diferencias con Polymer».
 
 ## Qué hay
 
-- [Componentes](components/index.md): todos los paquetes, con lo que hace cada uno, sus pruebas y si ya tiene página.
+- [Componentes](components/index.md): los 111 paquetes, cada uno con su demostración, sus ejemplos y todo lo que admite.
+- [Guía visual](foundations/visual-guide.md): las medidas que comparten, para que lo suyo no desentone. A su lado están la letra, los colores y las sombras.
+- [Los colores de su aplicación](getting-started/theming.md): cómo cambiarlos todos a la vez.
+- [Con Angular, React o Vue](guides/frameworks.md): qué hay que saber de cada uno.
+- [Accesibilidad](guides/accessibility.md): lo que traen hecho y lo que le toca a usted.
+- [Navegadores](guides/browsers.md): en cuáles funcionan.
 - [Cambios](changes.md): lo que trae cada versión.
-
-Esta documentación está empezando. Tienen página `paper-button`, `paper-autocomplete` e `iron-sort`; los demás están en la lista de componentes, con su descripción.

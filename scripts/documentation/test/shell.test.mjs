@@ -43,12 +43,11 @@ test('el mapa de importación lleva lo que usa la página, y lit', () => {
   assert.match(html, /import '@peipers\/paper-button';/);
 });
 
-test('el menú abre la familia de la página y la marca', () => {
-  assert.match(html, /<paper-expansion-panel heading="paper" opened>/);
+test('el menú enseña todos los grupos, con su nombre, y marca la página', () => {
+  assert.match(html, /<div class="group" role="group" aria-labelledby="grupo-1">\n<p id="grupo-1">paper<\/p>/);
+  assert.doesNotMatch(html, /paper-expansion-panel/);
   assert.match(html, /<paper-item role="link" href="paper-button\.html" aria-current="page">paper-button<\/paper-item>/);
   assert.match(html, /<paper-item role="link" href="paper-fab\.html">paper-fab<\/paper-item>/);
-  const other = shell({ ...page, path: 'dist/documentation/index.html' }, { library, nav });
-  assert.match(other, /<paper-expansion-panel heading="paper">/);
 });
 
 test('la página anterior y la siguiente, en el orden del menú', () => {
@@ -79,7 +78,7 @@ test('el buscador dice qué busca, y qué pasa si no hay nada', () => {
 });
 
 test('todo está en una zona con nombre, para quien salta de una a otra', () => {
-  assert.match(html, /<app-drawer slot="drawer">\n<nav aria-label="Páginas">\n<app-toolbar class="brand">[\s\S]*?<\/app-toolbar>\n<div class="pages">/);
+  assert.match(html, /<app-drawer slot="drawer">\n<nav aria-label="Páginas">\n<app-toolbar class="brand">[\s\S]*?<\/app-toolbar>\n<div class="pages">\n<p class="version">Versión <a href="[^"]*changes\.html">[^<]+<\/a><\/p>/);
   assert.match(html, /<app-header slot="header" role="banner" fixed>/);
 });
 

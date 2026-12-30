@@ -56,12 +56,13 @@ export function shell({ title, description, path, body, index }, { library, nav 
 <app-drawer-layout responsive-width="960px">
 <app-drawer slot="drawer">
 <nav aria-label="Páginas">
-<app-toolbar class="brand"><a href="${to(`${OUT}/index.html`)}">Paper</a> <span>${escape(library.version)}</span></app-toolbar>
+<app-toolbar class="brand"><a href="${to(`${OUT}/index.html`)}">Paper</a></app-toolbar>
 <div class="pages">
+<p class="version">Versión <a href="${to(`${OUT}/changes.html`)}">${escape(library.version)}</a></p>
+<div class="group">
 ${loose.map(item).join('\n')}
-<paper-accordion multi>
-${groups.map((group) => `<paper-expansion-panel heading="${escape(group.title)}"${group.items.some((one) => one.path === path) ? ' opened' : ''}>\n${group.items.map(item).join('\n')}\n</paper-expansion-panel>`).join('\n')}
-</paper-accordion>
+</div>
+${groups.map((group, i) => `<div class="group" role="group" aria-labelledby="grupo-${i + 1}">\n<p id="grupo-${i + 1}">${escape(group.title)}</p>\n${group.items.map(item).join('\n')}\n</div>`).join('\n')}
 </div>
 </nav>
 </app-drawer>

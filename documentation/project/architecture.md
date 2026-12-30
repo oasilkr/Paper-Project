@@ -22,6 +22,10 @@ Lo que sale del código no se repite en el texto. Si una descripción falta o es
 documentation/
 ├── index.md, changes.md      portada y cambios
 ├── packages.json             categoría, procedencia y descripción de cada paquete
+├── theme.json                qué es cada variable del tema
+├── getting-started/          primeros pasos
+├── foundations/              letra, colores, sombras y guía visual
+├── guides/                   guías de uso
 ├── components/<familia>/     un .md por paquete, y los datos de sus ejemplos
 ├── project/                  especificación, auditoría, arquitectura y plantilla
 └── site/                     estilos y módulos que corren en el navegador
@@ -30,7 +34,7 @@ elements/documentation/test/  la prueba que abre las páginas
 dist/documentation/           el resultado
 ```
 
-`getting-started/`, `foundations/` y `guides/` se añaden en su fase.
+Una guía es un `.md` en su carpeta, con el mismo formato que los demás y sin plantilla. Su orden en el menú está en `build.mjs`.
 
 ## El generador
 
@@ -42,6 +46,7 @@ dist/documentation/           el resultado
 | `template.mjs` | Las secciones de cada clase de paquete, y lo que se les pide |
 | `page.mjs` | Monta la página: ejemplos, controles, anatomía y API |
 | `blocks.mjs`, `highlight.mjs`, `css.mjs` | Tablas, código con colores y fragmentos de CSS |
+| `theme.mjs` | Las tablas de las variables del tema: `<!-- tema Sombras -->` |
 | `inventory.mjs`, `changes.mjs` | La lista de componentes y los cambios de cada uno |
 | `shell.mjs` | El marco: cabecera, barra lateral, índice y paso entre páginas |
 | `links.mjs` | Busca enlaces rotos |

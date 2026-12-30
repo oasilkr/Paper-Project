@@ -466,7 +466,7 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
     ['Necesita', [about.needs.size && plural(about.needs.size, 'paquete'), about.lit && code('lit')].filter(Boolean).join(' y ') || 'Nada'],
   ];
   const body = [
-    `<header class="title">\n<h1>${name}</h1>\n<p class="lead">${text(lead)}</p>\n<dl class="facts">\n${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('\n')}\n</dl>\n</header>`,
+    `<header class="title">\n<div class="named">\n<h1>${name}</h1>\n<div class="code install"><code class="long">npm install ${SCOPE}/${name}</code><paper-icon-button class="copy" icon="content-copy" aria-label="Copiar cómo se instala"></paper-icon-button></div>\n</div>\n<p class="lead">${text(lead)}</p>\n<dl class="facts">\n${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('\n')}\n</dl>\n</header>`,
     write(intro.blocks.slice(1), name),
   ];
   for (const { title, id, blocks, auto, line } of rest) {

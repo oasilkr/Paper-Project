@@ -12,7 +12,7 @@ test('la cabecera: nombre, qué es y sus datos', async () => {
   const { body, title, description } = await make();
   assert.equal(title, 'x-uno');
   assert.equal(description, 'Un botón con ganas.');
-  assert.match(body, /<h1>x-uno<\/h1>\n<p class="lead">Un botón con ganas\.<\/p>/);
+  assert.match(body, /<div class="named">\n<h1>x-uno<\/h1>\n<div class="code install"><code class="long">npm install @peipers\/x-uno<\/code><paper-icon-button class="copy" icon="content-copy" aria-label="Copiar cómo se instala"><\/paper-icon-button><\/div>\n<\/div>\n<p class="lead">Un botón con ganas\.<\/p>/);
   for (const [name, value] of [['Paquete', '<code>@peipers/x-uno</code>'], ['Estado', 'Publicado, versión 1.3.0'], ['Categoría', 'Acciones'], ['Procedencia', 'Polymer'], ['Necesita', '1 paquete']]) assert.ok(body.includes(`<div><dt>${name}</dt><dd>${value}</dd></div>`), name);
   assert.match(body, /<p>Y algo más que decir\.<\/p>/);
 });
