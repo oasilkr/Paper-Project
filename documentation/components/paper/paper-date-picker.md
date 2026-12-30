@@ -116,7 +116,7 @@ cita.invalid = false;
 ```html demo
 <style>
   .turnos::part(festivo) {
-    color: #c2185b;
+    color: light-dark(#c2185b, #f48fb1);
     font-weight: 700;
   }
 </style>
@@ -354,9 +354,9 @@ Las variables del calendario se ponen en el campo: bajan hasta él.
 ```html demo
 <style>
   .verde {
-    --paper-input-container-focus-color: #00796b;
-    --paper-date-picker-icon-color: #00796b;
-    --paper-calendar-selected-color: #00796b;
+    --paper-input-container-focus-color: light-dark(#00796b, #80cbc4);
+    --paper-date-picker-icon-color: light-dark(#00796b, #80cbc4);
+    --paper-calendar-selected-color: light-dark(#00796b, #80cbc4);
   }
 </style>
 

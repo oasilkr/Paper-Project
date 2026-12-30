@@ -90,7 +90,7 @@ export class PaperProgress extends IronRangeElement {
     #progressContainer,
     .indeterminate::after {
       height: var(--paper-progress-height, 4px);
-      background: var(--paper-progress-container-color, var(--google-grey-300, #e0e0e0));
+      background: var(--paper-progress-container-color, var(--google-grey-300, light-dark(#e0e0e0, #616161)));
     }
 
     #primaryProgress,
@@ -108,11 +108,11 @@ export class PaperProgress extends IronRangeElement {
     }
 
     #primaryProgress {
-      background: var(--paper-progress-active-color, var(--paper-indigo-500, #3f51b5));
+      background: var(--paper-progress-active-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
     }
 
     #secondaryProgress {
-      background: var(--paper-progress-secondary-color, var(--paper-indigo-100, #c5cae9));
+      background: var(--paper-progress-secondary-color, var(--paper-indigo-100, light-dark(#c5cae9, #3f4a80)));
     }
 
     :host(.transiting) #primaryProgress,
@@ -124,11 +124,11 @@ export class PaperProgress extends IronRangeElement {
     }
 
     :host([disabled]) #primaryProgress {
-      background: var(--paper-progress-disabled-active-color, var(--google-grey-500, #9e9e9e));
+      background: var(--paper-progress-disabled-active-color, var(--google-grey-500, light-dark(#9e9e9e, #757575)));
     }
 
     :host([disabled]) #secondaryProgress {
-      background: var(--paper-progress-disabled-secondary-color, var(--google-grey-300, #e0e0e0));
+      background: var(--paper-progress-disabled-secondary-color, var(--google-grey-300, light-dark(#e0e0e0, #616161)));
     }
 
     :host(:not([disabled])) #primaryProgress.indeterminate {
@@ -165,24 +165,24 @@ export class PaperProgress extends IronRangeElement {
     }
 
     .ring .track {
-      stroke: var(--paper-progress-container-color, var(--google-grey-300, #e0e0e0));
+      stroke: var(--paper-progress-container-color, var(--google-grey-300, light-dark(#e0e0e0, #616161)));
     }
 
     .ring .secondary {
-      stroke: var(--paper-progress-secondary-color, var(--paper-indigo-100, #c5cae9));
+      stroke: var(--paper-progress-secondary-color, var(--paper-indigo-100, light-dark(#c5cae9, #3f4a80)));
     }
 
     .ring .primary {
-      stroke: var(--paper-progress-active-color, var(--paper-indigo-500, #3f51b5));
+      stroke: var(--paper-progress-active-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
       stroke-linecap: round;
     }
 
     :host([disabled]) .ring .primary {
-      stroke: var(--paper-progress-disabled-active-color, var(--google-grey-500, #9e9e9e));
+      stroke: var(--paper-progress-disabled-active-color, var(--google-grey-500, light-dark(#9e9e9e, #757575)));
     }
 
     :host([disabled]) .ring .secondary {
-      stroke: var(--paper-progress-disabled-secondary-color, var(--google-grey-300, #e0e0e0));
+      stroke: var(--paper-progress-disabled-secondary-color, var(--google-grey-300, light-dark(#e0e0e0, #616161)));
     }
 
     :host(.transiting) .ring .primary,

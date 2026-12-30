@@ -186,7 +186,7 @@ Los colores y las medidas son de los nodos. Puestos en el árbol valen para todo
   .compacto {
     --paper-tree-node-height: 28px;
     --paper-tree-node-indent: 16px;
-    --paper-tree-node-selected-color: #00695c;
+    --paper-tree-node-selected-color: light-dark(#00695c, #80cbc4);
   }
 </style>
 

@@ -35,8 +35,8 @@ export const paperDialogSharedStyles = css`
   :host {
     display: block;
     margin: 24px 40px;
-    background: var(--paper-dialog-background-color, var(--primary-background-color, #fff));
-    color: var(--paper-dialog-color, var(--primary-text-color, #212121));
+    background: var(--paper-dialog-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
+    color: var(--paper-dialog-color, var(--primary-text-color, light-dark(#212121, #fff)));
     ${paperFontBody1}
     box-shadow: var(
       --shadow-elevation-16dp,
@@ -137,7 +137,7 @@ export const paperDialogSharedStyles = css`
     position: relative;
     padding: 8px 8px 8px 24px;
     margin: 0;
-    color: var(--paper-dialog-button-color, var(--primary-color, #3f51b5));
+    color: var(--paper-dialog-button-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
   }
 
   @media (forced-colors: active) {

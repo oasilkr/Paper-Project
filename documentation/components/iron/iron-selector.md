@@ -181,7 +181,7 @@ El aspecto del elegido es el de la clase `iron-selected`, o la que diga `selecte
 </iron-selector>
 
 <style>
-  .mio { background: #c5cae9; }
+  .mio { background: #c5cae9; color: #212121; }
 </style>
 ```
 

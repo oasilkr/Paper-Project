@@ -51,7 +51,7 @@ export class PaperRow extends LitElement {
       grid-column: 1 / -1;
       position: relative;
       background: var(--_paper-row-fill);
-      border-bottom: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+      border-bottom: 1px solid var(--paper-table-divider-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
       outline: none;
       --_paper-row-fill: var(--paper-row-background, transparent);
     }
@@ -71,26 +71,26 @@ export class PaperRow extends LitElement {
     /* Elegida y abierta mandan sobre «encima». */
     :host([selected]),
     :host([selected][interactive]:hover) {
-      --_paper-row-fill: var(--paper-row-selected-background, color-mix(in srgb, var(--primary-color, #3f51b5) 8%, transparent));
+      --_paper-row-fill: var(--paper-row-selected-background, color-mix(in srgb, var(--primary-color, light-dark(#3f51b5, #9fa8da)) 8%, transparent));
     }
 
     :host([selected][interactive]:hover) {
-      --_paper-row-fill: var(--paper-row-selected-hover-background, color-mix(in srgb, var(--primary-color, #3f51b5) 12%, transparent));
+      --_paper-row-fill: var(--paper-row-selected-hover-background, color-mix(in srgb, var(--primary-color, light-dark(#3f51b5, #9fa8da)) 12%, transparent));
     }
 
     :host([expanded]),
     :host([expanded][interactive]:hover),
     :host([expanded][selected][interactive]:hover) {
-      --_paper-row-fill: var(--paper-row-expanded-background, #f1f1f1);
+      --_paper-row-fill: var(--paper-row-expanded-background, light-dark(#f1f1f1, #3a3a3a));
     }
 
     :host([disabled]) {
       cursor: default;
-      color: var(--disabled-text-color, #9b9b9b);
+      color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
     }
 
     :host(:focus-visible) {
-      box-shadow: inset 0 0 0 2px var(--primary-color, #3f51b5);
+      box-shadow: inset 0 0 0 2px var(--primary-color, light-dark(#3f51b5, #9fa8da));
     }
 
     #summary {
@@ -111,7 +111,7 @@ export class PaperRow extends LitElement {
       width: 3px;
       border-start-end-radius: 3px;
       border-end-end-radius: 3px;
-      background: var(--paper-row-expanded-bar-color, var(--primary-color, #3f51b5));
+      background: var(--paper-row-expanded-bar-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     .select {
@@ -132,12 +132,12 @@ export class PaperRow extends LitElement {
       inset-inline-start: 0;
       z-index: 1;
       background: linear-gradient(var(--_paper-row-fill, transparent), var(--_paper-row-fill, transparent)),
-        var(--paper-table-background, var(--primary-background-color, #fff));
+        var(--paper-table-background, var(--primary-background-color, light-dark(#fff, #303030)));
     }
 
     paper-checkbox {
-      --paper-checkbox-unchecked-color: var(--paper-table-checkbox-color, var(--secondary-text-color, #737373));
-      --paper-checkbox-unchecked-ink-color: var(--paper-table-checkbox-color, var(--secondary-text-color, #737373));
+      --paper-checkbox-unchecked-color: var(--paper-table-checkbox-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
+      --paper-checkbox-unchecked-ink-color: var(--paper-table-checkbox-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
     }
 
     #detail {

@@ -68,6 +68,30 @@ find.addEventListener('keydown', async (event) => {
   if (first) go(first.url);
 });
 
+/* ---------- el tema ---------- */
+
+// El del sistema, mientras no se elija otro. El elegido lo pone la cabecera de cada página, antes de pintarse.
+const theme = bar.querySelector('.theme');
+const root = document.documentElement;
+const system = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (root.style.colorScheme ? root.style.colorScheme === 'dark' : system.matches);
+const tell = () => theme.setAttribute('aria-label', isDark() ? 'Poner el tema claro' : 'Poner el tema oscuro');
+tell();
+system.addEventListener('change', tell);
+theme.addEventListener('click', () => {
+  const dark = !isDark();
+  // Volver al del sistema es no elegir ninguno: seguirá sus cambios.
+  const chosen = dark === system.matches ? '' : dark ? 'dark' : 'light';
+  for (const one of [root, ...[...document.querySelectorAll('iframe.anatomy')].map((drawing) => drawing.contentDocument.documentElement)]) one.style.colorScheme = chosen;
+  tell();
+  try {
+    if (chosen) localStorage.setItem('paper-theme', chosen);
+    else localStorage.removeItem('paper-theme');
+  } catch {
+    // Sin sitio donde guardarlo, vale para esta página.
+  }
+});
+
 /* ---------- copiar ---------- */
 
 const notice = document.getElementById('aviso');

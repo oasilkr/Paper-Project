@@ -224,6 +224,7 @@ El contenido y las acciones:
 ```html demo
 <style>
   .crema {
+    color-scheme: light;
     --paper-card-background-color: #fff8e1;
     --paper-item-min-height: 64px;
   }

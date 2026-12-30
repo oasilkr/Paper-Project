@@ -53,7 +53,7 @@ export class PaperNavigationItem extends ItemLinkMixin(PaperRippleBehavior) impl
         cursor: pointer;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
-        color: var(--paper-navigation-item-color, var(--secondary-text-color, #737373));
+        color: var(--paper-navigation-item-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
         font-size: 12px;
         font-weight: 500;
         line-height: 16px;
@@ -80,7 +80,7 @@ export class PaperNavigationItem extends ItemLinkMixin(PaperRippleBehavior) impl
       }
 
       :host([selected]) {
-        color: var(--paper-navigation-item-selected-color, var(--primary-color, #3f51b5));
+        color: var(--paper-navigation-item-selected-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
         background: var(--paper-navigation-item-selected-background, transparent);
       }
 
@@ -88,7 +88,7 @@ export class PaperNavigationItem extends ItemLinkMixin(PaperRippleBehavior) impl
       :host(:focus)::before {
         position: absolute;
         inset: 0;
-        background: var(--paper-navigation-item-focus-background, rgba(0, 0, 0, 0.06));
+        background: var(--paper-navigation-item-focus-background, light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1)));
         content: '';
         pointer-events: none;
       }
@@ -146,7 +146,7 @@ export class PaperNavigationItem extends ItemLinkMixin(PaperRippleBehavior) impl
       }
 
       paper-ripple {
-        color: var(--paper-navigation-item-ink, var(--primary-color, #3f51b5));
+        color: var(--paper-navigation-item-ink, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
       }
 
       @media (forced-colors: active) {

@@ -54,7 +54,7 @@ export class PaperIconButtonLight extends LitElement {
     }
 
     ::slotted(button[disabled]) {
-      color: var(--disabled-text-color, #9b9b9b);
+      color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
       cursor: auto;
       pointer-events: none;
     }

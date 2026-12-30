@@ -7,6 +7,9 @@ import { importsOf, OUT } from './page.mjs';
 
 const plain = (text) => text.replace(/`|\*\*/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
 
+/** El tema que se eligió con el botón, antes de que se pinte nada. */
+const THEME = "<script>try { document.documentElement.style.colorScheme = localStorage.getItem('paper-theme') ?? ''; } catch {}</script>";
+
 /** `<head>`: el mapa de importación con lo que se usa de verdad, y los módulos que se cargan. */
 function head({ path, title, description, html, extra = '' }, library) {
   const to = (one) => posix.relative(posix.dirname(path), one);
@@ -29,6 +32,7 @@ function head({ path, title, description, html, extra = '' }, library) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${escape(title)}</title>
+${THEME}
 ${description ? `<meta name="description" content="${escape(plain(description))}" />\n` : ''}<link rel="icon" href="${to(`${OUT}/site/icon.png`)}" />
 <script type="importmap">${JSON.stringify({ imports })}</script>
 <script type="module" src="${to(library.module('@peipers/font-roboto-local/roboto.js'))}"></script>
@@ -74,7 +78,8 @@ ${groups.map((group, i) => `<div class="group" role="group" aria-labelledby="gru
 <paper-app-bar vibrant aria-label="Documentación">
 <paper-icon-button slot="leading" class="menu" icon="menu" aria-label="Menú" drawer-toggle></paper-icon-button>
 <div class="where">${escape(where)}</div>
-<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación"></paper-icon-button>${toc}
+<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación"></paper-icon-button>
+<paper-icon-button slot="actions" class="theme" icon="invert-colors" aria-label="Poner el tema oscuro"></paper-icon-button>${toc}
 <paper-search class="find" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" data-index="${to(`${OUT}/search.json`)}" data-root="${to(OUT) || '.'}">\n<paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador"></paper-icon-button>\n<div slot="empty">Nada con ese nombre</div>\n</paper-search>
 </paper-app-bar>
 </app-header>

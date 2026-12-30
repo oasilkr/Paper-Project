@@ -74,8 +74,8 @@ export class PaperSearch extends PaperAutocomplete {
         padding: 0 8px 0 16px;
         /* Las de paper-card y las demás listas. */
         border-radius: 2px;
-        background: var(--paper-search-background-color, var(--secondary-background-color, #f2f2f2));
-        --paper-input-container-focus-color: var(--primary-text-color, #212121);
+        background: var(--paper-search-background-color, var(--secondary-background-color, light-dark(#f2f2f2, #424242)));
+        --paper-input-container-focus-color: var(--primary-text-color, light-dark(#212121, #fff));
         /* El campo mide menos que la barra: va a media altura. */
         align-content: center;
       }
@@ -87,7 +87,7 @@ export class PaperSearch extends PaperAutocomplete {
 
       /* Sobre el gris de la barra, el del campo (#737373) se queda en 4,24 a 1. */
       .field::part(input)::placeholder {
-        color: var(--paper-input-container-color, var(--secondary-text-color, #6b6b6b));
+        color: var(--paper-input-container-color, var(--secondary-text-color, light-dark(#6b6b6b, #bcbcbc)));
       }
 
       .field::part(outline) {
@@ -114,9 +114,9 @@ export class PaperSearch extends PaperAutocomplete {
 
       .popup {
         box-sizing: border-box;
-        background: var(--paper-search-background-color, var(--secondary-background-color, #f2f2f2));
+        background: var(--paper-search-background-color, var(--secondary-background-color, light-dark(#f2f2f2, #424242)));
         border-radius: 0 0 2px 2px;
-        border-top: 1px solid var(--paper-search-divider-color, rgba(0, 0, 0, 0.12));
+        border-top: 1px solid var(--paper-search-divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
         box-shadow: var(--paper-search-list-shadow, 0 6px 8px -2px rgba(0, 0, 0, 0.2));
       }
 
@@ -131,11 +131,11 @@ export class PaperSearch extends PaperAutocomplete {
         inset: 0;
         z-index: calc(var(--paper-search-z-index, 100) + 1);
         padding: 8px;
-        background: var(--primary-background-color, #fff);
+        background: var(--primary-background-color, light-dark(#fff, #303030));
       }
 
       :host([fullscreen-active]) .field {
-        background: var(--paper-search-background-color, var(--secondary-background-color, #f2f2f2));
+        background: var(--paper-search-background-color, var(--secondary-background-color, light-dark(#f2f2f2, #424242)));
       }
 
       ::slotted(paper-icon-button) {
@@ -213,7 +213,7 @@ export class PaperSearch extends PaperAutocomplete {
       icon.setAttribute('slot', 'prefix');
       icon.setAttribute('icon', 'paper-search:search');
       icon.setAttribute('data-search-lead', '');
-      icon.style.color = 'var(--secondary-text-color, #737373)';
+      icon.style.color = 'var(--secondary-text-color, light-dark(#737373, #bcbcbc))';
       this._leading = icon;
       this.prepend(icon);
     } else if (own.length && this._leading) {

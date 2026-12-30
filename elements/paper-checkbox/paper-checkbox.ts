@@ -99,14 +99,14 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       bottom: auto;
       width: var(--calculated-paper-checkbox-ink-size);
       height: var(--calculated-paper-checkbox-ink-size);
-      color: var(--paper-checkbox-unchecked-ink-color, var(--primary-text-color, #212121));
+      color: var(--paper-checkbox-unchecked-ink-color, var(--primary-text-color, light-dark(#212121, #fff)));
       opacity: 0.6;
       pointer-events: none;
     }
 
     #ink[checked],
     :host([indeterminate]) #ink {
-      color: var(--paper-checkbox-checked-ink-color, var(--primary-color, #3f51b5));
+      color: var(--paper-checkbox-checked-ink-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     #checkbox {
@@ -114,7 +114,7 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       box-sizing: border-box;
       height: 100%;
       border: solid 2px;
-      border-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
+      border-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, light-dark(#212121, #fff)));
       border-radius: 2px;
       pointer-events: none;
       transition: background-color 140ms, border-color 140ms;
@@ -123,8 +123,8 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
 
     #checkbox.checked,
     #checkbox.indeterminate {
-      background-color: var(--paper-checkbox-checked-color, var(--primary-color, #3f51b5));
-      border-color: var(--paper-checkbox-checked-color, var(--primary-color, #3f51b5));
+      background-color: var(--paper-checkbox-checked-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
+      border-color: var(--paper-checkbox-checked-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     /* La raya de «ni sí ni no», del mismo grosor que la marca. */
@@ -134,7 +134,7 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       right: 15%;
       top: calc(50% - 1 / 15 * var(--calculated-paper-checkbox-size));
       height: calc(2 / 15 * var(--calculated-paper-checkbox-size));
-      background-color: var(--paper-checkbox-checkmark-color, white);
+      background-color: var(--paper-checkbox-checkmark-color, light-dark(white, #212121));
       animation: dash-expand 140ms ease-out forwards;
       animation-duration: var(--paper-checkbox-animation-duration, 140ms);
     }
@@ -171,7 +171,7 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       border-left: none;
       border-right-width: calc(2 / 15 * var(--calculated-paper-checkbox-size));
       border-bottom-width: calc(2 / 15 * var(--calculated-paper-checkbox-size));
-      border-color: var(--paper-checkbox-checkmark-color, white);
+      border-color: var(--paper-checkbox-checkmark-color, light-dark(white, #212121));
       transform-origin: 97% 86%;
       box-sizing: content-box;
     }
@@ -187,13 +187,13 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
       padding-left: var(--paper-checkbox-label-spacing, 8px);
       white-space: normal;
       line-height: normal;
-      color: var(--paper-checkbox-label-color, var(--primary-text-color, #212121));
+      color: var(--paper-checkbox-label-color, var(--primary-text-color, light-dark(#212121, #fff)));
     }
 
     :host([checked]) #checkboxLabel {
       color: var(
         --paper-checkbox-label-checked-color,
-        var(--paper-checkbox-label-color, var(--primary-text-color, #212121))
+        var(--paper-checkbox-label-color, var(--primary-text-color, light-dark(#212121, #fff)))
       );
     }
 
@@ -204,12 +204,12 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
 
     :host(:disabled) #checkbox {
       opacity: 0.5;
-      border-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
+      border-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, light-dark(#212121, #fff)));
     }
 
     :host([checked]:disabled) #checkbox,
     :host([indeterminate]:disabled) #checkbox {
-      background-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, #212121));
+      background-color: var(--paper-checkbox-unchecked-color, var(--primary-text-color, light-dark(#212121, #fff)));
       opacity: 0.5;
     }
 
@@ -218,7 +218,7 @@ export class PaperCheckbox extends PaperCheckedElementBehavior {
     }
 
     #checkbox.invalid:not(.checked) {
-      border-color: var(--paper-checkbox-error-color, var(--error-color, #dd2c00));
+      border-color: var(--paper-checkbox-error-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     @media (prefers-reduced-motion: reduce) {

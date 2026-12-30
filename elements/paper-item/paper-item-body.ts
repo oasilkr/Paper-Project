@@ -53,7 +53,7 @@ export class PaperItemBody extends LitElement {
       ${paperFontBody1}
       font-size: var(--paper-item-body-secondary-font-size, 14px);
       line-height: var(--paper-item-body-secondary-line-height, 20px);
-      color: var(--paper-item-body-secondary-color, var(--secondary-text-color, #737373));
+      color: var(--paper-item-body-secondary-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
     }
   `;
 

@@ -51,7 +51,7 @@ export class PaperToast extends IronOverlayBehavior {
     :host {
       display: block;
       position: fixed;
-      background-color: var(--paper-toast-background-color, #323232);
+      background-color: var(--paper-toast-background-color, light-dark(#323232, #424242));
       color: var(--paper-toast-color, #f1f1f1);
       min-height: 48px;
       min-width: 288px;

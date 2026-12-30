@@ -71,7 +71,7 @@ export class PaperPaginator extends LitElement {
         box-sizing: border-box;
         min-height: 40px;
         font-size: 12px;
-        color: var(--paper-paginator-color, var(--secondary-text-color, #737373));
+        color: var(--paper-paginator-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
       }
 
       :host([hidden]) {

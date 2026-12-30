@@ -143,7 +143,7 @@ Si no cabe en una línea, pasa a dos.
 
 ```html demo
 <style>
-  .paginas { --paper-paginator-color: #212121; }
+  .paginas { --paper-paginator-color: light-dark(#212121, #fff); }
   .paginas::part(info) { font-weight: 500; }
 </style>
 

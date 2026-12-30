@@ -173,8 +173,8 @@ Es un botón: se pone `role="button"` y `tabindex="0"`, salvo que ya traiga otro
 | Intro | Lo pulsa al bajar la tecla |
 | Espacio | Lo pulsa al soltarla; mientras, queda pulsado |
 
-- **Foco.** El fondo cambia a `#880e4f`. Con los colores forzados del sistema, un contorno.
-- **Contraste.** Blanco sobre el rosa de serie, `#ff4081`, da 3,3 a 1: basta para un icono, pero no para un texto pequeño. Si lleva letras, póngale un fondo más oscuro.
+- **Foco.** El fondo cambia a `#880e4f`, y en el tema oscuro, a `#f8bbd0`. Con los colores forzados del sistema, un contorno.
+- **Contraste.** Blanco sobre el rosa de serie, `#ff4081`, da 3,3 a 1: basta para un icono, pero no para un texto pequeño. Si lleva letras, póngale un fondo más oscuro. En el tema oscuro es negro sobre un rosa claro, 6,9 a 1.
 - **Movimiento.** Si la persona pide menos movimiento, la onda no crece: tiñe el botón y se desvanece.
 
 ## Encaja con

@@ -53,7 +53,7 @@ Con `wheel`, cada gesto de la rueda sobre las páginas pasa una. En los extremos
 ```html demo
 <style>
   .consejos { display: flex; align-items: center; gap: 16px; }
-  .consejos iron-pages { flex: 1; padding: 24px; background: #e8eaf6; }
+  .consejos iron-pages { flex: 1; padding: 24px; background: #e8eaf6; color: #212121; }
 </style>
 
 <div class="consejos">

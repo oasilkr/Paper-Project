@@ -406,9 +406,9 @@ export const paperSliderStyles = css`
    */
   paper-progress {
     --paper-progress-height: var(--calculated-paper-slider-height);
-    --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-400, #bdbdbd));
-    --paper-progress-active-color: var(--paper-slider-active-color, var(--paper-indigo-500, #3f51b5));
-    --paper-progress-disabled-active-color: var(--paper-slider-disabled-active-color, var(--paper-grey-400, #bdbdbd));
+    --paper-progress-container-color: var(--paper-slider-container-color, var(--paper-grey-400, light-dark(#bdbdbd, #757575)));
+    --paper-progress-active-color: var(--paper-slider-active-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
+    --paper-progress-disabled-active-color: var(--paper-slider-disabled-active-color, var(--paper-grey-400, light-dark(#bdbdbd, #757575)));
   }
 
   .focused paper-progress {
@@ -475,7 +475,7 @@ export const paperSliderStyles = css`
     border-radius: 50%;
     background-color: var(
       --paper-slider-halo-color,
-      color-mix(in srgb, var(--paper-slider-knob-color, var(--paper-indigo-500, #3f51b5)) 25%, transparent)
+      color-mix(in srgb, var(--paper-slider-knob-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da))) 25%, transparent)
     );
     transform: scale(0);
     transition: transform 0.18s ease;
@@ -484,7 +484,7 @@ export const paperSliderStyles = css`
   .slider-knob.ring::before {
     background-color: var(
       --paper-slider-halo-color,
-      color-mix(in srgb, var(--paper-grey-600, #757575) 25%, transparent)
+      color-mix(in srgb, var(--paper-grey-600, light-dark(#757575, #bdbdbd)) 25%, transparent)
     );
   }
 
@@ -497,9 +497,9 @@ export const paperSliderStyles = css`
     width: calc(100% - 20px);
     height: calc(100% - 20px);
     margin: 10px;
-    border: 2px solid var(--paper-slider-knob-color, var(--paper-indigo-500, #3f51b5));
+    border: 2px solid var(--paper-slider-knob-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
     border-radius: 50%;
-    background-color: var(--paper-slider-knob-color, var(--paper-indigo-500, #3f51b5));
+    background-color: var(--paper-slider-knob-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
     transition-property: transform, background-color, border;
     transition-duration: 0.18s;
     transition-timing-function: ease;
@@ -510,17 +510,17 @@ export const paperSliderStyles = css`
   }
 
   .slider-knob.ring > .slider-knob-inner {
-    border: 2px solid var(--paper-slider-knob-start-border-color, var(--paper-grey-400, #bdbdbd));
+    border: 2px solid var(--paper-slider-knob-start-border-color, var(--paper-grey-400, light-dark(#bdbdbd, #757575)));
     background-color: var(--paper-slider-knob-start-color, transparent);
   }
 
   .slider-knob.ring.halo > .slider-knob-inner {
-    border-color: var(--paper-slider-knob-start-border-color, var(--paper-grey-600, #757575));
+    border-color: var(--paper-slider-knob-start-border-color, var(--paper-grey-600, light-dark(#757575, #bdbdbd)));
   }
 
   /* Globo con el valor. */
   .slider-knob-inner::before {
-    background-color: var(--paper-slider-pin-color, var(--paper-indigo-500, #3f51b5));
+    background-color: var(--paper-slider-pin-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
   }
 
   .pin > .slider-knob > .slider-knob-inner::before {
@@ -543,7 +543,7 @@ export const paperSliderStyles = css`
   }
 
   .pin > .slider-knob.ring > .slider-knob-inner::before {
-    background-color: var(--paper-slider-pin-start-color, var(--paper-grey-400, #bdbdbd));
+    background-color: var(--paper-slider-pin-start-color, var(--paper-grey-400, light-dark(#bdbdbd, #757575)));
   }
 
   .pin > .slider-knob.expand > .slider-knob-inner::before {
@@ -565,7 +565,7 @@ export const paperSliderStyles = css`
     line-height: 12px;
     letter-spacing: normal;
     white-space: nowrap;
-    color: var(--paper-slider-font-color, #fff);
+    color: var(--paper-slider-font-color, light-dark(#fff, #212121));
     transform: scale(0) translate(0);
   }
 
@@ -579,13 +579,13 @@ export const paperSliderStyles = css`
   }
 
   .disabled > .slider-knob > .slider-knob-inner {
-    border: 2px solid var(--paper-slider-disabled-knob-color, var(--paper-grey-400, #bdbdbd));
-    background-color: var(--paper-slider-disabled-knob-color, var(--paper-grey-400, #bdbdbd));
+    border: 2px solid var(--paper-slider-disabled-knob-color, var(--paper-grey-400, light-dark(#bdbdbd, #757575)));
+    background-color: var(--paper-slider-disabled-knob-color, var(--paper-grey-400, light-dark(#bdbdbd, #757575)));
     transform: scale3d(0.75, 0.75, 1);
   }
 
   .disabled > .slider-knob.ring > .slider-knob-inner {
-    border: 2px solid var(--paper-slider-knob-start-border-color, var(--paper-grey-400, #bdbdbd));
+    border: 2px solid var(--paper-slider-knob-start-border-color, var(--paper-grey-400, light-dark(#bdbdbd, #757575)));
     background-color: var(--paper-slider-knob-start-color, transparent);
   }
 

@@ -95,13 +95,13 @@ export class PaperButton extends IronButtonStateElement {
 
     :host([disabled]) {
       background: none;
-      color: #a8a8a8;
+      color: light-dark(#a8a8a8, #8a8a8a);
       cursor: auto;
       pointer-events: none;
     }
 
     :host([disabled][raised]) {
-      background: #eaeaea;
+      background: light-dark(#eaeaea, #424242);
     }
 
     :host([hidden]) {

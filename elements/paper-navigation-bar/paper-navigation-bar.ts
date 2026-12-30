@@ -41,8 +41,8 @@ export class PaperNavigationBar extends NavigationBase {
         display: block;
         box-sizing: border-box;
         width: 100%;
-        background: var(--paper-navigation-bar-background-color, var(--primary-background-color, #fff));
-        border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        background: var(--paper-navigation-bar-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
+        border-top: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
         transition: transform 0.2s ease;
       }
 

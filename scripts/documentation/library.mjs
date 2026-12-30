@@ -235,7 +235,8 @@ export async function openLibrary(root) {
 
   /**
    * Las variables del tema: las que leen los componentes sin ser de ninguno. Por su
-   * nombre, el valor que tienen si la página no las pone y los paquetes que las leen.
+   * nombre, el valor que tienen si la página no las pone (y todos los distintos, en `values`)
+   * y los paquetes que las leen.
    */
   function theme() {
     const seen = new Map();
@@ -256,7 +257,7 @@ export async function openLibrary(root) {
     }
     /** El que más se repite. */
     const usual = (values) => [...Map.groupBy(values, (one) => one).values()].sort((a, b) => b.length - a.length)[0][0];
-    return new Map([...seen].sort(([a], [b]) => byName(a, b)).map(([one, { values, used }]) => [one, { value: usual(values), used: [...used].sort(byName) }]));
+    return new Map([...seen].sort(([a], [b]) => byName(a, b)).map(([one, { values, used }]) => [one, { value: usual(values), values: [...new Set(values)], used: [...used].sort(byName) }]));
   }
 
   return { root, here, compiled, version, packages, elements, specifier, specifierOf, folder, module, api, exports, sheet, theme, proof, partOwner, source, close: () => sources.close() };

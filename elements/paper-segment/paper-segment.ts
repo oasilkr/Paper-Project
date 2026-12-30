@@ -47,7 +47,7 @@ export class PaperSegment extends PaperRippleBehavior {
         font-weight: 500;
         line-height: 20px;
         white-space: nowrap;
-        color: var(--paper-segment-color, var(--primary-text-color, #212121));
+        color: var(--paper-segment-color, var(--primary-text-color, light-dark(#212121, #fff)));
         cursor: pointer;
         user-select: none;
         outline: none;
@@ -59,19 +59,19 @@ export class PaperSegment extends PaperRippleBehavior {
       }
 
       :host(:not(:last-of-type)) {
-        border-inline-end: 1px solid var(--paper-segment-border-color, rgba(0, 0, 0, 0.38));
+        border-inline-end: 1px solid var(--paper-segment-border-color, light-dark(rgba(0, 0, 0, 0.38), rgba(255, 255, 255, 0.5)));
       }
 
       :host([selected]) {
-        color: var(--paper-segment-selected-color, var(--primary-color, #3f51b5));
+        color: var(--paper-segment-selected-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
         background: var(
           --paper-segment-selected-background,
-          color-mix(in srgb, var(--paper-segment-selected-color, var(--primary-color, #3f51b5)) 14%, transparent)
+          light-dark(color-mix(in srgb, currentColor 14%, transparent), color-mix(in srgb, currentColor 10%, transparent))
         );
       }
 
       :host(:focus-visible) {
-        box-shadow: inset 0 0 0 2px var(--primary-color, #3f51b5);
+        box-shadow: inset 0 0 0 2px var(--primary-color, light-dark(#3f51b5, #9fa8da));
       }
 
       :host([disabled]) {
@@ -87,7 +87,7 @@ export class PaperSegment extends PaperRippleBehavior {
       }
 
       paper-ripple {
-        color: var(--paper-segment-selected-color, var(--primary-color, #3f51b5));
+        color: var(--paper-segment-selected-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
       }
 
       @media (forced-colors: active) {

@@ -94,8 +94,8 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
 
       :host([inline]) .card {
         border-radius: 2px;
-        background: var(--paper-date-picker-background, var(--primary-background-color, #fff));
-        color: var(--primary-text-color, #212121);
+        background: var(--paper-date-picker-background, var(--primary-background-color, light-dark(#fff, #303030)));
+        color: var(--primary-text-color, light-dark(#212121, #fff));
         box-shadow: var(
           --shadow-elevation-2dp,
           0 2px 2px 0 rgba(0, 0, 0, 0.14),
@@ -109,7 +109,7 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
         align-items: center;
         gap: 8px;
         padding: 4px 8px 4px 16px;
-        border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        border-bottom: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
       }
 
       .summary paper-input {
@@ -118,7 +118,7 @@ export class PaperDatePickerRange extends PaperDatePickerBase {
       }
 
       .dash {
-        color: var(--secondary-text-color, #737373);
+        color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
       }
 
       .more {

@@ -157,6 +157,7 @@ El ancho, el borde, el fondo y la letra son los del elemento.
     border: 0;
     padding: 12px;
     background: #fff8e1;
+    color: #212121;
     font: 16px/24px Roboto, sans-serif;
   }
   .papel[focused] { box-shadow: 0 0 0 2px #ffa000; }

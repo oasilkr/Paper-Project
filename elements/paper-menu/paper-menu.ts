@@ -85,8 +85,8 @@ export class PaperMenu extends IronMenuElement implements ManagedOverlay {
       padding: 8px 0;
       overflow-y: auto;
       border-radius: 4px;
-      background: var(--paper-menu-background-color, var(--primary-background-color, #fff));
-      color: var(--paper-menu-color, var(--primary-text-color, #212121));
+      background: var(--paper-menu-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
+      color: var(--paper-menu-color, var(--primary-text-color, light-dark(#212121, #fff)));
       box-shadow:
         0 2px 2px 0 rgba(0, 0, 0, 0.14),
         0 3px 1px -2px rgba(0, 0, 0, 0.12),

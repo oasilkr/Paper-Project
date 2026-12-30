@@ -113,10 +113,10 @@ export class PaperSlider extends PaperSliderMixin(IronRangeElement) implements I
       #sliderBar {
         width: 100%;
         padding: 15px 0;
-        --paper-progress-secondary-color: var(--paper-slider-secondary-color, var(--paper-indigo-200, #9fa8da));
+        --paper-progress-secondary-color: var(--paper-slider-secondary-color, var(--paper-indigo-200, light-dark(#9fa8da, #5c6bc0)));
         --paper-progress-disabled-secondary-color: var(
           --paper-slider-disabled-secondary-color,
-          var(--paper-grey-400, #bdbdbd)
+          var(--paper-grey-400, light-dark(#bdbdbd, #757575))
         );
       }
     `,

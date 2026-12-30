@@ -45,7 +45,7 @@ export class PaperTextarea extends PaperInputBase {
       }
 
       iron-autogrow-textarea::part(textarea)::placeholder {
-        color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
+        color: var(--paper-input-container-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
       }
 
       label {

@@ -115,7 +115,7 @@ export class AppDrawer extends LitElement {
       padding: var(--app-drawer-content-padding, 120px 0);
       transition-property: transform;
       transform: translate3d(-100%, 0, 0);
-      background-color: #fff;
+      background-color: light-dark(#fff, #303030);
     }
     #contentContainer[persistent] {
       width: 100%;

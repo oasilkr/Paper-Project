@@ -21,6 +21,8 @@ import { ITEMS, MARKUP, deep, mount } from './markup.js';
 declare const axe: { run(context: Element, options: RunOptions): Promise<AxeResults> };
 
 const used = new Set<object>();
+/** `axe-dark.html` abre estas mismas pruebas con el tema oscuro. */
+const DARK = getComputedStyle(document.documentElement).colorScheme === 'dark';
 
 /** Lo que encuentra axe-core, sin las falsas alarmas. */
 async function findings(): Promise<string> {
@@ -135,7 +137,7 @@ test('el rótulo de un botón, a la vista', async () => {
 });
 
 test('las falsas alarmas anotadas siguen saliendo', async () => {
-  equal(ALLOWED.filter((one) => !used.has(one)).map((one) => `${one.rule}: ${one.why}`).join(' · '), '', 'sobran');
+  equal(ALLOWED.filter((one) => !used.has(one) && !(one.light && DARK)).map((one) => `${one.rule}: ${one.why}`).join(' · '), '', 'sobran');
 });
 
 await run();

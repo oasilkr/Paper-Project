@@ -61,8 +61,8 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         overflow: hidden;
         text-overflow: ellipsis;
         line-height: 1.5;
-        border-bottom: 1px solid var(--paper-dropdown-menu-color, var(--secondary-text-color, #737373));
-        color: var(--paper-dropdown-menu-color, var(--primary-text-color, #212121));
+        border-bottom: 1px solid var(--paper-dropdown-menu-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
+        color: var(--paper-dropdown-menu-color, var(--primary-text-color, light-dark(#212121, #fff)));
         width: 100%;
         box-sizing: border-box;
         padding: 12px 20px 0 0;
@@ -71,7 +71,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
 
       /* El placeholder, como en paper-input. */
       #input.empty {
-        color: var(--paper-dropdown-menu-color, var(--secondary-text-color, #737373));
+        color: var(--paper-dropdown-menu-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
       }
 
       #input:dir(rtl) {
@@ -80,11 +80,11 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
       }
 
       :host(:disabled) #input {
-        border-bottom: 1px dashed var(--paper-dropdown-menu-color, var(--secondary-text-color, #737373));
+        border-bottom: 1px dashed var(--paper-dropdown-menu-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
       }
 
       :host([invalid]) #input {
-        border-bottom: 2px solid var(--paper-dropdown-error-color, var(--error-color, #dd2c00));
+        border-bottom: 2px solid var(--paper-dropdown-error-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
         /* La línea más gruesa no baja lo demás. */
         margin-bottom: -1px;
       }
@@ -111,7 +111,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         cursor: pointer;
         transition-duration: 0.2s;
         transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        color: var(--paper-dropdown-menu-color, var(--secondary-text-color, #737373));
+        color: var(--paper-dropdown-menu-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
       }
 
       label:dir(rtl) {
@@ -135,16 +135,16 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
       }
 
       :host([focused]) label.label-is-floating {
-        color: var(--paper-dropdown-menu-focus-color, var(--primary-color, #3f51b5));
+        color: var(--paper-dropdown-menu-focus-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
       }
 
       :host([invalid]) label.label-is-floating {
-        color: var(--paper-dropdown-error-color, var(--error-color, #dd2c00));
+        color: var(--paper-dropdown-error-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
       }
 
       /* La línea del foco: crece desde el centro. */
       label::after {
-        background-color: var(--paper-dropdown-menu-focus-color, var(--primary-color, #3f51b5));
+        background-color: var(--paper-dropdown-menu-focus-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
         bottom: 7px;
         content: '';
         height: 2px;
@@ -158,7 +158,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
       }
 
       :host([invalid]) label::after {
-        background-color: var(--paper-dropdown-error-color, var(--error-color, #dd2c00));
+        background-color: var(--paper-dropdown-error-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
       }
 
       :host([focused]:not(:disabled)) label::after {
@@ -194,7 +194,7 @@ export class PaperDropdownMenuLight extends PaperDropdownMenuBase {
         grid-template-rows: 0fr;
         margin: -8px 0 8px;
         visibility: hidden;
-        color: var(--paper-dropdown-error-color, var(--error-color, #dd2c00));
+        color: var(--paper-dropdown-error-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
         transition: grid-template-rows 0.2s ease-in-out;
       }
 

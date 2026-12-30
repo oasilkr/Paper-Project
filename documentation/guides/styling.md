@@ -20,7 +20,12 @@ Cuatro maneras de cambiar el aspecto de un componente, de la que menos se mete a
 
 <style>
   .fichas { --shadow-elevation-2dp: 0 1px 8px rgba(0, 0, 0, 0.2); }
-  .ficha { max-width: 240px; background: #f5f5f5; }
+  .ficha {
+    max-width: 240px;
+    color-scheme: light;
+    background: #f5f5f5;
+    color: #212121;
+  }
   .ficha::part(title) { font-size: 20px; }
 </style>
 ```

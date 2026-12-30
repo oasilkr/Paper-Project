@@ -113,9 +113,9 @@ export const stepUnseenStyles = css`
  */
 export const stepHeaderStyles = css`
   .step-header {
-    --_active: var(--paper-stepper-active-color, var(--primary-color, #3f51b5));
-    --_line: var(--paper-stepper-line-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
-    --_error: var(--paper-stepper-error-color, var(--error-color, #dd2c00));
+    --_active: var(--paper-stepper-active-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
+    --_line: var(--paper-stepper-line-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
+    --_error: var(--paper-stepper-error-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     position: relative;
     display: flex;
     align-items: center;
@@ -131,7 +131,7 @@ export const stepHeaderStyles = css`
     font: inherit;
     font-size: 13px;
     line-height: normal;
-    color: var(--secondary-text-color, #737373);
+    color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
     text-align: start;
     cursor: pointer;
     outline: none;
@@ -142,7 +142,7 @@ export const stepHeaderStyles = css`
   }
 
   .step-header[data-keyboard-focus] {
-    background: var(--paper-stepper-focus-color, rgba(0, 0, 0, 0.06));
+    background: var(--paper-stepper-focus-color, light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1)));
   }
 
   .step-header.current {
@@ -151,7 +151,7 @@ export const stepHeaderStyles = css`
   }
 
   .step-header.done {
-    color: var(--primary-text-color, #212121);
+    color: var(--primary-text-color, light-dark(#212121, #fff));
   }
 
   .step-header.error {
@@ -173,7 +173,7 @@ export const stepHeaderStyles = css`
     height: 24px;
     border-radius: 50%;
     background: var(--_line);
-    color: var(--primary-text-color, #212121);
+    color: var(--primary-text-color, light-dark(#212121, #fff));
     font-size: 12px;
     font-weight: 400;
     --iron-icon-width: 16px;
@@ -183,7 +183,7 @@ export const stepHeaderStyles = css`
   .current .step-number,
   .done .step-number {
     background: var(--_active);
-    color: #fff;
+    color: light-dark(#fff, #212121);
   }
 
   .error .step-number {
@@ -213,7 +213,7 @@ export const stepHeaderStyles = css`
   .step-note {
     font-size: 11px;
     font-weight: 400;
-    color: var(--secondary-text-color, #737373);
+    color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
   }
 
   .error .step-note {
@@ -323,7 +323,7 @@ export class PaperStep extends LitElement {
         margin-inline-start: 19.5px;
         padding-inline-start: 23.5px;
         min-height: 12px;
-        border-inline-start: 1px solid var(--paper-stepper-line-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+        border-inline-start: 1px solid var(--paper-stepper-line-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
       }
 
       :host(:last-of-type) .track {

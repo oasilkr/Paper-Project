@@ -66,7 +66,7 @@ export class PaperBottomSheet extends PaperDialog {
         overflow-y: auto;
         overscroll-behavior: contain;
         border-radius: var(--paper-bottom-sheet-radius, 4px 4px 0 0);
-        background: var(--paper-bottom-sheet-background-color, var(--paper-dialog-background-color, var(--primary-background-color, #fff)));
+        background: var(--paper-bottom-sheet-background-color, var(--paper-dialog-background-color, var(--primary-background-color, light-dark(#fff, #303030))));
       }
 
       /* Una lista de opciones va a todo el ancho de la hoja, sin márgenes. */

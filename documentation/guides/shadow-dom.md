@@ -24,7 +24,7 @@ Lo que se pone entre las etiquetas de un componente no entra en su shadow root: 
 </paper-card>
 
 <style>
-  .aviso em { color: #b71c1c; }
+  .aviso em { color: light-dark(#b71c1c, #ff8a65); }
 </style>
 ```
 

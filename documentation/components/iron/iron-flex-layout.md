@@ -62,7 +62,12 @@ Las clases se añaden a `styles`. Los trozos de `layout` van dentro de una regla
 
   class MiCabecera extends LitElement {
     static styles = [ironFlex, css`
-      :host { ${layout.horizontal} ${layout.center} background: #e8eaf6; padding: 16px; }
+      :host {
+        ${layout.horizontal} ${layout.center}
+        padding: 16px;
+        background: #e8eaf6;
+        color: #212121;
+      }
     `];
     render() {
       return html`<span class="flex">Pedidos</span><span>7 nuevos</span>`;
@@ -84,7 +89,7 @@ equal(titulo.offsetWidth > nuevos.offsetWidth, true, 'el título ocupa lo que so
 `flex-2` ocupa el doble que `flex-1`.
 
 ```html demo
-<div class="layout horizontal">
+<div class="layout horizontal" style="color: #212121">
   <div class="flex-1" style="padding: 16px 0; background: #c5cae9">Una</div>
   <div class="flex-2" style="padding: 16px 0; background: #e8eaf6">Dos</div>
 </div>

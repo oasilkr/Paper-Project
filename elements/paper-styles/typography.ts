@@ -45,7 +45,7 @@ export const paperInputSharedInputStyle = css`
   max-width: 100%;
   background: transparent;
   border: none;
-  color: var(--paper-input-container-input-color, var(--primary-text-color, #212121));
+  color: var(--paper-input-container-input-color, var(--primary-text-color, light-dark(#212121, #fff)));
   -webkit-appearance: none;
   text-align: inherit;
   vertical-align: var(--paper-input-container-input-align, bottom);

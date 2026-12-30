@@ -138,7 +138,7 @@ export class PaperCountryPicker extends PaperAutocomplete {
 
     /* La flecha de paper-dropdown-menu. */
     .arrow {
-      color: var(--disabled-text-color, #9b9b9b);
+      color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
     }
 
     :host(:not([readonly], :disabled)) .arrow {
@@ -150,7 +150,7 @@ export class PaperCountryPicker extends PaperAutocomplete {
       position: relative;
       isolation: isolate;
       width: min(var(--paper-country-picker-width, 340px), calc(100vw - 32px));
-      color: var(--primary-text-color, #212121);
+      color: var(--primary-text-color, light-dark(#212121, #fff));
     }
 
     .popup paper-listbox {
@@ -163,9 +163,9 @@ export class PaperCountryPicker extends PaperAutocomplete {
       top: 0;
       z-index: 1;
       padding: 10px 16px 6px;
-      border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-      background: var(--paper-autocomplete-background, var(--primary-background-color, #fff));
-      color: var(--primary-color, #3f51b5);
+      border-bottom: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
+      background: var(--paper-autocomplete-background, var(--primary-background-color, light-dark(#fff, #303030)));
+      color: var(--primary-color, light-dark(#3f51b5, #9fa8da));
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.5px;
@@ -215,7 +215,7 @@ export class PaperCountryPicker extends PaperAutocomplete {
       --iron-icon-width: 18px;
       --iron-icon-height: 18px;
       flex: none;
-      color: var(--primary-color, #3f51b5);
+      color: var(--primary-color, light-dark(#3f51b5, #9fa8da));
     }
 
     .empty {

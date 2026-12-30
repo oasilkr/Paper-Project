@@ -19,7 +19,7 @@ export const paperDatePickerStyles = [
     }
 
     .toggle {
-      color: var(--paper-date-picker-icon-color, var(--secondary-text-color, #737373));
+      color: var(--paper-date-picker-icon-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
     }
 
     .toggle[slot='suffix'] {
@@ -31,17 +31,17 @@ export const paperDatePickerStyles = [
     }
 
     .toggle[aria-expanded='true'] {
-      color: var(--primary-color, #3f51b5);
+      color: var(--primary-color, light-dark(#3f51b5, #9fa8da));
     }
 
     .toggle[disabled] {
-      color: var(--disabled-text-color, #9b9b9b);
+      color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
     }
 
     .popup {
       border-radius: 2px;
-      background: var(--paper-date-picker-background, var(--primary-background-color, #fff));
-      color: var(--primary-text-color, #212121);
+      background: var(--paper-date-picker-background, var(--primary-background-color, light-dark(#fff, #303030)));
+      color: var(--primary-text-color, light-dark(#212121, #fff));
       outline: none;
     }
 

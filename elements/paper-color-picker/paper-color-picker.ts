@@ -90,7 +90,7 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) implements 
         box-sizing: border-box;
         width: var(--paper-color-picker-width, 280px);
         max-width: 100%;
-        color: var(--primary-text-color, #212121);
+        color: var(--primary-text-color, light-dark(#212121, #fff));
       }
 
       :host([hidden]) {
@@ -141,7 +141,7 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) implements 
 
       #area:focus-visible,
       #wheel:focus-visible {
-        box-shadow: 0 0 0 2px var(--primary-color, #3f51b5);
+        box-shadow: 0 0 0 2px var(--primary-color, light-dark(#3f51b5, #9fa8da));
       }
 
       #thumb {
@@ -177,11 +177,11 @@ export class PaperColorPicker extends IronFormFieldMixin(LitElement) implements 
       .channel > span {
         flex: none;
         width: 12px;
-        color: var(--secondary-text-color, #737373);
+        color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
       }
 
       :host(:disabled) .channel > span {
-        color: var(--disabled-text-color, #9b9b9b);
+        color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
       }
 
       .channel > paper-slider {

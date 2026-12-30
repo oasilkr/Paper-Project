@@ -53,13 +53,13 @@ export class PaperMenuButton extends LitElement {
 
       :host([disabled]) {
         cursor: auto;
-        color: var(--disabled-text-color, #9b9b9b);
+        color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
       }
 
       .dropdown-content {
         position: relative;
         border-radius: 2px;
-        background-color: var(--paper-menu-button-dropdown-background, var(--primary-background-color, #fff));
+        background-color: var(--paper-menu-button-dropdown-background, var(--primary-background-color, light-dark(#fff, #303030)));
         box-shadow: var(
           --shadow-elevation-2dp,
           0 2px 2px 0 rgba(0, 0, 0, 0.14),

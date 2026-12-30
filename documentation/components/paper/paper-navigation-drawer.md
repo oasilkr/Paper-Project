@@ -114,6 +114,7 @@ Los rótulos de sección:
 ```html demo
 <style>
   .lavanda {
+    color-scheme: light;
     --paper-navigation-drawer-background-color: #ede7f6;
     --paper-navigation-item-color: #4a4a4a;
   }

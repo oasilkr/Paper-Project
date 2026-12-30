@@ -65,7 +65,7 @@ export class PaperPageIndicator extends LitElement {
       vertical-align: middle;
       --_size: var(--paper-page-indicator-size, 6px);
       --_pitch: var(--paper-page-indicator-spacing, 12px);
-      --_color: var(--paper-page-indicator-color, var(--primary-color, #3f51b5));
+      --_color: var(--paper-page-indicator-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     :host([vertical]) {

@@ -43,8 +43,12 @@ for (const icono of stage.querySelectorAll('iron-icon')) {
 Toma el color del texto, y su altura lo centra en la línea.
 
 ```html demo
-<p style="color: #2e7d32"><iron-icon icon="check-circle"></iron-icon> Pagado</p>
-<p style="color: #c62828"><iron-icon icon="error"></iron-icon> Vencido</p>
+<p style="color: light-dark(#2e7d32, #a5d6a7)">
+  <iron-icon icon="check-circle"></iron-icon> Pagado
+</p>
+<p style="color: light-dark(#c62828, #ff8a65)">
+  <iron-icon icon="error"></iron-icon> Vencido
+</p>
 ```
 
 ```js check

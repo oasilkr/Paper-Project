@@ -16,7 +16,10 @@ Un color principal, uno que llama la atención, uno para los errores y una escal
 </paper-card>
 
 <style>
-  .recibo .acompana { margin-top: 0; color: #737373; }
+  .recibo .acompana {
+    margin-top: 0;
+    color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
+  }
 </style>
 ```
 
@@ -45,7 +48,18 @@ Medido sobre blanco. Hacen falta 4,5 para el texto corriente y 3 para el texto g
 | `#ff4081` | Color llamativo | 3,33 |
 | `#9b9b9b` | Lo que no se puede usar | 2,78 |
 
-- El rosa no llega para un texto corriente. Las insignias lo llevan debajo de un número pequeño, como en Polymer: si le importa, oscurezca `--paper-badge-background`.
+En oscuro, medido sobre `#303030`, el fondo de una tarjeta:
+
+| Color | Dónde | Contraste |
+| --- | --- | --- |
+| `#fff` | Texto principal | 13,2 |
+| `#9fa8da` | Color principal | 5,71 |
+| `#bcbcbc` | Texto que acompaña | 6,95 |
+| `#ff8a65` | Errores | 5,70 |
+| `#ff80ab` | Color llamativo | 5,61 |
+| `#8a8a8a` | Lo que no se puede usar | 3,82 |
+
+- El rosa del tema claro no llega para un texto corriente. Las insignias lo llevan debajo de un número pequeño, como en Polymer: si le importa, oscurezca `--paper-badge-background`.
 - Lo deshabilitado no tiene que llegar: así lo dicen las pautas de accesibilidad.
 
 ## Que no dependa solo del color

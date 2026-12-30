@@ -112,16 +112,16 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
         width: var(--paper-side-sheet-width, 360px);
         max-width: 100%;
         height: 100%;
-        background: var(--paper-side-sheet-background-color, var(--primary-background-color, #fff));
-        color: var(--primary-text-color, #212121);
+        background: var(--paper-side-sheet-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
+        color: var(--primary-text-color, light-dark(#212121, #fff));
       }
 
       :host(:not([modal-active])[align='start']) #sheet {
-        border-inline-end: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        border-inline-end: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
       }
 
       :host(:not([modal-active]):not([align='start'])) #sheet {
-        border-inline-start: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        border-inline-start: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
       }
 
       :host([modal-active]) #sheet {
@@ -193,7 +193,7 @@ export class PaperSideSheet extends LitElement implements ManagedOverlay {
         justify-content: flex-end;
         gap: 8px;
         padding: 12px 16px;
-        border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        border-top: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
       }
 
       footer.has-actions {

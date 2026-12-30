@@ -75,8 +75,11 @@ const HELPERS = { count, equal, input, key, settle, type, until, wait };
 let here: { path: string; width: number; view: View; errors: string[] } | undefined;
 
 /** Abre una página, o devuelve la que ya está abierta. `errors`: los que haya dado desde que se abrió. */
-async function open(path: string, width = 1280, height = 900) {
-  if (here?.path === path && here.width === width) return here;
+async function open(path: string, width = 1280, height = 900, theme: 'light' | 'system' = 'light') {
+  if (theme === 'light' && here?.path === path && here.width === width) return here;
+  // En claro, tenga lo que tenga el sistema donde se prueba.
+  const pinned = theme === 'light' && localStorage.getItem('paper-theme') === null;
+  if (pinned) localStorage.setItem('paper-theme', 'light');
   const frame = document.createElement('iframe');
   frame.style.cssText = `display: block; width: ${width}px; height: ${height}px; border: 0`;
   frame.src = ROOT + path;
@@ -100,6 +103,7 @@ async function open(path: string, width = 1280, height = 900) {
   await until(() => view.document.readyState === 'complete', `${path}: termina de cargar`, 15000);
   await until(() => !view.document.querySelector(':not(:defined)'), `${path}: todo definido`);
   await view.document.fonts.ready;
+  if (pinned) localStorage.removeItem('paper-theme');
   here = { path, width, view, errors };
   return here;
 }
@@ -285,7 +289,7 @@ function drawn({ path }: Page) {
 }
 
 function accessible({ path }: Page) {
-  test(`${path}: axe-core no encuentra nada`, async () => {
+  test(`${path}: axe-core no encuentra nada, y en oscuro se lee todo`, async () => {
     const { view } = await open(path);
     for (const element of deep(view.document.body)) {
       for (const animation of element.getAnimations()) if (Number.isFinite(Number(animation.effect?.getComputedTiming().endTime))) animation.finish();
@@ -299,10 +303,26 @@ function accessible({ path }: Page) {
       view.document.head.append(script);
       await until(() => view.axe, 'carga axe-core');
     }
-    const { violations } = await view.axe.run(view.document, { resultTypes: ['violations'], elementRef: true, iframes: false });
     const tell = (rule: string, node: NodeResult & { element?: HTMLElement }) =>
       KNOWN.some((one) => one.rule === rule && one.applies(node.element!)) ? [] : [`${rule} en ${node.target.flat().join(' > ')}: ${[...node.any, ...node.all, ...node.none][0]?.message ?? ''}`];
-    equal(violations.flatMap((one) => one.nodes.flatMap((node) => tell(one.id, node))).join(' · '), '', 'avisos');
+    const found = async (more = {}) => {
+      const { violations } = await view.axe.run(view.document, { resultTypes: ['violations'], elementRef: true, iframes: false, ...more });
+      return violations.flatMap((one) => one.nodes.flatMap((node) => tell(one.id, node))).join(' · ');
+    };
+    const root = view.document.documentElement;
+    const theme = async (scheme: string) => {
+      root.style.colorScheme = scheme;
+      // Los colores que cambian poco a poco, ya en su sitio.
+      await wait(50);
+      for (const element of deep(view.document.body)) for (const animation of element.getAnimations()) if (Number.isFinite(Number(animation.effect?.getComputedTiming().endTime))) animation.finish();
+    };
+    await theme('light');
+    const light = await found();
+    await theme('dark');
+    const dark = await found({ runOnly: ['color-contrast'] });
+    root.style.colorScheme = 'light';
+    equal(light, '', 'avisos');
+    equal(dark, '', 'avisos en oscuro');
   });
 }
 
@@ -361,6 +381,34 @@ function frame(path: string) {
     button.click();
     await until(() => copied, 'copia');
     equal(copied, code.textContent, 'lo copiado');
+  });
+
+  test('el tema: el del sistema, salvo que se elija otro con el botón; vale también en los dibujos y en la página siguiente', async () => {
+    localStorage.removeItem('paper-theme');
+    const first = await open(path, 1280, 900, 'system');
+    const button = first.view.document.querySelector<HTMLElement>('.theme')!;
+    const back = (view: View) => getComputedStyle(view.document.body).backgroundColor;
+    // El navegador de las pruebas puede estar en cualquiera de los dos.
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const [system, other] = dark ? ['rgb(33, 33, 33)', 'rgb(248, 249, 250)'] : ['rgb(248, 249, 250)', 'rgb(33, 33, 33)'];
+    const [toOther, toSystem] = dark ? ['Poner el tema claro', 'Poner el tema oscuro'] : ['Poner el tema oscuro', 'Poner el tema claro'];
+    equal(getComputedStyle(first.view.document.documentElement).colorScheme, 'light dark', 'los dos, según el sistema');
+    equal(back(first.view), system, 'el del sistema');
+    equal(button.getAttribute('aria-label'), toOther, 'lo que hace');
+    try {
+      button.click();
+      equal(back(first.view), other, 'el otro');
+      equal(button.getAttribute('aria-label'), toSystem, 'ahora vuelve');
+      const drawing = first.view.document.querySelector<HTMLIFrameElement>('iframe.anatomy');
+      if (drawing) equal(drawing.contentDocument!.documentElement.style.colorScheme, dark ? 'light' : 'dark', 'el dibujo');
+      const again = await open(path, 1281);
+      equal(back(again.view), other, 'se recuerda');
+      again.view.document.querySelector<HTMLElement>('.theme')!.click();
+      equal(back(again.view), system, 'y vuelve');
+      equal(localStorage.getItem('paper-theme'), null, 'sin nada elegido, sigue al sistema');
+    } finally {
+      localStorage.removeItem('paper-theme');
+    }
   });
 
   test('copiar: el código tal cual, y se avisa', async () => {

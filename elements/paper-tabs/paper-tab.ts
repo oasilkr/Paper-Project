@@ -84,7 +84,7 @@ export class PaperTab extends PaperRippleBehavior {
     }
 
     paper-ripple {
-      color: var(--paper-tab-ink, var(--paper-indigo-500, #3f51b5));
+      color: var(--paper-tab-ink, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
     }
 
     .tab-content > ::slotted(a) {

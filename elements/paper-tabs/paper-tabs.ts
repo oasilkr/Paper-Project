@@ -146,7 +146,7 @@ export class PaperTabs extends IronMenubarElement {
       bottom: 0;
       left: 0;
       right: 0;
-      border-bottom: 2px solid var(--paper-tabs-selection-bar-color, var(--paper-indigo-500, #3f51b5));
+      border-bottom: 2px solid var(--paper-tabs-selection-bar-color, var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da)));
       transform: scale(0);
       transform-origin: left center;
       transition: transform;

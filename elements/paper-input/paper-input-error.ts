@@ -23,7 +23,7 @@ export class PaperInputError extends LitElement implements PaperInputAddon {
       flex: 1 1 0;
       min-width: 0;
       visibility: hidden;
-      color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
+      color: var(--paper-input-container-invalid-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
       ${paperFontCaption}
       transition: grid-template-rows 0.2s ease-in-out;
     }

@@ -65,7 +65,7 @@ export class PaperSnackbar extends PaperToast {
         min-height: 48px;
         padding: 6px 8px 6px 16px;
         border-radius: 4px;
-        background-color: var(--paper-snackbar-background, #313033);
+        background-color: var(--paper-snackbar-background, light-dark(#313033, #424242));
         color: var(--paper-snackbar-color, #f4eff4);
         box-shadow:
           0 3px 5px -1px rgba(0, 0, 0, 0.2),

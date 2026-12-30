@@ -210,7 +210,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
       overflow-y: auto;
       overscroll-behavior: contain;
       border-radius: 2px;
-      background: var(--paper-autocomplete-background, var(--primary-background-color, #fff));
+      background: var(--paper-autocomplete-background, var(--primary-background-color, light-dark(#fff, #303030)));
       box-shadow: var(
         --shadow-elevation-4dp,
         0 4px 5px 0 rgba(0, 0, 0, 0.14),
@@ -230,7 +230,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
     /* La opción marcada con las flechas: el foco sigue en el campo. */
     [data-active],
     ::slotted([data-active]) {
-      background: var(--paper-autocomplete-active-background, rgba(0, 0, 0, 0.12));
+      background: var(--paper-autocomplete-active-background, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12)));
     }
 
     /* Títulos de grupo. */
@@ -239,13 +239,13 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
       padding: 8px 16px 4px;
       font-size: 12px;
       font-weight: 500;
-      color: var(--secondary-text-color, #737373);
+      color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
     }
 
     .empty,
     .loading {
       padding: 8px 16px;
-      color: var(--secondary-text-color, #737373);
+      color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
     }
 
     @media (forced-colors: active) {

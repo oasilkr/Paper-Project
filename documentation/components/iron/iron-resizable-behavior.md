@@ -26,7 +26,13 @@ Cuando un componente necesita saber cuánto mide.
   class MiAncho extends IronResizableMixin(LitElement) {
     static properties = { ancho: { state: true } };
     static styles = css`
-      :host { display: block; padding: 16px; margin-bottom: 16px; background: #e8eaf6; }
+      :host {
+        display: block;
+        padding: 16px;
+        margin-bottom: 16px;
+        background: #e8eaf6;
+        color: #212121;
+      }
     `;
 
     constructor() {

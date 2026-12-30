@@ -129,4 +129,92 @@ Un color principal muy claro da problemas donde lleva texto blanco encima, como 
 
 ## El tema oscuro
 
-Todavía no lo hay. Cambiar solo el fondo y el texto no basta: varios componentes tienen grises propios, pensados para un fondo claro.
+Cada componente trae sus colores de los dos temas y usa los que tocan donde está. Cuál toca lo decide la página, con `color-scheme`, que es CSS del navegador:
+
+| Lo que escribe | Lo que pasa |
+| --- | --- |
+| Nada | Todo en claro |
+| `html { color-scheme: light dark; }` | Lo que cada persona tenga puesto en su sistema |
+| `html { color-scheme: dark; }` | Siempre en oscuro |
+| `.panel { color-scheme: dark; }` | Solo esa zona |
+
+No hay que importar nada ni poner atributos. El fondo y el texto de la página, o de la zona, son suyos: el texto que usted escribe dentro de una tarjeta es del color de la página.
+
+```css
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: light-dark(#fff, #212121);
+  color: light-dark(#212121, #fff);
+}
+```
+
+Una zona oscura dentro de una página clara, y un interruptor que la cambia:
+
+```html demo
+<div id="zona">
+  <paper-toggle-button checked>Oscuro</paper-toggle-button>
+  <paper-card heading="Turno de noche">
+    <div class="card-content">
+      <paper-input label="Quién abre" value="Ana"></paper-input>
+      <paper-checkbox checked>Con llave</paper-checkbox>
+    </div>
+  </paper-card>
+</div>
+
+<style>
+  #zona {
+    color-scheme: dark;
+    padding: 16px;
+    background: light-dark(#fff, #212121);
+    color: light-dark(#212121, #fff);
+  }
+  #zona paper-card { display: block; margin-top: 16px; }
+</style>
+
+<script type="module">
+  const zona = document.getElementById('zona');
+  const oscuro = zona.querySelector('paper-toggle-button');
+  oscuro.addEventListener('change', () => {
+    zona.style.colorScheme = oscuro.checked ? 'dark' : 'light';
+  });
+</script>
+```
+
+```js check
+const zona = stage.querySelector('#zona');
+const tarjeta = stage.querySelector('paper-card');
+const fondo = () => getComputedStyle(tarjeta).backgroundColor;
+equal(fondo(), 'rgb(48, 48, 48)', 'oscura');
+stage.querySelector('paper-toggle-button').click();
+await until(() => fondo() === 'rgb(255, 255, 255)', 'clara');
+stage.querySelector('paper-toggle-button').click();
+await until(() => fondo() === 'rgb(48, 48, 48)', 'y otra vez');
+```
+
+### Sus colores en los dos temas
+
+Una variable con un solo color vale para los dos. Con `light-dark()`, uno para cada uno:
+
+```css
+html {
+  --primary-color: light-dark(#00796b, #80cbc4);
+  --paper-indigo-500: light-dark(#00796b, #80cbc4);
+}
+```
+
+En oscuro el color principal ha de ser claro: es el de los textos elegidos, y lo que va encima de él, como la marca de una casilla, es oscuro. Las barras son la excepción: llevan texto blanco en los dos temas. Si cambia `--primary-color`, póngales el suyo con `--paper-toolbar-background` y `--paper-app-bar-vibrant-background-color`.
+
+### Un fondo suyo
+
+Si a un componente le pone un fondo claro que no cambia, fíjele también el tema claro, y sus textos seguirán siendo oscuros:
+
+```css
+.nota {
+  color-scheme: light;
+  color: #212121;
+  --paper-card-background-color: #fff8e1;
+}
+```

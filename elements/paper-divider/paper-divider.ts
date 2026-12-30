@@ -40,7 +40,7 @@ export class PaperDivider extends LitElement {
       box-sizing: border-box;
       margin: 0;
       border-top: var(--paper-divider-width, 1px) solid
-        var(--paper-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+        var(--paper-divider-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
     }
 
     :host([vertical]) {
@@ -52,7 +52,7 @@ export class PaperDivider extends LitElement {
       vertical-align: middle;
       border-top: 0;
       border-left: var(--paper-divider-width, 1px) solid
-        var(--paper-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+        var(--paper-divider-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
     }
 
     :host([inset]:not([vertical])) {

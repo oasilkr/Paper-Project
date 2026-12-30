@@ -75,14 +75,14 @@ export class PaperCell extends LitElement {
     :host([mono]) {
       font-family: ui-monospace, 'Roboto Mono', Menlo, Consolas, monospace;
       font-size: 13px;
-      color: var(--secondary-text-color, #737373);
+      color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
     }
 
     :host([sticky]) {
       position: sticky;
       z-index: 1;
       background: linear-gradient(var(--_paper-row-fill, transparent), var(--_paper-row-fill, transparent)),
-        var(--paper-table-background, var(--primary-background-color, #fff));
+        var(--paper-table-background, var(--primary-background-color, light-dark(#fff, #303030)));
     }
 
     .content {

@@ -54,7 +54,7 @@ export class PaperIconButton extends IronButtonStateElement {
       }
 
       :host([disabled]) {
-        color: var(--paper-icon-button-disabled-text, var(--disabled-text-color, #9b9b9b));
+        color: var(--paper-icon-button-disabled-text, var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a)));
         cursor: auto;
         pointer-events: none;
       }
@@ -69,7 +69,7 @@ export class PaperIconButton extends IronButtonStateElement {
       }
 
       paper-ripple {
-        color: var(--paper-icon-button-ink-color, var(--primary-text-color, #212121));
+        color: var(--paper-icon-button-ink-color, var(--primary-text-color, light-dark(#212121, #fff)));
         opacity: 0.6;
       }
 

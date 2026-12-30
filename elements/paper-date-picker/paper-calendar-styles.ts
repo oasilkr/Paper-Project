@@ -3,10 +3,10 @@ import { css } from 'lit';
 import { paperMaterialElevation } from '../paper-styles/paper-material-styles.js';
 import { paperFontBody1, paperFontCaption } from '../paper-styles/typography.js';
 
-const selected = css`var(--paper-calendar-selected-color, var(--primary-color, #3f51b5))`;
-const selectedText = css`var(--paper-calendar-selected-text-color, #fff)`;
-const faint = css`var(--secondary-text-color, #737373)`;
-const divider = css`var(--divider-color, rgba(0, 0, 0, 0.12))`;
+const selected = css`var(--paper-calendar-selected-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)))`;
+const selectedText = css`var(--paper-calendar-selected-text-color, light-dark(#fff, #212121))`;
+const faint = css`var(--secondary-text-color, light-dark(#737373, #bcbcbc))`;
+const divider = css`var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)))`;
 
 export const paperCalendarStyles = css`
   :host {
@@ -16,8 +16,8 @@ export const paperCalendarStyles = css`
     max-width: 100%;
     padding: 8px;
     border-radius: 2px;
-    background: var(--paper-calendar-background, var(--primary-background-color, #fff));
-    color: var(--primary-text-color, #212121);
+    background: var(--paper-calendar-background, var(--primary-background-color, light-dark(#fff, #303030)));
+    color: var(--primary-text-color, light-dark(#212121, #fff));
     ${paperFontBody1}
     text-align: center;
     vertical-align: top;
@@ -33,7 +33,7 @@ export const paperCalendarStyles = css`
   }
 
   :host(:disabled) .content {
-    color: var(--disabled-text-color, #9b9b9b);
+    color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
     opacity: 0.6;
   }
 
@@ -92,7 +92,7 @@ export const paperCalendarStyles = css`
   }
 
   .weekdays .current {
-    color: var(--primary-text-color, #212121);
+    color: var(--primary-text-color, light-dark(#212121, #fff));
     font-weight: 700;
   }
 
@@ -210,7 +210,7 @@ export const paperCalendarStyles = css`
   }
 
   .grid button[aria-disabled='true'] {
-    color: var(--disabled-text-color, #9b9b9b);
+    color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
     cursor: default;
   }
 
@@ -273,7 +273,7 @@ export const paperCalendarStyles = css`
   }
 
   :host([solid-range]) .cell:is(.in-range, .range-start, .range-end):not(.preview) button:is(:hover, :focus-visible) {
-    background-color: rgba(255, 255, 255, 0.2);
+    background-color: light-dark(rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.12));
   }
 
   :host([solid-range]) .cell:is(.in-range, .range-start, .range-end) button:focus-visible {
@@ -322,7 +322,7 @@ export const paperCalendarStyles = css`
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: var(--accent-color, #ff4081);
+    background: var(--accent-color, light-dark(#ff4081, #ff80ab));
   }
 
   .choices {
@@ -377,7 +377,7 @@ export const paperCalendarStyles = css`
 
   .footer paper-button[disabled] {
     background: transparent;
-    color: var(--disabled-text-color, #9b9b9b);
+    color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
   }
 
   .footer .today {

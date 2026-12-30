@@ -112,7 +112,7 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
       pointer-events: none;
       opacity: 0.4;
       transition: background-color linear 0.08s;
-      background-color: var(--paper-toggle-button-unchecked-bar-color, #000000);
+      background-color: var(--paper-toggle-button-unchecked-bar-color, light-dark(#000000, #fff));
     }
 
     .toggle-button {
@@ -127,7 +127,7 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
         transform linear 0.08s,
         background-color linear 0.08s;
       will-change: transform;
-      background-color: var(--paper-toggle-button-unchecked-button-color, var(--paper-grey-50, #fafafa));
+      background-color: var(--paper-toggle-button-unchecked-button-color, var(--paper-grey-50, light-dark(#fafafa, #bdbdbd)));
     }
 
     .toggle-button.dragging {
@@ -136,11 +136,11 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
 
     :host([checked]:not(:disabled)) .toggle-bar {
       opacity: 0.5;
-      background-color: var(--paper-toggle-button-checked-bar-color, var(--primary-color, #3f51b5));
+      background-color: var(--paper-toggle-button-checked-bar-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     :host(:disabled) .toggle-bar {
-      background-color: #000;
+      background-color: light-dark(#000, #fff);
       opacity: 0.12;
     }
 
@@ -149,11 +149,11 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
     }
 
     :host([checked]:not(:disabled)) .toggle-button {
-      background-color: var(--paper-toggle-button-checked-button-color, var(--primary-color, #3f51b5));
+      background-color: var(--paper-toggle-button-checked-button-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     :host(:disabled) .toggle-button {
-      background-color: #bdbdbd;
+      background-color: light-dark(#bdbdbd, #616161);
       opacity: 1;
     }
 
@@ -167,11 +167,11 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
       height: 48px;
       opacity: 0.5;
       pointer-events: none;
-      color: var(--paper-toggle-button-unchecked-ink-color, var(--primary-text-color, #212121));
+      color: var(--paper-toggle-button-unchecked-ink-color, var(--primary-text-color, light-dark(#212121, #fff)));
     }
 
     :host([checked]) .toggle-ink {
-      color: var(--paper-toggle-button-checked-ink-color, var(--primary-color, #3f51b5));
+      color: var(--paper-toggle-button-checked-ink-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     .toggle-label {
@@ -180,7 +180,7 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
       vertical-align: middle;
       padding-inline-start: var(--paper-toggle-button-label-spacing, 8px);
       pointer-events: none;
-      color: var(--paper-toggle-button-label-color, var(--primary-text-color, #212121));
+      color: var(--paper-toggle-button-label-color, var(--primary-text-color, light-dark(#212121, #fff)));
     }
 
     /* Sin contenido no se reserva su separación: queda alineado en una fila. */
@@ -189,15 +189,15 @@ export class PaperToggleButton extends PaperCheckedElementBehavior {
     }
 
     :host([invalid]) .toggle-bar {
-      background-color: var(--paper-toggle-button-invalid-bar-color, var(--error-color, #dd2c00));
+      background-color: var(--paper-toggle-button-invalid-bar-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     :host([invalid]) .toggle-button {
-      background-color: var(--paper-toggle-button-invalid-button-color, var(--error-color, #dd2c00));
+      background-color: var(--paper-toggle-button-invalid-button-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     :host([invalid]) .toggle-ink {
-      color: var(--paper-toggle-button-invalid-ink-color, var(--error-color, #dd2c00));
+      color: var(--paper-toggle-button-invalid-ink-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     @media (prefers-reduced-motion: reduce) {

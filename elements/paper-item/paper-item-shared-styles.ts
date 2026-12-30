@@ -21,7 +21,7 @@ export const paperItemSharedStyles = css`
     ${paperFontSubhead}
     border: none;
     outline: none;
-    background: var(--primary-background-color, white);
+    background: var(--primary-background-color, light-dark(white, #303030));
     color: inherit;
     width: 100%;
     text-align: left;
@@ -39,7 +39,7 @@ export const paperItemSharedStyles = css`
 
   :host([disabled]),
   .paper-item[disabled] {
-    color: var(--paper-item-disabled-color, var(--disabled-text-color, #9b9b9b));
+    color: var(--paper-item-disabled-color, var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a)));
     pointer-events: none;
   }
 
@@ -87,7 +87,7 @@ export const paperItemElevationStyles = css`
   :host([elevation='3']),
   :host([elevation='4']),
   :host([elevation='5']) {
-    background: var(--paper-listbox-background-color, var(--primary-background-color, white));
+    background: var(--paper-listbox-background-color, var(--primary-background-color, light-dark(white, #303030)));
     border-radius: 2px;
     margin: 8px 12px;
   }
@@ -283,7 +283,7 @@ export const paperItemSwipeStyles = css`
 
   :host([dismissible][lifted]) .surface {
     border-radius: 2px;
-    background: var(--paper-listbox-background-color, var(--primary-background-color, white));
+    background: var(--paper-listbox-background-color, var(--primary-background-color, light-dark(white, #303030)));
     box-shadow: var(
       --paper-material-elevation-2,
       var(

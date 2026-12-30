@@ -97,9 +97,9 @@ export class PaperExpansionPanel extends LitElement {
         display: block;
         position: relative;
         box-sizing: border-box;
-        background-color: var(--paper-card-background-color, var(--primary-background-color, #fff));
+        background-color: var(--paper-card-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
         border-radius: 2px;
-        color: var(--primary-text-color, #212121);
+        color: var(--primary-text-color, light-dark(#212121, #fff));
         ${paperFontBody1}
         text-align: start;
       }
@@ -133,7 +133,7 @@ export class PaperExpansionPanel extends LitElement {
 
       :host([disabled]) .header {
         cursor: default;
-        color: var(--paper-item-disabled-color, var(--disabled-text-color, #9b9b9b));
+        color: var(--paper-item-disabled-color, var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a)));
       }
 
       .zone {
@@ -190,7 +190,7 @@ export class PaperExpansionPanel extends LitElement {
 
       iron-icon {
         flex: none;
-        color: var(--secondary-text-color, #737373);
+        color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
       }
 
       .before iron-icon {
@@ -213,7 +213,7 @@ export class PaperExpansionPanel extends LitElement {
         justify-content: flex-end;
         gap: 8px;
         padding: 5px 16px;
-        border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        border-top: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
       }
 
       @media (forced-colors: active) {

@@ -46,7 +46,7 @@ export class PaperSegmentedButton extends IronFormFieldMixin(IronMenuElement) im
       box-sizing: border-box;
       max-width: 100%;
       overflow: hidden;
-      border: 1px solid var(--paper-segmented-button-border-color, rgba(0, 0, 0, 0.38));
+      border: 1px solid var(--paper-segmented-button-border-color, light-dark(rgba(0, 0, 0, 0.38), rgba(255, 255, 255, 0.5)));
       border-radius: 6px;
       vertical-align: middle;
     }

@@ -52,8 +52,8 @@ export class PaperFab extends PaperButtonBehavior {
         min-width: 0;
         padding: 16px;
         border-radius: 50%;
-        background: var(--paper-fab-background, var(--accent-color, #ff4081));
-        color: var(--text-primary-color, #fff);
+        background: var(--paper-fab-background, var(--accent-color, light-dark(#ff4081, #ff80ab)));
+        color: var(--text-primary-color, light-dark(#fff, #212121));
         font-family: 'Roboto', 'Noto', sans-serif;
         -webkit-font-smoothing: antialiased;
         outline: none;
@@ -72,14 +72,14 @@ export class PaperFab extends PaperButtonBehavior {
       }
 
       :host([disabled]) {
-        color: var(--paper-fab-disabled-text, #9e9e9e);
-        background: var(--paper-fab-disabled-background, #e0e0e0);
+        color: var(--paper-fab-disabled-text, light-dark(#9e9e9e, #8a8a8a));
+        background: var(--paper-fab-disabled-background, light-dark(#e0e0e0, #424242));
         cursor: auto;
         pointer-events: none;
       }
 
       :host(.keyboard-focus) {
-        background: var(--paper-fab-keyboard-focus-background, #880e4f);
+        background: var(--paper-fab-keyboard-focus-background, light-dark(#880e4f, #f8bbd0));
       }
 
       :host([hidden]) {

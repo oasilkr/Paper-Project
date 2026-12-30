@@ -41,7 +41,7 @@ export class PaperTreeNode extends LitElement {
       :host {
         display: block;
         outline: none;
-        color: var(--primary-text-color, #212121);
+        color: var(--primary-text-color, light-dark(#212121, #fff));
       }
 
       :host([hidden]) {
@@ -64,19 +64,19 @@ export class PaperTreeNode extends LitElement {
       }
 
       #row:hover {
-        background: rgba(0, 0, 0, 0.05);
+        background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
       }
 
       :host(:focus-visible) > #row {
-        box-shadow: inset 0 0 0 2px var(--primary-color, #3f51b5);
+        box-shadow: inset 0 0 0 2px var(--primary-color, light-dark(#3f51b5, #9fa8da));
       }
 
       :host([selected]) > #row {
         background: var(
           --paper-tree-node-selected-background,
-          color-mix(in srgb, var(--paper-tree-node-selected-color, var(--primary-color, #3f51b5)) 14%, transparent)
+          light-dark(color-mix(in srgb, currentColor 14%, transparent), color-mix(in srgb, currentColor 10%, transparent))
         );
-        color: var(--paper-tree-node-selected-color, var(--primary-color, #3f51b5));
+        color: var(--paper-tree-node-selected-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
       }
 
       :host([disabled]) > #row {
@@ -114,14 +114,14 @@ export class PaperTreeNode extends LitElement {
       }
 
       .toggle:hover {
-        background: rgba(0, 0, 0, 0.08);
+        background: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
       }
 
       .icon {
         flex: none;
         --iron-icon-width: 20px;
         --iron-icon-height: 20px;
-        color: var(--paper-tree-node-icon-color, #757575);
+        color: var(--paper-tree-node-icon-color, light-dark(#757575, #bdbdbd));
       }
 
       :host([selected]) .icon {

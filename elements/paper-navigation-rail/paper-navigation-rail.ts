@@ -79,8 +79,8 @@ export class PaperNavigationRail extends NavigationBase {
         width: var(--paper-navigation-rail-width, 72px);
         min-width: 0;
         padding: 8px 0;
-        background: var(--paper-navigation-rail-background-color, var(--primary-background-color, #fff));
-        border-inline-end: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        background: var(--paper-navigation-rail-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
+        border-inline-end: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
         overflow: hidden;
         transition: width 0.2s ease;
         /* Con modal, al cerrarse sigue por encima del contenido hasta que acaba de estrecharse. */

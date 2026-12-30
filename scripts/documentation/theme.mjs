@@ -8,6 +8,16 @@ import { codeText, inline } from './markdown.mjs';
 /** Con más paquetes que estos, solo se dice cuántos. */
 const FEW = 3;
 const COLOR = /^(?:#[\da-f]{3,8}|rgba?\([^()]*\))$/i;
+/** `light-dark(claro, oscuro)`: los dos colores. */
+const BOTH = /^light-dark\(((?:[^(),]|\([^()]*\))+), (.+)\)$/;
+
+const colored = (value) => `<span class="colored"><span class="sample" style="background: ${escape(value)}"></span>${codeText(value)}</span>`;
+
+function shown(value) {
+  const both = BOTH.exec(value);
+  if (both) return `${colored(both[1])}<span class="flags">en oscuro</span>${colored(both[2])}`;
+  return COLOR.test(value) ? colored(value) : codeText(value);
+}
 
 /** Lo que pone el generador donde dice `<!-- tema Colores -->`: la tabla de ese grupo. */
 export const themeTable = (library, about) => (group) => {
@@ -23,7 +33,7 @@ export const themeTable = (library, about) => (group) => {
     const { value, used } = theme.get(name);
     return [
       codeText(name),
-      COLOR.test(value) ? `<span class="colored"><span class="sample" style="background: ${escape(value)}"></span>${codeText(value)}</span>` : codeText(value),
+      shown(value),
       `${inline(says)}<span class="flags">${used.length > FEW ? `en ${used.length} paquetes` : `en ${used.map((one) => codeText(one)).join(', ')}`}</span>`,
     ];
   });

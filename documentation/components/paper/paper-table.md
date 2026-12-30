@@ -438,6 +438,7 @@ Las variables de `paper-row` y `paper-cell`, puestas en la tabla, valen para tod
 ```html demo
 <style>
   .compacta {
+    color-scheme: light;
     --paper-table-row-height: 32px;
     --paper-table-header-height: 32px;
     --paper-cell-padding: 2px 8px;

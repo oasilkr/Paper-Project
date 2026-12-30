@@ -192,7 +192,7 @@ equal(circulo(ancha).offsetWidth > 20, true, 'se ensancha con el texto');
 - **Papel.** `role="status"`: al cambiar, un lector de pantalla lo dice sin mover el foco.
 - **Nombre.** Es `label`. «3» solo no dice de qué: póngale algo como `aria-label` al elemento que la lleva, como «Correo, 3 sin leer» en el ejemplo del botón de icono.
 - **Teclado.** Como en Polymer, recibe el foco. Si el elemento que la lleva ya lo dice todo, quíteselo con `tabindex="-1"`.
-- **Contraste.** Blanco sobre el rosa de serie, `#ff4081`, da 3,3 a 1, poco para un texto de 11 px. Con `--paper-badge-background` más oscuro se lee mejor.
+- **Contraste.** Blanco sobre el rosa de serie, `#ff4081`, da 3,3 a 1, poco para un texto de 11 px. Con `--paper-badge-background` más oscuro se lee mejor. En el tema oscuro es negro sobre un rosa claro, 6,9 a 1.
 
 ## Encaja con
 

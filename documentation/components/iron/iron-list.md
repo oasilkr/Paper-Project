@@ -117,7 +117,7 @@ Con `grid` caben varias por línea. Cada ficha necesita un ancho y un alto fijos
 </iron-list>
 
 <style>
-  .ficha { width: 88px; height: 88px; padding: 8px; }
+  .ficha { width: 88px; height: 88px; padding: 8px; color: #212121; }
 </style>
 
 <script type="module">

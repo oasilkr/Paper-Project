@@ -39,7 +39,7 @@ export class PaperCard extends LitElement {
         display: inline-block;
         position: relative;
         box-sizing: border-box;
-        background-color: var(--paper-card-background-color, var(--primary-background-color, #fff));
+        background-color: var(--paper-card-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
         border-radius: 2px;
         font-family: 'Roboto', 'Noto', sans-serif;
         -webkit-font-smoothing: antialiased;
@@ -72,12 +72,14 @@ export class PaperCard extends LitElement {
         padding: 16px;
         font-size: 24px;
         font-weight: 400;
-        color: var(--paper-card-header-color, #000);
+        color: var(--paper-card-header-color, light-dark(#000, #fff));
       }
 
       .header .title-text.over-image {
         position: absolute;
         bottom: 0;
+        /* La imagen es la misma en los dos temas. */
+        color: var(--paper-card-header-color, #000);
       }
 
       ::slotted(.card-content) {
@@ -86,7 +88,7 @@ export class PaperCard extends LitElement {
       }
 
       ::slotted(.card-actions) {
-        border-top: 1px solid #e8e8e8;
+        border-top: 1px solid light-dark(#e8e8e8, rgba(255, 255, 255, 0.16));
         padding: 5px 16px;
         position: relative;
       }

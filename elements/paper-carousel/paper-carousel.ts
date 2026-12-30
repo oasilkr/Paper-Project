@@ -116,7 +116,7 @@ export class PaperCarousel extends IronSelectableElement {
       }
 
       :host(:focus-visible) {
-        outline: 2px solid var(--primary-color, #3f51b5);
+        outline: 2px solid var(--primary-color, light-dark(#3f51b5, #9fa8da));
         outline-offset: 2px;
       }
 

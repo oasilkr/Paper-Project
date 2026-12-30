@@ -64,7 +64,7 @@ export class PaperNavigationDrawer extends NavigationBase {
         font-size: 16px;
         font-weight: 500;
         line-height: 24px;
-        color: var(--primary-text-color, #212121);
+        color: var(--primary-text-color, light-dark(#212121, #fff));
       }
 
       #headline[hidden] {
@@ -86,7 +86,7 @@ export class PaperNavigationDrawer extends NavigationBase {
         font-size: 12px;
         font-weight: 500;
         line-height: 16px;
-        color: var(--secondary-text-color, #737373);
+        color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
       }
 
       #items ::slotted(paper-divider) {

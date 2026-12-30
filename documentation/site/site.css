@@ -1,14 +1,17 @@
 /* El aspecto de la documentación: el de Paper. Sus piezas van con los colores de
-   serie; aquí solo se colocan. Las medidas, en múltiplos de 8 px. */
+   serie; aquí solo se colocan. Las medidas, en múltiplos de 8 px. Cada color lleva el del
+   tema claro y el del oscuro. */
 
 html {
+  /* El del sistema; con el botón de la cabecera se elige otro. */
+  color-scheme: light dark;
   scroll-padding-top: 88px;
 }
 
 body {
   margin: 0;
-  background: #f8f9fa;
-  color: #212121;
+  background: light-dark(#f8f9fa, #212121);
+  color: light-dark(#212121, #fff);
   font: 400 16px/24px Roboto, Noto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -21,8 +24,8 @@ body {
   top: 8px;
   left: 8px;
   padding: 8px 16px;
-  background: #fff;
-  color: #3f51b5;
+  background: light-dark(#fff, #303030);
+  color: light-dark(#3f51b5, #9fa8da);
   transform: translateY(-64px);
 }
 
@@ -51,10 +54,10 @@ app-header > paper-app-bar,
 .find {
   position: absolute;
   inset: 0;
-  background: #fff;
-  color: #212121;
+  background: light-dark(#fff, #303030);
+  color: light-dark(#212121, #fff);
   --paper-search-height: 64px;
-  --paper-search-background-color: #fff;
+  --paper-search-background-color: light-dark(#fff, #303030);
   font-size: 16px;
   visibility: hidden;
   transform: translateX(100%);
@@ -106,15 +109,15 @@ app-drawer nav {
 .pages {
   flex: 1;
   overflow-y: auto;
-  background: #f2f3f4;
-  color: #606060;
+  background: light-dark(#f2f3f4, #292929);
+  color: light-dark(#606060, #bcbcbc);
   font-size: 15px;
 }
 
 .version {
   margin: 0;
   padding: 24px 16px 8px 32px;
-  color: #000;
+  color: light-dark(#000, #fff);
 }
 
 .version a {
@@ -127,13 +130,13 @@ app-drawer nav {
 }
 
 .group + .group {
-  border-top: 1px solid #dbdbdb;
+  border-top: 1px solid light-dark(#dbdbdb, #424242);
 }
 
 .group > p {
   margin: 0;
   padding: 5px 16px 5px 32px;
-  color: #000;
+  color: light-dark(#000, #fff);
   font-weight: 700;
 }
 
@@ -145,8 +148,8 @@ app-drawer nav {
 
 /* El rojo de Polymer, un poco más oscuro para que se lea sobre el gris. */
 .pages paper-item[aria-current] {
-  box-shadow: inset 4px 0 #d22048;
-  color: #d22048;
+  box-shadow: inset 4px 0 light-dark(#d22048, #ff8a9f);
+  color: light-dark(#d22048, #ff8a9f);
 }
 
 @media (forced-colors: active) {
@@ -162,7 +165,7 @@ app-drawer nav {
 
 /* La fila marcada, en gris, como en las listas. */
 .index paper-item[aria-current] {
-  background: rgba(0, 0, 0, 0.12);
+  background: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
   font-weight: 500;
 }
 
@@ -193,7 +196,7 @@ nav.around {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-top: 64px;
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
   padding-top: 8px;
 }
 
@@ -275,7 +278,7 @@ main > h2 {
 }
 
 :is(section, main, .note, .lead, paper-cell) a[href]:not(paper-tab > a) {
-  color: #3f51b5;
+  color: light-dark(#3f51b5, #9fa8da);
 }
 
 .anchor {
@@ -310,7 +313,7 @@ code.long {
 }
 
 .facts dt {
-  color: #616161;
+  color: light-dark(#616161, #bcbcbc);
   font-size: 14px;
   line-height: 20px;
 }
@@ -328,7 +331,7 @@ code.long {
 
 .note iron-icon {
   flex: none;
-  color: #616161;
+  color: light-dark(#616161, #bcbcbc);
 }
 
 .note p {
@@ -337,7 +340,7 @@ code.long {
 
 .proof {
   display: block;
-  color: #616161;
+  color: light-dark(#616161, #bcbcbc);
   font-size: 14px;
   line-height: 20px;
 }
@@ -347,7 +350,7 @@ code.long {
 .code {
   position: relative;
   margin-top: 16px;
-  background: #f5f5f5;
+  background: light-dark(#f5f5f5, #292929);
 }
 
 .code pre {
@@ -366,8 +369,8 @@ code.long {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: #f5f5f5;
-  color: #616161;
+  background: light-dark(#f5f5f5, #292929);
+  color: light-dark(#616161, #bcbcbc);
 }
 
 .install {
@@ -393,29 +396,29 @@ code.long {
 }
 
 .c-com {
-  color: #616161;
+  color: light-dark(#616161, #bcbcbc);
 }
 
 .c-str {
-  color: #2e7d32;
+  color: light-dark(#2e7d32, #a5d6a7);
 }
 
 .c-num,
 .c-var {
-  color: #ad1457;
+  color: light-dark(#ad1457, #f48fb1);
 }
 
 .c-key {
-  color: #6a1b9a;
+  color: light-dark(#6a1b9a, #ce93d8);
 }
 
 .c-tag {
-  color: #283593;
+  color: light-dark(#283593, #9fa8da);
 }
 
 .c-att,
 .c-prop {
-  color: #00695c;
+  color: light-dark(#00695c, #80cbc4);
 }
 
 /* ---------- ejemplos, tablas y árbol ---------- */
@@ -435,14 +438,14 @@ section > paper-card {
 
 .example .code {
   margin-top: 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
 }
 
 .needs {
   margin: 0;
   padding: 0 16px 16px;
-  background: #f5f5f5;
-  color: #616161;
+  background: light-dark(#f5f5f5, #292929);
+  color: light-dark(#616161, #bcbcbc);
   font-size: 14px;
   line-height: 20px;
 }
@@ -469,7 +472,7 @@ section > paper-card {
   gap: 16px;
   align-content: start;
   padding: 16px 24px 24px;
-  border-left: 1px solid rgba(0, 0, 0, 0.12);
+  border-left: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
 }
 
 /* Con muchos controles: el componente arriba, y ellos debajo, en columnas. */
@@ -486,7 +489,7 @@ section > paper-card {
   gap: 8px 24px;
   align-items: center;
   border-left: 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
 }
 
 /* Lo que se enciende y los colores, cada uno desde su fila. */
@@ -526,14 +529,14 @@ section > paper-card {
   width: 16px;
   height: 16px;
   margin-right: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
   border-radius: 2px;
   vertical-align: -4px;
 }
 
 .flags {
   display: block;
-  color: #616161;
+  color: light-dark(#616161, #bcbcbc);
   font-size: 12px;
   line-height: 16px;
 }
@@ -572,7 +575,7 @@ section > paper-card {
 }
 
 .legend > :is(li:hover, .on) {
-  background: rgba(0, 0, 0, 0.12);
+  background: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
 }
 
 section > paper-expansion-panel {
@@ -599,7 +602,7 @@ section > paper-expansion-panel {
   nav.index p {
     margin: 0;
     padding: 0 16px 8px;
-    color: #616161;
+    color: light-dark(#616161, #bcbcbc);
     font-size: 14px;
     line-height: 20px;
   }
@@ -641,6 +644,6 @@ section > paper-expansion-panel {
 
   .controls {
     border-left: 0;
-    border-top: 1px solid rgba(0, 0, 0, 0.12);
+    border-top: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
   }
 }

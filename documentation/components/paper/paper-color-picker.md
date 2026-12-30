@@ -109,7 +109,8 @@ equal(marcada.dataset.color, '#2196f3', 'y al revés');
 ```html demo
 <paper-color-picker id="fondo" value="#ffe082" no-hex aria-label="Color de la nota">
 </paper-color-picker>
-<paper-card id="nota" style="--paper-card-background-color: #ffe082">
+<paper-card id="nota"
+  style="color-scheme: light; color: #212121; --paper-card-background-color: #ffe082">
   <div class="card-content">Comprar café</div>
 </paper-card>
 

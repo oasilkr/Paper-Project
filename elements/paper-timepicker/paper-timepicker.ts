@@ -170,15 +170,15 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
       .toggle {
         margin-inline: 4px -8px;
-        color: var(--paper-timepicker-icon-color, var(--secondary-text-color, #737373));
+        color: var(--paper-timepicker-icon-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
       }
 
       .toggle[aria-expanded='true'] {
-        color: var(--primary-color, #3f51b5);
+        color: var(--primary-color, light-dark(#3f51b5, #9fa8da));
       }
 
       .toggle[disabled] {
-        color: var(--disabled-text-color, #9b9b9b);
+        color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
       }
 
       .popup {
@@ -186,7 +186,7 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
         overflow-y: auto;
         overscroll-behavior: contain;
         border-radius: 2px;
-        background: var(--paper-timepicker-background, var(--primary-background-color, #fff));
+        background: var(--paper-timepicker-background, var(--primary-background-color, light-dark(#fff, #303030)));
         box-shadow: var(
           --shadow-elevation-4dp,
           0 4px 5px 0 rgba(0, 0, 0, 0.14),
@@ -230,8 +230,8 @@ export class PaperTimepicker extends IronFormFieldMixin(IronValidatableMixin(Lit
 
       .column paper-item.iron-selected,
       .column paper-item[data-chosen] {
-        background: var(--paper-timepicker-selected-background, var(--primary-color, #3f51b5));
-        color: var(--paper-timepicker-selected-color, #fff);
+        background: var(--paper-timepicker-selected-background, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
+        color: var(--paper-timepicker-selected-color, light-dark(#fff, #212121));
         font-weight: 500;
       }
 

@@ -6,9 +6,9 @@ export const paperSwatchPickerStyles = css`
     position: relative;
     outline: none;
     --swatch-size: var(--paper-swatch-picker-color-size, 20px);
-    --swatch-accent: var(--paper-indigo-500, #3f51b5);
-    --swatch-muted: var(--secondary-text-color, #737373);
-    --swatch-line: var(--divider-color, rgba(0, 0, 0, 0.12));
+    --swatch-accent: var(--paper-indigo-500, light-dark(#3f51b5, #9fa8da));
+    --swatch-muted: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
+    --swatch-line: var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
   }
 
   :host([hidden]) {
@@ -17,7 +17,7 @@ export const paperSwatchPickerStyles = css`
 
   :host(:disabled) {
     cursor: auto;
-    color: var(--disabled-text-color, #9b9b9b);
+    color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
   }
 
   :host([inline]:disabled) .panel {
@@ -39,8 +39,8 @@ export const paperSwatchPickerStyles = css`
     width: max-content;
     min-width: min(312px, calc(var(--swatch-size) * 14 + 32px));
     max-width: calc(100vw - 16px);
-    color: var(--primary-text-color, #212121);
-    background: var(--primary-background-color, #fff);
+    color: var(--primary-text-color, light-dark(#212121, #fff));
+    background: var(--primary-background-color, light-dark(#fff, #303030));
     font-family: Roboto, Noto, sans-serif;
     font-size: 13px;
     font-weight: 400;
@@ -187,11 +187,11 @@ export const paperSwatchPickerStyles = css`
 
   .swatch[aria-selected='true'] {
     z-index: 1;
-    box-shadow: 0 0 0 2px #212121;
+    box-shadow: 0 0 0 2px light-dark(#212121, #fff);
   }
 
   .swatch[aria-selected='true']::after {
-    box-shadow: inset 0 0 0 2px #fff;
+    box-shadow: inset 0 0 0 2px light-dark(#fff, #212121);
   }
 
   .swatch:focus-visible {
@@ -201,7 +201,7 @@ export const paperSwatchPickerStyles = css`
   }
 
   .swatch:focus-visible::after {
-    box-shadow: inset 0 0 0 1px #fff;
+    box-shadow: inset 0 0 0 1px light-dark(#fff, #212121);
   }
 
   .empty {
@@ -231,24 +231,24 @@ export const paperSwatchPickerStyles = css`
   }
 
   .scroller::-webkit-scrollbar-track {
-    background: var(--paper-grey-100, #f5f5f5);
+    background: var(--paper-grey-100, light-dark(#f5f5f5, #424242));
     border-radius: 5px;
   }
 
   .scroller::-webkit-scrollbar-thumb {
-    background: var(--paper-grey-400, #bdbdbd);
-    border: 2px solid var(--paper-grey-100, #f5f5f5);
+    background: var(--paper-grey-400, light-dark(#bdbdbd, #757575));
+    border: 2px solid var(--paper-grey-100, light-dark(#f5f5f5, #424242));
     border-radius: 5px;
   }
 
   .scroller::-webkit-scrollbar-thumb:hover {
-    background: var(--paper-grey-600, #757575);
+    background: var(--paper-grey-600, light-dark(#757575, #bdbdbd));
   }
 
   @supports not selector(::-webkit-scrollbar) {
     .scroller {
       scrollbar-width: thin;
-      scrollbar-color: var(--paper-grey-400, #bdbdbd) var(--paper-grey-100, #f5f5f5);
+      scrollbar-color: var(--paper-grey-400, light-dark(#bdbdbd, #757575)) var(--paper-grey-100, light-dark(#f5f5f5, #424242));
     }
   }
 
@@ -345,7 +345,7 @@ export const paperSwatchPickerStyles = css`
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    border: 1px solid rgba(0, 0, 0, 0.12);
+    border: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
     background: var(--swatch, #fff);
   }
 
@@ -377,7 +377,7 @@ export const paperSwatchPickerStyles = css`
   }
 
   .footer paper-icon-button[disabled] {
-    color: var(--disabled-text-color, #9b9b9b);
+    color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
   }
 
   /* ------------------------------------------------------------- valores */
@@ -428,7 +428,7 @@ export const paperSwatchPickerStyles = css`
   }
 
   .codes paper-icon-button[disabled] {
-    color: var(--disabled-text-color, #9b9b9b);
+    color: var(--disabled-text-color, light-dark(#9b9b9b, #8a8a8a));
   }
 
   /*

@@ -69,9 +69,9 @@ export class PaperBadge extends LitElement {
         margin-bottom: var(--paper-badge-margin-bottom, 0px);
         width: var(--paper-badge-width, 20px);
         height: var(--paper-badge-height, 20px);
-        background-color: var(--paper-badge-background, var(--accent-color, #ff4081));
+        background-color: var(--paper-badge-background, var(--accent-color, light-dark(#ff4081, #ff80ab)));
         opacity: var(--paper-badge-opacity, 1);
-        color: var(--paper-badge-text-color, white);
+        color: var(--paper-badge-text-color, light-dark(white, #212121));
       }
 
       @media (forced-colors: active) {

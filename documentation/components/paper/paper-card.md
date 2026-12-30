@@ -151,6 +151,8 @@ Mide lo que su contenido. El ancho y los márgenes de fuera se ponen con CSS nor
 ```html demo
 <style>
   .nota {
+    color-scheme: light;
+    color: #212121;
     width: 260px;
     --paper-card-background-color: #fff8e1;
     --paper-card-header-color: #5d4037;

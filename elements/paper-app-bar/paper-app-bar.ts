@@ -70,8 +70,8 @@ export class PaperAppBar extends LitElement {
     paperFontCommonBase,
     css`
       :host {
-        --_bg: var(--paper-app-bar-background-color, var(--primary-background-color, #fff));
-        --_fg: var(--paper-app-bar-color, var(--primary-text-color, #212121));
+        --_bg: var(--paper-app-bar-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
+        --_fg: var(--paper-app-bar-color, var(--primary-text-color, light-dark(#212121, #fff)));
         display: block;
         box-sizing: border-box;
         width: 100%;
@@ -95,12 +95,12 @@ export class PaperAppBar extends LitElement {
         min-height: var(--paper-app-bar-height, 64px);
         padding: 0 16px;
         background: var(--_bg);
-        border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        border-bottom: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
       }
 
       :host([position='bottom']) #bar {
         border-bottom: none;
-        border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+        border-top: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
       }
 
       :host([vibrant]) #bar {

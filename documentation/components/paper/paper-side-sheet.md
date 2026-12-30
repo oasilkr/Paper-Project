@@ -208,6 +208,7 @@ La hoja mide siempre lo mismo; lo que crece y se encoge es el elemento, que la r
 ```html demo
 <style>
   .papel {
+    color-scheme: light;
     --paper-side-sheet-width: 240px;
     --paper-side-sheet-background-color: #eceff1;
   }

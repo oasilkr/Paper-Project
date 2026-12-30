@@ -103,7 +103,7 @@ El fondo de la elegida es un tinte de su propio color:
 
 ```html demo
 <style>
-  .fuego { --paper-segment-selected-color: #bf360c; }
+  .fuego { --paper-segment-selected-color: light-dark(#bf360c, #ffab91); }
 </style>
 
 <paper-segmented-button class="fuego" aria-label="Potencia" selected="alta">

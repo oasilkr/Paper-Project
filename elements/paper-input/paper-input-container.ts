@@ -82,7 +82,7 @@ export class PaperInputContainer extends LitElement {
     .focused-line {
       position: absolute;
       inset: 0;
-      border-bottom: 2px solid var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
+      border-bottom: 2px solid var(--paper-input-container-focus-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
       transform-origin: center center;
       transform: scale3d(0, 1, 1);
     }
@@ -93,7 +93,7 @@ export class PaperInputContainer extends LitElement {
     }
 
     .underline.is-invalid .focused-line {
-      border-color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
+      border-color: var(--paper-input-container-invalid-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
       transform: none;
       transition: transform 0.25s;
     }
@@ -101,12 +101,12 @@ export class PaperInputContainer extends LitElement {
     .unfocused-line {
       position: absolute;
       inset: 0;
-      border-bottom: 1px solid var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      border-bottom: 1px solid var(--paper-input-container-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
     }
 
     :host([disabled]) .unfocused-line {
       border-bottom: 1px dashed;
-      border-color: var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      border-color: var(--paper-input-container-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
     }
 
     .input-wrapper {
@@ -121,15 +121,15 @@ export class PaperInputContainer extends LitElement {
       flex: 1 1 auto;
       position: relative;
       max-width: 100%;
-      --_label: var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      --_label: var(--paper-input-container-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
     }
 
     .input-content.label-is-highlighted {
-      --_label: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
+      --_label: var(--paper-input-container-focus-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     .input-content.is-invalid {
-      --_label: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
+      --_label: var(--paper-input-container-invalid-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     .input-content ::slotted(label),
@@ -217,11 +217,11 @@ export class PaperInputContainer extends LitElement {
     }
 
     .add-on-content.is-invalid ::slotted(*) {
-      color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
+      color: var(--paper-input-container-invalid-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     .add-on-content.is-highlighted ::slotted(*) {
-      color: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
+      color: var(--paper-input-container-focus-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     /*
@@ -283,7 +283,7 @@ export class PaperInputContainer extends LitElement {
       min-width: 0;
       margin: 0;
       padding: 0 7px;
-      border: 1px solid var(--paper-input-container-color, var(--secondary-text-color, #737373));
+      border: 1px solid var(--paper-input-container-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
       border-radius: 4px;
       text-align: inherit;
       pointer-events: none;
@@ -317,11 +317,11 @@ export class PaperInputContainer extends LitElement {
     .input-wrapper.is-highlighted .outline {
       padding: 0 6px;
       border-width: 2px;
-      border-color: var(--paper-input-container-focus-color, var(--primary-color, #3f51b5));
+      border-color: var(--paper-input-container-focus-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     .input-wrapper.is-invalid .outline {
-      border-color: var(--paper-input-container-invalid-color, var(--error-color, #dd2c00));
+      border-color: var(--paper-input-container-invalid-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     @media (prefers-reduced-motion: reduce) {

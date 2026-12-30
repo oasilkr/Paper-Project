@@ -6,6 +6,7 @@ Lo que ha cambiado en cada versión, de la más nueva a la más antigua. Lo de c
 
 Sin publicar.
 
+- Tema oscuro en todos los componentes: con `color-scheme` en la página, o en una parte de ella, usan sus colores oscuros. Sin ponerlo, nada cambia. Está en [Los colores de su aplicación](getting-started/theming.md#el-tema-oscuro).
 - `paper-autocomplete`, `paper-country-picker`, `paper-search`, `paper-timepicker`: Intro envía el formulario, como en `paper-input`. Si hay una opción marcada, la elige.
 - `paper-input`, `paper-date-picker`: con Intro se pulsa el botón de envío también si es un `paper-button`, y si está deshabilitado no se envía.
 - `paper-button`: con `type="submit"`, su `name` y su `value` van con el formulario y en `event.submitter`. Uno plano se distingue cuando está activo o tiene el foco del teclado: lleva un velo del color de su letra.

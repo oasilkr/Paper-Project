@@ -85,14 +85,14 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
       bottom: auto;
       width: var(--calculated-paper-radio-button-ink-size);
       height: var(--calculated-paper-radio-button-ink-size);
-      color: var(--paper-radio-button-unchecked-ink-color, var(--primary-text-color, #212121));
+      color: var(--paper-radio-button-unchecked-ink-color, var(--primary-text-color, light-dark(#212121, #fff)));
       opacity: 0.6;
       pointer-events: none;
       transform: translate(-50%, -50%);
     }
 
     #ink[checked] {
-      color: var(--paper-radio-button-checked-ink-color, var(--primary-color, #3f51b5));
+      color: var(--paper-radio-button-checked-ink-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     #offRadio,
@@ -107,20 +107,20 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
     }
 
     #offRadio {
-      border: 2px solid var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
+      border: 2px solid var(--paper-radio-button-unchecked-color, var(--primary-text-color, light-dark(#212121, #fff)));
       background-color: var(--paper-radio-button-unchecked-background-color, transparent);
       transition: border-color 0.28s;
     }
 
     #onRadio {
-      background-color: var(--paper-radio-button-checked-color, var(--primary-color, #3f51b5));
+      background-color: var(--paper-radio-button-checked-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
       transform: scale(0);
       transition: transform ease 0.28s;
       will-change: transform;
     }
 
     :host([checked]) #offRadio {
-      border-color: var(--paper-radio-button-checked-color, var(--primary-color, #3f51b5));
+      border-color: var(--paper-radio-button-checked-color, var(--primary-color, light-dark(#3f51b5, #9fa8da)));
     }
 
     :host([checked]) #onRadio {
@@ -134,7 +134,7 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
       vertical-align: middle;
       margin-left: var(--paper-radio-button-label-spacing, 10px);
       white-space: normal;
-      color: var(--paper-radio-button-label-color, var(--primary-text-color, #212121));
+      color: var(--paper-radio-button-label-color, var(--primary-text-color, light-dark(#212121, #fff)));
     }
 
     #radioLabel:dir(rtl) {
@@ -143,16 +143,16 @@ export class PaperRadioButton extends PaperCheckedElementBehavior {
     }
 
     :host([invalid]:not([checked])) #offRadio {
-      border-color: var(--paper-radio-button-error-color, var(--error-color, #dd2c00));
+      border-color: var(--paper-radio-button-error-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     :host(:disabled) #offRadio {
-      border-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
+      border-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, light-dark(#212121, #fff)));
       opacity: 0.5;
     }
 
     :host([checked]:disabled) #onRadio {
-      background-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, #212121));
+      background-color: var(--paper-radio-button-unchecked-color, var(--primary-text-color, light-dark(#212121, #fff)));
       opacity: 0.5;
     }
 

@@ -182,8 +182,8 @@ export class PaperTable extends LitElement {
       ${paperFontCommonBase}
       font-size: 14px;
       line-height: 20px;
-      color: var(--paper-table-color, var(--primary-text-color, #212121));
-      background: var(--paper-table-background, var(--primary-background-color, #fff));
+      color: var(--paper-table-color, var(--primary-text-color, light-dark(#212121, #fff)));
+      background: var(--paper-table-background, var(--primary-background-color, light-dark(#fff, #303030)));
     }
 
     :host([hidden]) {
@@ -219,14 +219,14 @@ export class PaperTable extends LitElement {
       grid-column: 1 / -1;
       position: sticky;
       z-index: 3;
-      background: var(--paper-table-header-background, var(--paper-table-background, var(--primary-background-color, #fff)));
+      background: var(--paper-table-header-background, var(--paper-table-background, var(--primary-background-color, light-dark(#fff, #303030))));
     }
 
     #header {
       top: 0;
       min-height: var(--paper-table-header-height, 42px);
-      border-bottom: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
-      color: var(--paper-table-header-color, rgba(0, 0, 0, 0.66));
+      border-bottom: 1px solid var(--paper-table-divider-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
+      color: var(--paper-table-header-color, light-dark(rgba(0, 0, 0, 0.66), rgba(255, 255, 255, 0.7)));
       font-size: 13px;
       font-weight: 500;
     }
@@ -236,7 +236,7 @@ export class PaperTable extends LitElement {
       /* Su raya tapa la de la última fila: si no, saldría doble. */
       margin-top: -1px;
       min-height: var(--paper-table-row-height, 42px);
-      border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+      border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
       font-weight: 500;
     }
 
@@ -310,7 +310,7 @@ export class PaperTable extends LitElement {
     }
 
     .sort:focus-visible {
-      outline: 2px solid var(--primary-color, #3f51b5);
+      outline: 2px solid var(--primary-color, light-dark(#3f51b5, #9fa8da));
       outline-offset: 2px;
     }
 
@@ -332,7 +332,7 @@ export class PaperTable extends LitElement {
     }
 
     .sort[active] {
-      color: var(--paper-table-color, var(--primary-text-color, #212121));
+      color: var(--paper-table-color, var(--primary-text-color, light-dark(#212121, #fff)));
     }
 
     .sort[active] .arrow {
@@ -344,8 +344,8 @@ export class PaperTable extends LitElement {
     }
 
     paper-checkbox {
-      --paper-checkbox-unchecked-color: var(--paper-table-checkbox-color, var(--secondary-text-color, #737373));
-      --paper-checkbox-unchecked-ink-color: var(--paper-table-checkbox-color, var(--secondary-text-color, #737373));
+      --paper-checkbox-unchecked-color: var(--paper-table-checkbox-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
+      --paper-checkbox-unchecked-ink-color: var(--paper-table-checkbox-color, var(--secondary-text-color, light-dark(#737373, #bcbcbc)));
     }
 
     .state,
@@ -379,7 +379,7 @@ export class PaperTable extends LitElement {
       display: block;
       padding: 24px 16px;
       text-align: center;
-      color: var(--secondary-text-color, #737373);
+      color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
     }
 
     ::slotted(paper-progress) {
@@ -395,13 +395,13 @@ export class PaperTable extends LitElement {
       position: relative;
       /* Como en el pie. */
       margin-top: -1px;
-      background: var(--paper-table-background, var(--primary-background-color, #fff));
+      background: var(--paper-table-background, var(--primary-background-color, light-dark(#fff, #303030)));
       min-height: 40px;
       padding: 4px 8px 4px 16px;
       box-sizing: border-box;
-      border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+      border-top: 1px solid var(--paper-table-divider-color, var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16))));
       font-size: 12px;
-      color: var(--secondary-text-color, #737373);
+      color: var(--secondary-text-color, light-dark(#737373, #bcbcbc));
     }
 
     /* Cada área ocupa lo que su contenido pide; si no caben, la de la derecha baja a otra línea. */

@@ -3,7 +3,8 @@
 /** El elemento señalado está dentro del shadow root de `host`. */
 const inside = (element: Element, host: string) => (element.getRootNode() as ShadowRoot).host?.matches(host) ?? false;
 
-export const ALLOWED: { rule: string; why: string; applies: (element: Element) => boolean }[] = [
+/** `light`: solo sale con el tema claro. */
+export const ALLOWED: { rule: string; why: string; light?: boolean; applies: (element: Element) => boolean }[] = [
   {
     rule: 'label-content-name-mismatch',
     why: '«ene» se llama «enero de 2026»: la regla de la que sale (ACT 2ee8b8) no se aplica a las abreviaturas',
@@ -27,6 +28,7 @@ export const ALLOWED: { rule: string; why: string; applies: (element: Element) =
   {
     rule: 'color-contrast',
     why: 'aplica dos veces la opacidad del rótulo: es blanco sobre #717171, 4.88',
+    light: true,
     applies: (element) => element.id === 'tooltip' && inside(element, 'paper-tooltip'),
   },
 ];

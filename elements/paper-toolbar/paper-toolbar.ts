@@ -177,7 +177,7 @@ export class PaperToolbar extends LitElement {
       --paper-dropdown-menu-color: currentColor;
       --paper-dropdown-menu-focus-color: currentColor;
       /* Estas dos van pegadas al borde: en el color del texto se confundirían con la página. */
-      --paper-progress-active-color: var(--accent-color, #ff4081);
+      --paper-progress-active-color: var(--accent-color, light-dark(#ff4081, #ff80ab));
       --paper-progress-secondary-color: color-mix(in srgb, currentColor 55%, transparent);
       --paper-progress-container-color: color-mix(in srgb, currentColor 30%, transparent);
       --paper-spinner-color: currentColor;
@@ -185,7 +185,7 @@ export class PaperToolbar extends LitElement {
       --paper-spinner-layer-2-color: currentColor;
       --paper-spinner-layer-3-color: currentColor;
       --paper-spinner-layer-4-color: currentColor;
-      --paper-tabs-selection-bar-color: var(--accent-color, #ff4081);
+      --paper-tabs-selection-bar-color: var(--accent-color, light-dark(#ff4081, #ff80ab));
       --paper-tab-ink: currentColor;
       --paper-slider-knob-color: currentColor;
       --paper-slider-active-color: currentColor;
@@ -194,8 +194,8 @@ export class PaperToolbar extends LitElement {
       --paper-slider-knob-start-border-color: color-mix(in srgb, currentColor 70%, transparent);
       --paper-slider-halo-color: color-mix(in srgb, currentColor 25%, transparent);
       /* El globo sale de la barra: en el color del texto se perdería sobre la página. */
-      --paper-slider-pin-color: var(--accent-color, #ff4081);
-      --paper-slider-pin-start-color: var(--accent-color, #ff4081);
+      --paper-slider-pin-color: var(--accent-color, light-dark(#ff4081, #ff80ab));
+      --paper-slider-pin-start-color: var(--accent-color, light-dark(#ff4081, #ff80ab));
     }
 
     /* A los menús no, para que las casillas de sus opciones sigan en índigo. */

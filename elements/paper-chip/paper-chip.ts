@@ -85,25 +85,25 @@ export class PaperChip extends LitElement {
       ${paperFontCommonBase}
       font-size: 13px;
       line-height: 1;
-      background: var(--paper-chip-background, #e0e0e0);
-      color: var(--paper-chip-color, var(--primary-text-color, #212121));
+      background: var(--paper-chip-background, light-dark(#e0e0e0, #616161));
+      color: var(--paper-chip-color, var(--primary-text-color, light-dark(#212121, #fff)));
       transition: background-color 140ms;
     }
 
     :host(:state(tinted)) {
       background: var(--paper-chip-background, color-mix(in srgb, var(--paper-chip-own-color) 13%, transparent));
-      color: var(--paper-chip-color, oklch(from color-mix(in srgb, var(--paper-chip-own-color) 80%, black) min(l, 0.5) c h));
+      color: var(--paper-chip-color, light-dark(oklch(from color-mix(in srgb, var(--paper-chip-own-color) 80%, black) min(l, 0.5) c h), oklch(from var(--paper-chip-own-color) max(l, 0.8) c h)));
     }
 
     :host([selected]),
     :host(.iron-selected) {
-      background: var(--paper-chip-selected-background, #bdbdbd);
+      background: var(--paper-chip-selected-background, light-dark(#bdbdbd, #757575));
     }
 
     :host(:state(tinted)[selected]),
     :host(:state(tinted).iron-selected) {
       background: var(--paper-chip-selected-background, color-mix(in srgb, var(--paper-chip-own-color) 28%, transparent));
-      color: var(--paper-chip-color, oklch(from color-mix(in srgb, var(--paper-chip-own-color) 80%, black) min(l, 0.44) c h));
+      color: var(--paper-chip-color, light-dark(oklch(from color-mix(in srgb, var(--paper-chip-own-color) 80%, black) min(l, 0.44) c h), oklch(from var(--paper-chip-own-color) max(l, 0.92) c h)));
     }
 
     :host([mini]) {

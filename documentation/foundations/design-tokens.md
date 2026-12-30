@@ -15,11 +15,11 @@ Si quiere leer una en su CSS, dé usted también la reserva, porque puede no est
 
 ```css
 .enlace {
-  color: var(--primary-color, #3f51b5);
+  color: var(--primary-color, light-dark(#3f51b5, #9fa8da));
 }
 ```
 
-Un componente mira primero su propia variable, luego la del tema y, si no hay ninguna, usa la reserva. Por ejemplo, `paper-badge` lee `--paper-badge-background`, después `--accent-color` y al final `#ff4081`.
+Un componente mira primero su propia variable, luego la del tema y, si no hay ninguna, usa la reserva. Por ejemplo, `paper-badge` lee `--paper-badge-background`, después `--accent-color` y al final el rosa de serie.
 
 ```html demo
 <div class="tema">
@@ -42,6 +42,8 @@ await until(() => una.shadowRoot && otra.shadowRoot, 'definidas');
 equal(fondo(una), 'rgb(0, 121, 107)', 'la del tema');
 equal(fondo(otra), 'rgb(183, 28, 28)', 'la suya manda');
 ```
+
+Donde hay dos valores, el segundo es el del [tema oscuro](../getting-started/theming.md#el-tema-oscuro).
 
 ## Colores principales
 

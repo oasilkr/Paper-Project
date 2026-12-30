@@ -80,8 +80,8 @@ export class PaperListbox extends IronMenuElement {
     :host {
       display: block;
       padding: 8px 0;
-      background: var(--paper-listbox-background-color, var(--primary-background-color, #fff));
-      color: var(--paper-listbox-color, var(--primary-text-color, #212121));
+      background: var(--paper-listbox-background-color, var(--primary-background-color, light-dark(#fff, #303030)));
+      color: var(--paper-listbox-color, var(--primary-text-color, light-dark(#212121, #fff)));
     }
 
     :host([hidden]) {
@@ -92,7 +92,7 @@ export class PaperListbox extends IronMenuElement {
       padding: 4px 16px 0;
       font-size: 12px;
       line-height: 16px;
-      color: var(--paper-listbox-invalid-color, var(--error-color, #dd2c00));
+      color: var(--paper-listbox-invalid-color, var(--error-color, light-dark(#dd2c00, #ff8a65)));
     }
 
     /* Con la lista deshabilitada el clic no elige: sin mano. */
