@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>xenon-animation: demostración</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "/node_modules/lit/index.js",
+          "lit/": "/node_modules/lit/",
+          "lit-html": "/node_modules/lit-html/lit-html.js",
+          "lit-html/": "/node_modules/lit-html/",
+          "lit-element/": "/node_modules/lit-element/",
+          "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "/node_modules/@lit/reactive-element/"
+        }
+      }
+    </script>
+    <script type="module" src="/dist/elements/font-roboto-local/roboto.js"></script>
+    <script type="module">
+      import '/dist/elements/paper-card/paper-card.js';
+      import '/dist/elements/paper-fab/paper-fab.js';
+      import '/dist/elements/paper-item/paper-item.js';
+      import '/dist/elements/paper-listbox/paper-listbox.js';
+      import '/dist/elements/paper-toggle-button/paper-toggle-button.js';
+      import '/dist/elements/paper-button/paper-button.js';
+      import '/dist/elements/paper-icon-button/paper-icon-button.js';
+      import '/dist/elements/paper-dropdown-menu/paper-dropdown-menu.js';
+      import '/dist/elements/paper-slider/paper-slider.js';
+      import '/dist/elements/paper-item/paper-item-body.js';
+      import '/dist/elements/iron-icons/iron-icons.js';
+      import '/dist/elements/iron-icons/av-icons.js';
+      import '/dist/elements/iron-icons/image-icons.js';
+      import '/dist/elements/iron-icons/social-icons.js';
+      import '/dist/elements/paper-input/paper-input.js';
+      import '/dist/elements/xenon-animation/xenon-reveal.js';
+      import '/dist/elements/paper-app-bar/paper-app-bar.js';
+      import '/dist/elements/paper-search/paper-search.js';
+      import '/dist/elements/xenon-animation/xenon-assemble.js';
+      import '/dist/elements/xenon-animation/xenon-burst.js';
+      import '/dist/elements/xenon-animation/xenon-morph.js';
+      import '/dist/elements/xenon-animation/xenon-fan.js';
+      import '/dist/elements/xenon-animation/xenon-send.js';
+      import '/dist/elements/xenon-animation/xenon-cascade.js';
+      import '/dist/elements/xenon-animation/xenon-widen.js';
+      import '/dist/elements/xenon-animation/xenon-merge.js';
+      const pieces = document.querySelectorAll('xenon-reveal, xenon-assemble, xenon-burst, xenon-morph, xenon-fan, xenon-send, xenon-cascade, xenon-widen, xenon-merge');
+      const usual = new Map([...pieces].map((piece) => [piece, piece.duration]));
+      document.querySelector('#slow').addEventListener('change', (event) => {
+        for (const piece of pieces) piece.duration = event.target.checked ? Math.max(3000, usual.get(piece) * 3) : usual.get(piece);
+      });
+      for (const slider of document.querySelectorAll('.time')) {
+        slider.addEventListener('value-changed', () => {
+          for (const piece of document.querySelectorAll(slider.getAttribute('for'))) {
+            usual.set(piece, slider.value);
+            piece.duration = slider.value;
+          }
+        });
+      }
+      document.querySelector('#again').addEventListener('click', () => document.querySelector('xenon-cascade').play());
+    </script>
+    <style>
+      body { font: 14px/1.5 Roboto, Noto, sans-serif; margin: 24px auto; padding: 0 16px 80px; max-width: 760px; background: #eee; color: #212121; color-scheme: light; }
+      h1 { font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+      .scenes { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 24px; align-items: start; }
+      paper-card { width: 340px; max-width: 100%; }
+      body > h2 { font-size: 16px; margin: 32px 0 8px; }
+      .day { background: #00bcd4; color: #fff; text-align: center; padding: 32px 0 40px; }
+      .day div { font-size: 72px; font-weight: 300; line-height: 1; }
+      .day p { margin: 12px 0 0; font-size: 18px; }
+      .alarm { --paper-fab-background: #ffee58; --text-primary-color: #212121; }
+      .alarm [slot=panel] { display: grid; gap: 16px; padding: 24px 16px; }
+      .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .fields paper-dropdown-menu { width: 100%; }
+      .alarm h2, .track h2 { margin: 0; font-size: 20px; font-weight: 400; }
+      .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+      .cover { display: block; width: 100%; height: 200px; object-fit: cover; }
+      .track { background: #37627a; --paper-fab-background: #4db6ac; --text-primary-color: #212121; }
+      .title { color: #fff; padding: 32px 24px; min-height: 96px; }
+      .title div { font-size: 40px; line-height: 1.2; }
+      .title p { margin: 4px 0 0; font-size: 16px; }
+      .track [slot=panel] { display: grid; align-content: center; gap: 8px; min-height: 160px; padding: 0 16px; }
+      .keys { display: flex; justify-content: center; align-items: center; gap: 16px; }
+      .track paper-slider { width: 100%; --paper-slider-active-color: #212121; --paper-slider-knob-color: #212121; }
+      .access { height: 440px; }
+      .access > * { box-sizing: border-box; padding: 32px 24px; }
+      .enter { display: flex; flex-direction: column; background: #1565c0; color: #fff; --paper-input-container-color: #fff; --paper-input-container-focus-color: #fff; --paper-input-container-input-color: #fff; }
+      .enter iron-icon { align-self: center; width: 72px; height: 72px; margin-bottom: 24px; }
+      .enter paper-button { align-self: flex-end; margin: 24px 0 0; background: #fff; color: #1565c0; }
+      .inside h3 { margin: 0 0 16px; font-size: 24px; font-weight: 400; }
+      .access > .inside { padding: 32px 0; }
+      .inside h3, .inside > paper-button { margin-left: 16px; }
+      .phone { height: 480px; background: #fff; }
+      .phone > paper-fab { position: absolute; right: 16px; bottom: 16px; }
+      .page { display: grid; align-content: start; gap: 8px; }
+      .page p, .page h3, .page paper-input { margin: 8px 16px; }
+      .page h3 { font-size: 24px; font-weight: 400; }
+      .join { background: #673ab7; color: #fff; --xenon-morph-scrim: transparent; }
+      .welcome { display: grid; justify-items: center; padding-top: 72px; gap: 8px; }
+      .welcome iron-icon { width: 72px; height: 72px; }
+      .welcome paper-button { margin-top: 160px; }
+      .join paper-button[raised] { background: #fff; color: #673ab7; border-radius: 20px; padding-inline: 28px; }
+      #form { inset: 72px 16px 72px; padding: 16px; border-radius: 4px; color: #212121; display: grid; align-content: start; }
+      #form paper-button { justify-self: center; margin-top: 16px; background: #1de9b6; color: #212121; }
+      #feed { color: #212121; }
+      .send .cover { height: 260px; }
+      .send p { margin: 40px 16px 24px; }
+      .send { --xenon-send-trigger-top: 232px; --paper-fab-background: #ffb300; }
+      .share { display: flex; justify-content: flex-end; align-items: flex-end; height: 160px; padding: 24px; box-sizing: border-box; --paper-fab-background: #ff9800; }
+      .products { --paper-listbox-background-color: #37474f; --paper-listbox-color: #fff; }
+      .products paper-item { background: #546e7a; }
+      .products paper-item:nth-child(even) { background: #455a64; }
+      .access > .tasks { padding: 0; background: #1565c0; color: #fff; --paper-input-container-color: #fff; --paper-input-container-focus-color: #fff; --paper-input-container-input-color: #fff; }
+      .tasks > * { display: flex; flex-direction: column; box-sizing: border-box; padding: 32px 24px; }
+      .tasks iron-icon { align-self: center; }
+      .hello { text-align: center; }
+      .hello iron-icon { width: 112px; height: 112px; margin: 48px 0 24px; }
+      .hello h3 { margin: 0; font-size: 28px; font-weight: 400; }
+      .hello p { margin: 4px 0; }
+      .tasks > .hello { padding-bottom: 0; }
+      .bar { display: flex; justify-content: space-between; margin: auto -24px 0; padding: 8px 16px; background: #fff; color: #1565c0; }
+      .sign iron-icon { width: 56px; height: 56px; }
+      .sign paper-button[raised] { background: #fff; color: #1565c0; border-radius: 20px; padding-inline: 24px; }
+      .sign > paper-button[raised] { align-self: flex-end; margin-top: 16px; }
+      .sign > p { margin: 24px 0 8px; text-align: center; }
+      .ways { display: flex; justify-content: space-between; }
+      .seek paper-search { --paper-search-height: 64px; }
+      .calendar { width: 100%; }
+      .calendar xenon-morph { min-height: 460px; }
+      .calendar xenon-widen { padding: 8px; }
+      .day-column { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
+      .day-column paper-item { padding: 0 8px; --paper-item-min-height: 56px; }
+      .day-column .date { --paper-item-min-height: 72px; color: #212121; font-size: 13px; line-height: 1.4; }
+      .date div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #date { inset: 16px; margin: auto; width: 300px; max-width: calc(100% - 32px); height: 400px; }
+      #date img { display: block; width: 100%; height: 160px; object-fit: cover; }
+      #date .heading { background: #26a69a; color: #212121; font-size: 18px; }
+      .weather { width: 340px; max-width: 100%; }
+      .weather [slot='result'] { padding: 16px 24px; box-sizing: border-box; }
+      .weather h3 { margin: 0; font-size: 20px; font-weight: 400; }
+      .weather p { margin: 0; }
+      .weather .degrees { display: flex; align-items: center; justify-content: space-between; font-size: 72px; font-weight: 300; line-height: 1.5; }
+      .degrees iron-icon { width: 72px; height: 72px; color: #90a4ae; }
+    </style>
+  </head>
+  <body>
+    <h1>xenon-animation sobre Lit</h1>
+    <paper-toggle-button id="slow">Cámara lenta</paper-toggle-button>
+    <h2>xenon-reveal</h2>
+    <p>Pulse el botón redondo de cada tarjeta. Se cierra con Cancelar, con el botón de pausa o con Escape.</p>
+    <p id="xenon-reveal-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-reveal" min="100" max="3000" step="20" value="520" editable aria-labelledby="xenon-reveal-time"></paper-slider>
+    <div class="scenes">
+      <paper-card>
+        <div class="day"><div>18</div><p>Julio 2014</p></div>
+        <xenon-reveal class="alarm">
+          <paper-fab slot="trigger" icon="add" aria-label="Añadir una alarma"></paper-fab>
+          <paper-listbox style="padding-top: 24px" aria-label="Alarmas">
+            <paper-item><iron-icon slot="item-icon" icon="social:notifications"></iron-icon><paper-item-body two-line><div>06:30</div><div secondary>Lunes a viernes</div></paper-item-body><paper-toggle-button slot="item-action" aria-label="Alarma de las 06:30" checked></paper-toggle-button></paper-item>
+            <paper-item><iron-icon slot="item-icon" icon="social:notifications"></iron-icon><paper-item-body two-line><div>09:30</div><div secondary>Miércoles</div></paper-item-body><paper-toggle-button slot="item-action" aria-label="Alarma de las 09:30"></paper-toggle-button></paper-item>
+            <paper-item><iron-icon slot="item-icon" icon="social:notifications"></iron-icon><paper-item-body two-line><div>15:30</div><div secondary>Domingos</div></paper-item-body><paper-toggle-button slot="item-action" aria-label="Alarma de las 15:30" checked></paper-toggle-button></paper-item>
+          </paper-listbox>
+          <div slot="panel">
+            <h2>Nueva alarma</h2>
+            <div class="fields">
+              <paper-dropdown-menu label="Hora"><paper-listbox slot="dropdown-content" selected="0"><paper-item>05</paper-item><paper-item>06</paper-item><paper-item>07</paper-item></paper-listbox></paper-dropdown-menu>
+              <paper-dropdown-menu label="Minutos"><paper-listbox slot="dropdown-content" selected="2"><paper-item>00</paper-item><paper-item>15</paper-item><paper-item>30</paper-item></paper-listbox></paper-dropdown-menu>
+              <paper-dropdown-menu label="Segundos"><paper-listbox slot="dropdown-content" selected="0"><paper-item>00</paper-item><paper-item>30</paper-item></paper-listbox></paper-dropdown-menu>
+            </div>
+            <div class="buttons"><paper-button reveal-dismiss>Cancelar</paper-button><paper-button raised reveal-dismiss>Guardar</paper-button></div>
+          </div>
+        </xenon-reveal>
+      </paper-card>
+
+      <paper-card>
+        <img class="cover" src="/elements/demo-assets/harbor.svg" alt="" />
+        <xenon-reveal class="track">
+          <paper-fab slot="trigger" icon="av:play-arrow" aria-label="Reproducir"></paper-fab>
+          <div class="title"><div>Marea alta</div><p>Canciones del puerto</p></div>
+          <div slot="panel">
+            <div class="keys">
+              <paper-icon-button icon="av:skip-previous" aria-label="Anterior"></paper-icon-button>
+              <paper-icon-button icon="av:pause" aria-label="Pausa" reveal-icon reveal-dismiss></paper-icon-button>
+              <paper-icon-button icon="av:skip-next" aria-label="Siguiente"></paper-icon-button>
+            </div>
+            <paper-slider value="30" aria-label="Posición"></paper-slider>
+          </div>
+        </xenon-reveal>
+        <paper-listbox aria-label="Canciones"><paper-item>Un día<span slot="item-action">4:15</span></paper-item><paper-item>Todo el agua<span slot="item-action">3:48</span></paper-item></paper-listbox>
+      </paper-card>
+    </div>
+
+    <h2>xenon-burst</h2>
+    <p>Pulse Entrar: la onda sale del punto exacto donde pulse. Con Salir se vuelve.</p>
+    <p id="xenon-burst-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-burst" min="100" max="3000" step="20" value="700" editable aria-labelledby="xenon-burst-time"></paper-slider>
+    <paper-card>
+      <xenon-burst class="access">
+        <div class="enter">
+          <iron-icon icon="check-circle"></iron-icon>
+          <paper-input label="Correo"></paper-input>
+          <paper-input label="Contraseña" type="password"></paper-input>
+          <paper-button raised burst-to="1">Entrar</paper-button>
+        </div>
+        <div class="inside">
+          <h3>Tareas de hoy</h3>
+          <paper-listbox aria-label="Tareas de hoy">
+            <paper-item><iron-icon slot="item-icon" icon="event"></iron-icon>Reunión a las 10</paper-item>
+            <paper-item><iron-icon slot="item-icon" icon="mail"></iron-icon>Responder a Ana</paper-item>
+            <paper-item><iron-icon slot="item-icon" icon="shopping-cart"></iron-icon>Comprar pan</paper-item>
+          </paper-listbox>
+          <paper-button burst-to="0">Salir</paper-button>
+        </div>
+      </xenon-burst>
+    </paper-card>
+
+    <h3>En un buscador</h3>
+    <p>Pulse la lupa: la onda sale de ella y deja el campo listo para escribir. Pruebe con «mo». Se cierra con la flecha o con Escape, que antes cierra la lista y borra lo escrito.</p>
+    <paper-card>
+      <xenon-burst class="seek">
+        <paper-app-bar vibrant>Contactos<paper-icon-button slot="actions" icon="search" aria-label="Buscar" burst-to="1"></paper-icon-button></paper-app-bar>
+        <paper-search placeholder="Buscar contactos" min-length="1" fullscreen-below="0" burst-focus>
+          <paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador" burst-to="0"></paper-icon-button>
+          <paper-item>Ana Mora</paper-item>
+          <paper-item>Bruno Rojas</paper-item>
+          <paper-item>Mónica Araya</paper-item>
+          <paper-item>Tomás Montero</paper-item>
+        </paper-search>
+      </xenon-burst>
+      <paper-listbox aria-label="Contactos">
+        <paper-item><iron-icon slot="item-icon" icon="account-circle"></iron-icon>Ana Mora</paper-item>
+        <paper-item><iron-icon slot="item-icon" icon="account-circle"></iron-icon>Bruno Rojas</paper-item>
+        <paper-item><iron-icon slot="item-icon" icon="account-circle"></iron-icon>Mónica Araya</paper-item>
+        <paper-item><iron-icon slot="item-icon" icon="account-circle"></iron-icon>Tomás Montero</paper-item>
+      </paper-listbox>
+    </paper-card>
+
+    <h2>xenon-assemble</h2>
+    <p>Pulse Empezar: el logo se encoge y sube, y los campos y botones llegan por turno. Entrar usa xenon-burst: las dos encajan.</p>
+    <p id="xenon-assemble-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-assemble" min="100" max="3000" step="20" value="1000" editable aria-labelledby="xenon-assemble-time"></paper-slider>
+    <paper-card>
+      <xenon-burst class="access">
+        <xenon-assemble class="tasks">
+          <div class="hello">
+            <iron-icon icon="check-circle" shared="logo"></iron-icon>
+            <h3>Mis tareas</h3>
+            <p>Todo lo del día, en una lista</p>
+            <div class="bar" enter="up"><paper-button burst-to="1">Saltar</paper-button><paper-button assemble-to="1">Empezar</paper-button></div>
+          </div>
+          <div class="sign">
+            <iron-icon icon="check-circle" shared="logo"></iron-icon>
+            <paper-input label="Correo"></paper-input>
+            <paper-input label="Contraseña" type="password"></paper-input>
+            <paper-button raised enter="right" burst-to="1">Entrar</paper-button>
+            <p>O entre de otra forma</p>
+            <div class="ways"><paper-button raised enter="left" assemble-to="0">Volver</paper-button><paper-button raised enter="right" burst-to="1">Con el móvil</paper-button></div>
+          </div>
+        </xenon-assemble>
+        <div class="inside">
+          <h3>Tareas de hoy</h3>
+          <paper-listbox aria-label="Tareas de hoy">
+            <paper-item><iron-icon slot="item-icon" icon="event"></iron-icon>Reunión a las 10</paper-item>
+            <paper-item><iron-icon slot="item-icon" icon="mail"></iron-icon>Responder a Ana</paper-item>
+          </paper-listbox>
+          <paper-button burst-to="0">Salir</paper-button>
+        </div>
+      </xenon-burst>
+    </paper-card>
+
+    <h2>xenon-morph</h2>
+    <p>Lo que se pulsa se convierte en lo que abre: un correo, el botón redondo o Registrarse. Se vuelve con la flecha o con Escape.</p>
+    <p id="xenon-morph-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-morph" min="100" max="3000" step="20" value="380" editable aria-labelledby="xenon-morph-time"></paper-slider>
+    <div class="scenes">
+      <paper-card>
+        <xenon-morph class="phone">
+          <div>
+            <paper-app-bar vibrant>Recibidos</paper-app-bar>
+            <paper-listbox aria-label="Correos">
+              <paper-item morph-to="mail"><iron-icon slot="item-icon" icon="mail"></iron-icon><paper-item-body two-line><div>Comida del domingo</div><div secondary>Ana Mora</div></paper-item-body></paper-item>
+              <paper-item morph-to="mail"><iron-icon slot="item-icon" icon="mail"></iron-icon><paper-item-body two-line><div>Las fotos del viaje</div><div secondary>Bruno Rojas</div></paper-item-body></paper-item>
+              <paper-item morph-to="mail"><iron-icon slot="item-icon" icon="mail"></iron-icon><paper-item-body two-line><div>¿Quedamos el jueves?</div><div secondary>Mónica Araya</div></paper-item-body></paper-item>
+            </paper-listbox>
+          </div>
+          <paper-fab icon="create" aria-label="Escribir" morph-to="write"></paper-fab>
+          <div slot="view" id="mail" class="page">
+            <paper-app-bar vibrant><paper-icon-button slot="leading" icon="arrow-back" aria-label="Volver" morph-dismiss></paper-icon-button>Correo</paper-app-bar>
+            <h3>Nos vemos pronto</h3>
+            <p>Llevo el postre. Si puede, traiga el café y las sillas plegables.</p>
+          </div>
+          <div slot="view" id="write" class="page">
+            <paper-app-bar><paper-icon-button slot="leading" icon="arrow-back" aria-label="Volver" morph-dismiss></paper-icon-button>Correo nuevo</paper-app-bar>
+            <paper-input label="Para"></paper-input>
+            <paper-input label="Asunto"></paper-input>
+          </div>
+        </xenon-morph>
+      </paper-card>
+
+      <paper-card>
+        <xenon-morph class="phone join">
+          <div class="welcome"><iron-icon icon="image:landscape"></iron-icon><div>Rutas de montaña</div><paper-button raised morph-to="form">Registrarse</paper-button></div>
+          <div slot="view" id="form">
+            <paper-input label="Nombre"></paper-input>
+            <paper-input label="Correo"></paper-input>
+            <paper-input label="Contraseña" type="password"></paper-input>
+            <paper-button raised morph-to="feed">Listo</paper-button>
+          </div>
+          <div slot="view" id="feed" class="page">
+            <paper-app-bar vibrant><paper-icon-button slot="leading" icon="arrow-back" aria-label="Volver" morph-dismiss></paper-icon-button>Rutas</paper-app-bar>
+            <paper-listbox aria-label="Rutas">
+              <paper-item><iron-icon slot="item-icon" icon="room"></iron-icon>Volcán Barva</paper-item>
+              <paper-item><iron-icon slot="item-icon" icon="room"></iron-icon>Cerro Chirripó</paper-item>
+              <paper-item><iron-icon slot="item-icon" icon="room"></iron-icon>Laguna Botos</paper-item>
+            </paper-listbox>
+          </div>
+        </xenon-morph>
+      </paper-card>
+    </div>
+
+    <h2>xenon-widen</h2>
+    <p>Pulse un día: se ensancha, los demás se apartan y sus citas enseñan el lugar. Pulse una cita y crece hasta ser su ficha: eso es xenon-morph, que también se cierra pulsando fuera.</p>
+    <p id="xenon-widen-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-widen" min="100" max="3000" step="20" value="320" editable aria-labelledby="xenon-widen-time"></paper-slider>
+    <paper-card class="calendar">
+      <xenon-morph>
+        <paper-app-bar vibrant>Junio</paper-app-bar>
+        <xenon-widen>
+          <div class="day-column">
+            <paper-item widen-toggle role="button" aria-label="Lun 2"><div widen-scale="1.5">Lun 2</div></paper-item>
+            <paper-item class="date" style="background: #ef6c57" morph-to="date"><div><div>Pagar la luz</div><div>9:00</div><div widen-detail>En línea</div></div></paper-item>
+            <paper-item class="date" style="background: #26a69a" morph-to="date"><div><div>Almuerzo</div><div>12:00</div><div widen-detail>Con Bruno</div></div></paper-item>
+          </div>
+          <div class="day-column">
+            <paper-item widen-toggle role="button" aria-label="Mar 3"><div widen-scale="1.5">Mar 3</div></paper-item>
+            <paper-item class="date" style="background: #f0a030" morph-to="date"><div><div>Revisión</div><div>10:00</div><div widen-detail>Sala 4</div></div></paper-item>
+            <paper-item class="date" style="background: #26a69a" morph-to="date"><div><div>Taller</div><div>14:00</div><div widen-detail>Cambio de aceite</div></div></paper-item>
+          </div>
+          <div class="day-column">
+            <paper-item widen-toggle role="button" aria-label="Mié 4"><div widen-scale="1.5">Mié 4</div></paper-item>
+            <paper-item class="date" style="background: #f0a030" morph-to="date"><div><div>Trabajo</div><div>9:30</div><div widen-detail>Biblioteca</div></div></paper-item>
+            <paper-item class="date" style="background: #ef6c57" morph-to="date"><div><div>Dentista</div><div>16:00</div><div widen-detail>Avenida Central</div></div></paper-item>
+          </div>
+          <div class="day-column">
+            <paper-item widen-toggle role="button" aria-label="Jue 5"><div widen-scale="1.5">Jue 5</div></paper-item>
+            <paper-item class="date" style="background: #26a69a" morph-to="date"><div><div>Correr</div><div>7:00</div><div widen-detail>Parque La Sabana</div></div></paper-item>
+          </div>
+          <div class="day-column">
+            <paper-item widen-toggle role="button" aria-label="Vie 6"><div widen-scale="1.5">Vie 6</div></paper-item>
+            <paper-item class="date" style="background: #26a69a" morph-to="date"><div><div>Postres</div><div>15:00</div><div widen-detail>Café del Parque</div></div></paper-item>
+            <paper-item class="date" style="background: #f0a030" morph-to="date"><div><div>Resumen</div><div>17:00</div><div widen-detail>Por correo</div></div></paper-item>
+          </div>
+        </xenon-widen>
+        <paper-card slot="view" id="date">
+          <img src="/elements/demo-assets/coffee.svg" alt="" />
+          <paper-item class="heading">Postres en el Café del Parque</paper-item>
+          <paper-item><iron-icon slot="item-icon" icon="schedule"></iron-icon>Viernes 6, de 15:00 a 16:00</paper-item>
+          <paper-item><iron-icon slot="item-icon" icon="room"></iron-icon>Café del Parque</paper-item>
+          <paper-item morph-dismiss><iron-icon slot="item-icon" icon="arrow-back"></iron-icon>Volver</paper-item>
+        </paper-card>
+      </xenon-morph>
+    </paper-card>
+
+    <h2>xenon-merge</h2>
+    <p>Pulse cualquier día: la última tarjeta pasa por encima, se juntan todas y dos ondas descubren el resumen.</p>
+    <p id="xenon-merge-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-merge" min="100" max="3000" step="20" value="1500" editable aria-labelledby="xenon-merge-time"></paper-slider>
+    <div class="scenes">
+      <xenon-merge class="weather">
+        <paper-card><paper-item merge-toggle><iron-icon slot="item-icon" icon="image:wb-sunny"></iron-icon>Viernes: 25°</paper-item></paper-card>
+        <paper-card><paper-item merge-toggle><iron-icon slot="item-icon" icon="image:wb-cloudy"></iron-icon>Sábado: 22°</paper-item></paper-card>
+        <paper-card><paper-item merge-toggle><iron-icon slot="item-icon" icon="image:grain"></iron-icon>Domingo: 21°</paper-item></paper-card>
+        <paper-card><paper-item merge-toggle><iron-icon slot="item-icon" icon="image:wb-sunny"></iron-icon>Lunes: 24°</paper-item></paper-card>
+        <paper-card slot="result">
+          <h3>San José</h3>
+          <p>Tormenta por la tarde</p>
+          <div class="degrees"><iron-icon icon="image:wb-cloudy"></iron-icon>22°</div>
+          <p>Viento de 11 km/h y humedad del 70 %</p>
+          <paper-button merge-toggle>Ver por días</paper-button>
+        </paper-card>
+      </xenon-merge>
+    </div>
+
+    <h2>xenon-send y xenon-fan</h2>
+    <p>El avión sale del botón, da la vuelta y vuelve con el visto. El botón de compartir suelta los suyos en abanico.</p>
+    <p id="xenon-send-time">Duración de xenon-send, en milisegundos</p>
+    <paper-slider class="time" for="xenon-send" min="100" max="6000" step="20" value="2600" editable aria-labelledby="xenon-send-time"></paper-slider>
+    <p id="xenon-fan-time">Duración de xenon-fan, en milisegundos</p>
+    <paper-slider class="time" for="xenon-fan" min="100" max="3000" step="20" value="420" editable aria-labelledby="xenon-fan-time"></paper-slider>
+    <div class="scenes">
+      <paper-card>
+        <xenon-send class="send">
+          <img class="cover" src="/elements/demo-assets/harbor.svg" alt="" />
+          <p>Un paseo por el puerto, con parada en el faro. Envíelo a sus amigos.</p>
+          <paper-fab slot="trigger" icon="send" aria-label="Enviar"></paper-fab>
+        </xenon-send>
+      </paper-card>
+      <paper-card>
+        <div class="share">
+          <xenon-fan>
+            <paper-fab slot="trigger" icon="social:share" aria-label="Compartir"></paper-fab>
+            <paper-fab mini icon="mail" aria-label="Por correo"></paper-fab>
+            <paper-fab mini icon="link" aria-label="Copiar el enlace"></paper-fab>
+            <paper-fab mini icon="print" aria-label="Imprimir"></paper-fab>
+          </xenon-fan>
+        </div>
+      </paper-card>
+    </div>
+
+    <h2>xenon-cascade</h2>
+    <p>Empieza sola al verse por primera vez.</p>
+    <p id="xenon-cascade-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-cascade" min="100" max="3000" step="20" value="520" editable aria-labelledby="xenon-cascade-time"></paper-slider>
+    <paper-button raised id="again">Repetir</paper-button>
+    <div class="scenes">
+      <paper-card>
+        <xenon-cascade class="products">
+          <paper-listbox aria-label="Productos">
+            <paper-item>Informática</paper-item>
+            <paper-item>Belleza y salud</paper-item>
+            <paper-item>Ropa y joyas</paper-item>
+            <paper-item>Deporte y aire libre</paper-item>
+            <paper-item>Papelería</paper-item>
+            <paper-item>Videojuegos</paper-item>
+            <paper-item>Jardín</paper-item>
+          </paper-listbox>
+        </xenon-cascade>
+      </paper-card>
+    </div>
+  </body>
+</html>
