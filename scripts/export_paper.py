@@ -22,12 +22,13 @@ GITHUB_REPO = "peipers/Paper"
 VERSION = (ELEMENTS / "VERSION").read_text("utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", VERSION):
     sys.exit(f"elements/VERSION no es una versión válida: {VERSION!r}")
-FAMILIES = ("paper", "iron", "neon", "app", "gold", "font")
+FAMILIES = ("paper", "iron", "neon", "xenon", "app", "gold", "font")
 # Colecciones: descripción y color del borde de su tarjeta.
 COLLECTIONS = {
     "paper": ("Elementos de interfaz Material Design", "#80cbc4"),
     "iron": ("Elementos básicos", "#aed581"),
     "neon": ("Animaciones y efectos", "#f48fb1"),
+    "xenon": ("Transiciones entre vistas y piezas", "#b39ddb"),
     "app": ("Piezas para aplicaciones", "#90caf9"),
     "gold": ("Formularios de comercio electrónico", "#ffd54f"),
     "font": ("Tipos de letra", "#bcaaa4"),
@@ -108,6 +109,7 @@ DESCRIPTIONS = {
     "iron-fit-behavior": "Ajuste y colocación de un elemento dentro de otro, compartido",
     "iron-overlay-behavior": "Superposiciones: apertura, cierre, fondo y foco, compartido",
     "neon-animation": "Animaciones sobre Web Animations y páginas animadas",
+    "xenon-animation": "Transiciones: revelar, estallar, armar, transformar, abanico, enviar, cascada, ensanchar, fundir y asentar",
     "iron-dropdown": "Contenido que se despliega junto a otro elemento",
     "paper-menu-button": "Botón que despliega un menú",
     "paper-dropdown-menu": "Menú desplegable parecido a un select: normal, ligero y de selección múltiple",

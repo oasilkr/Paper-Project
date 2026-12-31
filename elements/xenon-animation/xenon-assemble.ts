@@ -16,11 +16,18 @@ const SOFT = 'cubic-bezier(0.4, 0, 0.2, 1)';
  * Un botón con `assemble-to` lleva a la vista de ese número, contando desde 0.
  * Dos elementos con el mismo `shared`, uno en cada vista, son la misma pieza.
  * Con `enter` se dice cómo llega una: `left` o `right` (entra por ese lado y se
- * estira), `up` (sube desde abajo) o `fade` (aparece, que es lo de serie).
+ * estira), `up` (sube desde abajo), `pop` (brota de un punto), `slide-left` o
+ * `slide-right` (entra y sale entera por ese lado), `drop` (un telón: se va
+ * cayendo, con una hoja detrás, y vuelve subiendo), `fold` (al irse se pliega
+ * hasta quedar en el `shared` que lleva dentro, y al volver se despliega desde
+ * él; si la otra vista no tiene ese `shared`, hace lo que `up`), `unroll` (se desenrolla desde su borde izquierdo) o `fade` (aparece, que
+ * es lo de serie).
  *
  * Eventos: `selected-changed` (al cambiar de vista, con `detail.value`).
  *
  * Ranuras: la de serie (las vistas, una por hijo).
+ *
+ * Variables: `--xenon-assemble-sheet` (el color de la hoja que sigue al telón).
  */
 export class XenonAssembleElement extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -31,7 +38,7 @@ export class XenonAssembleElement extends LitElement {
   };
 
   static override styles = css`
-    :host { display: grid; position: relative; overflow: clip; }
+    :host { display: grid; position: relative; overflow: clip; --_sheet: var(--xenon-assemble-sheet, light-dark(#e0e0e0, #616161)); }
     ::slotted(*) { grid-area: 1 / 1; min-width: 0; }
     ::slotted([inert]:not([leaving])) { visibility: hidden; }
   `;
@@ -93,8 +100,65 @@ export class XenonAssembleElement extends LitElement {
     const host = this.getBoundingClientRect();
     const run: Animation[] = [];
 
+    const curtain = (one: HTMLElement, leaving: boolean): void => {
+      const { height } = one.getBoundingClientRect();
+      const frames: Keyframe[] = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        const at = (late: number) => { const p = Math.min(1, Math.max(0, (t - late) / 0.75)); return p * p * (3 - 2 * p); };
+        // La hoja es la sombra del telón: lo mismo, un poco más tarde.
+        const fall = at(0) * 1.6 * height;
+        frames.push({ transform: `translateY(${fall}px)`, boxShadow: `0 ${at(0.25) * 1.6 * height - fall}px 0 0 var(--_sheet)`, offset: t * 0.6 });
+      }
+      frames.push({ ...frames.at(-1), offset: 1 });
+      run.push(one.animate(leaving ? frames : frames.map((frame) => ({ ...frame, offset: 1 - (frame.offset as number) })).reverse(), timing));
+    };
+    const outside = (one: HTMLElement): string | undefined => {
+      const box = one.getBoundingClientRect();
+      const way = one.getAttribute('enter');
+      if (way === 'slide-left') return `${host.left - box.right - 8}px 0`;
+      if (way === 'slide-right') return `${host.right - box.left + 8}px 0`;
+      return undefined;
+    };
+
+    /** Una tarjeta plegada: entera, en una tira a la altura de su `shared`, y solo él. */
+    const folds = (one: HTMLElement): string[] | undefined => {
+      if (one.getAttribute('enter') !== 'fold') return undefined;
+      const other = old.contains(one) ? view : old;
+      const core = [...one.querySelectorAll('[shared]')].find((it) => other.querySelector(`[shared="${CSS.escape(it.getAttribute('shared')!)}"]`))?.getBoundingClientRect();
+      if (!core) return undefined;
+      const box = one.getBoundingClientRect();
+      const [top, right, bottom, left] = [core.top - box.top, box.right - core.right, box.bottom - core.bottom, core.left - box.left];
+      return [
+        `inset(-8px -8px -8px -8px round ${getComputedStyle(one).borderTopLeftRadius})`,
+        `inset(${Math.max(0, top - 8)}px 0px ${Math.max(0, bottom - 8)}px 0px round 2px)`,
+        `inset(${top}px ${right}px ${bottom}px ${left}px round ${core.height / 2}px)`,
+      ];
+    };
+    const folding = (one: Element | null | undefined): boolean => one?.closest('[enter="fold"]') != null;
+    // Con algo que plegar, lo demás espera a que acabe.
+    const leaves = this.#pieces(old).some((one) => folds(one));
+    const fly = leaves ? 0.3 : 0;
+    const land = leaves ? 0.62 : 0.45;
+    const lead = leaves ? 0.44 : LEAVE;
+
     for (const one of this.#pieces(old)) {
-      const away = one.getAttribute('enter') === 'up' ? `0 ${host.bottom - one.getBoundingClientRect().top}px` : '0 0';
+      const way = one.getAttribute('enter');
+      const fold = folds(one);
+      if (fold) {
+        const [whole, strip, core] = fold;
+        run.push(one.animate([
+          { clipPath: whole, opacity: 1, easing: SOFT }, { clipPath: strip, opacity: 1, offset: fly * 0.55, easing: SOFT },
+          { clipPath: core, opacity: 1, offset: fly }, { clipPath: core, opacity: 0, offset: fly }, { clipPath: core, opacity: 0 },
+        ], timing));
+        continue;
+      }
+      if (way === 'unroll') { run.push(one.animate([{ clipPath: 'inset(0 0 0 0)', easing: SOFT }, { clipPath: 'inset(0 100% 0 0)', offset: LEAVE / 2 }, { clipPath: 'inset(0 100% 0 0)' }], timing)); continue; }
+      if (way === 'drop') { curtain(one, true); continue; }
+      if (way === 'pop') { run.push(one.animate([{ scale: 1, easing: SOFT }, { scale: 0, offset: LEAVE }, { scale: 0 }], timing)); continue; }
+      const gone = outside(one);
+      if (gone) { run.push(one.animate([{ translate: '0 0', easing: SOFT }, { translate: gone, offset: 0.4 }, { translate: gone }], timing)); continue; }
+      const away = way === 'up' || way === 'fold' ? `0 ${host.bottom - one.getBoundingClientRect().top}px` : '0 0';
       run.push(one.animate([{ opacity: 1, translate: '0 0', easing: SOFT }, { opacity: away === '0 0' ? 0 : 1, translate: away, offset: LEAVE }, { opacity: 0, translate: away }], timing));
     }
 
@@ -105,18 +169,48 @@ export class XenonAssembleElement extends LitElement {
       const from = twin.getBoundingClientRect();
       const x = from.left + from.width / 2 - to.left - to.width / 2;
       const y = from.top + from.height / 2 - to.top - to.height / 2;
-      run.push(
-        twin.animate([{ opacity: 0 }, { opacity: 0 }], timing),
-        one.animate([{ transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})`, easing: SOFT }, { transform: 'none', offset: 0.45 }, { transform: 'none' }], timing),
-      );
+      // Dentro de una tarjeta plegada no se vería volar: entonces viaja la otra.
+      const inside = folding(one);
+      const hidden = { opacity: 0 };
+      const shown = { opacity: 1 };
+      if (inside) {
+        run.push(
+          one.animate([hidden, { ...hidden, offset: land }, { ...shown, offset: land }, shown], timing),
+          twin.animate([{ transform: 'none', offset: 0 }, { transform: 'none', offset: fly, easing: SOFT }, { transform: `translate(${-x}px, ${-y}px) scale(${to.width / from.width})`, offset: land }, { transform: `translate(${-x}px, ${-y}px) scale(${to.width / from.width})` }], timing),
+          twin.animate([shown, { ...shown, offset: land }, { ...hidden, offset: land }, hidden], timing),
+        );
+      } else {
+        const there = `translate(${x}px, ${y}px) scale(${from.width / to.width})`;
+        run.push(
+          twin.animate([{ opacity: fly ? 1 : 0 }, { opacity: fly ? 1 : 0, offset: fly }, { ...hidden, offset: fly }, hidden], timing),
+          one.animate([{ opacity: fly ? 0 : 1 }, { opacity: fly ? 0 : 1, offset: fly }, { ...shown, offset: fly }, shown], timing),
+          one.animate([{ transform: there }, { transform: there, offset: fly, easing: SOFT }, { transform: 'none', offset: land }, { transform: 'none' }], timing),
+        );
+      }
     }
 
     const pieces = this.#pieces(view);
     pieces.forEach((one, i) => {
-      const start = LEAVE + 0.32 * (i / Math.max(1, pieces.length - 1));
+      const start = lead + (0.6 - lead) * (i / Math.max(1, pieces.length - 1));
       const way = one.getAttribute('enter');
       const box = one.getBoundingClientRect();
-      if (way === 'up') {
+      const gone = outside(one);
+      const fold = folds(one);
+      if (fold) {
+        const [whole, strip, core] = fold;
+        run.push(one.animate([
+          { clipPath: core, opacity: 0 }, { clipPath: core, opacity: 0, offset: land }, { clipPath: core, opacity: 1, offset: land, easing: SOFT },
+          { clipPath: strip, opacity: 1, offset: land + 0.16, easing: SOFT }, { clipPath: whole, opacity: 1, offset: land + 0.34 }, { clipPath: whole, opacity: 1 },
+        ], timing));
+      } else if (way === 'unroll') {
+        run.push(one.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 100% 0 0)', offset: start, easing: SOFT }, { clipPath: 'inset(0 0 0 0)', offset: start + 0.3 }, { clipPath: 'inset(0 0 0 0)' }], timing));
+      } else if (way === 'drop') {
+        curtain(one, false);
+      } else if (gone) {
+        run.push(one.animate([{ translate: gone }, { translate: gone, offset: 0.35, easing: SOFT }, { translate: '0 0', offset: 0.85 }, { translate: '0 0' }], timing));
+      } else if (way === 'pop') {
+        run.push(one.animate([{ scale: 0 }, { scale: 0, offset: start, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1.2)' }, { scale: 1, offset: start + 0.3 }, { scale: 1 }], timing));
+      } else if (way === 'up' || way === 'fold') {
         const below = `0 ${host.bottom - box.top}px`;
         run.push(one.animate([{ translate: below }, { translate: below, offset: start, easing: SOFT }, { translate: '0 0', offset: start + 0.35 }, { translate: '0 0' }], timing));
       } else if (way === 'left' || way === 'right') {

@@ -43,9 +43,13 @@
       import '/dist/elements/xenon-animation/xenon-fan.js';
       import '/dist/elements/xenon-animation/xenon-send.js';
       import '/dist/elements/xenon-animation/xenon-cascade.js';
+      import '/dist/elements/paper-avatar/paper-avatar.js';
+      import '/dist/elements/paper-chip/paper-chip.js';
+      import '/dist/elements/iron-image/iron-image.js';
+      import '/dist/elements/xenon-animation/xenon-settle.js';
       import '/dist/elements/xenon-animation/xenon-widen.js';
       import '/dist/elements/xenon-animation/xenon-merge.js';
-      const pieces = document.querySelectorAll('xenon-reveal, xenon-assemble, xenon-burst, xenon-morph, xenon-fan, xenon-send, xenon-cascade, xenon-widen, xenon-merge');
+      const pieces = document.querySelectorAll('xenon-reveal, xenon-assemble, xenon-burst, xenon-morph, xenon-fan, xenon-send, xenon-cascade, xenon-widen, xenon-merge, xenon-settle');
       const usual = new Map([...pieces].map((piece) => [piece, piece.duration]));
       document.querySelector('#slow').addEventListener('change', (event) => {
         for (const piece of pieces) piece.duration = event.target.checked ? Math.max(3000, usual.get(piece) * 3) : usual.get(piece);
@@ -142,6 +146,43 @@
       .weather p { margin: 0; }
       .weather .degrees { display: flex; align-items: center; justify-content: space-between; font-size: 72px; font-weight: 300; line-height: 1.5; }
       .degrees iron-icon { width: 72px; height: 72px; color: #90a4ae; }
+      .venue { width: 100%; background: #1a237e url(/elements/demo-assets/harbor.svg) center / cover; color: #fff; }
+      .venue xenon-assemble { min-height: 460px; }
+      .venue h3 { margin: 0; font-size: 32px; font-weight: 300; }
+      .venue p { margin: 0; }
+      .about { display: grid; grid-template-columns: 1fr 1fr; }
+      .rating { align-self: end; min-width: 0; padding: 16px 0; background: rgba(0, 0, 0, 0.6); --secondary-text-color: #fff; }
+      .rating h3 { margin: 0 16px; }
+      .panel { display: grid; align-content: space-between; justify-items: start; padding: 24px 0 24px 24px; background: #c2185b; }
+      .panel paper-button, .tables > paper-button { background: #ffee58; color: #212121; }
+      .actions { justify-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 160px; padding: 16px; box-sizing: border-box; justify-items: center; }
+      .tables { display: grid; align-content: center; justify-items: center; gap: 16px; text-align: center; }
+      .tables > * { position: relative; }
+      .tables > .veil { position: absolute; inset: 0 0 -16px; background: rgba(0, 0, 0, 0.6); }
+      .seats { display: grid; grid-template-columns: repeat(3, 40px); gap: 16px 32px; --paper-fab-background: #fff; }
+      .seats paper-fab, .actions { color: #212121; }
+      .line { padding: 16px 0; background: linear-gradient(#fff, #fff) center / 4px 100% no-repeat #7986cb; }
+      .line > * { display: block; width: calc(50% - 40px); margin: 0 0 24px calc(50% + 24px); }
+      .line > :nth-child(even) { margin-left: 16px; }
+      .line paper-chip { margin: 8px 16px 0; }
+      .reader { display: block; width: 360px; margin: 0 auto; }
+      .blog { display: grid; align-content: start; gap: 12px; padding: 12px; }
+      .post { cursor: pointer; }
+      .post iron-image { display: block; width: 100%; height: 104px; }
+      .post paper-item { color: #fff; --secondary-text-color: #fff; }
+      .profile { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 24px 12px 0; }
+      .profile > paper-icon-button { position: absolute; top: 4px; left: 4px; }
+      .profile h3, .profile p { margin: 0; }
+      .face { position: relative; }
+      .face paper-avatar { position: relative; }
+      .bars { position: absolute; left: 52px; top: 0; display: grid; gap: 4px; }
+      .bars paper-chip { box-sizing: border-box; justify-content: flex-end; color: #fff; --paper-chip-color: #fff; }
+      .level { position: absolute; left: -56px; top: 36px; }
+      .pile { position: relative; width: 264px; height: 272px; margin-top: 24px; }
+      .pile paper-card { width: auto; position: absolute; z-index: 3; inset: 24px 0 0; }
+      .pile paper-card:nth-child(2) { z-index: 2; inset: 12px 12px 24px; background: #b0bec5; }
+      .pile paper-card:nth-child(3) { z-index: 1; inset: 0 24px 48px; background: #cfd8dc; }
+      .pile iron-image { display: block; width: 100%; height: 196px; }
     </style>
   </head>
   <body>
@@ -267,6 +308,127 @@
           <paper-button burst-to="0">Salir</paper-button>
         </div>
       </xenon-burst>
+    </paper-card>
+
+    <h3>Con telón</h3>
+    <p>Pulse Reservar: el panel cae como un telón con una hoja detrás, la ficha sale por la derecha, el nombre viaja al centro y las mesas brotan una tras otra.</p>
+    <paper-card class="venue">
+      <xenon-assemble>
+        <div class="about">
+          <div class="rating" enter="slide-left">
+            <h3>Opiniones</h3>
+            <paper-item><paper-avatar slot="item-icon" name="Bruno Rojas"></paper-avatar><paper-item-body two-line><div>Bruno Rojas</div><div secondary>El mejor pescado del puerto</div></paper-item-body></paper-item>
+          </div>
+          <div class="panel" enter="drop">
+            <div class="name" shared="name"><h3>Bar del Pulpo</h3><p>Fruta fresca y pescado</p></div>
+            <paper-button raised assemble-to="1">Reservar</paper-button>
+            <paper-card class="actions" enter="slide-right">
+              <paper-icon-button icon="favorite-border" aria-label="Me gusta"></paper-icon-button>
+              <paper-icon-button icon="social:share" aria-label="Compartir"></paper-icon-button>
+              <paper-icon-button icon="add-circle-outline" aria-label="Añadir"></paper-icon-button>
+              <paper-icon-button icon="flag" aria-label="Avisar"></paper-icon-button>
+            </paper-card>
+          </div>
+        </div>
+        <div class="tables">
+          <div class="veil" enter="fade"></div>
+          <div class="name" shared="name"><h3>Bar del Pulpo</h3><p>Fruta fresca y pescado</p></div>
+          <p>Elija una mesa</p>
+          <div class="seats">
+              <paper-fab mini enter="pop" label="1" aria-label="Mesa 1"></paper-fab>
+              <paper-fab mini enter="pop" label="2" aria-label="Mesa 2" disabled></paper-fab>
+              <paper-fab mini enter="pop" label="3" aria-label="Mesa 3"></paper-fab>
+              <paper-fab mini enter="pop" label="4" aria-label="Mesa 4"></paper-fab>
+              <paper-fab mini enter="pop" label="5" aria-label="Mesa 5"></paper-fab>
+              <paper-fab mini enter="pop" label="6" aria-label="Mesa 6" disabled></paper-fab>
+              <paper-fab mini enter="pop" label="7" aria-label="Mesa 7"></paper-fab>
+              <paper-fab mini enter="pop" label="8" aria-label="Mesa 8" disabled></paper-fab>
+              <paper-fab mini enter="pop" label="9" aria-label="Mesa 9" disabled></paper-fab>
+          </div>
+          <paper-button raised enter="up" assemble-to="0">Cancelar</paper-button>
+        </div>
+      </xenon-assemble>
+    </paper-card>
+
+    <h3>Con pliegue</h3>
+    <p>Pulse una publicación: la tarjeta se pliega hasta quedar en el avatar, este viaja al perfil y de detrás salen las barras.</p>
+    <paper-card class="reader">
+      <xenon-assemble>
+        <div class="blog">
+          <paper-card class="post" enter="fold" assemble-to="1">
+            <iron-image src="/elements/demo-assets/harbor.svg" sizing="cover" alt=""></iron-image>
+            <paper-item style="background: #00796b" role="button" tabindex="0"><paper-avatar slot="item-icon" name="Bruno Rojas" shared="author-1"></paper-avatar><paper-item-body two-line><div>Cómo planear un viaje</div><div secondary>Bruno Rojas</div></paper-item-body></paper-item>
+          </paper-card>
+          <paper-card class="post" enter="fold" assemble-to="2">
+            <iron-image src="/elements/demo-assets/house.svg" sizing="cover" alt=""></iron-image>
+            <paper-item style="background: #c62828" role="button" tabindex="0"><paper-avatar slot="item-icon" name="Alicia Mora" shared="author-2"></paper-avatar><paper-item-body two-line><div>Vacaciones en el pueblo</div><div secondary>Alicia Mora</div></paper-item-body></paper-item>
+          </paper-card>
+          <paper-card class="post" enter="fold" assemble-to="3">
+            <iron-image src="/elements/demo-assets/coffee.svg" sizing="cover" alt=""></iron-image>
+            <paper-item style="background: #5d4037" role="button" tabindex="0"><paper-avatar slot="item-icon" name="Marta Solís" shared="author-3"></paper-avatar><paper-item-body two-line><div>Los secretos del café</div><div secondary>Marta Solís</div></paper-item-body></paper-item>
+          </paper-card>
+        </div>
+        <div class="profile">
+          <paper-icon-button icon="arrow-back" aria-label="Volver" assemble-to="0"></paper-icon-button>
+          <div class="face">
+            <paper-chip class="level" enter="pop" style="--paper-chip-background: #ffee58; --paper-chip-color: #212121">15</paper-chip>
+            <div class="bars">
+              <paper-chip enter="unroll" style="--paper-chip-background: #c62828; width: 96px">25</paper-chip>
+              <paper-chip enter="unroll" style="--paper-chip-background: #00796b; width: 116px">32</paper-chip>
+              <paper-chip enter="unroll" style="--paper-chip-background: #6a1b9a; width: 104px">29</paper-chip>
+            </div>
+            <paper-avatar name="Bruno Rojas" size="104" shared="author-1"></paper-avatar>
+          </div>
+          <h3 enter="fade">Bruno Rojas</h3>
+          <p enter="fade">127 historias, 325 seguidores</p>
+          <paper-button raised toggles enter="fade">Seguir</paper-button>
+          <div class="pile">
+            <paper-card enter="up"><iron-image src="/elements/demo-assets/donut.svg" sizing="cover" alt=""></iron-image><paper-item>Una mañana en calma</paper-item></paper-card>
+            <paper-card enter="up"></paper-card>
+            <paper-card enter="up"></paper-card>
+          </div>
+        </div>
+        <div class="profile">
+          <paper-icon-button icon="arrow-back" aria-label="Volver" assemble-to="0"></paper-icon-button>
+          <div class="face">
+            <paper-chip class="level" enter="pop" style="--paper-chip-background: #ffee58; --paper-chip-color: #212121">9</paper-chip>
+            <div class="bars">
+              <paper-chip enter="unroll" style="--paper-chip-background: #c62828; width: 96px">18</paper-chip>
+              <paper-chip enter="unroll" style="--paper-chip-background: #00796b; width: 116px">27</paper-chip>
+              <paper-chip enter="unroll" style="--paper-chip-background: #6a1b9a; width: 104px">21</paper-chip>
+            </div>
+            <paper-avatar name="Alicia Mora" size="104" shared="author-2"></paper-avatar>
+          </div>
+          <h3 enter="fade">Alicia Mora</h3>
+          <p enter="fade">84 historias, 210 seguidores</p>
+          <paper-button raised toggles enter="fade">Seguir</paper-button>
+          <div class="pile">
+            <paper-card enter="up"><iron-image src="/elements/demo-assets/house.svg" sizing="cover" alt=""></iron-image><paper-item>La casa de la abuela</paper-item></paper-card>
+            <paper-card enter="up"></paper-card>
+            <paper-card enter="up"></paper-card>
+          </div>
+        </div>
+        <div class="profile">
+          <paper-icon-button icon="arrow-back" aria-label="Volver" assemble-to="0"></paper-icon-button>
+          <div class="face">
+            <paper-chip class="level" enter="pop" style="--paper-chip-background: #ffee58; --paper-chip-color: #212121">22</paper-chip>
+            <div class="bars">
+              <paper-chip enter="unroll" style="--paper-chip-background: #c62828; width: 96px">31</paper-chip>
+              <paper-chip enter="unroll" style="--paper-chip-background: #00796b; width: 116px">12</paper-chip>
+              <paper-chip enter="unroll" style="--paper-chip-background: #6a1b9a; width: 104px">40</paper-chip>
+            </div>
+            <paper-avatar name="Marta Solís" size="104" shared="author-3"></paper-avatar>
+          </div>
+          <h3 enter="fade">Marta Solís</h3>
+          <p enter="fade">56 historias, 431 seguidores</p>
+          <paper-button raised toggles enter="fade">Seguir</paper-button>
+          <div class="pile">
+            <paper-card enter="up"><iron-image src="/elements/demo-assets/coffee.svg" sizing="cover" alt=""></iron-image><paper-item>El primero del día</paper-item></paper-card>
+            <paper-card enter="up"></paper-card>
+            <paper-card enter="up"></paper-card>
+          </div>
+        </div>
+      </xenon-assemble>
     </paper-card>
 
     <h2>xenon-morph</h2>
@@ -428,5 +590,20 @@
         </xenon-cascade>
       </paper-card>
     </div>
+
+    <h2>xenon-settle</h2>
+    <p>Baje despacio: cada tarjeta llega girada desde su lado y se endereza en su sitio.</p>
+    <p id="xenon-settle-time">Duración, en milisegundos</p>
+    <paper-slider class="time" for="xenon-settle" min="100" max="3000" step="20" value="600" editable aria-labelledby="xenon-settle-time"></paper-slider>
+    <xenon-settle class="line" repeat>
+      <paper-card><paper-chip>1827</paper-chip><paper-item><paper-item-body two-line><div>La resistencia eléctrica</div><div secondary>Georg Ohm</div></paper-item-body></paper-item></paper-card>
+      <paper-card><paper-chip>1831</paper-chip><paper-item><paper-item-body two-line><div>La inducción</div><div secondary>Michael Faraday</div></paper-item-body></paper-item></paper-card>
+      <paper-card><paper-chip>1867</paper-chip><paper-item><paper-item-body two-line><div>La dinamita</div><div secondary>Alfred Nobel</div></paper-item-body></paper-item></paper-card>
+      <paper-card><paper-chip>1895</paper-chip><paper-item><paper-item-body two-line><div>Los rayos X</div><div secondary>Wilhelm Röntgen</div></paper-item-body></paper-item></paper-card>
+      <paper-card><paper-chip>1897</paper-chip><paper-item><paper-item-body two-line><div>El electrón</div><div secondary>J. J. Thomson</div></paper-item-body></paper-item></paper-card>
+      <paper-card><paper-chip>1898</paper-chip><paper-item><paper-item-body two-line><div>El radio</div><div secondary>Marie Curie</div></paper-item-body></paper-item></paper-card>
+      <paper-card><paper-chip>1900</paper-chip><paper-item><paper-item-body two-line><div>La teoría cuántica</div><div secondary>Max Planck</div></paper-item-body></paper-item></paper-card>
+      <paper-card><paper-chip>1905</paper-chip><paper-item><paper-item-body two-line><div>La relatividad</div><div secondary>Albert Einstein</div></paper-item-body></paper-item></paper-card>
+    </xenon-settle>
   </body>
 </html>
