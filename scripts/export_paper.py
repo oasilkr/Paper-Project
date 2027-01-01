@@ -746,7 +746,8 @@ def main(destination):
         root = out / f"{family}-elements"
         root.mkdir(exist_ok=True)
         if folders:
-            lines = [f"export * from './{name}/{module}.js';" for name in folders for module in modules(name)]
+            # Las banderas pesan y las pide el selector cuando las va a enseñar.
+            lines = [f"export * from './{name}/{module}.js';" for name in folders for module in modules(name) if module != "paper-country-picker-flags"]
             (root / "index.ts").write_text("\n".join(lines) + "\n", "utf-8")
         (root / "README.md").write_text(personalize(collection_readme(family, folders)), "utf-8")
         (out / f"assets/collections/{family}-elements.svg").write_text(card_svg(family, len(public(folders))), "utf-8")

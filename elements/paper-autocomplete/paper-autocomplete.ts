@@ -531,6 +531,7 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
         @focusout=${this._onFieldBlur}
       >
         <slot name="prefix" slot="prefix"></slot>
+        ${this._renderPrefix()}
         <slot name="suffix" slot="suffix"></slot>
         ${this._renderSuffix()}
       </paper-input>
@@ -573,6 +574,11 @@ export class PaperAutocomplete extends IronFormFieldMixin(IronValidatableMixin(L
 
   protected _renderRows(): unknown {
     return html`<slot @slotchange=${this._onSlotChange}></slot>`;
+  }
+
+  /** Lo que va pegado al texto, detrás de lo que ponga la página delante. */
+  protected _renderPrefix(): unknown {
+    return nothing;
   }
 
   /** Lo que va al final del campo, detrás de lo de la página. */

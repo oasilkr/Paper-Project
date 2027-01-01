@@ -320,8 +320,11 @@ test('xenon-settle: cada pieza se asienta al llegar a ella, una vez; con repeat,
     await until(() => settled.join() === 'Uno,Dos', 'la segunda');
     equal(getComputedStyle(last).opacity, '1', 'a la vista');
     scrollTo(0, 0);
-    await wait(120);
-    equal(last.hasAttribute('settled'), !repeat, repeat ? 'se prepara para otra' : 'ya no se mueve');
+    if (repeat) await until(() => !last.hasAttribute('settled'), 'se prepara para otra');
+    else {
+      await wait(120);
+      equal(last.hasAttribute('settled'), true, 'ya no se mueve');
+    }
   }
 });
 

@@ -114,28 +114,9 @@ export function matchCountry({ isoCode, name, dialCode }: Country, text: string)
   return isoCode.toLowerCase() === query || place === 0 ? 2 : place > 0 ? 1 : 0;
 }
 
-/** La bandera de un país, a partir de su código: `CR` → 🇨🇷. */
-export const countryFlag = (isoCode: string): string =>
-  /^[a-z]{2}$/i.test(isoCode) ? String.fromCodePoint(...[...isoCode.toUpperCase()].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65)) : '';
+/** Territorios que no salen en la lista, pero que la página puede añadir, y tienen bandera. */
+const MORE_FLAGS = 'AC AQ BV EU HM IC TA TF UM';
+const WITH_FLAG = new Set(`${Object.values(DATA).join(' ').replace(/\d/g, '')} ${MORE_FLAGS}`.split(' '));
 
-function textMeter(): ((text: string) => number) | undefined {
-  const pen = typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(1, 1).getContext('2d');
-  return pen ? (text) => pen.measureText(text).width : undefined;
-}
-
-let drawn: boolean | undefined;
-
-/**
- * Si el sistema dibuja las banderas. Windows no las trae: escribe las dos letras
- * del código, que aquí ya van al lado. Se sabe por el ancho: una bandera ocupa
- * menos que sus dos letras sueltas.
- */
-export function drawsFlags(measure?: (text: string) => number): boolean {
-  if (!measure && drawn !== undefined) return drawn;
-  const width = measure ?? textMeter();
-  const flag = countryFlag('CR');
-  const letters = [...flag];
-  const found = !width || width(flag) * 1.5 < letters.reduce((sum, letter) => sum + width(letter), 0);
-  if (!measure) drawn = found;
-  return found;
-}
+/** Si `paper-country-picker-flags` trae la bandera de ese código. Se sabe sin cargarlas. */
+export const hasFlag = (isoCode: string): boolean => WITH_FLAG.has(isoCode);

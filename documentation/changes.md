@@ -2,6 +2,12 @@
 
 Lo que ha cambiado en cada versión, de la más nueva a la más antigua. Lo de cada componente sale también en su página.
 
+## 1.6.0
+
+1 de enero de 2027.
+
+- `paper-country-picker`: las banderas vienen ahora con el componente, son cuadradas y se ven igual en todos los sistemas; antes las ponía el sistema, y en Windows no salían. Se cargan aparte, cuando hay un país puesto o se abre la lista.
+
 ## 1.5.0
 
 31 de diciembre de 2026.

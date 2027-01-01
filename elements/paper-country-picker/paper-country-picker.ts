@@ -21,7 +21,7 @@ import '../paper-item/paper-item.js';
 import { paperMenuOpenAnimation } from '../paper-menu-button/paper-menu-button-animations.js';
 import type { PaperRipple } from '../paper-ripple/paper-ripple.js';
 import './paper-country-picker-icons.js';
-import { countryFlag, drawsFlags, groupCountries, matchCountry, readCountries, type Country, type CountryGroup, type CountrySource } from './countries.js';
+import { groupCountries, hasFlag, matchCountry, readCountries, type Country, type CountryGroup, type CountrySource } from './countries.js';
 
 export interface CountryPickerLabels extends AutocompleteLabels {
   empty: string;
@@ -78,8 +78,8 @@ function inserted(before: string, after: string): string {
  * `<paper-country-picker label="País" value="CR"></paper-country-picker>`
  *
  * `value` es el código ISO de dos letras del país, vacío sin elegir. El campo
- * lo muestra con su bandera y su prefijo telefónico: `🇨🇷 CR +506`. `country` da
- * los datos del elegido: `isoCode`, `name`, `dialCode` y `continent`.
+ * lo muestra con su bandera y su prefijo telefónico: `CR +506`. `country` da los
+ * datos del elegido: `isoCode`, `name`, `dialCode` y `continent`.
  *
  * Es un `paper-autocomplete` que ya trae los países. Se escribe en el propio
  * campo, y de él sale la lista, por continentes, América primero. Se busca por
@@ -89,7 +89,8 @@ function inserted(before: string, after: string): string {
  * se sale sin elegir vuelve el que había.
  *
  * Son 245 países. Los nombres los pone el navegador, en el idioma de la página.
- * Donde el sistema no dibuja banderas (Windows), no salen.
+ * Las banderas son cuadradas y se cargan aparte: cuando hay un país puesto o se
+ * abre la lista.
  *
  * - `countries`: qué países se ofrecen. En el atributo, sus códigos
  *   (`"CR, NI, PA"`). La propiedad admite también una lista, de códigos o de
@@ -145,6 +146,24 @@ export class PaperCountryPicker extends PaperAutocomplete {
       cursor: pointer;
     }
 
+    /* El borde va por dentro: sin él, el blanco de Japón se pierde en el fondo. */
+    .flag {
+      --iron-icon-width: 20px;
+      --iron-icon-height: 20px;
+      outline: 1px solid var(--divider-color, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)));
+      outline-offset: -1px;
+    }
+
+    .field > .flag {
+      margin-inline-end: 8px;
+      vertical-align: -4px;
+    }
+
+    /* Al escribir se va, como la ayuda, pero guarda el sitio: el texto no salta. */
+    .flag[data-away] {
+      visibility: hidden;
+    }
+
     .popup {
       --_paper-country-picker-muted: color-mix(in srgb, currentcolor 72%, transparent);
       position: relative;
@@ -179,12 +198,14 @@ export class PaperCountryPicker extends PaperAutocomplete {
     }
 
     /* El nombre va escrito el primero, que es lo que hay que oír antes, y se ve el último. */
-    :is(.flag, .iso, .dial) {
+    :is(.row-flag, .iso, .dial) {
       order: -1;
     }
 
-    .flag {
-      font-size: 18px;
+    .row-flag {
+      display: flex;
+      flex: none;
+      width: 20px;
     }
 
     .iso,
@@ -298,6 +319,8 @@ export class PaperCountryPicker extends PaperAutocomplete {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    // Solo la primera vez trae algo; si falla, se vuelve a pedir en el siguiente cambio.
+    if (this._used || this.value) void import('./paper-country-picker-flags.js').catch(() => {});
     if (this._used && ['_used', 'countries', 'locale'].some((name) => changed.has(name))) this._onRowsChange();
   }
 
@@ -346,12 +369,12 @@ export class PaperCountryPicker extends PaperAutocomplete {
 
   /* ------------------------------------------------------ lo del campo */
 
-  /** El país elegido, como se ve en el campo: `🇨🇷 CR +506`. */
+  /** El país elegido, como se escribe en el campo: `CR +506`. */
   private get _shown(): string {
     const country = this.country;
     if (!country) return this.value;
     const { isoCode, dialCode } = country;
-    return [this._flag(isoCode), isoCode, dialCode && `+${dialCode}`].filter(Boolean).join(' ');
+    return dialCode ? `${isoCode} +${dialCode}` : isoCode;
   }
 
   protected override get _written(): string {
@@ -411,11 +434,6 @@ export class PaperCountryPicker extends PaperAutocomplete {
 
   /* ----------------------------------------------------- lo de la lista */
 
-  /** La bandera, si el sistema la dibuja. */
-  private _flag(isoCode: string): string {
-    return drawsFlags() ? countryFlag(isoCode) : '';
-  }
-
   protected override get _emptyText(): string {
     return this._texts.empty.replace('{text}', () => this._text);
   }
@@ -459,6 +477,16 @@ export class PaperCountryPicker extends PaperAutocomplete {
     return html`<div class="trigger" @pointerdown=${this._ink}>${paperFieldRipple(this.noink || this._blocked)}${super.render()}</div>${helperSlot}`;
   }
 
+  private _renderFlag(isoCode: string, away = false) {
+    if (!hasFlag(isoCode)) return nothing;
+    return html`<iron-icon class="flag" slot="prefix" icon="paper-country-picker-flags:${isoCode.toLowerCase()}" aria-hidden="true" ?data-away=${away}></iron-icon>`;
+  }
+
+  /** La del país elegido. */
+  protected override _renderPrefix() {
+    return this._renderFlag(this.value, this._searching && this._text !== '');
+  }
+
   protected override _renderSuffix() {
     return html`<iron-icon class="arrow" icon="paper-dropdown-menu:arrow-drop-down" slot="suffix" @mousedown=${this._onArrowDown}></iron-icon>`;
   }
@@ -477,7 +505,7 @@ export class PaperCountryPicker extends PaperAutocomplete {
         ({ isoCode }) => isoCode,
         ({ isoCode, name, dialCode }) => html`<paper-item value=${isoCode}>
           <span class="name">${name}</span>
-          <span class="flag" aria-hidden="true">${this._flag(isoCode)}</span>
+          <span class="row-flag">${this._renderFlag(isoCode)}</span>
           <span class="iso">${isoCode}</span>
           <span class="dial">${dialCode && `+${dialCode}`}</span>
           ${isoCode === this.value ? html`<iron-icon icon="paper-country-picker:check"></iron-icon>` : nothing}

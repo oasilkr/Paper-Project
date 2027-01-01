@@ -3,12 +3,14 @@ import '../../iron-ajax/iron-ajax.js';
 import '../../paper-dialog/paper-dialog.js';
 import '../../paper-stepper/paper-stepper.js';
 import type { PaperCountryPicker } from '../paper-country-picker.js';
+import type { IronIconsetSvg } from '../../iron-iconset-svg/iron-iconset-svg.js';
+import { IronMeta } from '../../iron-meta/iron-meta.js';
 import type { IronDropdown } from '../../iron-dropdown/iron-dropdown.js';
 import { PaperAutocomplete } from '../../paper-autocomplete/paper-autocomplete.js';
 import type { PaperInput } from '../../paper-input/paper-input.js';
 import type { PaperListbox } from '../../paper-listbox/paper-listbox.js';
 import type { PaperStepper } from '../../paper-stepper/paper-stepper.js';
-import { countryFlag, drawsFlags, groupCountries, readCountries } from '../countries.js';
+import { groupCountries, hasFlag, readCountries } from '../countries.js';
 import { equal, fixture, key, pointerDown, pointerUp, run, settle, test, until, wait } from '../../test-support/harness.js';
 
 const field = (picker: PaperCountryPicker) => picker.shadowRoot!.querySelector<PaperInput>('paper-input')!;
@@ -16,6 +18,15 @@ const input = (picker: PaperCountryPicker) => field(picker).nativeInput! as HTML
 const list = (picker: PaperCountryPicker) => picker.shadowRoot!.querySelector<PaperListbox>('paper-listbox')!;
 const popup = (picker: PaperCountryPicker) => picker.shadowRoot!.querySelector<HTMLElement>('.popup')!;
 const arrow = (picker: PaperCountryPicker) => picker.shadowRoot!.querySelector<HTMLElement>('.arrow')!;
+/** La bandera del campo: su código, o nada si no se ve. */
+const flag = (picker: PaperCountryPicker) => picker.shadowRoot!.querySelector<HTMLElement>('paper-input > .flag');
+const flagged = (picker: PaperCountryPicker) => {
+  const one = flag(picker);
+  return one && getComputedStyle(one).visibility === 'visible' ? one.getAttribute('icon')!.split(':')[1]! : '-';
+};
+const painted = (one: Element | null | undefined) => Boolean(one?.shadowRoot?.querySelector('svg path'));
+const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const ALL_CODES = LETTERS.flatMap((first) => LETTERS.map((second) => first + second));
 const box = (element: Element) => element.getBoundingClientRect();
 /** Lo que se ve en el campo: el texto y, si está vacío, la ayuda en gris. */
 const look = (picker: PaperCountryPicker) => `${input(picker).value}|${input(picker).placeholder}`;
@@ -104,24 +115,32 @@ test('los países: por continentes, América primero, y por nombre como se orden
   equal(some.map(({ continent, countries }) => `${continent}: ${countries.map(({ isoCode }) => isoCode)}`).join(' | '), 'america: CR,PA | europe: ES | : XX', 'solo algunos; uno que no existe va al final');
 });
 
-test('la bandera sale del código; y donde el sistema no las dibuja se sabe por el ancho', async () => {
-  equal(`${countryFlag('CR')} ${countryFlag('cr')}|${countryFlag('C1')}|${countryFlag('')}`, '🇨🇷 🇨🇷||', 'banderas');
-  equal(drawsFlags((text) => ([...text].length === 2 ? 13 : 13)), true, 'dos letras hacen un dibujo');
-  equal(drawsFlags((text) => [...text].length * 9), false, 'se quedan en dos letras');
-  equal(drawsFlags(), true, 'en este sistema');
+test('las banderas: una para cada país, cuadrada; y se sabe cuáles hay sin cargarlas', async () => {
+  await import('../paper-country-picker-flags.js');
+  const set = new IronMeta({ type: 'iconset' }).byKey('paper-country-picker-flags') as IronIconsetSvg;
+  const codes = set.getIconNames().map((name) => name.split(':')[1]!.toUpperCase());
+  equal([...readCountries(undefined, 'es').keys()].filter((code) => !codes.includes(code)).join(), '', 'ninguno sin la suya');
+  equal(codes.filter((code) => !hasFlag(code)).join(), '', 'las que hay');
+  equal(ALL_CODES.filter((code) => hasFlag(code) && !codes.includes(code)).join(), '', 'y ninguna que no haya');
+  equal(`${hasFlag('ZZ')} ${hasFlag('')}`, 'false false', 'otra cosa');
+  const uneven = [...set.querySelectorAll('[id]')].filter((one) => {
+    const [, , width, height] = one.getAttribute('viewBox')!.split(' ');
+    return width !== height;
+  });
+  equal(uneven.length, 0, 'cuadradas');
 });
 
 /* --------------------------------------------------------------- el campo */
 
 test('value: se ven la bandera, el código y el prefijo; value-changed avisa', async () => {
   const picker = await mount('<paper-country-picker label="País" value="CR"></paper-country-picker>');
-  equal(`${picker.value} ${input(picker).value} ${field(picker).label}`, 'CR 🇨🇷 CR +506 País', 'de serie');
+  equal(`${picker.value} ${input(picker).value} ${field(picker).label}`, 'CR CR +506 País', 'de serie');
   equal(`${picker.country!.name} ${picker.country!.dialCode} ${picker.country!.continent}`, 'Costa Rica 506 america', 'sus datos');
   const told: string[] = [];
   picker.addEventListener('value-changed', (event) => told.push((event as CustomEvent<{ value: string }>).detail.value));
   picker.value = 'mx';
   await drawn(picker);
-  equal(`${picker.value} ${input(picker).value}`, 'MX 🇲🇽 MX +52', 'desde fuera, también en minúsculas');
+  equal(`${picker.value} ${input(picker).value}`, 'MX MX +52', 'desde fuera, también en minúsculas');
   picker.value = null;
   await drawn(picker);
   equal(`${picker.value}|${input(picker).value}|${picker.country}`, '||null', 'sin país');
@@ -131,19 +150,62 @@ test('value: se ven la bandera, el código y el prefijo; value-changed avisa', a
   equal(told.join(), 'MX,,ZZ', 'avisos');
 });
 
+test('la bandera del campo: cuadrada, delante del código, y cambia con el país', async () => {
+  const picker = await mount('<paper-country-picker label="País" value="CR"></paper-country-picker>');
+  await until(() => painted(flag(picker)), 'dibujada');
+  const { width, height, right } = box(flag(picker)!);
+  equal(`${flagged(picker)} ${width}x${height} ${right < box(input(picker)).left}`, 'cr 20x20 true', 'la suya');
+  equal(flag(picker)!.getAttribute('aria-hidden'), 'true', 'no se lee');
+  picker.value = 'MX';
+  await drawn(picker);
+  equal(`${flagged(picker)} ${painted(flag(picker))}`, 'mx true', 'otro país');
+  for (const none of ['', 'ZZ']) {
+    picker.value = none;
+    await drawn(picker);
+    equal(flag(picker), null, `«${none}»: sin bandera ni hueco`);
+  }
+});
+
+test('la bandera del campo: al buscar se va con el país en gris, y el texto no se mueve de sitio', async () => {
+  const picker = await mount('<paper-country-picker label="País" value="CR" no-animations></paper-country-picker>');
+  const { left } = box(input(picker));
+  await open(picker);
+  equal(`${flagged(picker)} ${look(picker)}`, 'cr |CR +506', 'abierto, con la ayuda');
+  await type(picker, 'mex');
+  equal(`${flagged(picker)} ${box(input(picker)).left === left}`, '- true', 'escribiendo');
+  await type(picker, '');
+  equal(flagged(picker), 'cr', 'borrado');
+  await type(picker, 'mex');
+  press(picker, 'Enter');
+  await drawn(picker);
+  equal(`${flagged(picker)} ${look(picker)}`, 'mx MX +52|', 'elegido');
+});
+
+test('las banderas de la lista: cuadradas, las primeras de su fila y todas dibujadas', async () => {
+  const picker = await mount('<paper-country-picker label="País" no-animations></paper-country-picker>');
+  picker.countries = ['CR', 'JP', { isoCode: 'ZZ', name: 'Otro' }];
+  await open(picker);
+  const icon = (row: Element) => row.querySelector('.flag');
+  const [cr, jp, zz] = ['CR', 'JP', 'ZZ'].map((code) => rows(picker).find((row) => row.getAttribute('value') === code)!);
+  await until(() => painted(icon(cr!)) && painted(icon(jp!)), 'dibujadas');
+  equal(`${box(icon(cr!)!).width}x${box(icon(cr!)!).height}`, '20x20', 'tamaño');
+  equal(box(cr!.querySelector('.row-flag')!).right <= box(cr!.querySelector('.iso')!).left, true, 'delante del código');
+  equal(`${icon(zz!)} ${box(zz!.querySelector('.iso')!).left === box(cr!.querySelector('.iso')!).left}`, 'null true', 'sin bandera, el código queda en su columna');
+});
+
 test('es un paper-autocomplete, con un solo campo: al abrirlo queda vacío para buscar, con el país de antes en gris', async () => {
   const picker = await mount('<paper-country-picker label="País" value="CR" no-animations></paper-country-picker>');
   equal(picker instanceof PaperAutocomplete, true, 'hereda de él');
-  equal(look(picker), '🇨🇷 CR +506|', 'cerrado');
+  equal(look(picker), 'CR +506|', 'cerrado');
   await open(picker);
-  equal(`${look(picker)} ${picker.shadowRoot!.querySelectorAll('paper-input').length}`, '|🇨🇷 CR +506 1', 'abierto, no hay otro campo');
+  equal(`${look(picker)} ${picker.shadowRoot!.querySelectorAll('paper-input').length}`, '|CR +506 1', 'abierto, no hay otro campo');
   await type(picker, 'mex');
-  equal(`${look(picker)} ${picker.value} ${names(picker)}`, 'mex|🇨🇷 CR +506 CR México', 'buscando, el país no cambia');
+  equal(`${look(picker)} ${picker.value} ${names(picker)}`, 'mex|CR +506 CR México', 'buscando, el país no cambia');
   picker.close();
   await drawn(picker);
-  equal(`${look(picker)} ${picker.value}`, '🇨🇷 CR +506| CR', 'cerrado sin elegir');
+  equal(`${look(picker)} ${picker.value}`, 'CR +506| CR', 'cerrado sin elegir');
   await open(picker);
-  equal(`${look(picker)} ${rows(picker).length}`, '|🇨🇷 CR +506 245', 'la siguiente búsqueda empieza de cero');
+  equal(`${look(picker)} ${rows(picker).length}`, '|CR +506 245', 'la siguiente búsqueda empieza de cero');
 });
 
 test('sin país, en el campo se ve su rótulo o, si la tiene, la ayuda de la página', async () => {
@@ -154,7 +216,7 @@ test('sin país, en el campo se ve su rótulo o, si la tiene, la ayuda de la pá
   await type(picker, 'costa r');
   press(picker, 'Enter');
   await drawn(picker);
-  equal(look(picker), '🇨🇷 CR +506|Elige uno', 'elegido');
+  equal(look(picker), 'CR +506|Elige uno', 'elegido');
 });
 
 test('se abre al pulsarlo, con las flechas y con Espacio; entrar en él no lo abre', async () => {
@@ -165,7 +227,7 @@ test('se abre al pulsarlo, con las flechas y con Espacio; entrar en él no lo ab
   for (const one of ['ArrowDown', 'ArrowUp', ' ']) {
     const event = press(picker, one);
     await shown(picker);
-    equal(`${event.defaultPrevented} ${look(picker)} ${active(picker)}`, 'true |🇨🇷 CR +506 Costa Rica', `«${one}» lo abre, con el elegido marcado`);
+    equal(`${event.defaultPrevented} ${look(picker)} ${active(picker)}`, 'true |CR +506 Costa Rica', `«${one}» lo abre, con el elegido marcado`);
     picker.close();
     await drawn(picker);
   }
@@ -173,7 +235,7 @@ test('se abre al pulsarlo, con las flechas y con Espacio; entrar en él no lo ab
   press(picker, 'ArrowLeft');
   press(picker, 'Shift');
   await wait(30);
-  equal(`${picker.opened} ${look(picker)}`, 'false 🇨🇷 CR +506|', 'copiar o mover el cursor, no');
+  equal(`${picker.opened} ${look(picker)}`, 'false CR +506|', 'copiar o mover el cursor, no');
 });
 
 test('cerrado, la primera letra ya busca: no hay que borrar antes el país que se ve', async () => {
@@ -181,25 +243,25 @@ test('cerrado, la primera letra ya busca: no hay que borrar antes el país que s
   picker.focus();
   for (const one of 'pan') await letter(picker, one);
   await shown(picker);
-  equal(`${look(picker)} ${names(picker)} ${picker.value}`, 'pan|🇨🇷 CR +506 Panamá,España CR', 'escribiendo');
+  equal(`${look(picker)} ${names(picker)} ${picker.value}`, 'pan|CR +506 Panamá,España CR', 'escribiendo');
   picker.close();
   await drawn(picker);
   press(picker, 'Backspace');
   await shown(picker);
-  equal(`${look(picker)} ${rows(picker).length} ${picker.value}`, '|🇨🇷 CR +506 245 CR', 'Retroceso también lo vacía');
+  equal(`${look(picker)} ${rows(picker).length} ${picker.value}`, '|CR +506 245 CR', 'Retroceso también lo vacía');
   picker.close();
   await drawn(picker);
   // Pegar, o el teclado de un teléfono: el navegador solo cuenta cómo ha quedado el texto.
-  await type(picker, '🇨🇷 CR +506méx');
-  equal(`${look(picker)} ${names(picker)}`, 'méx|🇨🇷 CR +506 México', 'pegado detrás');
+  await type(picker, 'CR +506méx');
+  equal(`${look(picker)} ${names(picker)}`, 'méx|CR +506 México', 'pegado detrás');
   picker.close();
   await drawn(picker);
-  await type(picker, '🇨🇷 CR méx+506');
-  equal(`${look(picker)} ${names(picker)}`, 'méx|🇨🇷 CR +506 México', 'pegado en medio');
+  await type(picker, 'CR méx+506');
+  equal(`${look(picker)} ${names(picker)}`, 'méx|CR +506 México', 'pegado en medio');
   picker.close();
   await drawn(picker);
-  await type(picker, '🇨🇷 CR +50');
-  equal(`${look(picker)} ${rows(picker).length}`, '|🇨🇷 CR +506 245', 'borrado');
+  await type(picker, 'CR +50');
+  equal(`${look(picker)} ${rows(picker).length}`, '|CR +506 245', 'borrado');
 });
 
 test('la flecha del campo lo abre y lo cierra, sin sacar de él el foco', async () => {
@@ -216,7 +278,7 @@ test('la flecha del campo lo abre y lo cierra, sin sacar de él el foco', async 
   push();
   await until(() => !picker.opened, 'la cierra');
   await drawn(picker);
-  equal(`${focused() === input(picker)} ${look(picker)}`, 'true 🇨🇷 CR +506|', 'el foco sigue');
+  equal(`${focused() === input(picker)} ${look(picker)}`, 'true CR +506|', 'el foco sigue');
   await open(picker);
   input(picker).click();
   await wait(30);
@@ -255,8 +317,8 @@ test('cerrado no crea ninguna fila; al abrir están todos, por continentes, con 
   await open(picker);
   equal(`${rows(picker).length} ${headers(picker)}`, '245 América,Europa,Asia,África,Oceanía', 'filas y continentes');
   const row = list(picker).selectedItem as HTMLElement;
-  equal(`${seen(row)} | ${spoken(row)}`, '🇫🇷 FR +33 Francia | Francia FR +33', 'la elegida, como se ve y como se lee');
-  equal(`${row.getAttribute('aria-selected')} ${row.querySelectorAll('iron-icon').length} ${active(picker)}`, 'true 1 Francia', 'su marca y el resaltado');
+  equal(`${seen(row)} | ${spoken(row)}`, 'FR +33 Francia | Francia FR +33', 'la elegida, como se ve y como se lee');
+  equal(`${row.getAttribute('aria-selected')} ${row.querySelectorAll('iron-icon:not(.flag)').length} ${active(picker)}`, 'true 1 Francia', 'su marca y el resaltado');
   const view = box(popup(picker));
   const middle = (one: DOMRect) => (one.top + one.bottom) / 2;
   equal(Math.abs(middle(box(row)) - middle(view)) < 24, true, 'en medio de la lista');
@@ -371,7 +433,7 @@ test('teclado: las flechas mueven el resaltado y dan la vuelta sin sacar el foco
   equal(events.join(), '', 'escribir y moverse no avisa');
   equal(press(picker, 'Enter').defaultPrevented, true, 'Intro no envía el formulario');
   await drawn(picker);
-  equal(`${picker.opened} ${focused() === input(picker)} ${look(picker)}`, 'false true 🇵🇬 PG +675|', 'elegido, con el foco en el campo');
+  equal(`${picker.opened} ${focused() === input(picker)} ${look(picker)}`, 'false true PG +675|', 'elegido, con el foco en el campo');
   equal(events.join(), 'autocomplete-select PG,input PG,change PG', 'avisos');
 });
 
@@ -402,11 +464,11 @@ test('elegir con el ratón: cierra, avisa y se ve; elegir el mismo no avisa', as
   await type(picker, 'pana');
   rows(picker)[0]!.click();
   await drawn(picker);
-  equal(`${picker.opened} ${picker.value} ${input(picker).value} ${events.join()}`, 'false PA 🇵🇦 PA +507 value-changed,input,change', 'elegido');
+  equal(`${picker.opened} ${picker.value} ${input(picker).value} ${events.join()}`, 'false PA PA +507 value-changed,input,change', 'elegido');
   await open(picker);
   (list(picker).selectedItem as HTMLElement).click();
   await drawn(picker);
-  equal(`${picker.opened} ${input(picker).value} ${events.length}`, 'false 🇵🇦 PA +507 3', 'el mismo: sin más avisos');
+  equal(`${picker.opened} ${input(picker).value} ${events.length}`, 'false PA +507 3', 'el mismo: sin más avisos');
 });
 
 test('pulsar en la lista, también en el nombre de un continente, no saca el foco del campo', async () => {
@@ -423,10 +485,10 @@ test('Escape cierra sin elegir; cerrado, no borra el país y sigue su camino', a
   await type(picker, 'mex');
   equal(press(picker, 'Escape').defaultPrevented, true, 'es suyo');
   await drawn(picker);
-  equal(`${picker.opened} ${look(picker)} ${picker.value} ${focused() === input(picker)}`, 'false 🇨🇷 CR +506| CR true', 'cerrado');
+  equal(`${picker.opened} ${look(picker)} ${picker.value} ${focused() === input(picker)}`, 'false CR +506| CR true', 'cerrado');
   equal(press(picker, 'Escape').defaultPrevented, false, 'el segundo, para quien lo contenga');
   await drawn(picker);
-  equal(`${look(picker)} ${picker.value}`, '🇨🇷 CR +506| CR', 'el que había');
+  equal(`${look(picker)} ${picker.value}`, 'CR +506| CR', 'el que había');
 });
 
 test('salir del campo a medio buscar deja el país que había, sin avisos', async () => {
@@ -438,7 +500,7 @@ test('salir del campo a medio buscar deja el país que había, sin avisos', asyn
   equal(press(picker, 'Tab').defaultPrevented, false, 'Tab sale');
   input(picker).blur();
   await drawn(picker);
-  equal(`${picker.opened} ${look(picker)} ${picker.value} ${events.join()}`, 'false 🇨🇷 CR +506| CR ', 'como estaba');
+  equal(`${picker.opened} ${look(picker)} ${picker.value} ${events.join()}`, 'false CR +506| CR ', 'como estaba');
 });
 
 test('min-length: hasta tener esas letras no sale la lista, y lo escrito se ve igual', async () => {
@@ -446,7 +508,7 @@ test('min-length: hasta tener esas letras no sale la lista, y lo escrito se ve i
   input(picker).focus();
   input(picker).click();
   await letter(picker, 'm');
-  equal(`${picker.opened} ${look(picker)}`, 'false m|🇨🇷 CR +506', 'una');
+  equal(`${picker.opened} ${look(picker)}`, 'false m|CR +506', 'una');
   await letter(picker, 'e');
   await shown(picker);
   equal(input(picker).value, 'me', 'dos');
@@ -454,11 +516,11 @@ test('min-length: hasta tener esas letras no sale la lista, y lo escrito se ve i
   equal(`${picker.opened} ${input(picker).value}`, 'false m', 'otra vez una');
   press(picker, 'Escape');
   await drawn(picker);
-  equal(`${look(picker)} ${picker.value}`, '🇨🇷 CR +506| CR', 'Escape borra lo escrito, no el país');
+  equal(`${look(picker)} ${picker.value}`, 'CR +506| CR', 'Escape borra lo escrito, no el país');
   await letter(picker, 'm');
   input(picker).blur();
   await drawn(picker);
-  equal(`${look(picker)} ${picker.value}`, '🇨🇷 CR +506| CR', 'y salir, igual');
+  equal(`${look(picker)} ${picker.value}`, 'CR +506| CR', 'y salir, igual');
 });
 
 test('para un lector de pantalla: un cuadro con lista, que dice qué país está resaltado', async () => {
@@ -507,7 +569,7 @@ test('countries: una lista propia, con sus nombres; lo que no traiga lo pone el 
   const picker = await mount('<paper-country-picker label="País" value="CI" no-animations></paper-country-picker>');
   picker.countries = [];
   await drawn(picker);
-  equal(input(picker).value, '🇨🇮 CI +225', 'vacía, mientras llega: como sin ella');
+  equal(input(picker).value, 'CI +225', 'vacía, mientras llega: como sin ella');
   picker.countries = [
     { isoCode: 'CI', name: 'Costa de Marfil', dialCode: '225', continent: 'africa' },
     { isoCode: 'cr', name: 'Costa Rica (aquí)' },
@@ -515,7 +577,7 @@ test('countries: una lista propia, con sus nombres; lo que no traiga lo pone el 
     'NI',
   ];
   await drawn(picker);
-  equal(`${input(picker).value} ${picker.country!.name}`, '🇨🇮 CI +225 Costa de Marfil', 'el elegido');
+  equal(`${input(picker).value} ${picker.country!.name}`, 'CI +225 Costa de Marfil', 'el elegido');
   await open(picker);
   equal(`${headers(picker)} ${names(picker)}`, 'América,África,Antártida Costa Rica (aquí),Nicaragua,Costa de Marfil,Antártida', 'la lista');
   await type(picker, 'marfil');
@@ -592,7 +654,7 @@ test('deshabilitado o de solo lectura no se abre; si se deshabilita abierto, se 
     press(picker, 'm');
     press(picker, 'ArrowDown');
     await wait(60);
-    equal(`${picker.opened} ${look(picker)}`, 'false 🇨🇷 CR +506|', attribute);
+    equal(`${picker.opened} ${look(picker)}`, 'false CR +506|', attribute);
   }
   const picker = fixture.querySelector('paper-country-picker')!;
   picker.readonly = false;
@@ -601,7 +663,7 @@ test('deshabilitado o de solo lectura no se abre; si se deshabilita abierto, se 
   picker.disabled = true;
   await until(() => !picker.opened, 'se cierra');
   await drawn(picker);
-  equal(look(picker), '🇨🇷 CR +506|', 'con su país');
+  equal(look(picker), 'CR +506|', 'con su país');
 });
 
 test('opened, open() y close(): se abre y se cierra por código', async () => {
@@ -627,7 +689,7 @@ test('quitarlo de la página estando abierto lo cierra, y al volver se abre como
   equal(picker.opened, false, 'cerrado');
   fixture.append(picker);
   await drawn(picker);
-  equal(look(picker), '🇨🇷 CR +506|', 'su país');
+  equal(look(picker), 'CR +506|', 'su país');
   await open(picker);
   equal(`${active(picker)} ${rows(picker).length}`, 'Costa Rica 245', 'como antes');
 });

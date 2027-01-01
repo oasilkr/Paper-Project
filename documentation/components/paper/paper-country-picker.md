@@ -153,6 +153,8 @@ Las filas no se crean hasta que se abre por primera vez.
   <paper-ripple></paper-ripple>
   <paper-input class="field" part="field" exportparts="input, label, error, outline">
     <slot name="prefix" slot="prefix"></slot>
+    <!-- con un país elegido -->
+    <iron-icon class="flag" slot="prefix"></iron-icon>
     <slot name="suffix" slot="suffix"></slot>
     <iron-icon class="arrow" slot="suffix"></iron-icon>
   </paper-input>
@@ -164,7 +166,7 @@ Las filas no se crean hasta que se abre por primera vez.
         <!-- una por país -->
         <paper-item value="…">
           <span class="name"></span>
-          <span class="flag"></span>
+          <span class="row-flag"><iron-icon class="flag"></iron-icon></span>
           <span class="iso"></span>
           <span class="dial"></span>
           <!-- en el elegido -->
@@ -259,7 +261,7 @@ pais.close();
 
 ## Limitaciones
 
-- Donde el sistema no dibuja banderas, como en Windows, no salen.
+- Las banderas son dibujos simplificados, para verse a 20 px: los escudos no llevan todo su detalle. Un código que no conoce sale sin bandera.
 - Se elige un solo país.
 - No comprueba el teléfono: solo da el prefijo.
 - Varios países comparten prefijo. Guarde el código del país, no el prefijo.
