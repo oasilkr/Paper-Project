@@ -280,6 +280,7 @@ test('un paquete sin etiqueta enseña lo que exporta, cada cosa con su importaci
   assert.match(api, /<code>letraUno<\/code><\/paper-cell><paper-cell>La letra normal\.<\/paper-cell><paper-cell><code>letra\.js<\/code><\/paper-cell><paper-cell><code>--x-letra<\/code>/);
   assert.match(api, /<code>MEDIDA<\/code><\/paper-cell><paper-cell><code>number<\/code>/);
   assert.ok(entries.some(({ title, text, hash }) => title === 'suelta' && text === 'Función de x-base. Lo suelta.' && hash === '#funciones'));
+  assert.deepEqual(entries.find(({ title }) => title === 'BaseUno'), { title: 'BaseUno', text: 'Clase de x-base', hash: '#baseuno' });
   const install = section(body, 'instalacion');
   assert.match(install, /\{ <\/span>|import \{ letraUno, MEDIDA \} from|letraUno/);
   assert.match(install, /'@peipers\/x-base\/letra\.js'/);

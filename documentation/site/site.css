@@ -34,7 +34,7 @@ body {
 }
 
 /* Las dos barras azules, con la sombra de `elevation="1"`. */
-app-header > paper-app-bar,
+.top,
 .brand {
   position: relative;
   z-index: 1;
@@ -50,29 +50,26 @@ app-header > paper-app-bar,
   white-space: nowrap;
 }
 
-/* Como en la documentación de Polymer: espera a la derecha y, con la lupa, cubre la cabecera. */
+/* La barra y el buscador, en el mismo sitio, también antes de que cargue `xenon-burst`. */
+/* `app-header` se mueve con una transformación: sin esto, la lista del buscador saldría recortada. */
+.top {
+  display: grid;
+  overflow: visible;
+}
+
+.top > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.top > [inert] {
+  visibility: hidden;
+}
+
 .find {
-  position: absolute;
-  inset: 0;
-  background: light-dark(#fff, #303030);
-  color: light-dark(#212121, #fff);
   --paper-search-height: 64px;
   --paper-search-background-color: light-dark(#fff, #303030);
   font-size: 16px;
-  visibility: hidden;
-  transform: translateX(100%);
-}
-
-.searching .find {
-  visibility: visible;
-  transform: none;
-  transition: transform 0.2s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .searching .find {
-    transition: none;
-  }
 }
 
 /* La lista mide lo que el campo; lo que no cabe se corta con puntos. */

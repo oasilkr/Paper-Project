@@ -362,7 +362,7 @@ function narrow({ path }: Page) {
 function frame(path: string) {
   const write = (view: View, text: string) => {
     const find = view.document.querySelector<HTMLElement & { opened: boolean; text: string }>('.find')!;
-    if (!view.document.querySelector('.searching')) view.document.querySelector<HTMLElement>('.look')!.click();
+    if (find.inert) view.document.querySelector<HTMLElement>('.look')!.click();
     type(find, text);
     return find;
   };
@@ -436,17 +436,18 @@ function frame(path: string) {
     view.scrollTo(0, 0);
   });
 
-  test('el buscador: la lupa lo abre sobre toda la cabecera, y se recoge con Escape, con su flecha o al salir', async () => {
+  test('el buscador: la lupa lo abre con una onda sobre toda la cabecera, y se recoge con Escape, con su flecha o al salir', async () => {
     const { view } = await open(path);
     const look = view.document.querySelector<HTMLElement>('.look')!;
     const find = view.document.querySelector<HTMLElement>('.find')!;
     const shown = () => getComputedStyle(find).visibility === 'visible';
     const focused = () => view.document.activeElement;
+    const wave = () => view.document.querySelector('.top')!.shadowRoot!.querySelector('#wave')!;
     equal(shown(), false, 'al principio');
     const show = async () => {
       look.click();
+      await until(() => wave().getAnimations().length === 1, 'sale la onda');
       await until(() => focused() === find, 'el foco, en el campo');
-      await until(() => find.getAnimations().length === 0, 'ha llegado');
       const [bar, box] = [view.document.querySelector('app-header')!.getBoundingClientRect(), find.getBoundingClientRect()];
       equal([box.left, box.top, box.width, box.height].join(), [bar.left, bar.top, bar.width, bar.height].join(), 'cubre la cabecera');
     };
@@ -468,7 +469,6 @@ function frame(path: string) {
     const { view } = await open(path);
     const find = write(view, 'button');
     await until(() => find.opened && find.querySelector('paper-item'), 'se ven');
-    await until(() => find.getAnimations().length === 0, 'ha llegado');
     const row = find.querySelector('paper-item')!;
     await until(() => {
       const { left, top, width, height } = row.getBoundingClientRect();

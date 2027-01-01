@@ -495,6 +495,7 @@ equal(getComputedStyle(onda).backgroundColor, 'rgb(128, 203, 196)', 'su color');
 ## Limitaciones
 
 - `xenon-burst`, `xenon-assemble`, `xenon-reveal` y `xenon-merge` miden siempre lo que su vista más grande, aunque se vea otra.
+- `xenon-burst` recorta lo que se sale de él. Dentro de `app-header`, eso alcanza a la lista de un `paper-search`: póngale `overflow: visible`.
 - `xenon-morph` no crece con sus vistas: déle el alto que necesiten.
 - Dentro del panel de `xenon-reveal`, los campos siguen con los colores de la página, no con los del botón. Si no se leen, póngales los suyos.
 - El panel lleva el rosa de serie de `paper-fab`, y un texto pequeño en blanco se lee justo sobre él: 3,3 de contraste. Con texto largo, ponga al botón un fondo más oscuro con `--paper-fab-background`.

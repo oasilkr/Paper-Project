@@ -75,13 +75,15 @@ ${groups.map((group, i) => `<div class="group" role="group" aria-labelledby="gru
 </app-drawer>
 <app-header-layout>
 <app-header slot="header" role="banner" fixed>
+<xenon-burst class="top">
 <paper-app-bar vibrant aria-label="Documentación">
 <paper-icon-button slot="leading" class="menu" icon="menu" aria-label="Menú" drawer-toggle></paper-icon-button>
 <div class="where">${escape(where)}</div>
-<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación"></paper-icon-button>
+<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación" burst-to="1"></paper-icon-button>
 <paper-icon-button slot="actions" class="theme" icon="invert-colors" aria-label="Poner el tema oscuro"></paper-icon-button>${toc}
-<paper-search class="find" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" data-index="${to(`${OUT}/search.json`)}" data-root="${to(OUT) || '.'}">\n<paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador"></paper-icon-button>\n<div slot="empty">Nada con ese nombre</div>\n</paper-search>
 </paper-app-bar>
+<paper-search class="find" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" burst-focus inert data-index="${to(`${OUT}/search.json`)}" data-root="${to(OUT) || '.'}">\n<paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador" burst-to="0"></paper-icon-button>\n<div slot="empty">Nada con ese nombre</div>\n</paper-search>
+</xenon-burst>
 </app-header>
 <div class="page">
 <main id="contenido" tabindex="-1">

@@ -18,24 +18,13 @@ const find = document.querySelector('.find');
 let index;
 const load = () => (index ??= fetch(find.dataset.index).then((response) => response.json()));
 
-// La lupa lo abre sobre la cabecera; al salir de él, se recoge.
-const bar = find.closest('paper-app-bar');
-const look = bar.querySelector('.look');
-const open = () => {
-  bar.classList.add('searching');
-  find.focus();
-};
-const close = () => bar.classList.remove('searching');
-/** Lo cierra quien lo usa: el foco vuelve a la lupa. */
-const leave = () => {
-  look.focus();
-  close();
-};
-look.addEventListener('click', open);
-find.querySelector('[slot=prefix]').addEventListener('click', leave);
-find.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !event.defaultPrevented) leave();
-});
+// La lupa lo abre sobre la cabecera, con la onda de `xenon-burst`, que también lo
+// cierra con su flecha o con Escape. Al salir de él, se recoge.
+const top = document.querySelector('.top');
+const look = top.querySelector('.look');
+const close = () => (top.selected = 0);
+// Un lector de pantalla pulsa sin dar el foco, y la onda solo lo lleva al campo si ya está aquí.
+look.addEventListener('click', () => look.focus());
 // Al cambiar de ventana no se sale del campo: el documento lo sigue teniendo como activo.
 find.addEventListener('focusout', () => setTimeout(() => find.contains(document.activeElement) || close()));
 
@@ -71,7 +60,7 @@ find.addEventListener('keydown', async (event) => {
 /* ---------- el tema ---------- */
 
 // El del sistema, mientras no se elija otro. El elegido lo pone la cabecera de cada página, antes de pintarse.
-const theme = bar.querySelector('.theme');
+const theme = top.querySelector('.theme');
 const root = document.documentElement;
 const system = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => (root.style.colorScheme ? root.style.colorScheme === 'dark' : system.matches);

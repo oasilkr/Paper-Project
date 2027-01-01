@@ -86,17 +86,18 @@ test('el logo, en la cabecera del menú y en la pestaña; el nombre se lee una s
   assert.match(html, /<link rel="icon" href="\.\.\/\.\.\/site\/icon\.png" \/>/);
 });
 
-test('el buscador se abre con una lupa', () => {
-  assert.match(html, /<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación"><\/paper-icon-button>/);
+test('el buscador se abre con una lupa, y la onda de xenon-burst sale de ella', () => {
+  assert.match(html, /<xenon-burst class="top">\n<paper-app-bar vibrant aria-label="Documentación">[\s\S]*?<paper-icon-button slot="actions" class="look" icon="search" aria-label="Buscar en la documentación" burst-to="1"><\/paper-icon-button>[\s\S]*?<\/paper-app-bar>\n<paper-search class="find"/);
+  assert.match(html, /import '@peipers\/xenon-burst';/);
 });
 
 test('el buscador dice qué busca, y qué pasa si no hay nada', () => {
-  assert.match(html, /<paper-search class="find" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" data-index="\.\.\/\.\.\/search\.json" data-root="\.\.\/\.\.">\s*<paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador"><\/paper-icon-button>\s*<div slot="empty">[^<]+<\/div>\s*<\/paper-search>/);
+  assert.match(html, /<paper-search class="find" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" no-filter fullscreen-below="0" burst-focus inert data-index="\.\.\/\.\.\/search\.json" data-root="\.\.\/\.\.">\s*<paper-icon-button slot="prefix" icon="arrow-back" aria-label="Cerrar el buscador" burst-to="0"><\/paper-icon-button>\s*<div slot="empty">[^<]+<\/div>\s*<\/paper-search>/);
 });
 
 test('todo está en una zona con nombre, para quien salta de una a otra', () => {
   assert.match(html, /<app-drawer slot="drawer">\n<nav aria-label="Páginas">\n<paper-app-bar class="brand" vibrant role="none">[\s\S]*?<\/paper-app-bar>\n<div class="pages">\n<p class="version">Versión <a href="[^"]*changes\.html">[^<]+<\/a><\/p>/);
-  assert.match(html, /<app-header slot="header" role="banner" fixed>\n<paper-app-bar vibrant aria-label="Documentación">/);
+  assert.match(html, /<app-header slot="header" role="banner" fixed>\n<xenon-burst class="top">\n<paper-app-bar vibrant aria-label="Documentación">/);
   assert.doesNotMatch(html, /app-toolbar/);
 });
 

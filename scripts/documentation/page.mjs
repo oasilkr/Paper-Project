@@ -409,6 +409,8 @@ export async function componentPage(parsed, name, { library, changes, pages, pro
       const whole = (id, title, shown, says, api) => {
         unique(id, 1);
         children.push({ id, title });
+        // Quien busca una etiqueta que comparte página llega a lo suyo.
+        if (title !== name) entries.push({ title, text: `${shown.startsWith('<') ? 'Etiqueta' : 'Clase'} de ${name}`, hash: `#${id}` });
         return [heading(3, id, title, code(shown)), ...(says ? [`<p>${says}</p>`] : []), ...write(tables(api, text), title, 4, `${id}-`)].join('\n');
       };
       const tagged = () => [...apis].map(([tag, api]) => (several ? whole(tag, tag, `<${tag}>`, '', api) : write(tables(api, text), tag, 3).join('\n')));
