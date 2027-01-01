@@ -443,7 +443,7 @@ function describe(own, ctor, tag) {
     const description = [...nodes.map((one) => comment(one, owner.file)), promised(owner, name), ...inherited].filter(Boolean).map(flat)[0];
     // Lo protegido es para quien extiende una base, y solo si se explica.
     const reserved = !tag && access === 'protected' && description;
-    if ((access || name.startsWith('_')) && !reserved) continue;
+    if ((access || name.startsWith('_') || name.includes('#')) && !reserved) continue;
     const privacy = reserved ? 'protected' : undefined;
     const type = checker.getTypeOfSymbol(symbol);
     if (symbol.flags & SymbolFlags.Method) {

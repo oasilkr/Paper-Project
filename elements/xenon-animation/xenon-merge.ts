@@ -1,10 +1,10 @@
 /**
  * `xenon-merge`: varias tarjetas se funden en una.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, unsafeCSS, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { onEscape } from './xenon-escape.js';
 
 const SOFT = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const LOW = '0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12), 0 3px 1px -2px rgba(0, 0, 0, 0.2)';
@@ -20,21 +20,20 @@ const HIGH = '0 16px 24px 2px rgba(0, 0, 0, 0.14), 0 6px 30px 5px rgba(0, 0, 0, 
  *
  * Eventos: `merged-changed` (al juntarse o separarse, con `detail.value`).
  *
- * Ranuras: la de serie (las tarjetas, una por hijo) y `result` (la hoja).
+ * Ranuras: `result` (la hoja).
  *
  * Partes: `wave` (la primera onda).
  *
  * Variables: `--xenon-merge-gap` (el hueco entre tarjetas),
  * `--xenon-merge-background` (el color de la hoja) y `--xenon-merge-wave` (el de
  * la primera onda).
+ *
+ * @slot - Las tarjetas, una por hijo.
  */
 export class XenonMergeElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** Si están juntas. */
     merged: { type: Boolean, reflect: true },
-    /** Lo que dura el movimiento, en milisegundos. */
     duration: { type: Number },
-    /** Escape no hace nada. */
     noEscape: { type: Boolean, attribute: 'no-escape' },
   };
 
@@ -53,8 +52,11 @@ export class XenonMergeElement extends LitElement {
     ::slotted([slot='result']) { position: relative; min-width: 0; outline: none; }
   `;
 
+  /** Si están juntas. */
   declare merged: boolean;
+  /** Lo que dura el movimiento, en milisegundos. */
   declare duration: number;
+  /** Escape no hace nada. */
   declare noEscape: boolean;
 
   #running: Animation[] = [];
@@ -66,7 +68,11 @@ export class XenonMergeElement extends LitElement {
     this.duration = 1500;
     this.noEscape = false;
     this.addEventListener('click', this.#click);
-    this.addEventListener('keydown', this.#key);
+    onEscape(this, () => {
+      if (this.noEscape || !this.merged) return false;
+      this.merged = false;
+      return true;
+    });
   }
 
   protected override render() {
@@ -85,12 +91,6 @@ export class XenonMergeElement extends LitElement {
     if (toggle?.closest('xenon-merge') !== this) return;
     if (!this.merged) this.#pressed = toggle;
     this.merged = !this.merged;
-  };
-
-  #key = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented || this.noEscape || !this.merged) return;
-    event.preventDefault();
-    this.merged = false;
   };
 
   #focused = false;
@@ -128,7 +128,7 @@ export class XenonMergeElement extends LitElement {
 
   #build(): Animation[] {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timing: KeyframeAnimationOptions = { duration: still ? 1 : this.duration, fill: 'both' };
+    const timing: KeyframeAnimationOptions = { duration: still ? 0 : this.duration, fill: 'both' };
     const part = (id: string) => this.renderRoot.querySelector<HTMLElement>(id)!;
     const sheet = part('#sheet').getBoundingClientRect();
     const cards = [...this.children].filter((one): one is HTMLElement => one instanceof HTMLElement && !one.slot);

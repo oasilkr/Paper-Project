@@ -1,10 +1,10 @@
 /**
  * `xenon-widen`: lo que se pulsa se ensancha y los demás le hacen sitio.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { onEscape } from './xenon-escape.js';
 
 /**
  * Una fila de columnas iguales. Un elemento con `widen-toggle` ensancha la
@@ -15,19 +15,15 @@ import { LitElement, css, html, type PropertyDeclarations, type PropertyValues }
  *
  * Eventos: `selected-changed` (al ensanchar o volver, con `detail.value`).
  *
- * Ranuras: la de serie (las columnas, una por hijo).
- *
  * Variables: `--xenon-widen-gap` (el hueco entre columnas).
+ *
+ * @slot - Las columnas, una por hijo.
  */
 export class XenonWidenElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** El número de la columna ancha, contando desde 0; -1, ninguna. */
     selected: { type: Number, reflect: true },
-    /** Las veces que mide la ancha lo que mide otra. */
     ratio: { type: Number },
-    /** Lo que dura el movimiento, en milisegundos. */
     duration: { type: Number },
-    /** Escape no hace nada. */
     noEscape: { type: Boolean, attribute: 'no-escape' },
   };
 
@@ -36,9 +32,13 @@ export class XenonWidenElement extends LitElement {
     ::slotted(*) { flex: 1 1 0; min-width: 0; box-sizing: border-box; }
   `;
 
+  /** El número de la columna ancha, contando desde 0; -1, ninguna. */
   declare selected: number;
+  /** Las veces que mide la ancha lo que mide otra. */
   declare ratio: number;
+  /** Lo que dura el movimiento, en milisegundos. */
   declare duration: number;
+  /** Escape no hace nada. */
   declare noEscape: boolean;
 
   constructor() {
@@ -48,7 +48,11 @@ export class XenonWidenElement extends LitElement {
     this.duration = 320;
     this.noEscape = false;
     this.addEventListener('click', this.#click);
-    this.addEventListener('keydown', this.#key);
+    onEscape(this, () => {
+      if (this.noEscape || this.selected < 0) return false;
+      this.selected = -1;
+      return true;
+    });
   }
 
   protected override render() {
@@ -60,12 +64,6 @@ export class XenonWidenElement extends LitElement {
     if (toggle?.closest('xenon-widen') !== this) return;
     const at = [...this.children].findIndex((column) => column.contains(toggle));
     this.selected = at === this.selected ? -1 : at;
-  };
-
-  #key = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented || this.noEscape || this.selected < 0) return;
-    event.preventDefault();
-    this.selected = -1;
   };
 
   protected override updated(changed: PropertyValues): void {

@@ -1,10 +1,10 @@
 /**
  * `xenon-morph`: lo que se pulsa crece hasta convertirse en lo que abre.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { onEscape } from './xenon-escape.js';
 
 interface Box { x: number; y: number; w: number; h: number }
 interface Layer { view: HTMLElement; source: HTMLElement | undefined }
@@ -36,22 +36,19 @@ const radiusOf = (element: Element, width: number): number => {
  *
  * Eventos: `selected-changed` (al abrir o volver, con `detail.value`).
  *
- * Ranuras: la de serie (la pantalla de partida) y `view` (las vistas, cada una
- * con su `id`).
+ * Ranuras: `view` (las vistas, cada una con su `id`).
  *
  * Partes: `scrim` (el velo sobre lo que queda detrás).
  *
  * Variables: `--xenon-morph-scrim` (el color del velo).
+ *
+ * @slot - La pantalla de partida.
  */
 export class XenonMorphElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** El `id` de la vista abierta; vacío, la pantalla de partida. */
     selected: { type: String, reflect: true },
-    /** Lo que dura el movimiento, en milisegundos. */
     duration: { type: Number },
-    /** Escape no hace nada. */
     noEscape: { type: Boolean, attribute: 'no-escape' },
-    /** Pulsar fuera de la vista no hace nada. */
     noCancelOnOutsideClick: { type: Boolean, attribute: 'no-cancel-on-outside-click' },
   };
 
@@ -76,14 +73,18 @@ export class XenonMorphElement extends LitElement {
       visibility: hidden;
       outline: none;
       pointer-events: auto;
-      background: var(--primary-background-color, light-dark(#fff, #212121));
+      background: var(--primary-background-color, light-dark(#fff, #303030));
     }
     ::slotted([slot='view'][showing]) { visibility: visible; }
   `;
 
+  /** El `id` de la vista abierta; vacío, la pantalla de partida. */
   declare selected: string;
+  /** Lo que dura el movimiento, en milisegundos. */
   declare duration: number;
+  /** Escape no hace nada. */
   declare noEscape: boolean;
+  /** Pulsar fuera de la vista no hace nada. */
   declare noCancelOnOutsideClick: boolean;
 
   #layers: Layer[] = [];
@@ -97,7 +98,11 @@ export class XenonMorphElement extends LitElement {
     this.noEscape = false;
     this.noCancelOnOutsideClick = false;
     this.addEventListener('click', this.#click);
-    this.addEventListener('keydown', this.#key);
+    onEscape(this, () => {
+      if (this.noEscape || !this.#layers.length) return false;
+      this.back();
+      return true;
+    });
   }
 
   protected override render() {
@@ -130,15 +135,11 @@ export class XenonMorphElement extends LitElement {
     if (!this.noCancelOnOutsideClick) this.back();
   };
 
-  #key = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented || this.noEscape || !this.#layers.length) return;
-    event.preventDefault();
-    this.back();
-  };
-
   protected override updated(changed: PropertyValues): void {
-    if (!changed.has('selected') || (changed.get('selected') === undefined && !this.selected)) return;
-    this.dispatchEvent(new CustomEvent('selected-changed', { detail: { value: this.selected } }));
+    if (!changed.has('selected')) return;
+    // Nace como esté: sin moverse, sin avisar y sin quitar el foco a nadie.
+    const born = changed.get('selected') === undefined;
+    if (!born) this.dispatchEvent(new CustomEvent('selected-changed', { detail: { value: this.selected } }));
     const source = this.#pressed;
     this.#pressed = undefined;
     const depth = this.selected ? this.#layers.findIndex((layer) => layer.view.id === this.selected) : -1;
@@ -151,7 +152,8 @@ export class XenonMorphElement extends LitElement {
       const layer = { view, source: source ?? this.querySelector<HTMLElement>(`[morph-to="${CSS.escape(this.selected)}"]`) ?? undefined };
       this.#layers.push(layer);
       view.style.zIndex = String(this.#layers.length);
-      void this.#play(layer, true);
+      if (born) this.#settle();
+      else void this.#play(layer, true);
     } else if (top && top.view.id !== this.selected) {
       const turned = this.#running?.view === top.view;
       if (!turned) this.#settle();
@@ -200,7 +202,7 @@ export class XenonMorphElement extends LitElement {
 
   #build({ view, source }: Layer): Animation[] {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timing: KeyframeAnimationOptions = { duration: still ? 1 : this.duration, fill: 'both' };
+    const timing: KeyframeAnimationOptions = { duration: still ? 0 : this.duration, fill: 'both' };
     const end = boxOf(view);
     // Sin un origen a la vista, sale del centro.
     const start = source ? boxOf(source) : { x: end.x + end.w * 0.4, y: end.y + end.h * 0.4, w: end.w * 0.2, h: end.h * 0.2 };

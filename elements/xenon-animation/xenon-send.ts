@@ -1,8 +1,7 @@
 /**
  * `xenon-send`: el avión de papel sale del botón, da la vuelta y vuelve.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import './xenon-send-icons.js';
@@ -17,22 +16,20 @@ import './xenon-send-icons.js';
  * Eventos: `send` (al pulsar el botón) y `sent-changed` (al terminar, con
  * `detail.value`).
  *
- * Ranuras: la de serie (el contenido) y `trigger` (el botón).
+ * Ranuras: `trigger` (el botón).
  *
  * Partes: `plane` (el avión) y `done` (el círculo del visto).
  *
  * Variables: `--xenon-send-trigger-top` (la altura a la que está el botón) y
  * `--xenon-send-trigger-right` (lo que se separa del borde derecho).
+ *
+ * @slot - El contenido, sobre el que vuela el avión.
  */
 export class XenonSendElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** Si se está enviando. */
     sending: { type: Boolean, reflect: true },
-    /** Si ya se ha enviado. */
     sent: { type: Boolean, reflect: true },
-    /** Lo que se anuncia al terminar. */
     sentLabel: { type: String, attribute: 'sent-label' },
-    /** Lo que dura una vuelta, en milisegundos; los puntos y el visto van a su compás. */
     duration: { type: Number },
   };
 
@@ -50,7 +47,7 @@ export class XenonSendElement extends LitElement {
     #over { display: grid; place-items: center; }
     #dots { grid-area: 1 / 1; display: flex; gap: 4px; visibility: hidden; }
     :host([sending]) #dots { visibility: visible; }
-    #dots i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: dot calc(var(--_time) * 0.35) infinite ease-in-out both; }
+    #dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: dot calc(var(--_time) * 0.35) infinite ease-in-out both; }
     #dots i:nth-child(2) { animation-delay: calc(var(--_time) * 0.06); }
     #dots i:nth-child(3) { animation-delay: calc(var(--_time) * 0.12); }
     @keyframes dot { 0%, 70%, 100% { transform: scale(0.35); } 35% { transform: scale(1); } }
@@ -65,9 +62,13 @@ export class XenonSendElement extends LitElement {
     }
   `;
 
+  /** Si se está enviando. */
   declare sending: boolean;
+  /** Si ya se ha enviado. */
   declare sent: boolean;
+  /** Lo que se anuncia al terminar. */
   declare sentLabel: string;
+  /** Lo que dura una vuelta, en milisegundos; los puntos y el visto van a su compás. */
   declare duration: number;
 
   #flight: Animation[] = [];
@@ -95,6 +96,9 @@ export class XenonSendElement extends LitElement {
 
   #press = (): void => {
     if (this.sending) return;
+    // Los puntos son del color de su icono; hay que mirarlo antes de esconderlo.
+    const trigger = this.querySelector(':scope > [slot=trigger]');
+    if (trigger && !this.sent) this.renderRoot.querySelector<HTMLElement>('#dots')!.style.color = getComputedStyle(trigger).color;
     this.sent = false;
     this.sending = true;
     const free = this.dispatchEvent(new CustomEvent('send', { bubbles: true, composed: true, cancelable: true }));
@@ -102,27 +106,34 @@ export class XenonSendElement extends LitElement {
   };
 
   protected override updated(changed: PropertyValues): void {
-    if (!changed.has('sent') || changed.get('sent') === undefined) return;
+    if (!changed.has('sent')) return;
+    if (this.sent) this.#place();
+    if (changed.get('sent') === undefined) return;
     this.dispatchEvent(new CustomEvent('sent-changed', { detail: { value: this.sent } }));
     if (this.sent) this.sending = false;
   }
 
-  async #fly(once: boolean): Promise<void> {
+  /** Pone los puntos y el visto sobre el botón, y dice dónde está su centro. */
+  #place(): { x: number; y: number; w: number } | undefined {
     const trigger = this.querySelector<HTMLElement>(':scope > [slot=trigger]');
-    if (!trigger) return;
+    if (!trigger) return undefined;
     const host = this.getBoundingClientRect();
     const box = trigger.getBoundingClientRect();
-    const over = this.renderRoot.querySelector<HTMLElement>('#over')!;
+    const [left, top] = [box.left - host.left, box.top - host.top];
+    Object.assign(this.renderRoot.querySelector<HTMLElement>('#over')!.style, { width: `${box.width}px`, height: `${box.height}px`, transform: `translate(${left}px, ${top}px)` });
+    return { x: left + box.width / 2, y: top + box.height / 2, w: host.width };
+  }
+
+  async #fly(once: boolean): Promise<void> {
+    const at = this.#place();
+    if (!at) return;
+    const { x, y, w } = at;
     const plane = this.renderRoot.querySelector<HTMLElement>('#plane')!;
-    const x = box.left - host.left + box.width / 2;
-    const y = box.top - host.top + box.height / 2;
-    Object.assign(over.style, { width: `${box.width}px`, height: `${box.height}px`, transform: `translate(${x - box.width / 2}px, ${y - box.height / 2}px)` });
 
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (once) this.sent = true;
       return;
     }
-    const w = host.width;
     const high = y * 0.3;
     const low = y * 0.84;
     // Sale por la derecha, cruza el cielo hacia la izquierda y vuelve por abajo.

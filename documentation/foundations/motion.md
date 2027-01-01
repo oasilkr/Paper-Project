@@ -55,3 +55,7 @@ Para verlo sin cambiar el sistema, las herramientas del navegador lo pueden fing
 ## Entre páginas
 
 `neon-animation` trae las animaciones de Polymer para pasar de una vista a otra: la que entra, la que sale y un elemento que viaja entre las dos. Para cambiar de vista sin animación basta con `iron-pages`.
+
+## Movimientos completos
+
+`xenon-animation` trae diez ya hechos: un botón que se convierte en panel, una onda que descubre otra vista, una fila que crece hasta ser su ficha. Cada uno tiene su `duration` y respeta la preferencia de menos movimiento. Úselos donde expliquen algo; si todo se mueve, nada destaca.

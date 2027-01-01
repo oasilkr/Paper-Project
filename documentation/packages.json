@@ -582,5 +582,10 @@
     "origin": "Paper",
     "adapted": "las guías de Material Design 3 y el patrón «tree view» de WAI-ARIA",
     "description": "Nodo de un paper-tree: rótulo, icono, hijos y carga al desplegar"
+  },
+  "xenon-animation": {
+    "category": "Animación",
+    "origin": "Paper",
+    "description": "Diez movimientos: botones que se abren, ondas, tarjetas que se juntan, filas que caen"
   }
 }

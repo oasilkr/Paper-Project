@@ -20,7 +20,7 @@ test('los paquetes, con lo que dice de ellos packages.json, y ninguno de más ni
 
 test('la clase de paquete sale del código', () => {
   const kind = (name) => library.packages.get(name).kind;
-  assert.deepEqual(['iron-sort', 'iron-ajax', 'neon-animation', 'iron-behaviors', 'paper-table'].map(kind), ['data', 'data', 'motion', 'shared', 'visual']);
+  assert.deepEqual(['iron-sort', 'iron-ajax', 'neon-animation', 'xenon-animation', 'iron-behaviors', 'paper-table'].map(kind), ['data', 'data', 'motion', 'motion', 'shared', 'visual']);
 });
 
 test('lo que se importa: el paquete, o un módulo suyo', () => {

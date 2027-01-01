@@ -69,6 +69,7 @@ import '../../paper-toast/paper-toast.js';
 import '../../paper-toggle-button/paper-toggle-button.js';
 import '../../paper-tooltip/paper-tooltip.js';
 import '../../paper-tree/paper-tree.js';
+import '../../xenon-animation/xenon-animation.js';
 
 export const ITEMS = '<paper-item value="1">Uno</paper-item><paper-item value="2">Dos</paper-item><paper-item value="3">Tres</paper-item>';
 const DESTINATIONS =
@@ -137,6 +138,20 @@ export const MARKUP: Record<string, string> = {
   'iron-list': '<iron-list aria-label="Socios" style="height:100px" selection-enabled><template><div style="height:30px">[[item.nombre]]</div></template></iron-list>',
   'paper-toast': '<paper-toast text="Hola" duration="0" opened></paper-toast>',
   'paper-snackbar': '<paper-snackbar text="Hola" action="Deshacer" closeable duration="0" opened></paper-snackbar>',
+  'xenon-assemble': '<xenon-assemble><div><paper-button assemble-to="1">Ver</paper-button></div><div><paper-button assemble-to="0">Volver</paper-button></div></xenon-assemble>',
+  'xenon-burst': '<xenon-burst><div><paper-button burst-to="1">Ver</paper-button></div><div><paper-button burst-to="0">Volver</paper-button></div></xenon-burst>',
+  'xenon-cascade': `<xenon-cascade><paper-listbox aria-label="Lista">${ITEMS}</paper-listbox></xenon-cascade>`,
+  'xenon-fan': '<xenon-fan opened style="margin: 100px"><paper-fab slot="trigger" icon="add" aria-label="Más"></paper-fab><paper-fab mini icon="mail" aria-label="Correo"></paper-fab></xenon-fan>',
+  'xenon-merge': '<xenon-merge><paper-card><paper-button merge-toggle>Juntar</paper-button></paper-card><paper-card>Dos</paper-card><div slot="result"><p>Hoja</p><paper-button merge-toggle>Separar</paper-button></div></xenon-merge>',
+  'xenon-merge juntas': '<xenon-merge merged><paper-card>Uno</paper-card><paper-card>Dos</paper-card><div slot="result"><p>Hoja</p><paper-button merge-toggle>Separar</paper-button></div></xenon-merge>',
+  'xenon-morph': '<xenon-morph style="height: 200px"><paper-button morph-to="v">Abrir</paper-button><div slot="view" id="v"><p>Vista</p><paper-button morph-dismiss>Volver</paper-button></div></xenon-morph>',
+  'xenon-morph abierto': '<xenon-morph selected="v" style="height: 200px"><paper-button morph-to="v">Abrir</paper-button><div slot="view" id="v"><p>Vista</p><paper-button morph-dismiss>Volver</paper-button></div></xenon-morph>',
+  'xenon-reveal': '<xenon-reveal><p>Texto</p><paper-fab slot="trigger" icon="add" aria-label="Más"></paper-fab><div slot="panel"><p>Panel</p></div></xenon-reveal>',
+  'xenon-reveal abierto': '<xenon-reveal opened><p>Texto</p><paper-fab style="--paper-fab-background: light-dark(#3f51b5, #ff80ab)" slot="trigger" icon="add" aria-label="Más"></paper-fab><div slot="panel"><p>Panel</p></div></xenon-reveal>',
+  'xenon-send': '<xenon-send style="height: 120px"><p>Texto</p><paper-fab slot="trigger" icon="add" aria-label="Más"></paper-fab></xenon-send>',
+  'xenon-send enviado': '<xenon-send sent style="height: 120px"><p>Texto</p><paper-fab slot="trigger" icon="add" aria-label="Más"></paper-fab></xenon-send>',
+  'xenon-settle': '<xenon-settle><paper-card>Uno</paper-card><paper-card>Dos</paper-card></xenon-settle>',
+  'xenon-widen': '<xenon-widen selected="0"><paper-card><paper-button widen-toggle>Uno</paper-button><div widen-detail>Más</div></paper-card><paper-card><paper-button widen-toggle>Dos</paper-button><div widen-detail>Más</div></paper-card></xenon-widen>',
 };
 
 /** Todos los elementos bajo `root`, también dentro de los shadow roots. */

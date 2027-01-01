@@ -34,7 +34,7 @@ npm install --allow-git=all git+ssh://git@github.com/peipers/Paper.git
 | Se importa | Trae |
 | --- | --- |
 | `@peipers/paper/paper-button.js` | Un elemento |
-| `@peipers/paper/iron` | Una familia: también `paper`, `app`, `neon` y `font` |
+| `@peipers/paper/iron` | Una familia: también `paper`, `app`, `neon`, `xenon` y `font` |
 | `@peipers/paper` | Todos |
 
 Importe cada elemento por su nombre siempre que pueda: así su aplicación solo lleva lo que usa.

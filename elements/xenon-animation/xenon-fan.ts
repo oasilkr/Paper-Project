@@ -1,10 +1,10 @@
 /**
  * `xenon-fan`: un botón que suelta otros en abanico, como gotas.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { onEscape } from './xenon-escape.js';
 
 /**
  * Los botones salen de detrás del principal, estirándose hasta soltarse, y
@@ -13,23 +13,18 @@ import { LitElement, css, html, type PropertyDeclarations, type PropertyValues }
  *
  * Eventos: `opened-changed` (al abrirse o cerrarse, con `detail.value`).
  *
- * Ranuras: `trigger` (el botón principal) y la de serie (los que salen).
+ * Ranuras: `trigger` (el botón principal).
+ *
+ * @slot - Los botones que salen.
  */
 export class XenonFanElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** Si se ven los botones. */
     opened: { type: Boolean, reflect: true },
-    /** Lo que se alejan del principal, en píxeles, de centro a centro. */
     distance: { type: Number },
-    /** El ángulo del primero, en grados: 0 es a la derecha y 90, arriba. */
     from: { type: Number },
-    /** El ángulo del último, en grados. */
     to: { type: Number },
-    /** El icono del botón principal mientras está abierto. */
     closeIcon: { type: String, attribute: 'close-icon' },
-    /** Lo que dura el movimiento, en milisegundos. */
     duration: { type: Number },
-    /** Escape no hace nada. */
     noEscape: { type: Boolean, attribute: 'no-escape' },
   };
 
@@ -40,17 +35,25 @@ export class XenonFanElement extends LitElement {
     #drops { filter: url(#goo); visibility: hidden; }
     :host([moving]) #drops { visibility: visible; }
     #drops div { position: absolute; border-radius: 50%; }
-    ::slotted(:not([slot])) { position: absolute; margin: 0; }
+    slot[name='trigger'] { display: flex; }
+    ::slotted(:not([slot])) { position: absolute; margin: 0; translate: -50% -50%; }
     :host(:not([opened]):not([moving])) ::slotted(:not([slot])) { visibility: hidden; }
     ::slotted([slot='trigger']) { position: relative; z-index: 1; }
   `;
 
+  /** Si se ven los botones. */
   declare opened: boolean;
+  /** Lo que se alejan del principal, en píxeles, de centro a centro. */
   declare distance: number;
+  /** El ángulo del primero, en grados: 0 es a la derecha y 90, arriba. */
   declare from: number;
+  /** El ángulo del último, en grados. */
   declare to: number;
+  /** El icono del botón principal mientras está abierto. */
   declare closeIcon: string;
+  /** Lo que dura el movimiento, en milisegundos. */
   declare duration: number;
+  /** Escape no hace nada. */
   declare noEscape: boolean;
 
   #running: Animation[] = [];
@@ -65,11 +68,16 @@ export class XenonFanElement extends LitElement {
     this.closeIcon = 'close';
     this.duration = 420;
     this.noEscape = false;
-    this.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || this.noEscape || !this.opened) return;
-      event.preventDefault();
+    onEscape(this, () => {
+      if (this.noEscape || !this.opened) return false;
       this.close();
+      return true;
     });
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated && this.opened) document.addEventListener('click', this.#outside, true);
   }
 
   override disconnectedCallback(): void {
@@ -86,14 +94,17 @@ export class XenonFanElement extends LitElement {
     `;
   }
 
+  /** Suelta los botones. */
   open(): void {
     this.opened = true;
   }
 
+  /** Los recoge. */
   close(): void {
     this.opened = false;
   }
 
+  /** Los suelta o los recoge. */
   toggle(): void {
     this.opened = !this.opened;
   }
@@ -111,9 +122,13 @@ export class XenonFanElement extends LitElement {
     if (!changed.has('opened') || !trigger) return;
     trigger.setAttribute('aria-expanded', String(this.opened));
     for (const one of this.querySelectorAll(':scope > :not([slot])')) one.toggleAttribute('inert', !this.opened);
-    if (changed.get('opened') === undefined && !this.opened) return;
-    this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: this.opened } }));
+    // Nace como esté: sin moverse ni avisar.
+    const born = changed.get('opened') === undefined;
+    if (born && !this.opened) return;
     document[this.opened ? 'addEventListener' : 'removeEventListener']('click', this.#outside, true);
+    this.#turn(trigger, born);
+    if (born) return void this.#spread();
+    this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: this.opened } }));
     if (!this.opened && this.querySelector(':scope > :not([slot]):focus-within')) trigger.focus({ preventScroll: true });
     void this.#play(trigger);
   }
@@ -126,7 +141,6 @@ export class XenonFanElement extends LitElement {
       this.#running = this.#build(trigger);
       if (!this.opened) for (const animation of this.#running) { animation.currentTime = animation.effect!.getTiming().duration as number; animation.reverse(); }
     }
-    this.#turn(trigger);
     const wanted = this.opened;
     try { await Promise.all(this.#running.map((animation) => animation.finished)); } catch { return; }
     if (wanted !== this.opened || !this.#running.length) return;
@@ -136,18 +150,30 @@ export class XenonFanElement extends LitElement {
   }
 
   /** El icono cambia a media vuelta, cuando está de canto. */
-  #turn(trigger: HTMLElement): void {
+  #turn(trigger: HTMLElement, now: boolean): void {
     if (!this.closeIcon || !('icon' in trigger)) return;
     this.#icon ??= trigger.getAttribute('icon');
     const icon = this.opened ? this.closeIcon : this.#icon;
     setTimeout(() => {
       if (icon === (this.opened ? this.closeIcon : this.#icon) && icon) trigger.setAttribute('icon', icon);
-    }, this.duration * 0.25);
+    }, now || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : this.duration * 0.25);
+  }
+
+  /** Pone cada botón en su ángulo, y dice dónde: lo que se aparta del centro. */
+  #spread(): Array<{ one: HTMLElement; x: number; y: number }> {
+    return [...this.querySelectorAll<HTMLElement>(':scope > :not([slot])')].map((one, i, { length }) => {
+      const angle = ((this.from + (this.to - this.from) * (length < 2 ? 0 : i / (length - 1))) * Math.PI) / 180;
+      const x = Math.cos(angle) * this.distance;
+      const y = -Math.sin(angle) * this.distance;
+      one.style.left = `calc(50% + ${x}px)`;
+      one.style.top = `calc(50% + ${y}px)`;
+      return { one, x, y };
+    });
   }
 
   #build(trigger: HTMLElement): Animation[] {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timing: KeyframeAnimationOptions = { duration: still ? 1 : this.duration, fill: 'both' };
+    const timing: KeyframeAnimationOptions = { duration: still ? 0 : this.duration, fill: 'both' };
     const drops = this.renderRoot.querySelector<HTMLElement>('#drops')!;
     const host = this.getBoundingClientRect();
     const box = trigger.getBoundingClientRect();
@@ -158,16 +184,11 @@ export class XenonFanElement extends LitElement {
       Object.assign(one.style, { width: `${size}px`, height: `${size}px`, left: `${centre.x - size / 2}px`, top: `${centre.y - size / 2}px`, background: color });
       return one;
     };
-    const ones = [...this.querySelectorAll<HTMLElement>(':scope > :not([slot])')];
-    const shadows = ones.map((one) => drop(one.offsetWidth));
+    const ones = this.#spread();
+    const shadows = ones.map(({ one }) => drop(one.offsetWidth));
     drops.replaceChildren(drop(box.width - 2), ...shadows);
 
-    return ones.flatMap((one, i) => {
-      const angle = (mixAngle(this.from, this.to, ones.length < 2 ? 0 : i / (ones.length - 1)) * Math.PI) / 180;
-      const x = Math.cos(angle) * this.distance;
-      const y = -Math.sin(angle) * this.distance;
-      one.style.left = `${centre.x - one.offsetWidth / 2 + x}px`;
-      one.style.top = `${centre.y - one.offsetHeight / 2 + y}px`;
+    return ones.flatMap(({ one, x, y }, i) => {
       // Los de más lejos en la fila salen un poco después, y todos se pasan un poco antes de posarse.
       const start = 0.3 * ((ones.length - 1 - i) / ones.length);
       const landed = start + 0.7;
@@ -189,8 +210,6 @@ export class XenonFanElement extends LitElement {
     }).concat(trigger.animate([{ rotate: '0deg' }, { rotate: '90deg', offset: 0.25, easing: 'step-end' }, { rotate: '-90deg', offset: 0.2501 }, { rotate: '0deg', offset: 0.6 }, { rotate: '0deg' }], timing));
   }
 }
-
-const mixAngle = (from: number, to: number, p: number) => from + (to - from) * p;
 
 if (!customElements.get('xenon-fan')) customElements.define('xenon-fan', XenonFanElement);
 

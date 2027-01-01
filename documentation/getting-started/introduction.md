@@ -57,6 +57,7 @@ Encienda el segundo interruptor: la fila elegida no cambia. Pulse la fila: cambi
 | `iron-` | Lo que no se ve o no tiene estilo propio: filtrar, ordenar, pedir datos, atajos de teclado |
 | `app-` | La página entera: cajón y cabecera, direcciones, datos guardados, cámara |
 | `neon-` | Las animaciones entre páginas |
+| `xenon-` | Movimientos completos: un botón que se abre, una lista que cae |
 | `font-` | La letra |
 
 Hay además paquetes compartidos, como `paper-styles` o `iron-behaviors`. Los usan los componentes por dentro, y sirven para hacer los suyos.

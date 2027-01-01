@@ -2,6 +2,12 @@
 
 Lo que ha cambiado en cada versión, de la más nueva a la más antigua. Lo de cada componente sale también en su página.
 
+## 1.5.0
+
+31 de diciembre de 2026.
+
+- `xenon-animation`: nuevo. Diez movimientos, cada uno con su etiqueta: `xenon-reveal`, `xenon-burst`, `xenon-assemble`, `xenon-morph`, `xenon-fan`, `xenon-send`, `xenon-cascade`, `xenon-settle`, `xenon-widen` y `xenon-merge`.
+
 ## 1.4.0
 
 29 de diciembre de 2026.

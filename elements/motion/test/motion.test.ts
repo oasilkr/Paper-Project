@@ -37,6 +37,7 @@ import '../../paper-toggle-button/paper-toggle-button.js';
 import '../../paper-toolbar/paper-toolbar.js';
 import '../../paper-tooltip/paper-tooltip.js';
 import '../../paper-tree/paper-tree.js';
+import '../../xenon-animation/xenon-animation.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -106,6 +107,16 @@ const CASES: Array<[name: string, markup: string, act: () => unknown]> = [
   ['app-drawer-layout', '<app-drawer-layout style="height:200px;--app-drawer-layout-content-transition:margin 0.2s"><app-drawer slot="drawer"></app-drawer><p>Uno</p></app-drawer-layout>', () => inside(get('app-drawer-layout'), '#contentContainer').style.setProperty('margin-left', '90px')],
   ['paper-navigation-rail', RAIL, () => get('paper-navigation-rail')['toggle']()],
   ['paper-navigation-rail modal', RAIL.replace('>', ' modal>'), () => get('paper-navigation-rail')['toggle']()],
+  ['xenon-assemble', '<xenon-assemble><div><p shared="a" enter="up">Uno</p></div><div><p shared="a">Dos</p><p enter="drop">Tres</p></div></xenon-assemble>', () => (get('xenon-assemble')['selected'] = 1)],
+  ['xenon-burst', '<xenon-burst><p>Uno</p><p>Dos</p></xenon-burst>', () => (get('xenon-burst')['selected'] = 1)],
+  ['xenon-cascade', '<xenon-cascade><p>Uno</p><p>Dos</p></xenon-cascade>', () => get('xenon-cascade')['play']()],
+  ['xenon-fan', '<xenon-fan style="margin:100px"><paper-button slot="trigger">Más</paper-button><paper-button>Uno</paper-button></xenon-fan>', () => get('xenon-fan')['open']()],
+  ['xenon-merge', '<xenon-merge><p>Uno</p><p>Dos</p><p slot="result">Tres</p></xenon-merge>', () => (get('xenon-merge')['merged'] = true)],
+  ['xenon-morph', '<xenon-morph style="height:100px"><paper-button morph-to="v">Uno</paper-button><div slot="view" id="v"><p>Dos</p></div></xenon-morph>', () => (get('xenon-morph')['selected'] = 'v')],
+  ['xenon-reveal', '<xenon-reveal><p>Uno</p><paper-button slot="trigger">Más</paper-button><div slot="panel"><p>Dos</p></div></xenon-reveal>', () => get('xenon-reveal')['open']()],
+  ['xenon-send', '<xenon-send style="height:100px"><p>Uno</p><paper-button slot="trigger">Más</paper-button></xenon-send>', () => get('[slot=trigger]').click()],
+  ['xenon-settle', '<xenon-settle repeat></xenon-settle>', () => (get('xenon-settle').innerHTML = '<p>Uno</p>')],
+  ['xenon-widen', '<xenon-widen><div><p widen-scale="2">Uno</p></div><div>Dos</div></xenon-widen>', () => (get('xenon-widen')['selected'] = 0)],
   ['app-header', '<app-header reveals>Uno</app-header>', () => Object.assign(get('app-header').style, { transitionDuration: '200ms', transform: 'translateY(-40px)' })],
 ];
 

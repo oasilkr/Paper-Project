@@ -27,7 +27,7 @@ Lo segundo compila y deja las páginas en el puerto 8765 de su equipo. Cada comp
 
 ## Los nombres
 
-- La etiqueta lleva el nombre de su familia: `paper-`, `iron-`, `neon-`, `app-`.
+- La etiqueta lleva el nombre de su familia: `paper-`, `iron-`, `neon-`, `xenon-`, `app-`.
 - Una variable de CSS empieza por la etiqueta: `--paper-chip-background`. Si Polymer ya tenía una para eso, se usa la suya. Las de uso interno, `--_nombre`.
 - Un sí o no es un atributo que por defecto falta: `no-animation`, y no `animation="false"`.
 - Un evento que cuenta un cambio de una propiedad se llama como ella: `opened-changed`.

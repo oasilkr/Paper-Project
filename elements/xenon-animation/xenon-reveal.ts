@@ -1,10 +1,10 @@
 /**
  * `xenon-reveal`: un botón que se convierte en el panel que abre.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { onEscape } from './xenon-escape.js';
 
 const STEPS = 48;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -19,21 +19,20 @@ const inOut = (n: number) => (n < 0.5 ? 4 * n ** 3 : 1 - (-2 * n + 2) ** 3 / 2);
  *
  * Eventos: `opened-changed` (al abrirse o cerrarse, con `detail.value`).
  *
- * Ranuras: la de serie (lo que se ve cerrado), `trigger` (el botón) y `panel`
- * (lo que se ve abierto; un botón con `reveal-dismiss` lo cierra).
+ * Ranuras: `trigger` (el botón) y `panel` (lo que se ve abierto; un botón con
+ * `reveal-dismiss` lo cierra).
  *
  * Partes: `stage` (la zona que se llena) y `panel` (el fondo del panel).
  *
  * Variables: `--xenon-reveal-trigger-top` (lo que baja el botón desde el borde
  * de arriba) y `--xenon-reveal-trigger-right` (lo que se separa del derecho).
+ *
+ * @slot - Lo que se ve cerrado.
  */
 export class XenonRevealElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** Si se ve el panel. */
     opened: { type: Boolean, reflect: true },
-    /** Lo que dura el movimiento, en milisegundos. */
     duration: { type: Number },
-    /** Escape no hace nada. */
     noEscape: { type: Boolean, attribute: 'no-escape' },
   };
 
@@ -55,8 +54,11 @@ export class XenonRevealElement extends LitElement {
     }
   `;
 
+  /** Si se ve el panel. */
   declare opened: boolean;
+  /** Lo que dura el movimiento, en milisegundos. */
   declare duration: number;
+  /** Escape no hace nada. */
   declare noEscape: boolean;
 
   #running: Animation[] = [];
@@ -67,13 +69,18 @@ export class XenonRevealElement extends LitElement {
     this.opened = false;
     this.duration = 520;
     this.noEscape = false;
+    onEscape(this, () => {
+      if (this.noEscape || !this.opened) return false;
+      this.close();
+      return true;
+    });
   }
 
   protected override render() {
     return html`
       <div id="stage" part="stage">
         <div id="closed" ?inert=${this.opened}><slot></slot></div>
-        <div id="shade"><div id="panel" part="panel" tabindex="-1" ?inert=${!this.opened} @click=${this.#dismiss} @keydown=${this.#key}><slot name="panel"></slot></div></div>
+        <div id="shade"><div id="panel" part="panel" tabindex="-1" ?inert=${!this.opened} @click=${this.#dismiss}><slot name="panel"></slot></div></div>
       </div>
       <slot name="trigger" @click=${this.open}></slot>
     `;
@@ -83,10 +90,12 @@ export class XenonRevealElement extends LitElement {
     return this.renderRoot.querySelector<HTMLSlotElement>('slot[name=trigger]')!.assignedElements()[0] as HTMLElement | undefined;
   }
 
+  /** Abre el panel. */
   open(): void {
     this.opened = true;
   }
 
+  /** Lo cierra, por el mismo camino. */
   close(): void {
     this.opened = false;
   }
@@ -95,17 +104,15 @@ export class XenonRevealElement extends LitElement {
     if (event.composedPath().some((node) => node instanceof Element && node.hasAttribute('reveal-dismiss'))) this.close();
   }
 
-  #key(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || event.defaultPrevented || this.noEscape || !this.opened) return;
-    event.preventDefault();
-    this.close();
-  }
-
   protected override updated(changed: PropertyValues): void {
     const trigger = this.#trigger;
     if (!changed.has('opened') || !trigger) return;
     trigger.setAttribute('aria-expanded', String(this.opened));
-    if (changed.get('opened') === undefined && !this.opened) return;
+    // Nace como esté: sin moverse ni avisar.
+    if (changed.get('opened') === undefined) {
+      if (this.opened) void Promise.resolve((trigger as Partial<LitElement>).updateComplete).then(() => this.#tint(trigger));
+      return;
+    }
     this.dispatchEvent(new CustomEvent('opened-changed', { detail: { value: this.opened } }));
     this.#play();
   }
@@ -138,17 +145,23 @@ export class XenonRevealElement extends LitElement {
     else this.#trigger?.focus({ preventScroll: true });
   }
 
-  #build(): Animation[] {
-    const trigger = this.#trigger!;
-    const find = <T extends HTMLElement>(id: string) => this.renderRoot.querySelector<T>(id)!;
-    const panel = find('#panel');
-    // El color del panel es el del botón en reposo, no el que toma con el foco del teclado.
+  /** El panel toma los colores del botón en reposo, no los que tiene con el foco del teclado. */
+  #tint(trigger: HTMLElement): { backgroundColor: string; color: string; boxShadow: string } {
     const focused = trigger.classList.contains('keyboard-focus');
     trigger.classList.remove('keyboard-focus');
     const { backgroundColor, color, boxShadow } = getComputedStyle(trigger);
     trigger.classList.toggle('keyboard-focus', focused);
-    panel.style.background = backgroundColor;
-    panel.style.color = color;
+    const { style } = this.renderRoot.querySelector<HTMLElement>('#panel')!;
+    style.background = backgroundColor;
+    style.color = color;
+    return { backgroundColor, color, boxShadow };
+  }
+
+  #build(): Animation[] {
+    const trigger = this.#trigger!;
+    const find = <T extends HTMLElement>(id: string) => this.renderRoot.querySelector<T>(id)!;
+    const panel = find('#panel');
+    const { backgroundColor, color, boxShadow } = this.#tint(trigger);
 
     const stage = find('#stage').getBoundingClientRect();
     const box = trigger.getBoundingClientRect();
@@ -178,7 +191,7 @@ export class XenonRevealElement extends LitElement {
     }
 
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timing: KeyframeAnimationOptions = { duration: still ? 1 : this.duration, fill: 'both' };
+    const timing: KeyframeAnimationOptions = { duration: still ? 0 : this.duration, fill: 'both' };
     const inside = find<HTMLSlotElement>('slot[name=panel]').assignedElements();
     const pieces = inside.length === 1 ? [...inside[0]!.children] : inside;
     return [

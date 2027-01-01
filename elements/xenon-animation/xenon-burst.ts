@@ -1,10 +1,10 @@
 /**
  * `xenon-burst`: una onda que estalla donde se pulsa y descubre otra vista.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { onEscape } from './xenon-escape.js';
 
 /**
  * Varias vistas en el mismo sitio. Al cambiar de una a otra, una onda sale del
@@ -19,19 +19,16 @@ import { LitElement, css, html, type PropertyDeclarations, type PropertyValues }
  *
  * Eventos: `selected-changed` (al cambiar de vista, con `detail.value`).
  *
- * Ranuras: la de serie (las vistas, una por hijo).
- *
  * Partes: `wave` (la onda).
  *
  * Variables: `--xenon-burst-color` (el color de la onda).
+ *
+ * @slot - Las vistas, una por hijo.
  */
 export class XenonBurstElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** El número de la vista que se ve, contando desde 0. */
     selected: { type: Number, reflect: true },
-    /** Lo que dura la onda, en milisegundos: cuantos menos, más rápido estalla. */
     duration: { type: Number },
-    /** Escape no vuelve a la vista anterior. */
     noEscape: { type: Boolean, attribute: 'no-escape' },
   };
 
@@ -48,8 +45,11 @@ export class XenonBurstElement extends LitElement {
     }
   `;
 
+  /** El número de la vista que se ve, contando desde 0. */
   declare selected: number;
+  /** Lo que dura la onda, en milisegundos: cuantos menos, más rápido estalla. */
   declare duration: number;
+  /** Escape no vuelve a la vista anterior. */
   declare noEscape: boolean;
 
   #origin: { x: number; y: number } | undefined;
@@ -65,7 +65,7 @@ export class XenonBurstElement extends LitElement {
     this.duration = 700;
     this.noEscape = false;
     this.addEventListener('click', this.#click);
-    this.addEventListener('keydown', this.#key);
+    onEscape(this, this.#back);
   }
 
   protected override render() {
@@ -84,14 +84,14 @@ export class XenonBurstElement extends LitElement {
     this.selected = to;
   };
 
-  #key = (event: KeyboardEvent): void => {
+  #back = (): boolean => {
     const opener = this.#opener;
-    if (event.key !== 'Escape' || event.defaultPrevented || this.noEscape || !opener || opener.view === this.selected) return;
-    event.preventDefault();
+    if (this.noEscape || !opener || opener.view === this.selected) return false;
     const box = opener.button.getBoundingClientRect();
     this.#origin = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     this.#escaped = true;
     this.selected = opener.view;
+    return true;
   };
 
   #show = (): void => {

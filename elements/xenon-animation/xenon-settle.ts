@@ -1,8 +1,7 @@
 /**
  * `xenon-settle`: las piezas se asientan según van apareciendo al desplazarse.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations } from 'lit';
 
@@ -13,15 +12,12 @@ import { LitElement, css, html, type PropertyDeclarations } from 'lit';
  *
  * Eventos: `settle` (cuando una se asienta, con `detail.item`).
  *
- * Ranuras: la de serie (las piezas, una por hijo).
+ * @slot - Las piezas, una por hijo.
  */
 export class XenonSettleElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** Lo que tarda cada pieza en asentarse, en milisegundos. */
     duration: { type: Number },
-    /** Los grados que llega girada. */
     angle: { type: Number },
-    /** Se repite cada vez que se vuelve a bajar hasta ella. */
     repeat: { type: Boolean },
   };
 
@@ -30,8 +26,11 @@ export class XenonSettleElement extends LitElement {
     ::slotted(:not([settled])) { opacity: 0; }
   `;
 
+  /** Lo que tarda cada pieza en asentarse, en milisegundos. */
   declare duration: number;
+  /** Los grados que llega girada. */
   declare angle: number;
+  /** Se repite cada vez que se vuelve a bajar hasta ella. */
   declare repeat: boolean;
 
   #watch: IntersectionObserver | undefined;

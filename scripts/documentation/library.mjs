@@ -9,7 +9,7 @@ import { openSources } from './events.mjs';
 export const SCOPE = '@peipers';
 /** Las familias de nombres del tema: los de Polymer. Las demás variables son de un componente. */
 const SHARED = /^--(?:(?:primary|secondary|accent|error|divider|disabled|dark|text)-|google-|shadow-elevation-|paper-(?:indigo|grey)-\d)/;
-export const FAMILIES = ['paper', 'iron', 'neon', 'app', 'font'];
+export const FAMILIES = ['paper', 'iron', 'neon', 'xenon', 'app', 'font'];
 
 const folders = (path) => readdirSync(path, { withFileTypes: true }).filter((one) => one.isDirectory()).map((one) => one.name);
 const posix = (path) => path.replaceAll('\\', '/');
@@ -111,7 +111,7 @@ export async function openLibrary(root) {
     // La que da nombre al paquete, la primera: es de la que se habla si no se dice otra.
     tags.sort((a, b) => Number(b === name) - Number(a === name));
     const own = tags.filter((tag) => !tag.endsWith('-animation'));
-    const kind = family === 'neon' ? 'motion' : !tags.length ? 'shared' : invisible.has(name) || own.every((tag) => invisible.has(tag)) ? 'data' : 'visual';
+    const kind = family === 'neon' || family === 'xenon' ? 'motion' : !tags.length ? 'shared' : invisible.has(name) || own.every((tag) => invisible.has(tag)) ? 'data' : 'visual';
     const files = testFiles.get(name) ?? [];
     packages.set(name, {
       name,

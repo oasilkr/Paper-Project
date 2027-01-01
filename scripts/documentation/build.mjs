@@ -103,7 +103,7 @@ export async function compose({ library, source, exists }) {
   const nav = [
     { items: [...(home ? [entry(home, 'Inicio')] : []), entry(inventory), ...(log ? [entry(log)] : [])] },
     ...guides.map(grouped),
-    ...families.map((family) => ({ title: family === 'neon' ? 'neon animations' : `${family} elements`, items: components.filter(({ name }) => library.packages.get(name).family === family).map((page) => entry(page)) })),
+    ...families.map((family) => ({ title: `${family} ${['neon', 'xenon'].includes(family) ? 'animations' : 'elements'}`, items: components.filter(({ name }) => library.packages.get(name).family === family).map((page) => entry(page)) })),
     grouped(project),
   ].filter(({ items }) => items.length);
   const all = [home, inventory, log, ...guides.flatMap((one) => one.pages), ...components, ...project.pages].filter(Boolean);

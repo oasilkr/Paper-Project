@@ -1,8 +1,7 @@
 /**
  * `xenon-assemble`: una pantalla que se arma pieza por pieza.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 
@@ -20,20 +19,18 @@ const SOFT = 'cubic-bezier(0.4, 0, 0.2, 1)';
  * `slide-right` (entra y sale entera por ese lado), `drop` (un telón: se va
  * cayendo, con una hoja detrás, y vuelve subiendo), `fold` (al irse se pliega
  * hasta quedar en el `shared` que lleva dentro, y al volver se despliega desde
- * él; si la otra vista no tiene ese `shared`, hace lo que `up`), `unroll` (se desenrolla desde su borde izquierdo) o `fade` (aparece, que
- * es lo de serie).
+ * él; si la otra vista no tiene ese `shared`, hace lo que `up`), `unroll` (se
+ * desenrolla desde su borde izquierdo) o `fade` (aparece, que es lo de serie).
  *
  * Eventos: `selected-changed` (al cambiar de vista, con `detail.value`).
  *
- * Ranuras: la de serie (las vistas, una por hijo).
- *
  * Variables: `--xenon-assemble-sheet` (el color de la hoja que sigue al telón).
+ *
+ * @slot - Las vistas, una por hijo.
  */
 export class XenonAssembleElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** El número de la vista que se ve, contando desde 0. */
     selected: { type: Number, reflect: true },
-    /** Lo que dura el movimiento, en milisegundos. */
     duration: { type: Number },
   };
 
@@ -43,7 +40,9 @@ export class XenonAssembleElement extends LitElement {
     ::slotted([inert]:not([leaving])) { visibility: hidden; }
   `;
 
+  /** El número de la vista que se ve, contando desde 0. */
   declare selected: number;
+  /** Lo que dura el movimiento, en milisegundos. */
   declare duration: number;
 
   #running: Animation[] = [];

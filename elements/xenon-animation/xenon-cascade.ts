@@ -1,8 +1,7 @@
 /**
  * `xenon-cascade`: las filas caen una tras otra hasta su sitio.
  *
- * Propio de Paper: Polymer no lo tiene. En revisión: todavía sin pruebas
- * propias ni página de documentación.
+ * Propio de Paper: Polymer no lo tiene.
  */
 import { LitElement, css, html, type PropertyDeclarations } from 'lit';
 
@@ -14,13 +13,11 @@ import { LitElement, css, html, type PropertyDeclarations } from 'lit';
  *
  * Eventos: `cascade-end` (cuando se posa la última).
  *
- * Ranuras: la de serie (las filas, o la lista que las tiene).
+ * @slot - Las filas, o la lista que las tiene.
  */
 export class XenonCascadeElement extends LitElement {
   static override properties: PropertyDeclarations = {
-    /** Lo que tarda cada fila en llegar, en milisegundos. */
     duration: { type: Number },
-    /** Lo que espera cada fila a la anterior, en milisegundos; si no se pone, va al compás de `duration`. */
     delay: { type: Number },
   };
 
@@ -29,7 +26,9 @@ export class XenonCascadeElement extends LitElement {
     :host(:not([seen])) ::slotted(*) { opacity: 0; }
   `;
 
+  /** Lo que tarda cada fila en llegar, en milisegundos. */
   declare duration: number;
+  /** Lo que espera cada fila a la anterior, en milisegundos; si no se pone, va al compás de `duration`. */
   declare delay: number | undefined;
 
   #watch: IntersectionObserver | undefined;
