@@ -762,6 +762,11 @@ def main(destination):
     # La documentación, sin `project/` (habla del trabajo, no de los elementos), y su generador sin las pruebas.
     shutil.copytree(ROOT / "documentation", out / "documentation", ignore=lambda folder, names: [
         name for name in names if name.startswith(".") or (name == "project" and Path(folder) == ROOT / "documentation")])
+    # Las imágenes de los ejemplos están aquí en la raíz, no en `elements/`.
+    for page in (out / "documentation").rglob("*.md"):
+        text = page.read_text("utf-8")
+        if "/elements/demo-assets/" in text:
+            page.write_text(text.replace("/elements/demo-assets/", "/demo-assets/"), "utf-8")
     shutil.copytree(ROOT / "scripts/documentation", out / "scripts/documentation", ignore=shutil.ignore_patterns(".*", "test"))
     (out / "tsconfig.json").write_text(json.dumps(TSCONFIG, indent=2) + "\n", "utf-8")
     (out / "package.json").write_text(json.dumps(package_json(names), indent=2, ensure_ascii=False) + "\n", "utf-8")
